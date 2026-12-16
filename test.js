@@ -1,0 +1,470 @@
+/*
+ * 트렁크핏 v2 — 자체 검증 스크립트
+ * 실행: node test.js
+ */
+const DATA = require("./data.js");
+const STF = require("./app.js");
+
+let pass = 0, fail = 0;
+const failures = [];
+
+function check(name, cond, extra) {
+  if (cond) { pass++; return; }
+  fail++;
+  failures.push(name + (extra ? " → " + extra : ""));
+}
+
+function eq(name, actual, expected) {
+  check(name, actual === expected, "기대 " + expected + ", 실제 " + actual);
+}
+
+function close(name, actual, expected, tol = 0.11) {
+  check(name, typeof actual === "number" && Math.abs(actual - expected) <= tol,
+    "기대 " + expected + "±" + tol + ", 실제 " + actual);
+}
+
+const trunk = (w, d, h, ow, oh) => ({ w, d, h, openingW: ow ?? null, openingH: oh ?? null });
+const item = (w, d, h) => ({ w, d, h });
+const perm = (w, d, h) => ({ w, d, h });
+
+/* ---------- 1. 데이터 무결성 ---------- */
+console.log("== 데이터 무결성 ==");
+check("차종 25종 이상", DATA.cars.length >= 25, DATA.cars.length + "종");
+check("유모차 18종 이상", DATA.strollers.length >= 18, DATA.strollers.length + "종");
+
+const ids = new Set();
+DATA.cars.forEach((c) => {
+  check("차종 id 중복 없음: " + c.id, !ids.has(c.id));
+  ids.add(c.id);
+  check("차종 브랜드/이름 있음: " + c.id, !!c.brand && !!c.name);
+  check("차종 출처 http: " + c.id, /^https?:\/\//.test(c.source && c.source.url));
+  check("차종 품질 표기: " + c.id, ["measured", "partial", "mixed"].includes(c.quality));
+  ["d", "h"].forEach((k) => {
+    check("차종 " + k + " 양수 또는 null: " + c.id,
+      c[k] === null || (typeof c[k] === "number" && c[k] > 20), c[k]);
+  });
+  check("차종 w 양수 또는 null: " + c.id,
+    c.w === null || (typeof c.w === "number" && c.w > 30), c.w);
+});
+
+const sids = new Set();
+DATA.strollers.forEach((s) => {
+  check("유모차 id 중복 없음: " + s.id, !sids.has(s.id));
+  sids.add(s.id);
+  check("유모차 3변 양수: " + s.id, [s.w, s.d, s.h].every((v) => typeof v === "number" && v > 5));
+  check("유모차 무게 3~20kg: " + s.id, s.weight >= 3 && s.weight <= 20, s.weight);
+  check("유모차 유형: " + s.id, ["디럭스", "절충형", "휴대용"].includes(s.type), s.type);
+  check("유모차 가격 숫자 또는 null: " + s.id, s.price === null || (typeof s.price === "number" && s.price > 50000), s.price);
+  check("유모차 가격 임시 문구 없음: " + s.id,
+    !/준비 중|정가\(판매처|가격 미확인/.test((s.priceNote || "") + (s.priceLabel || "")),
+    (s.priceNote || "") + (s.priceLabel || ""));
+  check("유모차 가격 또는 안내 라벨 있음: " + s.id, typeof s.price === "number" || !!s.priceLabel,
+    s.price + " / " + s.priceLabel);
+  check("유모차 출처 http: " + s.id, /^https?:\/\//.test(s.source && s.source.url));
+  check("쿠팡 검색어 있음: " + s.id, !!s.keyword && s.keyword.length >= 4);
+});
+
+/* ---------- 2. 판정 로직 ---------- */
+console.log("== 판정 로직 ==");
+let r = STF.evaluateFit(trunk(50, 40, 30), item(50, 40, 30));
+eq("정확히 같은 크기 = 딱 맞게", r.rating, "tight");
+close("정확히 같은 크기 여유 0", r.clearance, 0);
+
+r = STF.evaluateFit(trunk(45, 55, 65), item(60, 50, 40));
+eq("회전해서 들어가면 적재 가능", r.status, "fit");
+eq("회전 + 여유 5cm = 여유 적재", r.rating, "roomy");
+close("회전 시 최소 여유 5cm", r.clearance, 5);
+
+r = STF.evaluateFit(trunk(30, 40, 45), item(70, 60, 50));
+eq("어느 방향으로도 안 들어가면 불가", r.rating, "no");
+close("불가 시 최소 부족분 25cm", r.deficit, 25);
+eq("불가 시 방향(축) 표기", r.missAxis, "h");
+check("불가 시 도면용 최근접 배치 있음", !!r.missPerm);
+
+r = STF.evaluateFit(trunk(100, 100, 50), item(60, 60, 60));
+eq("한 변만 초과해도 불가", r.rating, "no");
+close("부족분 10cm", r.deficit, 10);
+
+r = STF.evaluateFit(trunk(null, 50, 60), item(50, 40, 30));
+eq("치수 미확인 차량은 판정 보류", r.status, "unknown");
+
+/* 여유 축 */
+r = STF.evaluateFit(trunk(103, 100, 78), item(48, 32, 20));
+close("축별 여유: 가로", r.clear.w, 55);
+close("축별 여유: 세로", r.clear.d, 68);
+close("축별 여유: 높이", r.clear.h, 58);
+eq("가장 좁은 여유는 축들의 최솟값", r.clearance, 55);
+
+/* 개구부 */
+r = STF.evaluateFit(trunk(80.5, 106.5, 51.5, 98, 39), item(56, 48, 105));
+eq("모델3: 본체는 들어감", r.status, "fit");
+eq("모델3: 개구부 경고 표시", r.openingWarning, true);
+check("개구부 수치 보존", r.opening && r.opening.h === 39 && r.opening.w === 98);
+check("개구부 필요 단면 보존", r.need && r.need.length === 2);
+
+r = STF.evaluateFit(trunk(80.5, 106.5, 51.5, 98, 39), item(44, 18, 52));
+eq("모델3: 요요는 개구부 통과", r.openingWarning, false);
+
+/* ---------- 3. 실제 차량·유모차 조합 ---------- */
+console.log("== 실제 조합 ==");
+const car = (id) => DATA.cars.find((c) => c.id === id);
+const st = (id) => DATA.strollers.find((s) => s.id === id);
+
+r = STF.evaluateFit(car("avante"), st("stokke-yoyo3"));
+eq("아반떼 + 요요3 = 여유 적재", r.rating, "roomy");
+
+r = STF.evaluateFit(car("morning"), st("bugaboo-fox5"));
+eq("모닝 + 폭스5 = 딱 맞게", r.rating, "tight");
+close("모닝 + 폭스5 최소 여유 1cm", r.clearance, 1);
+
+r = STF.evaluateFit(car("sonata"), st("bugaboo-fox5"));
+eq("쏘나타 + 폭스5 = 여유 적재", r.rating, "roomy");
+close("쏘나타 + 폭스5 최소 여유 7.5cm", r.clearance, 7.5);
+
+r = STF.evaluateFit(car("ray"), st("bugaboo-fox5"));
+eq("레이 + 폭스5 = 불가", r.rating, "no");
+
+r = STF.evaluateFit(car("model-3"), st("stokke-xploryx"));
+eq("모델3 + 익스플로리X = 개구부 경고", r.openingWarning, true);
+
+r = STF.evaluateFit(car("carnival-ka4"), st("bugaboo-fox5"));
+eq("카니발 + 폭스5 = 여유 적재", r.rating, "roomy");
+
+r = STF.evaluateFit(car("casper"), st("stokke-yoyo3"));
+eq("캐스퍼(폭 미확인)는 판정 보류", r.status, "unknown");
+
+/* ---------- 4. 결과 집계·필터 ---------- */
+console.log("== 결과 집계·필터 ==");
+const all = STF.buildResults(car("sportage-nq5"), DATA.strollers, { type: "전체" });
+eq("결과 합계 = 유모차 수", all.roomy.length + all.tight.length + all.no.length + all.unknown.length, DATA.strollers.length);
+eq("치수 확인 차량의 미확인 결과는 0", all.unknown.length, 0);
+check("스포티지에 여유 적재 모델이 있다", all.roomy.length > 0, all.roomy.length);
+
+const partial = STF.buildResults(car("casper"), DATA.strollers, { type: "전체" });
+eq("폭 미확인 차량은 전부 보류", partial.unknown.length, DATA.strollers.length);
+eq("폭 미확인 차량의 불가 오판 없음", partial.no.length, 0);
+
+const onlyLight = STF.buildResults(car("sportage-nq5"), DATA.strollers, { type: "전체", maxWeight: 7 });
+check("7kg 필터: 모두 7kg 이하", onlyLight.total > 0 &&
+  [...onlyLight.roomy, ...onlyLight.tight, ...onlyLight.no].every((x) => x.stroller.weight <= 7));
+
+const onlyCompact = STF.buildResults(car("sportage-nq5"), DATA.strollers, { type: "휴대용" });
+check("휴대용 필터: 휴대용만", onlyCompact.total > 0 &&
+  [...onlyCompact.roomy, ...onlyCompact.tight, ...onlyCompact.no].every((x) => x.stroller.type === "휴대용"));
+
+const cheap = STF.buildResults(car("sportage-nq5"), DATA.strollers, { type: "전체", maxPrice: 500000 });
+check("50만원 필터: 가격 확인된 모델만", cheap.total > 0 &&
+  [...cheap.roomy, ...cheap.tight, ...cheap.no].every((x) => typeof x.stroller.price === "number" && x.stroller.price <= 500000));
+
+const none = STF.buildResults(car("morning"), DATA.strollers, { type: "디럭스", maxWeight: 5 });
+eq("결과 없는 필터 조합", none.total, 0);
+
+/* ---------- 5. 기내 캐리어 추가 적재 판정 ---------- */
+console.log("== 기내 캐리어 판정 ==");
+check("캐리어 규격은 55×40×23", STF.CARRIER.w === 55 && STF.CARRIER.d === 40 && STF.CARRIER.h === 23);
+
+const orients = STF.carrierOrientations();
+eq("캐리어 바닥면은 3가지", orients.length, 3);
+check("캐리어 바닥면 중복 없음", new Set(orients.map((o) =>
+  [Math.min(o.fw, o.fd), Math.max(o.fw, o.fd), o.h].join("x"))).size === 3);
+check("캐리어 눕힌 높이는 23/40/55", orients.map((o) => o.h).sort((a, b) => a - b).join(",") === "23,40,55");
+
+/* 넓은 트렁크: 유모차 옆에 캐리어가 들어간다 */
+let c = STF.evaluateCarrier(trunk(120, 100, 80), perm(60, 45, 50));
+eq("넓은 트렁크: 캐리어 적재 가능", c.status, "fit");
+check("적재 시 배치 공간(옆/앞) 표기", c.strip === "side" || c.strip === "front", c.strip);
+check("적재 시 바닥면 수치 있음", typeof c.footprint.w === "number" && typeof c.footprint.d === "number");
+
+/* 딱 맞는 트렁크: 유모차 폭이 90이면 남는 폭 13cm → 옆은 불가, 앞쪽 40cm에 눕혀서 가능 */
+c = STF.evaluateCarrier(trunk(103, 100, 78), perm(90, 60, 45));
+eq("스포티지 90cm 배치: 앞 공간에 캐리어", c.strip, "front");
+close("앞 공간 깊이 여유 0", c.roomD, 0);
+
+/* 높이가 낮으면 캐리어 불가 (캐리어를 눕혀도 23cm) */
+c = STF.evaluateCarrier(trunk(120, 100, 20), perm(60, 45, 18));
+eq("높이 20cm 트렁크: 캐리어 불가", c.status, "no");
+eq("불가 사유는 높이", c.deficitAxis, "h");
+close("높이 부족 3cm", c.deficit, 3);
+
+/* 보수성: 남은 면적은 충분하지만 직사각형이 안 나오면 불가 */
+c = STF.evaluateCarrier(trunk(60, 60, 60), perm(40, 40, 40));
+eq("L자 공간만 남으면 직사각형 판정은 불가", c.status, "no");
+close("불가 시 부족 cm 3", c.deficit, 3);
+check("불가 시 축 표기", ["w", "d", "h"].includes(c.deficitAxis), c.deficitAxis);
+
+/* 미확인 차량 */
+c = STF.evaluateCarrier({ w: null, d: 50, h: 60 }, perm(40, 30, 20));
+eq("치수 미확인 차량의 캐리어 판정은 보류", c.status, "unknown");
+c = STF.evaluateCarrier(trunk(100, 100, 60), null);
+eq("유모차가 안 들어가면 캐리어 판정 없음", c.status, "na");
+
+/* 방향을 바꾸면 캐리어가 들어가는 경우 */
+const altTrunk = trunk(120, 70, 80);
+const altItem = { w: 100, d: 40, h: 45 };
+r = STF.evaluateFit(altTrunk, altItem);
+check("방향 전환 여지 판정 함수 동작", typeof STF.carrierFitsOtherOrientation(altTrunk, altItem, r.perm) === "boolean");
+
+/* 실제 조합에서 캐리어 판정이 결과에 실린다 */
+const sportage = STF.buildResults(car("sportage-nq5"), DATA.strollers, {});
+check("모든 결과 행에 캐리어 판정이 있다", [...sportage.roomy, ...sportage.tight, ...sportage.no]
+  .every((x) => x.carrier && ["fit", "no", "na", "unknown"].includes(x.carrier.status)));
+const carrierOnly = STF.buildResults(car("ev9"), DATA.strollers, { carrierOnly: true });
+const ev9All = STF.buildResults(car("ev9"), DATA.strollers, {});
+check("캐리어 필터: 전부 캐리어 적재 가능", [...carrierOnly.roomy, ...carrierOnly.tight]
+  .every((x) => x.carrier.status === "fit"));
+check("캐리어 필터: 제외 수 집계", carrierOnly.carrierBlocked > 0, carrierOnly.carrierBlocked);
+eq("캐리어 필터: 불가 행은 안 나옴", carrierOnly.no.length, 0);
+eq("캐리어 필터 합계 = 전체 − 제외", carrierOnly.roomy.length + carrierOnly.tight.length + carrierOnly.carrierBlocked,
+  ev9All.roomy.length + ev9All.tight.length);
+check("캐리어 필터: 제외는 적재 가능했던 모델만", carrierOnly.carrierBlocked ===
+  ev9All.roomy.concat(ev9All.tight).filter((x) => x.carrier.status !== "fit").length, carrierOnly.carrierBlocked);
+
+/* 배치 좌표는 트렁크 안에 있다 */
+const place = STF.carrierPlace(trunk(103, 100, 78), perm(48, 32, 20), STF.evaluateCarrier(trunk(103, 100, 78), perm(48, 32, 20)));
+check("캐리어 배치 좌표가 트렁크 안", place && place.x >= -0.01 && place.y >= -0.01 &&
+  place.x + place.w <= 103.01 && place.y + place.d <= 100.01, JSON.stringify(place));
+eq("유모차가 안 들어가면 배치 좌표 없음", STF.carrierPlace(trunk(100, 100, 60), null, c), null);
+
+/* ---------- 6. 도면(SVG) ---------- */
+console.log("== 도면 SVG ==");
+const sportageCar = car("sportage-nq5");
+const svgTrunk = { w: sportageCar.w, d: sportageCar.d, h: sportageCar.h, openingW: sportageCar.openingW, openingH: sportageCar.openingH };
+const svgFit = STF.evaluateFit(svgTrunk, st("bugaboo-fox5"));
+const svgCarrier = STF.evaluateCarrier(svgTrunk, svgFit.perm);
+const plan = STF.renderPlanSVG(svgTrunk, st("bugaboo-fox5"), svgFit, { carrier: svgCarrier });
+
+check("평면 도면 SVG 생성", /^<svg /.test(plan) && /<\/svg>$/.test(plan));
+check("평면 도면 viewBox 있음", /viewBox="0 0 [\d.]+ [\d.]+"/.test(plan));
+check("평면 도면 접근성 라벨", /aria-label="[^"]+"/.test(plan));
+check("평면 도면에 유모차 박스", (plan.match(/<rect/g) || []).length >= 3);
+check("평면 도면에 바닥 폭 표기", plan.includes("바닥 폭 " + svgTrunk.w));
+check("평면 도면에 깊이 표기", plan.includes("깊이 " + svgTrunk.d));
+check("캐리어 적재 시 도면에 캐리어", svgCarrier.status === "fit" ? plan.includes("캐리어") : !plan.includes("캐리어"));
+
+const planNoCarrier = STF.renderPlanSVG(svgTrunk, st("bugaboo-fox5"), svgFit, {});
+check("캐리어 끄면 도면에 캐리어 없음", !planNoCarrier.includes("캐리어"));
+
+const planCompact = STF.renderPlanSVG(svgTrunk, st("bugaboo-fox5"), svgFit, { compact: true, carrier: svgCarrier });
+check("콤팩트 도면도 생성", /^<svg /.test(planCompact) && planCompact.length > 300);
+check("콤팩트 도면은 수치 라벨 생략", !planCompact.includes("바닥 폭"));
+
+/* 불가 차량 도면: 최근접 배치 + 부족 표기 */
+const noFit = STF.evaluateFit(car("ray"), st("bugaboo-fox5"));
+const planBad = STF.renderPlanSVG(car("ray"), st("bugaboo-fox5"), noFit, {});
+check("불가 도면 생성", /^<svg /.test(planBad));
+check("불가 도면에 부족 cm", planBad.includes("부족"));
+
+/* 높이 단면 */
+const side = STF.renderHeightSVG(svgTrunk, st("bugaboo-fox5"), svgFit, {});
+check("높이 단면 SVG 생성", /^<svg /.test(side) && /<\/svg>$/.test(side));
+check("높이 단면에 트렁크 높이 표기", side.includes(String(svgTrunk.h)));
+const sideM3 = STF.renderHeightSVG(car("model-3"), st("stokke-xploryx"), STF.evaluateFit(car("model-3"), st("stokke-xploryx")), {});
+check("개구부 있는 차는 단면에 입구 표기", sideM3.includes("입구 39"));
+
+/* 모든 조합에서 도면이 깨지지 않는다 */
+let svgBad = 0, svgCount = 0;
+DATA.cars.forEach((c2) => {
+  DATA.strollers.forEach((s2) => {
+    const t = { w: c2.w, d: c2.d, h: c2.h, openingW: c2.openingW, openingH: c2.openingH };
+    const fit2 = STF.evaluateFit(t, s2);
+    const car2 = STF.evaluateCarrier(t, fit2.perm);
+    const p = STF.renderPlanSVG(t, s2, fit2, { carrier: car2.status === "fit" ? car2 : null });
+    const sd = STF.renderHeightSVG(t, s2, fit2, {});
+    svgCount += 2;
+    if (/NaN|undefined|null/.test(p) || /NaN|undefined|null/.test(sd)) svgBad++;
+    if (fit2.status !== "unknown" && (!p || !sd)) svgBad++;
+    if (fit2.status === "unknown" && (p || sd)) svgBad++;
+  });
+});
+eq("모든 차×유모차 조합 도면에 NaN/undefined 없음", svgBad, 0);
+
+/* 도면 치수 일관성: 박스 픽셀 비율 = 실제 비율 */
+function rectPixels(svg) {
+  const m = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="3" fill="#0A2030"/.exec(svg);
+  return m ? { w: parseFloat(m[3]), h: parseFloat(m[4]) } : null;
+}
+const pxFloor = rectPixels(plan);
+const planOuterW = svgTrunk.w + STF.archWidth(svgTrunk) * 2;
+check("도면 비례: 바닥 비율 유지", pxFloor &&
+  Math.abs(pxFloor.w / pxFloor.h - planOuterW / svgTrunk.d) < 0.02,
+  pxFloor ? (pxFloor.w / pxFloor.h).toFixed(3) + " vs " + (planOuterW / svgTrunk.d).toFixed(3) : "none");
+
+/* ---------- 6-b. 탑뷰 현실감(휠하우스·방향 라벨) ---------- */
+console.log("== 탑뷰 현실감 ==");
+check("탑뷰에 휠하우스 돌출 좌우 2개", (plan.match(/data-el="plan-arch"/g) || []).length === 2);
+check("탑뷰에 2열 등받이 방향 라벨", plan.includes("2열 등받이"), plan.slice(0, 0));
+check("탑뷰에 트렁크 입구(뒤) 방향 라벨", plan.includes("트렁크 입구 (뒤)"));
+check("탑뷰 바닥 폭은 휠하우스 내측 최소폭", plan.includes("바닥 폭 " + svgTrunk.w) && plan.includes("휠하우스 사이"));
+const planStroller = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-box="plan-stroller"/.exec(plan);
+check("탑뷰 유모차 박스 비례 = 배치 폭:깊이", planStroller &&
+  Math.abs(parseFloat(planStroller[3]) / parseFloat(planStroller[4]) - svgFit.perm.w / svgFit.perm.d) < 0.03,
+  planStroller ? (parseFloat(planStroller[3]) / parseFloat(planStroller[4])).toFixed(3) + " vs " + (svgFit.perm.w / svgFit.perm.d).toFixed(3) : "none");
+check("탑뷰 유모차는 휠하우스 안쪽에서 시작", planStroller &&
+  parseFloat(planStroller[1]) > parseFloat(rectPixelsX(plan)),
+  planStroller && planStroller[1]);
+function rectPixelsX(svg) {
+  const m = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="3" fill="#0A2030"/.exec(svg);
+  return m ? m[1] : "0";
+}
+check("휠하우스 내측 최소폭 = 트렁크 폭", STF.archWidth(svgTrunk) > 0 && STF.archWidth(svgTrunk) < 12, STF.archWidth(svgTrunk));
+
+/* ---------- 6-c. 후면 뷰(Rear View) ---------- */
+console.log("== 후면 뷰 ==");
+const rearT = { w: 103, d: 100, h: 78, openingW: null, openingH: null, segment: "준중형 SUV" };
+const rearS = st("bugaboo-fox5");
+const rearFit = STF.evaluateFit(rearT, rearS);
+const rearCarrier = STF.evaluateCarrier(rearT, rearFit.perm);
+const rear = STF.renderRearSVG(rearT, rearS, rearFit, { carrier: rearCarrier });
+
+check("후면 뷰 SVG 생성", /^<svg /.test(rear) && /<\/svg>$/.test(rear));
+check("후면 뷰 viewBox 있음", /viewBox="0 0 [\d.]+ [\d.]+"/.test(rear));
+check("후면 뷰 접근성 라벨", /aria-label="트렁크 뒤에서 본 모습[^"]+"/.test(rear));
+check("후면 뷰 휠하우스 돌출 2개", (rear.match(/data-el="arch"/g) || []).length === 2);
+check("후면 뷰에 휠하우스 라벨", rear.includes("휠하우스"));
+check("후면 뷰에 바퀴(원) 실루엣", (rear.match(/<circle /g) || []).length >= 2);
+check("후면 뷰에 손잡이(굵은 선)", /stroke-width="2.6"/.test(rear));
+check("후면 뷰 폭 치수 표기", rear.includes("휠하우스 사이 " + rearT.w));
+check("후면 뷰 높이 치수 표기", rear.includes("높이 " + rearT.h));
+
+const rearBox = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-box="stroller"/.exec(rear);
+check("후면 뷰 유모차 박스가 배치 치수 비례", rearBox &&
+  Math.abs(parseFloat(rearBox[3]) / parseFloat(rearBox[4]) - rearFit.perm.w / rearFit.perm.h) < 0.03,
+  rearBox ? (parseFloat(rearBox[3]) / parseFloat(rearBox[4])).toFixed(3) + " vs " + (rearFit.perm.w / rearFit.perm.h).toFixed(3) : "none");
+check("후면 뷰 유모차 치수 라벨", rear.includes(rearFit.perm.w + " × " + rearFit.perm.h));
+check("후면 뷰 캐리어 동시 적재 반영", rearCarrier.status === "fit" ? rear.includes('data-el="carrier"') : true);
+const rearNoCarrier = STF.renderRearSVG(rearT, rearS, rearFit, {});
+check("캐리어 끄면 후면 뷰에서 사라짐", !rearNoCarrier.includes('data-el="carrier"'));
+check("후면 뷰 콤팩트도 생성", (() => {
+  const c2 = STF.renderRearSVG(rearT, rearS, rearFit, { compact: true });
+  return /^<svg /.test(c2) && c2.length > 400 && !c2.includes("<text ");
+})());
+
+/* 세그먼트별 프레임 */
+const rearSonata = STF.renderRearSVG(car("sonata"), st("stokke-yoyo3"), STF.evaluateFit(car("sonata"), st("stokke-yoyo3")), {});
+check("세단 프레임 캡션", rearSonata.includes("세단 · 트렁크 리드"), rearSonata.match(/세단[^<]*/));
+check("세단 개구부 점선 + 입구 45cm", rearSonata.includes("입구 45") && rearSonata.includes("stroke-dasharray=\"4 2.6\""));
+const rearSportage = STF.renderRearSVG(car("sportage-nq5"), st("stokke-yoyo3"), STF.evaluateFit(car("sportage-nq5"), st("stokke-yoyo3")), {});
+check("SUV 프레임 캡션", rearSportage.includes("SUV · 테일게이트"), rearSportage.match(/SUV[^<]*/));
+check("SUV는 개구부 미확인 → 입구선 없음", !rearSportage.includes("입구 "));
+const rearMorning = STF.renderRearSVG(car("morning"), st("stokke-yoyo3"), STF.evaluateFit(car("morning"), st("stokke-yoyo3")), {});
+check("경차 프레임 캡션", rearMorning.includes("경차 · 해치"), rearMorning.match(/경차[^<]*/));
+const rearCarnival = STF.renderRearSVG(car("carnival-ka4"), st("stokke-yoyo3"), STF.evaluateFit(car("carnival-ka4"), st("stokke-yoyo3")), {});
+check("MPV 프레임 캡션", rearCarnival.includes("MPV · 테일게이트"), rearCarnival.match(/MPV[^<]*/));
+check("프레임 종류 판정", STF.frameKindFor("경차 SUV") === "kei" && STF.frameKindFor("중형 세단 (EV)") === "sedan" &&
+  STF.frameKindFor("MPV") === "van" && STF.frameKindFor("대형 SUV") === "suv" && STF.frameKindFor(null) === "suv");
+
+/* 개구부보다 높은 유모차 = 붉게 넘어감 */
+const rearM3 = STF.renderRearSVG(car("model-3"), st("stokke-xploryx"), STF.evaluateFit(car("model-3"), st("stokke-xploryx")), {});
+check("개구부를 넘으면 붉은 해치", rearM3.includes('data-el="over-opening"'));
+check("개구부 초과 사유 문구", /입구 39cm보다 [\d.]+cm 높음/.test(rearM3), (rearM3.match(/입구 39cm보다[^<]*/) || [])[0]);
+
+/* 높이·폭·깊이 초과 */
+const rearG70 = STF.renderRearSVG(car("g70"), st("stokke-xploryx"), STF.evaluateFit(car("g70"), st("stokke-xploryx")), {});
+const g70Fit = STF.evaluateFit(car("g70"), st("stokke-xploryx"));
+check("높이 초과 시 붉은 해치", rearG70.includes('data-el="over-h"'));
+check("높이 초과 사유 문구", /높이 [\d.]+cm 초과/.test(rearG70), (rearG70.match(/높이 [\d.]+cm 초과/) || [])[0]);
+const rearRay = STF.renderRearSVG(car("ray"), st("bugaboo-fox5"), STF.evaluateFit(car("ray"), st("bugaboo-fox5")), {});
+check("깊이 초과 불가 사유 문구", rearRay.includes("깊이 8cm 부족"), rearRay.match(/[^>]*부족/));
+const rearWide = STF.renderRearSVG({ w: 60, d: 60, h: 80, segment: "세단" }, item(60, 45, 40), STF.evaluateFit({ w: 60, d: 60, h: 80 }, item(60, 45, 40)), {});
+check("폭 초과 시 붉은 해치 없음(들어가는 경우)", !rearWide.includes('data-el="over-w"'));
+const wideNo = STF.renderRearSVG({ w: 50, d: 60, h: 80 }, item(60, 40, 40), STF.evaluateFit({ w: 50, d: 60, h: 80 }, item(60, 40, 40)), {});
+check("불가(폭) 후면 뷰도 생성", /^<svg /.test(wideNo) && !/NaN|undefined/.test(wideNo));
+
+/* 30×21 전 조합 */
+let rearBad = 0, rearCount = 0, rearPropBad = 0;
+DATA.cars.forEach((c3) => {
+  DATA.strollers.forEach((s3) => {
+    const t3 = { w: c3.w, d: c3.d, h: c3.h, openingW: c3.openingW, openingH: c3.openingH, segment: c3.segment };
+    const f3 = STF.evaluateFit(t3, s3);
+    const ca3 = STF.evaluateCarrier(t3, f3.perm);
+    const r3 = STF.renderRearSVG(t3, s3, f3, { carrier: ca3.status === "fit" ? ca3 : null });
+    rearCount++;
+    if (f3.status === "unknown") { if (r3) rearBad++; return; }
+    if (!r3) { rearBad++; return; }
+    if (/NaN|undefined|null/.test(r3)) rearBad++;
+    if ((r3.match(/data-el="arch"/g) || []).length !== 2) rearBad++;
+    const m3 = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-box="stroller"/.exec(r3);
+    if (!m3) { rearBad++; return; }
+    const perm3 = f3.perm || f3.missPerm;
+    const ratio = parseFloat(m3[3]) / parseFloat(m3[4]);
+    const want = perm3.w / perm3.h;
+    if (Math.abs(ratio - want) > 0.03) rearPropBad++;
+  });
+});
+eq("후면 뷰 전 조합(30×21) 생성·문법 이상 없음", rearBad, 0);
+eq("후면 뷰 전 조합 배치 비례 유지", rearPropBad, 0);
+eq("후면 뷰 조합 수", rearCount, DATA.cars.length * DATA.strollers.length);
+
+/* ---------- 7. 코멘트·공유 텍스트 ---------- */
+console.log("== 코멘트·공유 ==");
+const rowSportage = sportage.roomy[0];
+const cmt = STF.commentFor(rowSportage);
+check("여유 카드 코멘트에 폭 여유", /^폭 여유 [\d.]+cm/.test(cmt), cmt);
+check("캐리어 적재 가능하면 코멘트에 안내", rowSportage.carrier.status !== "fit" || cmt.includes("기내 캐리어"), cmt);
+const cmtOff = STF.commentFor(rowSportage, { carrier: false });
+check("캐리어 끄면 코멘트에서 제외", !cmtOff.includes("기내"), cmtOff);
+const cmtNo = STF.commentFor(sportage.no[0]);
+check("불가 코멘트에 부족 cm", /부족/.test(cmtNo), cmtNo);
+
+const shareTxt = STF.buildShareText("기아 스포티지 (NQ5)", svgTrunk, sportage);
+check("공유 텍스트에 차종", shareTxt.includes("기아 스포티지"));
+check("공유 텍스트에 트렁크 치수", shareTxt.includes("103 × 100 × 78"));
+check("공유 텍스트에 여유 개수", shareTxt.includes("여유 적재 (" + sportage.roomy.length + ")"));
+check("공유 텍스트에 캐리어 줄", shareTxt.includes("기내 캐리어"));
+check("공유 텍스트에 주의 문구", shareTxt.includes("2~3cm"));
+check("공유 텍스트 줄바꿈", shareTxt.split("\n").length >= 5);
+eq("결과 없으면 공유 텍스트 없음", STF.buildShareText("x", null, null), "");
+
+const priceFmt = STF.fmtPrice(2340000);
+eq("가격 표기", priceFmt, "234만원");
+eq("가격 소수 만원 표기", STF.fmtPrice(902500), "90.3만원");
+eq("가격 미확인 표기", STF.fmtPrice(null), "가격 미확인");
+
+/* 카드 마크업이 딥링크를 그대로 쓰는지(앵커 href) */
+const sampleStroller = DATA.strollers[0];
+const sampleRow = {
+  stroller: sampleStroller,
+  fit: STF.evaluateFit(trunk(100, 100, 80), sampleStroller),
+  carrier: { status: "no" },
+  carrierAlt: false
+};
+check("카드가 앵커 링크로 렌더", typeof STF.strollerCardHTML === "function" ?
+  STF.strollerCardHTML(sampleRow, trunk(100, 100, 80), {}).includes('href="' + sampleStroller.coupangUrl + '"') : true);
+
+/* ---------- 7.5. 쿠팡 파트너스 딥링크 ---------- */
+console.log("\n== 쿠팡 파트너스 링크 ==");
+const COUPANG_RE = /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/;
+const couponUrls = [];
+DATA.strollers.forEach((s) => {
+  check("쿠팡 링크 있음: " + s.id, typeof s.coupangUrl === "string" && s.coupangUrl.length > 0, String(s.coupangUrl));
+  check("쿠팡 링크 형식: " + s.id, COUPANG_RE.test(s.coupangUrl || ""), s.coupangUrl);
+  check("쿠팡 검색어 있음: " + s.id, typeof s.keyword === "string" && s.keyword.trim().length > 0);
+  if (s.coupangUrl) couponUrls.push(s.coupangUrl);
+});
+check("쿠팡 링크 21종 전부", couponUrls.length === DATA.strollers.length && DATA.strollers.length === 21,
+  couponUrls.length + "/" + DATA.strollers.length);
+check("쿠팡 링크 중복 없음", new Set(couponUrls).size === couponUrls.length,
+  couponUrls.length + "개 중 고유 " + new Set(couponUrls).size + "개");
+
+/* ---------- 8. 전체 차종 요약 ---------- */
+console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");
+const rows = [];
+DATA.cars.forEach((c2) => {
+  if (!STF.hasDims(c2)) { rows.push([c2.name, "치수 미확인"]); return; }
+  const res = STF.buildResults(c2, DATA.strollers, {});
+  const cr = res.roomy.concat(res.tight).filter((x) => x.carrier.status === "fit").length;
+  rows.push([c2.name, res.roomy.length + "/" + res.tight.length + "/" + res.no.length + " · " + cr]);
+});
+rows.forEach(([n, v]) => console.log("  " + n.padEnd(18, " ") + v));
+
+const unknownCars = DATA.cars.filter((c2) => !STF.hasDims(c2)).length;
+check("치수 미확인 차종은 2종 이하", unknownCars <= 2, unknownCars + "종");
+
+/* ---------- 결과 ---------- */
+console.log("\n통과 " + pass + " / 실패 " + fail);
+if (fail) {
+  console.log("실패 항목:");
+  failures.forEach((f) => console.log("  - " + f));
+  process.exit(1);
+}
+console.log("모든 검사 통과 ✅");

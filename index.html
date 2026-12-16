@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>트렁크핏 — 내 차 트렁크에 유모차가 들어갈까?</title>
+  <meta name="description" content="내 차 트렁크 실측 치수 위에 접은 유모차를 도면으로 그려 적재 여부와 남는 공간을 cm 단위로 판정합니다. 20인치 기내 캐리어까지 같이 들어가는지도 확인. 회원가입 없이 바로." />
+  <meta name="theme-color" content="#0B2338" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230B2338'/%3E%3Cpath d='M22 58h56M78 58V40' stroke='%2334D399' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='36' cy='68' r='7' fill='%2334D399'/%3E%3Ccircle cx='64' cy='68' r='7' fill='%2334D399'/%3E%3C/svg%3E" />
+  <meta property="og:title" content="트렁크핏 — 내 차 트렁크에 유모차가 들어갈까?" />
+  <meta property="og:description" content="차종을 고르면 트렁크 바닥 도면 위에 유모차가 들어가는 모습과 남는 공간을 그려 드립니다." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 14h18" />
+            <path d="M21 14v-3.2a2 2 0 0 0-1.4-1.9l-3.1-1-1.9-2.4a2 2 0 0 0-1.6-.8H8.6a2 2 0 0 0-1.7 1l-1.2 2-1.4.7A2 2 0 0 0 3 9.9V14" />
+            <circle cx="7.5" cy="17.5" r="2" />
+            <circle cx="16.5" cy="17.5" r="2" />
+          </svg>
+        </span>
+        <span class="brand__text">
+          <strong>트렁크핏</strong>
+          <small>유모차 적재 도면</small>
+        </span>
+      </div>
+      <span class="topbar__badge" id="data-badge">데이터 2026.12.17</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">맘카페 단골 질문, 이제 도면으로</p>
+      <h1>이 차 트렁크에<br />이 유모차, 들어갈까?</h1>
+      <p class="hero__sub">
+        트렁크 바닥 실측 치수 위에 접은 유모차를 <strong>도면으로 그려</strong>
+        얼마나 남는지, <em>기내 캐리어까지</em> 같이 들어가는지까지 cm 단위로 판정합니다.
+        결과 카드를 <strong>좌우로 넘기면</strong> 트렁크 뒤에서 본 실제 모습과 위에서 본 평면 도면을
+        번갈아 볼 수 있습니다.
+      </p>
+      <div class="hero__stats">
+        <span><b>30</b> 차종 실측</span>
+        <span><b>21</b> 유모차 공식 치수</span>
+        <span><b>6</b> 방향 회전 계산</span>
+      </div>
+    </section>
+
+    <section class="card" id="car-step" aria-labelledby="car-step-title">
+      <div class="card__head">
+        <span class="stepnum" aria-hidden="true">1</span>
+        <h2 id="car-step-title">내 차 트렁크</h2>
+      </div>
+
+      <div class="segmented" role="tablist" aria-label="차량 입력 방식">
+        <button class="segmented__btn is-active" id="mode-list" role="tab" aria-selected="true" aria-controls="car-picker">차종으로 찾기</button>
+        <button class="segmented__btn" id="mode-custom" role="tab" aria-selected="false" aria-controls="custom-panel">직접 입력</button>
+      </div>
+
+      <div id="car-picker" role="tabpanel" aria-labelledby="mode-list">
+        <div class="grid2 grid2--car">
+          <label class="field">
+            <span class="field__label">차종 검색</span>
+            <input type="search" id="car-search" placeholder="예: 스포티지, 카니발, 모델Y" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span class="field__label">차종 선택</span>
+            <select id="car-select" size="1">
+              <option value="">— 차종을 선택하세요 —</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="chiprow" id="brand-chips" aria-label="브랜드 빠른 선택"></div>
+
+        <div id="car-info" class="info" hidden></div>
+
+        <p class="hint">
+          목록에 내 차가 없거나 트림이 다르면 <button type="button" class="linklike" id="to-custom">직접 입력</button>으로
+          줄자 실측값을 넣어 주세요. 같은 차종도 트림·시트 위치에 따라 몇 cm 차이가 납니다.
+        </p>
+      </div>
+
+      <div id="custom-panel" role="tabpanel" aria-labelledby="mode-custom" hidden>
+        <p class="hint hint--tight">
+          트렁크 바닥에서 <strong>휠하우스 사이 가장 좁은 폭</strong>, 2열 등받이부터 트렁크 입구까지의 <strong>깊이</strong>,
+          바닥부터 <strong>가장 낮은 천장(또는 개구부 상단)</strong>까지의 높이를 재면 가장 정확합니다.
+        </p>
+        <div class="grid3">
+          <label class="field">
+            <span class="field__label">폭 (cm)</span>
+            <input type="number" id="custom-w" inputmode="decimal" min="30" max="250" step="0.1" placeholder="예: 103" />
+          </label>
+          <label class="field">
+            <span class="field__label">깊이 (cm)</span>
+            <input type="number" id="custom-d" inputmode="decimal" min="20" max="250" step="0.1" placeholder="예: 95" />
+          </label>
+          <label class="field">
+            <span class="field__label">높이 (cm)</span>
+            <input type="number" id="custom-h" inputmode="decimal" min="20" max="200" step="0.1" placeholder="예: 78" />
+          </label>
+        </div>
+        <div class="grid2">
+          <label class="field">
+            <span class="field__label">개구부 높이 (cm, 선택)</span>
+            <input type="number" id="custom-ow" inputmode="decimal" min="20" max="200" step="0.1" placeholder="모르면 비워두세요" />
+          </label>
+          <label class="field">
+            <span class="field__label">개구부 폭 (cm, 선택)</span>
+            <input type="number" id="custom-oh" inputmode="decimal" min="20" max="250" step="0.1" placeholder="모르면 비워두세요" />
+          </label>
+        </div>
+        <button type="button" class="btn btn--primary" id="apply-custom">이 치수로 도면 그려보기</button>
+      </div>
+    </section>
+
+    <section class="card" id="filter-step" aria-labelledby="filter-step-title">
+      <div class="card__head">
+        <span class="stepnum" aria-hidden="true">2</span>
+        <h2 id="filter-step-title">원하는 유모차</h2>
+      </div>
+
+      <div class="filter">
+        <span class="filter__label" id="label-type">유형</span>
+        <div class="chiprow" id="filter-type" role="group" aria-labelledby="label-type"></div>
+      </div>
+      <div class="filter">
+        <span class="filter__label" id="label-weight">무게</span>
+        <div class="chiprow" id="filter-weight" role="group" aria-labelledby="label-weight"></div>
+      </div>
+      <div class="filter">
+        <span class="filter__label" id="label-price">가격</span>
+        <div class="chiprow" id="filter-price" role="group" aria-labelledby="label-price"></div>
+      </div>
+      <div class="filter filter--carrier">
+        <span class="filter__label" id="label-carrier">추가</span>
+        <div class="chiprow" id="filter-carrier" role="group" aria-labelledby="label-carrier"></div>
+      </div>
+      <p class="hint hint--filter" id="filter-hint">무게·가격은 ‘이하’ 기준입니다</p>
+    </section>
+
+    <section class="result-head" id="result-head" aria-live="polite">
+      <h2 class="result-head__title" id="result-title">차종을 선택하면 결과가 나옵니다</h2>
+      <p class="result-head__sub" id="result-sub">차종을 고르면 트렁크 도면 위에 유모차가 어디에 어떻게 들어가는지 그려 드립니다.</p>
+    </section>
+
+    <aside class="disclosure" id="disclosure">
+      <span class="disclosure__tag">광고 고지</span>
+      <p>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+    </aside>
+
+    <section id="results" aria-live="polite" aria-busy="false"></section>
+
+    <section class="method" aria-labelledby="method-title">
+      <h2 id="method-title">도면과 판정 기준</h2>
+      <ul>
+        <li><strong>뒤에서 보기</strong>는 트렁크 뒤에서 실제로 본 모습입니다. 좌우 벽면의 <em>휠하우스 돌출</em> 사이(내측 최소폭)에 접은 유모차를 배치 폭 × 배치 높이 그대로 그리고, 20인치 기내 캐리어가 같이 들어가면 함께 세워 둡니다. 세단처럼 개구부(문) 높이가 내부 높이보다 낮으면 <em>입구 높이선</em>을 점선으로 표시합니다. 카드를 <strong>좌우로 넘기거나</strong> 위의 탭으로 <strong>위에서 보기</strong>(평면 도면)로 바꿀 수 있습니다.</li>
+        <li><strong>도면은 실측 비례</strong>입니다. 트렁크 바닥(폭 × 깊이)을 실제 비율로 그리고, 접은 유모차를 가장 유리한 방향(6방향 중 최소 여유가 최대)으로 놓은 모습을 그립니다.</li>
+        <li><strong>여유 있게 적재</strong> — 가장 좁은 곳에서도 5cm 이상 남음. <strong>딱 맞게 적재</strong> — 들어가지만 5cm 미만. <strong>적재 불가</strong> — 어떤 방향으로도 들어가지 않음.</li>
+        <li><strong>기내 캐리어 판정</strong>은 보수적으로 계산합니다. 유모차를 뺀 뒤 남는 <em>직사각형 공간</em>(옆 전체 폭 × 트렁크 깊이, 또는 트렁크 폭 × 앞쪽 남은 깊이)에 20인치 캐리어(55×40×23cm) 바닥면이 돌려서 들어가고 높이도 남아야 "가능"으로 봅니다. 실제로는 더 들어갈 수 있어도, 안 들어간다고 나올 수 있습니다.</li>
+        <li>트렁크는 곡면·단차·바퀴 돌출이 있어 상자로 근사합니다. 실제와 2~3cm 차이가 날 수 있습니다.</li>
+        <li>개구부 치수가 확인된 차종은 <strong>개구부 통과 주의</strong>를 표시합니다(세단은 문 높이가 낮아 본체가 들어가도 넣기 어렵습니다).</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      <p>
+        트렁크 치수 출처: 마이라이드(줄자 실측), ADAC Autotest, Carstroty 실측, 제조사 공식 자료.
+        유모차 치수 출처: 각 브랜드 공식 사양·판매처 고시.
+      </p>
+      <p>가격은 2026-12-17 확인 기준 최저가로, 판매처·시점에 따라 달라집니다.</p>
+      <p class="footer__contact">제보·수정 요청: 내 차 실측값을 보내주시면 다음 버전에 반영합니다.</p>
+    </footer>
+  </main>
+
+  <div class="actionbar" id="actionbar" hidden>
+    <div class="actionbar__summary" id="actionbar-summary"></div>
+    <button type="button" class="btn btn--share" id="share-btn">결과 공유하기</button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <div class="sharebox" id="share-fallback" hidden>
+    <div class="sharebox__card">
+      <h2>결과 공유</h2>
+      <p id="share-status">아래 글을 길게 눌러 전체 선택한 뒤 복사해 주세요.</p>
+      <textarea id="share-text" readonly rows="8" aria-label="공유할 결과 텍스트"></textarea>
+      <button type="button" class="btn btn--ghost" id="share-close">닫기</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
