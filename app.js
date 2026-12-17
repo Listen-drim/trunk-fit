@@ -436,21 +436,29 @@
 
   /**
    * 캐리어가 실제로 놓이는 위치(cm, 트렁크 좌상단 기준)
-   *  - 유모차는 탑뷰·후면 뷰 모두 왼쪽 벽에 붙이므로, 캐리어는 언제나 유모차 오른쪽 빈 폭 쪽으로 놓는다.
+   *  - 유모차는 탑뷰·후면 뷰 모두 왼쪽 벽에서 inset(실사용 margin/2) 만큼 안쪽에 두므로,
+   *    캐리어는 유모차 오른쪽 빈 폭 쪽에 놓는다.
    *    (두 뷰가 같은 함수를 쓰기 때문에 좌우가 어긋나지 않는다)
+   *  - inset 을 주면 유모차 실측 박스와 겹치지 않는 빈 공간 가운데에 놓는다.
    */
-  function carrierPlace(trunk, perm, carrier) {
+  function carrierPlace(trunk, perm, carrier, inset) {
     if (!carrier || carrier.status !== "fit" || !perm) return null;
+    var i = typeof inset === "number" && isFinite(inset) && inset > 0 ? inset : 0;
     var fp = carrier.footprint;
     var freeW = trunk.w - perm.w;                 // 유모차 오른쪽 빈 폭
     if (carrier.strip === "side") {
-      return { x: perm.w + (freeW - fp.w) / 2, y: (trunk.d - fp.d) / 2, w: fp.w, d: fp.d };
+      var roomW = freeW - i;
+      var x = i + perm.w + (roomW - fp.w) / 2;
+      x = Math.max(i + perm.w, Math.min(x, trunk.w - fp.w));
+      return { x: x, y: (trunk.d - fp.d) / 2, w: fp.w, d: fp.d };
     }
-    /* 앞(입구 쪽) 공간 — 깊이 방향으로는 유모차 뒤, 가로로는 유모차 옆 빈 폭에 세운다 */
+    /* 앞(2열 등받이 쪽) 공간 — 탑뷰에서는 유모차 위쪽 띠, 가로로는 오른쪽 빈 폭에 둔다 */
     var sd = trunk.d - perm.d;
-    var x = perm.w + Math.max(0, (freeW - fp.w) / 2);
-    x = Math.min(x, Math.max(0, trunk.w - fp.w));   // 오른쪽 벽을 넘지 않게
-    return { x: x, y: perm.d + (sd - fp.d) / 2, w: fp.w, d: fp.d };
+    var x2 = perm.w + Math.max(0, (freeW - fp.w) / 2);
+    x2 = Math.min(x2, Math.max(0, trunk.w - fp.w));   // 오른쪽 벽을 넘지 않게
+    var roomD = Math.max(0, sd - i);
+    var y2 = Math.max(0, (roomD - fp.d) / 2);
+    return { x: x2, y: y2, w: fp.w, d: fp.d };
   }
 
   /** 유모차 이름 검색 — 모델명·브랜드명에 검색어(띄어쓰기 토큰 모두)가 들어 있으면 매칭 */
@@ -745,7 +753,7 @@
     var extW = round1(innerW + marginCm);
     var extD = round1(innerD + marginCm);
     var padL = compact ? 6 : 22;
-    var padT = compact ? 6 : 20;
+    var padTBase = compact ? 6 : 20;
     var padR = compact ? 6 : 30;
     var padB = compact ? 6 : 40;
     var maxW = compact ? 272 : 300;
@@ -756,6 +764,8 @@
     var px = (function (v) { return v * s; });
     var pw = px(perm.w), pd = px(perm.d);
     var mpx = px(marginCm);
+    /* 점선 버퍼가 2열 등받이 바깥(위)으로 넘치는 만큼 위 여백을 늘려 도면에서 잘리지 않게 한다 */
+    var padT = padTBase + Math.max(0, innerD - trunk.d) * s;
     var bx = padL + mpx, by = padT + mpx;
     var ux = bx + aw * s;           // 휠하우스 사이 유효 적재 폭 시작
     var bandW = px(trunk.w);        // 휠하우스 내측 최소폭
@@ -804,28 +814,43 @@
       });
     }
 
-    /* 남는 공간 (옆 / 앞) */
+    /* 유모차 실측 박스 — 왼쪽 휠하우스 내측(ux)·트렁크 입구(아래)에서 margin/2 안쪽으로.
+       여유가 margin/2 보다 좁은 빠듯한 변에서는 실측 박스가 벽 밖으로 나가지 않게 안쪽에 붙인다 */
+    var bandR = ux + bandW;
+    var boxX = ux + mpx / 2;
+    if (bandR - pw < boxX) boxX = Math.max(ux, bandR - pw);
+    var boxY = by + fd - mpx / 2 - pd;
+    if (boxY < by) boxY = by;
+    var boxR = boxX + pw;
+    /* 실사용 체감 부피 점선 버퍼 — 총 크기 (실측 변 + margin), 왼쪽 벽·입구에서 시작해 오른쪽·2열 등받이 쪽으로만 뻗는다 */
+    var bufX = ux;
+    var bufY = by + fd - pd - mpx;
+    var bufW = pw + mpx;
+    var bufH = pd + mpx;
+    var bufRight = bufX + bufW;
+
+    /* 남는 공간 (옆 / 앞) — 유모차 실측 박스 바깥 */
     var rightW = Math.max(0, trunk.w - perm.w) * s;
     var frontD = Math.max(0, trunk.d - perm.d) * s;
     var bandStroke = toneKey === "no" ? "rgba(251,113,133,.45)" : "rgba(126,157,173,.45)";
     var carrierStrip = carrier ? carrier.strip : null;
     if (fit.status !== "no" && rightW > 0.5 && carrierStrip !== "side") {
-      out.push('<rect x="' + f(ux + pw) + '" y="' + f(by) + '" width="' + f(rightW) + '" height="' + f(pd) +
+      out.push('<rect x="' + f(boxR) + '" y="' + f(boxY) + '" width="' + f(Math.max(0, bandR - boxR)) + '" height="' + f(pd) +
         '" fill="rgba(255,255,255,.035)" stroke="' + bandStroke + '" stroke-width="0.8" stroke-dasharray="3 3" />');
     }
     if (fit.status !== "no" && frontD > 0.5 && carrierStrip !== "front") {
-      out.push('<rect x="' + f(ux) + '" y="' + f(by + pd) + '" width="' + f(bandW) + '" height="' + f(frontD) +
+      out.push('<rect x="' + f(ux) + '" y="' + f(by) + '" width="' + f(bandW) + '" height="' + f(Math.max(0, boxY - by)) +
         '" fill="rgba(255,255,255,.035)" stroke="' + bandStroke + '" stroke-width="0.8" stroke-dasharray="3 3" />');
     }
 
-    /* 실사용 체감 부피 점선 버퍼 — 실측 박스 바깥으로 +margin(디럭스·절충형 5cm / 휴대용 3cm) */
-    out.push('<rect x="' + f(ux - mpx) + '" y="' + f(by - mpx) + '" width="' + f(pw + mpx * 2) + '" height="' + f(pd + mpx * 2) +
+    /* 실사용 체감 부피 점선 버퍼 — 총 크기 (실측 변 + margin), 판정 기준과 같은 크기 */
+    out.push('<rect x="' + f(bufX) + '" y="' + f(bufY) + '" width="' + f(bufW) + '" height="' + f(bufH) +
       '" rx="' + f(Math.min(6, mpx * 1.4)) + '" fill="rgba(251,146,60,.08)" stroke="' + DIAG.buffer +
       '" stroke-width="1.3" stroke-dasharray="4 3" data-el="real-buffer" data-margin="' + f(marginCm) + '" />');
 
     /* 추가 짐(캐리어·기저귀 가방·웨건) — 선택한 프리셋의 이름·치수를 그대로 반영 */
     if (carrier) {
-      var place = carrierPlace(trunk, perm, carrier);
+      var place = carrierPlace(trunk, perm, carrier, marginCm / 2);
       if (place) {
         var cx = ux + px(place.x), cy = by + px(place.y);
         var cw = px(place.w), ch = px(place.d);
@@ -849,14 +874,14 @@
     }
 
     /* 유모차 */
-    out.push('<rect x="' + f(ux) + '" y="' + f(by) + '" width="' + f(pw) + '" height="' + f(pd) +
-      '" rx="3" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.7" data-box="plan-stroller" data-cm-x="0" />');
+    out.push('<rect x="' + f(boxX) + '" y="' + f(boxY) + '" width="' + f(pw) + '" height="' + f(pd) +
+      '" rx="3" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.7" data-box="plan-stroller" data-cm-x="' + f(round1((boxX - ux) / s)) + '" />');
     var glyphSize = Math.min(pw, pd) * 0.52;
     if (glyphSize > 9) {
-      out.push(strollerGlyph(ux + pw / 2, by + pd / 2 + (compact ? 0 : -1), Math.min(glyphSize, compact ? 20 : 30), tone.stroke, 0.95));
+      out.push(strollerGlyph(boxX + pw / 2, boxY + pd / 2 + (compact ? 0 : -1), Math.min(glyphSize, compact ? 20 : 30), tone.stroke, 0.95));
     }
     if (!compact && pw > 42 && pd > 26) {
-      out.push('<text x="' + f(ux + 5) + '" y="' + f(by + 12) + '" font-size="9" fill="' + tone.ink +
+      out.push('<text x="' + f(boxX + 5) + '" y="' + f(boxY + 12) + '" font-size="9" fill="' + tone.ink +
         '" font-weight="700">' + fmtNum(perm.w) + " × " + fmtNum(perm.d) + "</text>");
     }
 
@@ -869,13 +894,29 @@
     /* 치수 표기 */
     if (!compact) {
       // 남는 공간 숫자 (캐리어가 그려진 경우 칩으로 대신 표시)
+      // 주황 점선 버퍼 바깥에 글자가 들어갈 자리가 있으면 그 안 가운데에, 없으면 점선과 겹치지 않게 외벽 오른쪽에 둔다
       if (!carrier && rightW >= 20) {
-        out.push('<text x="' + f(ux + pw + rightW / 2) + '" y="' + f(by + pd / 2 + 3) +
-          '" text-anchor="middle" font-size="9" fill="' + DIAG.dim + '">+' + fmtNum(trunk.w - perm.w) + "</text>");
+        var rTxt = "+" + fmtNum(trunk.w - perm.w);
+        var zoneR = bandR - bufRight;
+        if (zoneR >= rTxt.length * 4.9 + 1.5) {
+          out.push('<text x="' + f((bufRight + bandR) / 2) + '" y="' + f(boxY + pd / 2 + 3) +
+            '" text-anchor="middle" font-size="8.5" fill="' + DIAG.dim + '" data-el="free-w">' + rTxt + "</text>");
+        } else if (fit.status !== "no") {
+          out.push('<text x="' + f(bx + fw + 5) + '" y="' + f(boxY + pd / 2 + 3) +
+            '" font-size="8.5" fill="' + DIAG.dim + '" data-el="free-w">' + rTxt + "</text>");
+        }
       }
       if (!carrier && frontD >= 18) {
-        out.push('<text x="' + f(ux + bandW / 2) + '" y="' + f(by + pd + frontD / 2 + 3) +
-          '" text-anchor="middle" font-size="9" fill="' + DIAG.dim + '">+' + fmtNum(trunk.d - perm.d) + "</text>");
+        var dTxt = "+" + fmtNum(trunk.d - perm.d);
+        var zoneD = bufY - by;
+        if (zoneD >= 11) {
+          out.push('<text x="' + f(ux + bandW / 2) + '" y="' + f((by + bufY) / 2 + 3) +
+            '" text-anchor="middle" font-size="8.5" fill="' + DIAG.dim + '" data-el="free-d">' + dTxt + "</text>");
+        } else if (fit.status !== "no") {
+          // 세로가 빠듯해 버퍼 위에 자리가 없으면 2열 등받이 라벨 오른쪽에 붙여 점선과 겹치지 않게 한다
+          out.push('<text x="' + f(bx + fw / 2 + 34) + '" y="' + f(by - mpx - 8) +
+            '" font-size="8.5" fill="' + DIAG.dim + '" data-el="free-d">' + dTxt + "</text>");
+        }
       }
       // 바닥 폭 (휠하우스 사이, 아래)
       var footY = padT + extD * s;
@@ -1168,8 +1209,10 @@
 
     var cavL = wallT, cavR = wallT + bodyW;
     var bandL = cavL + aw, bandR = bandL + w;
-    /* 탑뷰(renderPlanSVG)와 같은 기준: 유모차는 왼쪽 벽(휠하우스 내측)에 붙이고 남는 공간·캐리어는 오른쪽 */
-    var boxL = bandL;
+    /* 탑뷰(renderPlanSVG)와 같은 기준: 유모차는 왼쪽 휠하우스 내측(bandL)에서 margin/2 안쪽에 둔다.
+       여유가 margin/2 보다 좁으면 실측 박스가 오른쪽 휠하우스 밖으로 나가지 않게 안쪽에 붙인다 */
+    var boxL = bandL + marginCm / 2;
+    if (bandR - perm.w < boxL) boxL = Math.max(bandL, bandR - perm.w);
     var boxR = boxL + perm.w;
 
     var idBody = nextId("rb");
@@ -1331,7 +1374,7 @@
     /* 캐리어 가로 위치는 탑뷰와 같은 carrierPlace() 값을 쓴다 — 두 뷰의 좌우가 어긋나지 않게 */
     var sideCarrier = "";
     var frontCarrier = "";
-    var carrierSpot = carrier ? carrierPlace(trunk, perm, carrier) : null;
+    var carrierSpot = carrier ? carrierPlace(trunk, perm, carrier, marginCm / 2) : null;
     if (carrierSpot) {
       var fp = carrier.footprint || { w: 0, h: 0 };
       var spotX = round1(bandL + carrierSpot.x);
@@ -1344,13 +1387,12 @@
     }
     if (sideCarrier) out.push(sideCarrier);
 
-    /* 실사용 체감 부피 점선 버퍼 — 실측 박스 좌우·위로 +margin(디럭스·절충형 5cm / 휴대용 3cm) */
-    out.push('<rect x="' + f(X(boxL - marginCm)) + '" y="' + f(fy(shownH + marginCm)) + '" width="' + f((perm.w + marginCm * 2) * s) +
+    /* 실사용 체감 부피 점선 버퍼 — 총 크기 (실측 변 + margin). 왼쪽 벽·바닥에서 시작해 오른쪽·천장 쪽으로만 뻗는다 */
+    out.push('<rect x="' + f(X(bandL)) + '" y="' + f(fy(shownH + marginCm)) + '" width="' + f((perm.w + marginCm) * s) +
       '" height="' + f((shownH + marginCm) * s) + '" rx="' + f(Math.min(9, 2.6 * s)) + '" fill="rgba(251,146,60,.07)" stroke="' + DIAG.buffer +
       '" stroke-width="1.3" stroke-dasharray="4 3" data-el="real-buffer" data-margin="' + f(marginCm) + '" />');
 
-    /* 유모차 — 실측 배치 폭 × 배치 높이 그대로 */
-    /* 유모차 — 실측 배치 폭 × 배치 높이 그대로, 왼쪽 벽에 붙임 */
+    /* 유모차 — 실측 배치 폭 × 배치 높이 그대로, 왼쪽 벽에서 margin/2 안쪽 */
     out.push('<rect x="' + f(X(boxL)) + '" y="' + f(fy(shownH)) + '" width="' + f(perm.w * s) + '" height="' + f(shownH * s) +
       '" rx="' + f(2.2 * s) + '" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.7"' +
       (toneKey === "no" ? ' stroke-dasharray="5 3"' : "") + ' data-box="stroller" data-cm-x="' + f(round1(boxL - bandL)) + '"/>');
@@ -1446,9 +1488,11 @@
       chips.push('<span class="dchip">필요 ' + fmtNum(fit.missPerm ? fit.missPerm.w : 0) + "×" +
         fmtNum(fit.missPerm ? fit.missPerm.d : 0) + "×" + fmtNum(fit.missPerm ? fit.missPerm.h : 0) + "cm</span>");
     } else {
-      chips.push('<span class="dchip">가로 여유 <b>+' + fmtNum(fit.clear.w) + "</b></span>");
-      chips.push('<span class="dchip">세로 여유 <b>+' + fmtNum(fit.clear.d) + "</b></span>");
-      chips.push('<span class="dchip">높이 여유 <b>+' + fmtNum(fit.clear.h) + "</b></span>");
+      var mClear = fitMargin(item, fit);
+      var tightCls = function (v) { return v < mClear - 1e-9 ? " chip--tight" : ""; };
+      chips.push('<span class="dchip' + tightCls(fit.clear.w) + '">가로 여유 <b>+' + fmtNum(fit.clear.w) + "</b></span>");
+      chips.push('<span class="dchip' + tightCls(fit.clear.d) + '">세로 여유 <b>+' + fmtNum(fit.clear.d) + "</b></span>");
+      chips.push('<span class="dchip' + tightCls(fit.clear.h) + '">높이 여유 <b>+' + fmtNum(fit.clear.h) + "</b></span>");
     }
     if (carrier) {
       chips.push('<span class="dchip dchip--cargo" data-cargo-chip="' + escAttr(carrier.cargoId || "") + '">추가 짐 ' +
@@ -1456,11 +1500,11 @@
     }
 
     var legend = '<span class="diag__legend">' +
-      '<i class="lg lg--stroller"></i>유모차' +
-      '<i class="lg lg--buffer"></i>시트·바퀴 여유(+' + fmtNum(round1(fitMargin(item, fit))) + 'cm)' +
-      '<i class="lg lg--free"></i>남는 공간' +
+      '<span class="lgrow"><i class="lg lg--stroller"></i>유모차' +
+      '<i class="lg lg--buffer"></i>시트·바퀴 여유(+' + fmtNum(round1(fitMargin(item, fit))) + 'cm)</span>' +
+      '<span class="lgrow"><i class="lg lg--free"></i>남는 공간' +
       (carrier ? '<i class="lg lg--carrier"></i>' + escapeHtml(cargoCardName(carrier)) : "") +
-      '<i class="lg lg--arch"></i>휠하우스' +
+      '<i class="lg lg--arch"></i>휠하우스</span>' +
       "</span>";
 
     var tabCls = compact ? " diag-tab--sm" : "";

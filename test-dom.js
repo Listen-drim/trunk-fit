@@ -166,6 +166,29 @@ setTimeout(() => {
     .every((c) => !c.querySelector(".verdict-note")));
   check("빠듯함 카드에도 도면 버퍼 2장", tightCards.every((c) => c.querySelectorAll('[data-el="real-buffer"]').length === 2));
 
+  /* 빠듯한 변 칩 강조 — 0 <= 여유 < margin 인 변에만 chip--tight */
+  let tightChipBad = 0, tightChipN = 0, tightChipHit = 0;
+  allCards.forEach((c) => {
+    const sd = DATA.strollers.find((x) => x.id === c.dataset.id);
+    const mm = sd.type === "휴대용" ? 3 : 5;
+    c.querySelectorAll(".dchip").forEach((el) => {
+      const mt = /(가로|세로|높이) 여유 \+([\d.]+)/.exec(el.textContent);
+      if (!mt) return;
+      tightChipN++;
+      const isTight = parseFloat(mt[2]) < mm - 1e-9;
+      if (isTight) tightChipHit++;
+      if (el.classList.contains("chip--tight") !== isTight) tightChipBad++;
+    });
+  });
+  check("빠듯한 변 칩 강조 = 여유 < margin 인 변에만", tightChipBad === 0 && tightChipN > 0 && tightChipHit > 0,
+    tightChipBad + "건 불일치 / 칩 " + tightChipN + "개 · 강조 " + tightChipHit);
+  check("빠듯함 카드는 최소 한 변 chip--tight", tightCards.length > 0 &&
+    tightCards.every((c) => c.querySelectorAll(".dchip.chip--tight").length >= 1));
+  check("여유 적재 카드에는 chip--tight 없음",
+    qsa(".stroller--roomy").length > 0 && qsa(".stroller--roomy").every((c) => !c.querySelector(".chip--tight")));
+  check("새 칩 테두리 스타일(.dchip.chip--tight) 정의", /\.dchip\.chip--tight\s*\{[^}]*#fdba74/.test(
+    fs.readFileSync(path.join(__dirname, "styles.css"), "utf8")));
+
   sel.value = "sportage-nq5";
   sel.dispatchEvent(new win.Event("change", { bubbles: true }));
   check("차종을 다시 고르면 추천 5개로 복귀", qsa(".block--picks .stroller").length === 5,
@@ -226,14 +249,28 @@ setTimeout(() => {
   const planBoxes = qsa('.diag-slide[data-slide="top"] [data-box="plan-stroller"]');
   check("후면 뷰 유모차 박스 수", rearBoxes.length === cards.length, rearBoxes.length + "/" + cards.length);
   check("탑뷰 유모차 박스 수", planBoxes.length === cards.length, planBoxes.length + "/" + cards.length);
-  check("후면 뷰 유모차는 왼쪽 벽에 붙음(cx=0)",
-    rearBoxes.every((el) => el.getAttribute("data-cm-x") === "0"),
-    rearBoxes.map((el) => el.getAttribute("data-cm-x")).filter((v) => v !== "0").join(","));
-  check("탑뷰 유모차는 왼쪽 벽에 붙음(cx=0)",
-    planBoxes.every((el) => el.getAttribute("data-cm-x") === "0"),
-    planBoxes.map((el) => el.getAttribute("data-cm-x")).filter((v) => v !== "0").join(","));
+  const marginOfCard = (el) => {
+    const c = el.closest(".stroller");
+    const sd = DATA.strollers.find((x) => x.id === c.dataset.id);
+    return sd.type === "휴대용" ? 3 : 5;
+  };
+  /* 왼쪽 벽에서 안쪽 여백 = margin/2, 여유가 그보다 좁은 빠듯한 변은 벽 안쪽에 붙인 최대치(여유) */
+  const insetOfCard = (el) => {
+    const c = el.closest(".stroller");
+    const sd = DATA.strollers.find((x) => x.id === c.dataset.id);
+    const tr = DATA.cars.find((x) => x.id === "sportage-nq5");
+    const fit = win.STF.evaluateFit({ w: tr.w, d: tr.d, h: tr.h, openingW: tr.openingW, openingH: tr.openingH, segment: tr.segment }, sd);
+    const perm = fit.perm || fit.missPerm;
+    return Math.min(marginOfCard(el) / 2, Math.max(0, tr.w - perm.w));
+  };
+  check("후면 뷰 유모차는 왼쪽 벽에서 margin/2 안쪽",
+    rearBoxes.every((el) => parseFloat(el.getAttribute("data-cm-x")) === insetOfCard(el)),
+    rearBoxes.map((el) => el.getAttribute("data-cm-x")).join(","));
+  check("탑뷰 유모차는 왼쪽 벽에서 margin/2 안쪽",
+    planBoxes.every((el) => parseFloat(el.getAttribute("data-cm-x")) === insetOfCard(el)),
+    planBoxes.map((el) => el.getAttribute("data-cm-x")).join(","));
 
-  /* 실제 그려진 픽셀을 cm 로 환산해 두 뷰의 왼쪽 여백이 같이 0 인지 확인 (카드 전부 같은 차종) */
+  /* 실제 그려진 픽셀을 cm 로 환산해 두 뷰의 왼쪽 여백이 같이 margin/2 인지 확인 (카드 전부 같은 차종) */
   const domTrunk = DATA.cars.find((c) => c.id === "sportage-nq5");
   const bandOf = (svg, innerSel, tag) => {
     const inner = svg.querySelector(innerSel);
@@ -243,14 +280,15 @@ setTimeout(() => {
     const aw = win.STF.archWidth(domTrunk);
     return {
       gap: (parseFloat(box.getAttribute("x")) - (parseFloat(inner.getAttribute("x")) + aw * s)) / s,
-      right: parseFloat(box.getAttribute("x")) + parseFloat(box.getAttribute("width"))
+      right: parseFloat(box.getAttribute("x")) + parseFloat(box.getAttribute("width")),
+      margin: marginOfCard(svg)
     };
   };
   const rearGaps = qsa('.diag-slide[data-slide="rear"] svg').map((svg) => bandOf(svg, '[data-el="cavity"]', '[data-box="stroller"]'));
   const planGaps = qsa('.diag-slide[data-slide="top"] .diag-panel__plan svg').map((svg) => bandOf(svg, '[data-el="floor"]', '[data-box="plan-stroller"]'));
-  check("후면 뷰 그려진 위치도 왼쪽 벽", rearGaps.every((g) => g && Math.abs(g.gap) < 0.4),
+  check("후면 뷰 그려진 위치도 왼쪽 벽에서 margin/2 안쪽", rearGaps.every((g, i) => g && Math.abs(g.gap - insetOfCard(rearBoxes[i])) < 0.4),
     rearGaps.map((g) => g && g.gap.toFixed(2)).join(","));
-  check("탑뷰 그려진 위치도 왼쪽 벽", planGaps.every((g) => g && Math.abs(g.gap) < 0.4),
+  check("탑뷰 그려진 위치도 왼쪽 벽에서 margin/2 안쪽", planGaps.every((g, i) => g && Math.abs(g.gap - insetOfCard(planBoxes[i])) < 0.4),
     planGaps.map((g) => g && g.gap.toFixed(2)).join(","));
 
   /* 같은 카드의 후면/탑뷰 캐리어 가로 좌표가 같은지 */

@@ -829,14 +829,18 @@ DATA.cars.forEach((c4) => {
     const rb = rearBand(r4, t4), pb = planBand(p4, t4);
     const rBox = REAR_BOX.exec(r4), pBox = PLAN_BOX.exec(p4);
     if (!rb || !pb || !rBox || !pBox) { alignBad++; return; }
-    // ① 유모차는 두 뷰 모두 왼쪽 벽(휠하우스 내측)에서 시작 — cm 환산 오차 0.3 이내
+    // ① 유모차는 두 뷰 모두 왼쪽 휠하우스 내측에서 margin/2 만큼 안쪽에서 시작 — cm 환산 오차 0.3 이내
+    const m4 = f4.margin;
+    const expGap = Math.min(m4 / 2, Math.max(0, t4.w - perm4.w));
     const rGap = (parseFloat(rBox[1]) - rb.bandLeft) / rb.s;
     const pGap = (parseFloat(pBox[1]) - pb.bandLeft) / pb.s;
-    if (Math.abs(rGap) > 0.3 || Math.abs(pGap) > 0.3) alignBad++;
+    if (Math.abs(rGap - expGap) > 0.3 || Math.abs(pGap - expGap) > 0.3) alignBad++;
     if (Math.abs(rGap - pGap) > 0.2) alignBad++;
-    if (parseFloat(rBox[5]) !== 0 || parseFloat(pBox[5]) !== 0) alignBad++;
+    const expAttr = Math.round(expGap * 10) / 10;
+    if (parseFloat(rBox[5]) !== expAttr || parseFloat(pBox[5]) !== expAttr) alignBad++;
     // 가운데 정렬로 되돌아가면 (트렁크 폭 − 유모차 폭)/2 만큼 왼쪽이 벌어져 이 검사에서 걸림
-    if (perm4.w < t4.w - 1 && rGap > (t4.w - perm4.w) / 4) centeredCount++;
+    if (perm4.w < t4.w - 1 && Math.abs(rGap - (t4.w - perm4.w) / 2) < 0.3 &&
+      Math.abs(expGap - (t4.w - perm4.w) / 2) > 0.3) centeredCount++;
     // ② 캐리어 X 위치가 두 뷰에서 같아야 함(옆 공간·앞 공간 둘 다)
     if (car4) {
       if (car4.strip === "side") sideCount++; else frontCount++;
@@ -868,8 +872,8 @@ const alRear = STF.renderRearSVG(alT, alS, alFit, { carrier: alCar.status === "f
 const alPlan = STF.renderPlanSVG(alT, alS, alFit, { carrier: alCar.status === "fit" ? alCar : null });
 const alRB = rearBand(alRear, alT), alPB = planBand(alPlan, alT);
 const alRBox = REAR_BOX.exec(alRear), alPBox = PLAN_BOX.exec(alPlan);
-close("후면 뷰 유모차는 왼쪽 벽에서 시작", (parseFloat(alRBox[1]) - alRB.bandLeft) / alRB.s, 0, 0.3);
-close("탑뷰 유모차는 왼쪽 벽에서 시작", (parseFloat(alPBox[1]) - alPB.bandLeft) / alPB.s, 0, 0.3);
+close("후면 뷰 유모차는 왼쪽 벽에서 margin/2 안쪽", (parseFloat(alRBox[1]) - alRB.bandLeft) / alRB.s, alFit.margin / 2, 0.3);
+close("탑뷰 유모차는 왼쪽 벽에서 margin/2 안쪽", (parseFloat(alPBox[1]) - alPB.bandLeft) / alPB.s, alFit.margin / 2, 0.3);
 check("후면 뷰 남는 공간은 유모차 오른쪽", parseFloat(alRBox[1]) + parseFloat(alRBox[3]) <= alRB.bandLeft + alT.w * alRB.s + 0.5);
 check("탑뷰 남는 공간은 유모차 오른쪽", parseFloat(alPBox[1]) + parseFloat(alPBox[3]) <= alPB.bandLeft + alT.w * alPB.s + 0.5);
 const alRC = REAR_CARRIER.exec(alRear), alPC = PLAN_CARRIER.exec(alPlan);
@@ -1494,20 +1498,20 @@ function rearScale(svg) {
 }
 const PLAN_ST = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-box="plan-stroller"/;
 const REAR_ST = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-box="stroller"/;
-check("탑뷰 버퍼 = 실측 박스 바깥 +5cm", (() => {
+check("탑뷰 버퍼 = 실측 박스 둘레 margin/2(총 +5cm)", (() => {
   const s = planScale(bufPlan), box = PLAN_ST.exec(bufPlan);
   if (!s || !box || !bPlan) return false;
-  return Math.abs(parseFloat(bPlan[1]) - (parseFloat(box[1]) - 5 * s)) < 0.08 &&
-    Math.abs(parseFloat(bPlan[2]) - (parseFloat(box[2]) - 5 * s)) < 0.08 &&
-    Math.abs(parseFloat(bPlan[3]) - (parseFloat(box[3]) + 10 * s)) < 0.08 &&
-    Math.abs(parseFloat(bPlan[4]) - (parseFloat(box[4]) + 10 * s)) < 0.08;
+  return Math.abs(parseFloat(bPlan[1]) - (parseFloat(box[1]) - 2.5 * s)) < 0.08 &&
+    Math.abs(parseFloat(bPlan[2]) - (parseFloat(box[2]) - 2.5 * s)) < 0.08 &&
+    Math.abs(parseFloat(bPlan[3]) - (parseFloat(box[3]) + 5 * s)) < 0.08 &&
+    Math.abs(parseFloat(bPlan[4]) - (parseFloat(box[4]) + 5 * s)) < 0.08;
 })());
-check("후면 버퍼 = 좌우·위로 +5cm(바닥 고정)", (() => {
+check("후면 버퍼 = 좌우 margin/2·위 +5cm(바닥 고정)", (() => {
   const s = rearScale(bufRear), box = REAR_ST.exec(bufRear);
   if (!s || !box || !bRear) return false;
-  return Math.abs(parseFloat(bRear[1]) - (parseFloat(box[1]) - 5 * s)) < 0.08 &&
+  return Math.abs(parseFloat(bRear[1]) - (parseFloat(box[1]) - 2.5 * s)) < 0.08 &&
     Math.abs(parseFloat(bRear[2]) - (parseFloat(box[2]) - 5 * s)) < 0.08 &&
-    Math.abs(parseFloat(bRear[3]) - (parseFloat(box[3]) + 10 * s)) < 0.08 &&
+    Math.abs(parseFloat(bRear[3]) - (parseFloat(box[3]) + 5 * s)) < 0.08 &&
     Math.abs(parseFloat(bRear[4]) - (parseFloat(box[4]) + 5 * s)) < 0.08;
 })());
 
@@ -1524,8 +1528,10 @@ check("공유 카드 note에 점선 범례", /점선=시트·바퀴 여유\(\+5c
 check("래스터 변환한 공유 카드 도면에도 버퍼", STF.svgForRaster(STF.renderPlanSVG(bufT, bufS, bufF, {}), 900).includes('data-el="real-buffer"') &&
   STF.svgForRaster(STF.renderRearSVG(bufT, bufS, bufF, {}), 900).includes('data-el="real-buffer"'));
 
-/* 전 조합 — 버퍼 존재·마진·좌표·viewBox 안쪽 */
-let bufBad = 0, bufCount = 0;
+/* 전 조합 — 버퍼 존재·마진·좌표·판정 일치·viewBox 안쪽 */
+const PLAN_FLOOR = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="3"[^>]*data-el="floor" data-cm-w="([\d.]+)"/;
+const REAR_CAV = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="cavity" data-cm-w="([\d.]+)"/;
+let bufBad = 0, bufCount = 0, bufRoomyN = 0, bufTightN = 0, bufTightBad = 0, bufNoN = 0;
 DATA.cars.forEach((c6) => {
   if (!STF.hasDims(c6)) return;
   DATA.strollers.forEach((s6) => {
@@ -1542,26 +1548,118 @@ DATA.cars.forEach((c6) => {
     if (parseFloat(bp[5]) !== wantM || parseFloat(br[5]) !== wantM) bufBad++;
     if (/NaN|undefined/.test(p6 + r6)) bufBad++;
     const ps = planScale(p6), rs = rearScale(r6);
-    const pb2 = PLAN_ST.exec(p6), rb2 = REAR_ST.exec(r6);
-    if (!ps || !rs || !pb2 || !rb2) { bufBad++; return; }
-    if (Math.abs(parseFloat(bp[1]) - (parseFloat(pb2[1]) - wantM * ps)) > 0.08) bufBad++;
-    if (Math.abs(parseFloat(bp[2]) - (parseFloat(pb2[2]) - wantM * ps)) > 0.08) bufBad++;
-    if (Math.abs(parseFloat(bp[3]) - (parseFloat(pb2[3]) + 2 * wantM * ps)) > 0.08) bufBad++;
-    if (Math.abs(parseFloat(bp[4]) - (parseFloat(pb2[4]) + 2 * wantM * ps)) > 0.08) bufBad++;
-    if (Math.abs(parseFloat(br[1]) - (parseFloat(rb2[1]) - wantM * rs)) > 0.08) bufBad++;
-    if (Math.abs(parseFloat(br[2]) - (parseFloat(rb2[2]) - wantM * rs)) > 0.08) bufBad++;
-    if (Math.abs(parseFloat(br[3]) - (parseFloat(rb2[3]) + 2 * wantM * rs)) > 0.08) bufBad++;
-    if (Math.abs(parseFloat(br[4]) - (parseFloat(rb2[4]) + wantM * rs)) > 0.08) bufBad++;
+    const pBox = PLAN_ST.exec(p6), rBox = REAR_ST.exec(r6);
+    const pf = PLAN_FLOOR.exec(p6), rc = REAR_CAV.exec(r6);
+    if (!ps || !rs || !pBox || !rBox || !pf || !rc) { bufBad++; return; }
+    const aw6 = STF.archWidth(t6);
+    const pBandL = parseFloat(pf[1]) + aw6 * ps, pBandR = pBandL + t6.w * ps;
+    const pTop = parseFloat(pf[2]), pBot = parseFloat(pf[2]) + parseFloat(pf[4]);
+    const rBandL = parseFloat(rc[1]) + aw6 * rs, rBandR = rBandL + t6.w * rs;
+    const rTop = parseFloat(rc[2]), rBot = parseFloat(rc[2]) + parseFloat(rc[4]);
+    const pStTot = parseFloat(pBox[3]) / ps + wantM, pStToH = parseFloat(pBox[4]) / ps + wantM;
+    const rStTot = parseFloat(rBox[3]) / rs + wantM, rStToH = parseFloat(rBox[4]) / rs + wantM;
+    const bx = parseFloat(bp[1]), by = parseFloat(bp[2]), bw = parseFloat(bp[3]), bh = parseFloat(bp[4]);
+    const rx = parseFloat(br[1]), ry = parseFloat(br[2]), rw = parseFloat(br[3]), rh = parseFloat(br[4]);
+    /* 버퍼 총 크기 = 유모차 변 + margin */
+    if (Math.abs(bw / ps - pStTot) > 0.12 || Math.abs(bh / ps - pStToH) > 0.12) bufBad++;
+    if (Math.abs(rw / rs - rStTot) > 0.12 || Math.abs(rh / rs - rStToH) > 0.12) bufBad++;
+    if (f6.status === "fit") {
+      /* 실측 박스는 왼쪽 벽·바닥·입구에서 margin/2 안쪽 (여유가 margin/2보다 좁은 변은 박스가 벽 안에 머물게 min) */
+      const expInsW = Math.min(wantM / 2, Math.max(0, t6.w - f6.perm.w));
+      const expInsD = Math.min(wantM / 2, Math.max(0, t6.d - f6.perm.d));
+      if (Math.abs((parseFloat(pBox[1]) - pBandL) / ps - expInsW) > 0.15) bufBad++;
+      if (Math.abs((parseFloat(pBox[2]) + parseFloat(pBox[4]) - (pBot - expInsD * ps)) / ps) > 0.15) bufBad++;
+      if (Math.abs((parseFloat(rBox[1]) - rBandL) / rs - expInsW) > 0.15) bufBad++;
+      if (Math.abs((parseFloat(rBox[2]) + parseFloat(rBox[4]) - rBot) / rs) > 0.15) bufBad++;
+      /* 실측 박스가 트렁크 밖으로 나가지 않는다(빠듯해도 실측 치수는 들어가는 경우) */
+      if (parseFloat(pBox[1]) + parseFloat(pBox[3]) > pBandR + 0.15 * ps ||
+        parseFloat(pBox[2]) < pTop - 0.15 * ps ||
+        parseFloat(rBox[1]) + parseFloat(rBox[3]) > rBandR + 0.15 * rs ||
+        parseFloat(rBox[2]) < rTop - 0.15 * rs) bufBad++;
+    }
+    /* 점선 버퍼의 왼쪽·바닥·입구 경계는 절대 뚫지 않는다 */
+    if (Math.abs(bx - pBandL) > 0.15 * ps) bufBad++;                       // 탑뷰 왼쪽 벽
+    if (Math.abs((by + bh) - pBot) > 0.15 * ps) bufBad++;                   // 탑뷰 입구(아래) 
+    if (Math.abs(rx - rBandL) > 0.15 * rs) bufBad++;                       // 후면 왼쪽 벽
+    if (Math.abs((ry + rh) - rBot) > 0.15 * rs) bufBad++;                   // 후면 바닥
+    if (f6.status === "fit") {
+      const clearW = t6.w - f6.perm.w, clearD = t6.d - f6.perm.d, clearH = t6.h - f6.perm.h;
+      const tolPx = 0.15 * ps, tolRx = 0.15 * rs;
+      if (f6.rating === "roomy") {
+        bufRoomyN++;
+        /* 여유 적재: 점선 버퍼 사방이 트렁크 내부에 쏙 */
+        if (bx + bw > pBandR + tolPx || by < pTop - tolPx) bufBad++;
+        if (rx + rw > rBandR + tolRx || ry < rTop - tolRx) bufBad++;
+      } else if (f6.rating === "tight") {
+        bufTightN++;
+        /* 빠듯함: 부족한 변 쪽(오른쪽 휠하우스·2열 등받이·천장)으로만 살짝 넘는다 */
+        const wTight = clearW < wantM - 1e-9, dTight = clearD < wantM - 1e-9, hTight = clearH < wantM - 1e-9;
+        if (!wTight && (bx + bw > pBandR + tolPx || rx + rw > rBandR + tolRx)) bufTightBad++;
+        if (wTight && (Math.abs((bx + bw - pBandR) / ps - (wantM - clearW)) > 0.2 ||
+          Math.abs((rx + rw - rBandR) / rs - (wantM - clearW)) > 0.2)) bufTightBad++;
+        if (!dTight && by < pTop - tolPx) bufTightBad++;
+        if (dTight && Math.abs((pTop - by) / ps - (wantM - clearD)) > 0.2) bufTightBad++;
+        if (!hTight && ry < rTop - tolRx) bufTightBad++;
+        if (hTight && Math.abs((rTop - ry) / rs - (wantM - clearH)) > 0.2) bufTightBad++;
+      }
+    } else if (f6.status === "no") {
+      bufNoN++;
+    }
     const pv = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(p6), rv = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(r6);
     if (!pv || !rv) { bufBad++; return; }
-    if (parseFloat(bp[1]) < 0 || parseFloat(bp[2]) < 0 || parseFloat(bp[1]) + parseFloat(bp[3]) > parseFloat(pv[1]) + 0.05 ||
-      parseFloat(bp[2]) + parseFloat(bp[4]) > parseFloat(pv[2]) + 0.05) bufBad++;
-    if (parseFloat(br[1]) < 0 || parseFloat(br[2]) < 0 || parseFloat(br[1]) + parseFloat(br[3]) > parseFloat(rv[1]) + 0.05 ||
-      parseFloat(br[2]) + parseFloat(br[4]) > parseFloat(rv[2]) + 0.05) bufBad++;
+    if (bx < 0 || by < 0 || bx + bw > parseFloat(pv[1]) + 0.05 ||
+      by + bh > parseFloat(pv[2]) + 0.05) bufBad++;
+    if (rx < 0 || ry < 0 || rx + rw > parseFloat(rv[1]) + 0.05 ||
+      ry + rh > parseFloat(rv[2]) + 0.05) bufBad++;
   });
 });
 eq("실사용 버퍼: 전 조합 마진·좌표·viewBox 일치", bufBad, 0);
+eq("실사용 버퍼: 빠듯함 전 조합 부족한 변 쪽으로만 넘침", bufTightBad, 0);
 check("실사용 버퍼 검사 조합 수", bufCount > 1000, bufCount);
+check("실사용 버퍼 검증: 여유/빠듯함/불가 조합 모두 포함", bufRoomyN > 100 && bufTightN > 50 && bufNoN > 50,
+  [bufRoomyN, bufTightN, bufNoN].join("/"));
+
+/* 대표 예시: 기아 모닝 + 엡티카 — 가로·높이 여유, 세로만 빠듯(+4 < 5) */
+const exT = { w: 99, d: 46, h: 69, openingW: null, openingH: null, segment: "경차" };
+const exS = st("inglesina-aptica");
+const exF = STF.evaluateFit(exT, exS);
+const exP = STF.renderPlanSVG(exT, exS, exF, {}), exR = STF.renderRearSVG(exT, exS, exF, {});
+{
+  const ps = planScale(exP), rs = rearScale(exR);
+  const b = RBUF.exec(exP), br2 = RBUF.exec(exR);
+  const pf = PLAN_FLOOR.exec(exP), rc = REAR_CAV.exec(exR);
+  const pBandL = parseFloat(pf[1]) + STF.archWidth(exT) * ps, pBandR = pBandL + exT.w * ps;
+  const rBandL = parseFloat(rc[1]) + STF.archWidth(exT) * rs, rBandR = rBandL + exT.w * rs;
+  const rTop = parseFloat(rc[2]);
+  check("모닝+엡티카: 세로만 빠듯(가로 +12·세로 +4·높이 +17.5)", exF.rating === "tight" &&
+    exF.clear.w === 12 && exF.clear.d === 4 && exF.clear.h === 17.5, JSON.stringify(exF.clear));
+  check("모닝+엡티카: 탑뷰 버퍼는 2열 등받이 쪽으로만 1cm 넘침",
+    Math.abs((parseFloat(pf[2]) - parseFloat(b[2])) / ps - 1) < 0.2 &&
+    parseFloat(b[1]) + parseFloat(b[3]) < pBandR - 0.5, (parseFloat(pf[2]) - parseFloat(b[2])) / ps);
+  check("모닝+엡티카: 후면 버퍼는 휠하우스·바닥·천장 안에 쏙",
+    Math.abs(parseFloat(br2[1]) - rBandL) < 0.05 &&
+    parseFloat(br2[1]) + parseFloat(br2[3]) <= rBandR + 0.05 &&
+    parseFloat(br2[2]) >= rTop - 0.05 && parseFloat(br2[2]) + parseFloat(br2[4]) <= parseFloat(rc[2]) + parseFloat(rc[4]) + 0.05,
+    [parseFloat(br2[1]) - rBandL, parseFloat(br2[2]) - rTop].join("/"));
+  const exRB = REAR_ST.exec(exR), exPB = PLAN_ST.exec(exP);
+  check("모닝+엡티카: 실측 박스는 왼쪽 벽·바닥·입구에서 2.5cm 안쪽",
+    Math.abs((parseFloat(exRB[1]) - rBandL) / rs - 2.5) < 0.15 &&
+    Math.abs((parseFloat(exPB[1]) - (parseFloat(pf[1]) + STF.archWidth(exT) * ps)) / ps - 2.5) < 0.15 &&
+    Math.abs((parseFloat(exPB[2]) + parseFloat(exPB[4]) - (parseFloat(pf[2]) + parseFloat(pf[4]) - 2.5 * ps)) / ps) < 0.15);
+}
+
+/* 빠듯한 변 칩 강조 — 0 <= 여유 < margin 인 변에만 chip--tight */
+const exFig = STF.figureHTML(exT, exS, exF, {});
+check("빠듯한 변(세로) 칩에만 chip--tight", (/세로 여유 <b>\+4<\/b>/.test(exFig) && exFig.includes("chip--tight") &&
+  (exFig.match(/chip--tight/g) || []).length === 1), (exFig.match(/<span class="dchip[^"]*"[^>]*>[^<]*<b>[^<]*<\/b><\/span>/g) || []).join(" | "));
+check("빠듯한 변 칩: 가로·높이 칩에는 강조 없음",
+  !/<span class="dchip chip--tight">가로 여유/.test(exFig) && !/<span class="dchip chip--tight">높이 여유/.test(exFig));
+check("빠듯한 변 칩: 세로 여유 칩이 chip--tight", /<span class="dchip chip--tight">세로 여유/.test(exFig));
+const exRoomT = { w: 103, d: 100, h: 78, openingW: null, openingH: null, segment: "준중형 SUV" };
+const exRoomS = st("bugaboo-fox5");
+const exRoomF = STF.evaluateFit(exRoomT, exRoomS);
+const exRoomFig = STF.figureHTML(exRoomT, exRoomS, exRoomF, {});
+check("여유 적재 카드는 chip--tight 없음", exRoomF.rating === "roomy" && !exRoomFig.includes("chip--tight"), exRoomF.rating);
 
 /* ---------- 8. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");

@@ -1072,19 +1072,30 @@ input:focus, select:focus { border-color: var(--teal); }
 }
 .diag__legend {
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   font-size: 10px;
+  line-height: 1.15;
   color: rgba(216, 230, 238, .78);
   min-width: 0;
+}
+/* 범례는 390px 에서도 마지막 항목(휠하우스)만 홀로 떨어지지 않게 두 줄로 나눠 묶는다 */
+.lgrow {
+  display: inline-flex;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 2px 3px;
+  min-width: 0;
 }
 .lg {
   display: inline-block;
   width: 8px; height: 8px;
   border-radius: 2px;
-  margin-left: 5px;
+  margin-left: 4px;
+  flex: 0 0 auto;
 }
+.lgrow > .lg:first-child { margin-left: 0; }
 .lg--stroller { background: rgba(52, 211, 153, .35); border: 1px solid #34d399; }
 .lg--buffer { background: rgba(251, 146, 60, .18); border: 1px dashed #fb923c; }
 .lg--free { background: rgba(255, 255, 255, .05); border: 1px dashed rgba(126, 157, 173, .8); }
@@ -1135,6 +1146,12 @@ input:focus, select:focus { border-color: var(--teal); }
 .dchip b { font-weight: 800; color: #a7f3d0; margin-left: 1px; }
 .dchip--no b { color: #fecdd3; }
 .dchip--cargo b { font-weight: 700; color: #bfdbfe; }
+.dchip.chip--tight {
+  color: #fdba74;
+  background: rgba(251, 146, 60, .12);
+  box-shadow: inset 0 0 0 1px rgba(251, 146, 60, .48);
+}
+.dchip.chip--tight b { color: #fdba74; }
 
 /* ---------- 캐리어 배지 ---------- */
 
