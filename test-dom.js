@@ -65,7 +65,7 @@ setTimeout(() => {
   check("브랜드 칩 렌더", qsa("#brand-chips .chip").length >= 6);
   check("유형 칩에 아이콘", qsa("#filter-type .chip__ico svg").length >= 3);
   check("캐리어 필터 칩 존재", qsa("#filter-carrier .chip").length === 1);
-  check("광고 고지는 처음부터 노출", $("disclosure").textContent.includes("쿠팡 파트너스 활동의 일환으로"));
+  check("광고 고지는 첫 결과 전(쿠팡 링크 없을 때)에는 없음", !$("disclosure"));
 
   /* ---------- 첫 화면 (차종 선택 전) ---------- */
   check("처음에는 하단 공유 바 숨김(hidden)", $("actionbar").hidden === true);
@@ -95,6 +95,26 @@ setTimeout(() => {
   check("결과 제목에 차종", $("result-title").textContent.includes("스포티지"), $("result-title").textContent);
   const cards = qsa(".stroller");
   check("결과 카드 렌더", cards.length > 0, cards.length + "개");
+
+  /* ---------- 광고 고지 위치(v3.8): 요약 박스 아래 · 첫 유모차 카드 바로 위 ---------- */
+  const disc = $("disclosure");
+  check("광고 고지가 결과 안에 있음", !!disc && !!disc.closest("#results"));
+  check("광고 고지 문구 원문 유지", !!disc &&
+    disc.textContent.includes("이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."));
+  check("광고 고지는 요약(#summaryBar) 아래 · 첫 유모차 카드 바로 위", (() => {
+    if (!disc) return false;
+    const prev = disc.previousElementSibling;
+    const next = disc.nextElementSibling;
+    return !!prev && prev.id === "summaryBar" && !!next && /herofit/.test(next.className) &&
+      !!next.querySelector(".stroller .btn--coupang");
+  })(), disc && [(disc.previousElementSibling || {}).id, (disc.nextElementSibling || {}).className].join(" | "));
+  check("첫 쿠팡 링크보다 광고 고지가 문서 앞에", (() => {
+    const firstBuy = doc.querySelector(".btn--coupang");
+    return !!disc && !!firstBuy &&
+      (disc.compareDocumentPosition(firstBuy) & win.Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  })());
+  check("광고 고지 아래에 첫 카드의 쿠팡 버튼", !!disc && !!disc.nextElementSibling &&
+    !!disc.nextElementSibling.querySelector(".btn--coupang"));
   check("첫 화면은 상위 추천만(베스트 매치 1 + 추천 5)", qsa(".stroller--hero").length === 1 &&
     qsa(".block--picks .stroller").length === 5 && cards.length === 7, cards.length + "개");
   check("여유/딱맞음 카드는 문장을 쓰지 않음", qsa(".stroller--roomy .comment").length === 0,
@@ -557,6 +577,194 @@ setTimeout(() => {
     check("검색 '캐스퍼' → 드롭다운에 캐스퍼 동기화", sel.value === "casper", sel.value);
     check("검색 '캐스퍼' → 입력 중 직접 입력 탭으로 강제 전환되지 않음", !$("car-picker").hidden && $("custom-panel").hidden);
     typeSearch("");
+    sel.value = "sportage-nq5";
+    sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+
+    /* ---------- v3.8: 유모차 이름 검색 ---------- */
+    const stSearch = $("stroller-search");
+    check("유모차 검색창 존재·플레이스홀더", !!stSearch && stSearch.placeholder === "예: 요요, 에어2, 리베르", stSearch && stSearch.placeholder);
+    check("검색창은 2 원하는 유모차 섹션 안", !!stSearch && !!stSearch.closest("#filter-step"));
+    const typeStroller = (v) => {
+      stSearch.value = v;
+      stSearch.dispatchEvent(new win.Event("input", { bubbles: true }));
+    };
+    typeStroller("요요");
+    check("검색어 입력 → 일치 수 힌트", /\d종/.test($("stroller-search-hint").textContent), $("stroller-search-hint").textContent);
+    check("검색 결과만 남음", qsa(".stroller").length > 0 &&
+      qsa(".stroller .stroller__name").every((n) => /요요/.test(n.textContent)),
+      qsa(".stroller .stroller__name").map((n) => n.textContent).join(","));
+    check("검색 중에는 더 보기 접기 없음", !doc.querySelector(".btn--more"));
+    check("검색어가 URL 에 반영(q=)", decodeURIComponent(win.location.search).includes("q=요요"), win.location.search);
+    typeStroller("스토케");
+    check("브랜드명 검색", qsa(".stroller .stroller__brand").length > 0 &&
+      qsa(".stroller .stroller__brand").every((n) => /스토케/.test(n.textContent)),
+      qsa(".stroller .stroller__brand").map((n) => n.textContent).join(","));
+    typeStroller("없는모델zzz");
+    check("검색 결과 없음 안내", $("results").textContent.includes("일치하는 유모차가 없습니다") &&
+      qsa(".stroller").length === 0, $("results").textContent.slice(0, 120));
+    typeStroller("");
+    check("검색어 지우면 추천 5개 복귀", qsa(".block--picks .stroller").length === 5 && !$("stroller-search-hint").textContent);
+    check("URL 검색어 제거", !win.location.search.includes("q="), win.location.search);
+
+    /* ---------- v3.8: 2~3종 나란히 비교 ---------- */
+    check("카드마다 + 비교 버튼", qsa(".stroller .cmp-btn").length === qsa(".stroller").length &&
+      qsa(".stroller .cmp-btn").every((b) => b.textContent.trim() === "+ 비교" && b.getAttribute("aria-pressed") === "false"));
+    check("비교 전에는 하단 비교 바 숨김", $("comparebar").hidden === true);
+    const cmpClick = () => {
+      const btn = qsa(".stroller .cmp-btn").filter((b) => !b.classList.contains("is-on"))[0];
+      click(btn);
+    };
+    cmpClick();
+    check("+ 비교 클릭 → ✓ 비교중", qsa(".stroller .cmp-btn.is-on").length === 1 &&
+      qsa(".stroller .cmp-btn.is-on")[0].textContent.trim() === "✓ 비교중" &&
+      qsa(".stroller .cmp-btn.is-on")[0].getAttribute("aria-pressed") === "true");
+    check("1종 선택 → 비교 바 표시 · 버튼 비활성", $("comparebar").hidden === false &&
+      $("compare-btn").textContent.trim() === "비교하기 (1/3)" && $("compare-btn").disabled === true,
+      $("compare-btn").textContent);
+    check("비교 바 카운트 1/3", $("comparebar-count").textContent === "1/3");
+    cmpClick();
+    check("2종 선택 → 비교하기 (2/3) 활성", $("compare-btn").textContent.trim() === "비교하기 (2/3)" &&
+      $("compare-btn").disabled === false);
+    const selectedIds2 = qsa(".stroller .cmp-btn.is-on").map((b) => b.dataset.cmp);
+    check("비교 선택이 URL 에 반영(cmp=)", win.location.search.includes("cmp=") &&
+      decodeURIComponent(win.location.search).includes(selectedIds2[0]), win.location.search);
+    const cmpEvBefore = Array.from(win.dataLayer || []).filter((a) => a[0] === "event" && a[1] === "compare_strollers").length;
+    click($("compare-btn"));
+    check("비교하기 → 비교 시트 열림", $("compare-modal").hidden === false);
+    check("비교 시트 제목·기준", $("compare-title").textContent.includes("유모차 비교") &&
+      /스포티지/.test($("compare-sub").textContent), $("compare-sub").textContent);
+    const cmpCols = qsa("#compare-body .cmp-col");
+    check("비교 시트 열 2개 = 선택한 2종", cmpCols.length === 2 &&
+      cmpCols.map((c) => c.dataset.stroller).join(",") === selectedIds2.join(","));
+    const cmpText = $("compare-body").textContent;
+    check("비교 항목 라벨 6개", ["적재 판정", "추가 짐", "여유 cm", "접은 크기", "무게", "가격"].every((t) => cmpText.includes(t)),
+      cmpText.slice(0, 120));
+    check("비교 시트 쿠팡 버튼 = 선택한 모델", qsa("#compare-body .btn--coupang").length === 2 &&
+      qsa("#compare-body .btn--coupang").every((a) => {
+        const s = DATA.strollers.find((x) => x.id === a.dataset.stroller);
+        return a.tagName === "A" && s && a.getAttribute("href") === s.coupangUrl;
+      }), qsa("#compare-body .btn--coupang").map((a) => a.getAttribute("href")).join(","));
+    check("비교 시트에 선택 모델 이름·크기·무게", cmpCols.every((c) => {
+      const s = DATA.strollers.find((x) => x.id === c.dataset.stroller);
+      return s && c.textContent.includes(s.model) && cmpText.includes(s.weight + "kg");
+    }));
+    const cmpEvs = Array.from(win.dataLayer || []).filter((a) => a[0] === "event" && a[1] === "compare_strollers");
+    check("GA4 compare_strollers 이벤트", cmpEvs.length === cmpEvBefore + 1 &&
+      cmpEvs[cmpEvs.length - 1][2].count === 2 &&
+      cmpEvs[cmpEvs.length - 1][2].stroller_ids === selectedIds2.join(",") &&
+      cmpEvs[cmpEvs.length - 1][2].car_id === "sportage-nq5",
+      JSON.stringify(cmpEvs[cmpEvs.length - 1] && cmpEvs[cmpEvs.length - 1][2]));
+    click($("compare-close"));
+    check("비교 시트 닫기 버튼", $("compare-modal").hidden === true);
+    cmpClick();
+    check("3종 선택 → 비교하기 (3/3)", $("compare-btn").textContent.trim() === "비교하기 (3/3)" &&
+      qsa(".stroller .cmp-btn.is-on").length === 3);
+    cmpClick();
+    check("최대 3종 제한 토스트", /최대 3종/.test($("toast").textContent), $("toast").textContent);
+    check("3종에서 더 늘지 않음", qsa(".stroller .cmp-btn.is-on").length === 3 &&
+      $("compare-btn").textContent.trim() === "비교하기 (3/3)");
+    click($("compare-btn"));
+    check("3종 비교 시트 열 3개", qsa("#compare-body .cmp-col").length === 3);
+    doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    check("Esc 로 비교 시트 닫기", $("compare-modal").hidden === true);
+    click($("compare-clear"));
+    check("비우기 → 비교 선택 초기화·바 숨김", $("comparebar").hidden === true &&
+      qsa(".stroller .cmp-btn.is-on").length === 0 && !win.location.search.includes("cmp="), win.location.search);
+
+    /* ---------- v3.8: URL 상태 복원 (새 JSDOM) ---------- */
+    {
+      const qUrl = "https://example.com/?car=santafe-mx5&seat=row3-up&cargo=carry24&type=" + encodeURIComponent("휴대용") +
+        "&weight=9&price=1000000&carrier=1&q=" + encodeURIComponent("요요") + "&cmp=stokke-yoyo3,joolz-aer2";
+      const dom3 = new JSDOM(html, { url: qUrl, runScripts: "dangerously", pretendToBeVisual: true });
+      const w3 = dom3.window, d3 = w3.document;
+      const click3 = (el) => el.dispatchEvent(new w3.MouseEvent("click", { bubbles: true, cancelable: true }));
+      const inject3 = (src) => { const el = d3.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d3.body.appendChild(el); };
+      inject3("data.js"); inject3("app.js");
+      d3.dispatchEvent(new w3.Event("DOMContentLoaded", { bubbles: true }));
+      check("URL 복원: 차종", d3.getElementById("car-select").value === "santafe-mx5", d3.getElementById("car-select").value);
+      const seatAct = d3.querySelectorAll("#car-info .chip--seat.is-active");
+      check("URL 복원: 시트 상태(3열 세움)", seatAct.length === 1 && seatAct[0].dataset.seatMode === "row3-up",
+        seatAct[0] && seatAct[0].textContent);
+      check("URL 복원: 차량 치수 107/37/81", Array.from(d3.querySelectorAll("#car-info .info__dim strong")).map((e) => e.textContent).join("/") === "107/37/81",
+        Array.from(d3.querySelectorAll("#car-info .info__dim strong")).map((e) => e.textContent).join("/"));
+      const cargoAct = d3.querySelectorAll("#cargo-chips .cargo-chip.is-active");
+      check("URL 복원: 추가 짐 24인치", cargoAct.length === 1 && cargoAct[0].dataset.cargoId === "carry24");
+      check("URL 복원: 유형 필터", (d3.querySelector("#filter-type .chip.is-active") || {}).dataset?.type === "휴대용");
+      check("URL 복원: 무게 필터", (d3.querySelector("#filter-weight .chip.is-active") || {}).dataset?.weight === "9");
+      check("URL 복원: 가격 필터", (d3.querySelector("#filter-price .chip.is-active") || {}).dataset?.price === "1000000");
+      check("URL 복원: 캐리어 필터", (d3.querySelector("#filter-carrier .chip") || {}).getAttribute("aria-pressed") === "true");
+      check("URL 복원: 검색창 값", d3.getElementById("stroller-search").value === "요요");
+      check("URL 복원: 비교 선택 2/3", d3.getElementById("comparebar").hidden === false &&
+        d3.getElementById("comparebar-count").textContent === "2/3" && d3.getElementById("compare-btn").disabled === false);
+      check("URL 복원: 결과 카드가 검색·필터와 일치", (() => {
+        const names = Array.from(d3.querySelectorAll(".stroller .stroller__name")).map((n) => n.textContent);
+        return names.length > 0 && names.every((t) => /요요/.test(t));
+      })(), Array.from(d3.querySelectorAll(".stroller .stroller__name")).map((n) => n.textContent).join(","));
+      check("URL 복원: 비교 버튼 체크 상태", d3.querySelectorAll(".stroller .cmp-btn.is-on").length >= 1);
+      click3(d3.querySelectorAll("#car-info .chip--seat")[0]);
+      check("시트 기본값으로 바꾸면 URL seat 제거", !d3.location.search.includes("seat="), d3.location.search);
+      click3(Array.from(d3.querySelectorAll("#cargo-chips .cargo-chip")).find((c) => c.dataset.cargoId === "carry20"));
+      check("기본 추가 짐이면 URL cargo 제거", !d3.location.search.includes("cargo="), d3.location.search);
+      click3(d3.querySelector("#filter-type .chip[data-type='전체']"));
+      check("필터 해제 → URL type 제거", !d3.location.search.includes("type="), d3.location.search);
+      dom3.window.close();
+    }
+
+    /* ---------- v3.8: 직접 입력 치수 localStorage 자동 저장·복원 ---------- */
+    const dimFire = (id, v) => {
+      const el = $(id);
+      el.value = v;
+      el.dispatchEvent(new win.Event("input", { bubbles: true }));
+    };
+    click($("mode-custom"));
+    dimFire("custom-w", "103");
+    dimFire("custom-d", "95");
+    dimFire("custom-h", "78");
+    let rawDims = null;
+    try { rawDims = win.localStorage.getItem("trunkfit.custom.v1"); } catch (e) { /* 무시 */ }
+    check("직접 입력 치수 localStorage 자동 저장", !!rawDims &&
+      rawDims.includes('"103"') && rawDims.includes('"95"') && rawDims.includes('"78"'), rawDims);
+    click($("apply-custom"));
+    check("직접 입력 적용", $("result-title").textContent.includes("직접 입력") &&
+      $("result-title").textContent.includes("103"), $("result-title").textContent);
+    check("직접 입력 상태가 URL 에 반영(w/d/h)", /[?&]w=103/.test(win.location.search) &&
+      /[?&]d=95/.test(win.location.search) && /[?&]h=78/.test(win.location.search), win.location.search);
+    {
+      const dom4 = new JSDOM(html, { url: "https://example.com/", runScripts: "dangerously", pretendToBeVisual: true });
+      const w4 = dom4.window, d4 = w4.document;
+      const inject4 = (src) => { const el = d4.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d4.body.appendChild(el); };
+      w4.localStorage.setItem("trunkfit.custom.v1", rawDims);
+      inject4("data.js"); inject4("app.js");
+      d4.dispatchEvent(new w4.Event("DOMContentLoaded", { bubbles: true }));
+      check("새로 열면 직접 입력 치수 복원", d4.getElementById("custom-w").value === "103" &&
+        d4.getElementById("custom-d").value === "95" && d4.getElementById("custom-h").value === "78",
+        [d4.getElementById("custom-w").value, d4.getElementById("custom-d").value, d4.getElementById("custom-h").value].join("/"));
+      dom4.window.close();
+
+      const dom5 = new JSDOM(html, {
+        url: "https://example.com/", runScripts: "dangerously", pretendToBeVisual: true,
+        beforeParse(w5) {
+          Object.defineProperty(w5, "localStorage", { configurable: true, get() { throw new Error("blocked"); } });
+        }
+      });
+      const w5 = dom5.window, d5 = w5.document;
+      const errs5 = [];
+      w5.addEventListener("error", (e) => errs5.push(e.message));
+      const inject5 = (src) => { const el = d5.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d5.body.appendChild(el); };
+      inject5("data.js"); inject5("app.js");
+      d5.dispatchEvent(new w5.Event("DOMContentLoaded", { bubbles: true }));
+      const click5 = (el) => el.dispatchEvent(new w5.MouseEvent("click", { bubbles: true, cancelable: true }));
+      click5(d5.getElementById("mode-custom"));
+      const fire5 = (id, v) => { const el = d5.getElementById(id); el.value = v; el.dispatchEvent(new w5.Event("input", { bubbles: true })); };
+      fire5("custom-w", "90"); fire5("custom-d", "70"); fire5("custom-h", "60");
+      click5(d5.getElementById("apply-custom"));
+      check("저장소가 막혀도 오류 없이 직접 입력 동작", errs5.length === 0 &&
+        d5.getElementById("result-title").textContent.includes("직접 입력"), errs5.join(" | "));
+      dom5.window.close();
+    }
+
+    /* 원래 상태로 복귀(이후 테스트 이어서) */
+    click($("mode-list"));
     sel.value = "sportage-nq5";
     sel.dispatchEvent(new win.Event("change", { bubbles: true }));
 

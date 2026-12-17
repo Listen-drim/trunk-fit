@@ -1231,6 +1231,103 @@ check("미니앱 웹뷰도 blob 다운로드 경로를 그대로 씀", /function
   /a\.download = filename/.test(appSrc2));
 check("도면 글꼴 지정 상수", /FONT_STACK/.test(appSrc2) && /Malgun Gothic/.test(appSrc2));
 
+/* ---------- 9. v3.8 — 검색 · 비교 · URL 상태 · 직접 입력 저장 · 광고 고지 ---------- */
+console.log("\n== v3.8 검색·비교·URL·저장 ==");
+
+/* 9-1. 유모차 이름 검색 (모델명·브랜드명) */
+check("검색어 없으면 모두 매칭", DATA.strollers.every((s) => STF.strollerMatchesQuery(s, "")));
+check("검색 '요요' → 스토케 요요3", STF.strollerMatchesQuery(st("stokke-yoyo3"), "요요") &&
+  !STF.strollerMatchesQuery(st("bugaboo-fox5"), "요요"));
+check("검색 '에어2' → 줄즈 에어2", STF.strollerMatchesQuery(st("joolz-aer2"), "에어2") &&
+  DATA.strollers.filter((s) => STF.strollerMatchesQuery(s, "에어2")).every((s) => /에어2/.test(s.model)) &&
+  DATA.strollers.filter((s) => STF.strollerMatchesQuery(s, "에어2")).length >= 1);
+check("검색 '리베르' → 싸이벡스 리베르", STF.strollerMatchesQuery(st("cybex-libelle"), "리베르") &&
+  DATA.strollers.filter((s) => STF.strollerMatchesQuery(s, "리베르")).length >= 1);
+check("검색 '스토케' 브랜드명 매칭", DATA.strollers.filter((s) => STF.strollerMatchesQuery(s, "스토케")).length >= 2 &&
+  DATA.strollers.filter((s) => STF.strollerMatchesQuery(s, "스토케")).every((s) => s.brand === "스토케"));
+check("검색 대소문자 무시(x1)", STF.strollerMatchesQuery(st("hamilton-x1plus"), "x1") &&
+  STF.strollerMatchesQuery(st("hamilton-x1plus"), "X1"));
+check("검색 토큰 여러 개('스토케 요요')", STF.strollerMatchesQuery(st("stokke-yoyo3"), "스토케 요요") &&
+  !STF.strollerMatchesQuery(st("joolz-aer2"), "스토케 요요"));
+check("검색 없는 단어는 불일치", !STF.strollerMatchesQuery(st("stokke-yoyo3"), "없는모델명"));
+
+const qRes = STF.buildResults(car("sportage-nq5"), DATA.strollers, { query: "요요" });
+const qAll = [...qRes.roomy, ...qRes.tight, ...qRes.no, ...qRes.unknown];
+check("buildResults 검색: 매칭만 남음", qAll.length > 0 && qAll.every((r) => STF.strollerMatchesQuery(r.stroller, "요요")),
+  qAll.map((r) => r.stroller.model).join(","));
+check("buildResults 검색: 제외 수 집계", qRes.filteredOut === DATA.strollers.length - qRes.total,
+  qRes.filteredOut + " / " + qRes.total);
+const qResBrand = STF.buildResults(car("sportage-nq5"), DATA.strollers, { query: "스토케" });
+check("buildResults 검색: 브랜드명", [...qResBrand.roomy, ...qResBrand.tight, ...qResBrand.no, ...qResBrand.unknown]
+  .every((r) => r.stroller.brand === "스토케") && qResBrand.total >= 2);
+const qResMix = STF.buildResults(car("sportage-nq5"), DATA.strollers, { query: "요요", type: "휴대용" });
+check("검색 + 필터 조합", qResMix.total >= 1 && qResMix.total <= qRes.total &&
+  [...qResMix.roomy, ...qResMix.tight, ...qResMix.no, ...qResMix.unknown].every((r) => r.stroller.type === "휴대용"));
+
+/* 9-2. URL 상태 쿼리 */
+eq("쿼리: 차종+시트+추가 짐",
+  STF.buildQueryFromState({ carId: "santafe-mx5", seatModeId: "row3-up", cargoId: "carry24", filters: {}, query: "", compare: [] }),
+  "car=santafe-mx5&seat=row3-up&cargo=carry24");
+eq("쿼리: 기본값은 생략(기본 시트·20인치·전체 필터)",
+  STF.buildQueryFromState({ carId: "santafe-mx5", seatModeId: "row3-fold", cargoId: "carry20",
+    filters: { type: "전체", maxWeight: null, maxPrice: null, carrierOnly: false }, query: "", compare: [] }),
+  "car=santafe-mx5");
+eq("쿼리: 시트 모드 없는 차는 seat 생략",
+  STF.buildQueryFromState({ carId: "sportage-nq5", seatModeId: null, cargoId: "carry20", filters: {}, query: "", compare: [] }),
+  "car=sportage-nq5");
+const fullQ = STF.buildQueryFromState({ carId: "santafe-mx5", seatModeId: "row3-up", cargoId: "carry24",
+  filters: { type: "휴대용", maxWeight: 9, maxPrice: 1000000, carrierOnly: true }, query: "요요", compare: ["stokke-yoyo3", "joolz-aer2"] });
+check("쿼리: 필터·검색·비교 포함", fullQ.includes("type=" + encodeURIComponent("휴대용")) &&
+  fullQ.includes("weight=9") && fullQ.includes("price=1000000") && fullQ.includes("carrier=1") &&
+  fullQ.includes("q=" + encodeURIComponent("요요")) && fullQ.includes("cmp=stokke-yoyo3,joolz-aer2"), fullQ);
+eq("쿼리: 직접 입력 치수", STF.buildQueryFromState({ carId: null, custom: { w: 90, d: 70, h: 60, ow: null, oh: null },
+  cargoId: "carry20", filters: {}, query: "", compare: [] }), "w=90&d=70&h=60");
+
+const parsed = STF.stateFromQuery("?car=santafe-mx5&seat=row3-up&cargo=carry24&type=" + encodeURIComponent("휴대용") +
+  "&weight=9&price=1000000&carrier=1&q=" + encodeURIComponent("요요") +
+  "&cmp=stokke-yoyo3,joolz-aer2,cybex-libelle,unknown-id,stokke-yoyo3,bugaboo-fox5");
+eq("파싱: 차종/시트/추가 짐", [parsed.carId, parsed.seatModeId, parsed.cargoId].join("/"), "santafe-mx5/row3-up/carry24");
+eq("파싱: 필터", [parsed.filters.type, parsed.filters.maxWeight, parsed.filters.maxPrice, parsed.filters.carrierOnly].join("/"),
+  "휴대용/9/1000000/true");
+eq("파싱: 검색어", parsed.query, "요요");
+eq("파싱: 비교는 최대 3개·중복·없는 id 제거", parsed.compare.join(","), "stokke-yoyo3,joolz-aer2,cybex-libelle");
+const badParse = STF.stateFromQuery("?car=nope&seat=row3-up&cargo=nope&type=없는유형&weight=3&price=1&cmp=nope");
+check("파싱: 잘못된 값 무시", badParse.carId === null && badParse.cargoId === null && !badParse.filters.type &&
+  badParse.filters.maxWeight === null && badParse.filters.maxPrice === null && badParse.compare.length === 0, JSON.stringify(badParse));
+const qRound = STF.stateFromQuery("?" + fullQ);
+check("쿼리 → 파싱 왕복", qRound.carId === "santafe-mx5" && qRound.seatModeId === "row3-up" && qRound.cargoId === "carry24" &&
+  qRound.filters.type === "휴대용" && qRound.filters.maxWeight === 9 && qRound.filters.maxPrice === 1000000 &&
+  qRound.filters.carrierOnly === true && qRound.query === "요요" && qRound.compare.join(",") === "stokke-yoyo3,joolz-aer2");
+check("파싱: 직접 입력 치수", (() => {
+  const p = STF.stateFromQuery("?w=90&d=70&h=60&ow=45&oh=110");
+  return p.custom && p.custom.w === 90 && p.custom.d === 70 && p.custom.h === 60 && p.custom.ow === 45 && p.custom.oh === 110;
+})());
+
+/* 9-3. 비교 데이터 */
+const cmpTrunk = STF.trunkForSeatMode(car("santafe-mx5"), STF.seatModeById(car("santafe-mx5"), "row3-up"));
+const cmpRows = STF.buildCompareRows(["stokke-yoyo3", "joolz-aer2", "cybex-libelle", "bugaboo-fox5"], cmpTrunk, "carry24");
+eq("비교 행: 최대 3종까지만", cmpRows.length, 3);
+check("비교 행: 유효 id 순서대로", cmpRows.map((r) => r.stroller.id).join(",") === "stokke-yoyo3,joolz-aer2,cybex-libelle");
+check("비교 행: fit·carrier 포함", cmpRows.every((r) => r.fit && typeof r.fit.status === "string" && r.carrier && typeof r.carrier.status === "string"));
+check("비교 행: 판정이 evaluateFit 과 일치", cmpRows.every((r) => r.fit.status === STF.evaluateFit(cmpTrunk, r.stroller).status));
+check("비교 행: 중복·없는 id 무시", STF.buildCompareRows(["stokke-yoyo3", "stokke-yoyo3", "nope"], cmpTrunk, "carry20").length === 1);
+check("비교 행: 유모차만(none)이면 carrier=na", STF.buildCompareRows(["stokke-yoyo3"], cmpTrunk, "none")[0].carrier.status === "na");
+check("COMPARE_MAX 상수 3", STF.COMPARE_MAX === 3);
+
+/* 9-4. 직접 입력 치수 저장 파싱 */
+check("저장 파싱: 정상 JSON", (() => { const o = STF.parseCustomDims('{"w":"103","d":"95","h":"78"}'); return o && o.w === "103" && o.d === "95" && o.h === "78"; })());
+check("저장 파싱: 깨진 JSON → null", STF.parseCustomDims("{oops") === null && STF.parseCustomDims("") === null && STF.parseCustomDims(null) === null);
+check("저장 파싱: 빈 값·이상한 값 무시", (() => { const o = STF.parseCustomDims('{"w":"90","d":"abc","h":""}'); return o && o.w === "90" && o.d === "" && o.h === ""; })());
+
+/* 9-5. 구현 소스 검사 */
+check("직접 입력 저장소 키·try/catch", appSrc2.includes('trunkfit.custom.v1') && /function readStore[\s\S]*?try \{/.test(appSrc2) &&
+  /function writeStore[\s\S]*?catch/.test(appSrc2));
+check("검색창 마크업(플레이스홀더)", htmlSrc.includes('id="stroller-search"') && htmlSrc.includes('placeholder="예: 요요, 에어2, 리베르"'));
+check("비교 버튼 문구(+ 비교 / ✓ 비교중)", appSrc2.includes("+ 비교") && appSrc2.includes("✓ 비교중"));
+check("compare_strollers 이벤트", /track\("compare_strollers"/.test(appSrc2));
+check("광고 고지는 요약 아래 · 첫 카드 앞에 렌더", /summaryHTML\(res\) \+ openingNoteHTML\(trunk\) \+ disclosureHTML\(\)/.test(appSrc2));
+check("광고 고지 문구 원문", STF.disclosureHTML().includes("이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."));
+
 /* ---------- 8. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");
 const rows = [];
