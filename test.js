@@ -1046,6 +1046,27 @@ check("제보하기 링크에 GitHub 이슈 URL 없음", !htmlSrc.includes("gith
   "GitHub 이슈 링크가 남아 있음");
 check("제보하기 링크 새 탭 열기", /<a href="[^"]+" target="_blank" rel="noopener noreferrer">제보하기<\/a>/.test(htmlSrc));
 
+/* ---------- 7.8. v3.13 상단 컨트롤 바 + 바텀시트 ---------- */
+console.log("\n== v3.13 컨트롤 바·바텀시트 ==");
+const mainSrc = (htmlSrc.match(/<main[\s\S]*?<\/main>/) || [""])[0];
+check("컨트롤 바 세 버튼(내 차·유모차·추가 짐)", /id="ctrl-car"/.test(htmlSrc) && /id="ctrl-filter"/.test(htmlSrc) &&
+  /id="ctrl-cargo"/.test(htmlSrc) && /class="ctrlbar"/.test(htmlSrc));
+check("세 버튼 모두 aria-haspopup=dialog + aria-controls", (htmlSrc.match(/aria-haspopup="dialog"/g) || []).length === 3 &&
+  (htmlSrc.match(/aria-controls="sheet-/g) || []).length === 3);
+check("바텀시트 3개(sheet-car·sheet-filter·sheet-cargo) role=dialog", ["sheet-car", "sheet-filter", "sheet-cargo"]
+  .every((id) => new RegExp('id="' + id + '"[^>]*role="dialog" aria-modal="true"').test(htmlSrc)));
+check("시트마다 스크림·닫기 버튼(data-sheet-close)", (htmlSrc.match(/data-sheet-close/g) || []).length >= 6);
+check("메인 스크롤 흐름에 차종·필터·추가 짐 입력 카드 없음", !/id="car-step"|id="filter-step"|id="cargo-chips"|id="stroller-search"|id="car-select"/.test(mainSrc),
+  (mainSrc.match(/id="(car-step|filter-step|cargo-chips|stroller-search|car-select)"/) || [])[0]);
+check("큰 히어로 배너 대신 sr-only h1", !/class="hero"/.test(htmlSrc) && /<h1 class="sr-only">/.test(htmlSrc) && !/\.hero\s*\{/.test(fs.readFileSync(path.join(__dirname, "styles.css"), "utf8")));
+check("필터 시트 하단 초기화·결과 보기", /id="reset-filter"/.test(htmlSrc) && /id="apply-filter"/.test(htmlSrc));
+check("시트 열기/닫기·Escape·포커스 복귀 구현", /function openSheet/.test(appSrc2) && /function closeSheet/.test(appSrc2) &&
+  /function sheetIsOpen/.test(appSrc2) && /sheetIsOpen\(\)\) \{ closeSheet/.test(appSrc2) && /sheetReturnFocus/.test(appSrc2));
+check("컨트롤 바 값 동기화(renderCtrlBar)", /function renderCtrlBar/.test(appSrc2) && /ctrlCarValue/.test(appSrc2));
+check("판정 요약 한 줄(여유·빠듯·불가 + 상세·제보)", /vitem vitem--roomy/.test(appSrc2) && /vitem vitem--tight/.test(appSrc2) &&
+  /vitem vitem--no/.test(appSrc2) && /verdict-detail/.test(appSrc2));
+check("추가 짐은 시트 목록(setCargo)", /function setCargo/.test(appSrc2) && /function renderCargoChips/.test(appSrc2));
+
 /* 카드 마크업이 딥링크를 그대로 쓰는지(앵커 href) */
 const sampleStroller = DATA.strollers[0];
 const sampleRow = {

@@ -2816,6 +2816,7 @@
       els.filterHint.textContent = "";
     }
     updateFilterMore();
+    updateFilterFoot();
   }
 
   function verdictMeta(rating) {
@@ -2826,52 +2827,266 @@
 
   /* ---------- 요약 패널 ---------- */
 
-  function countHTML(kind, n, label) {
-    return '<div class="count count--' + kind + '"><b>' + n + "</b><span>" + label + "</span></div>";
+  /* ---------- 상단 판정 요약(한 줄) ---------- */
+
+  var REPORT_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdXBH7cQmHCEjAA4JI7cijGn5XPDVZGAC9mFWQ9zf46iWLW5A/viewform";
+
+  /** 유형·무게·가격·추가 짐·검색 중 켜진 조건 개수 */
+  function filterActiveCount() {
+    var f = state.filters;
+    var n = 0;
+    if (f.type && f.type !== "전체") n++;
+    if (typeof f.maxWeight === "number") n++;
+    if (typeof f.maxPrice === "number") n++;
+    if (f.carrierOnly && currentCargo()) n++;
+    if (state.query) n++;
+    return n;
   }
 
+  /** 컨트롤 바의 유모차 버튼 글씨 — 전체 / 휴대용 / 휴대용 +1 / 조건 2개 */
+  function filterSummaryText() {
+    var f = state.filters;
+    var main = [];
+    if (f.type && f.type !== "전체") main.push(f.type);
+    if (state.query) main.push("‘" + state.query + "’");
+    var total = filterActiveCount();
+    if (!main.length) return total ? "조건 " + total + "개" : "전체";
+    var extra = total - main.length;
+    return main[0] + (extra > 0 ? " +" + extra : "");
+  }
+
+  /** 필터 결과로 남는 유모차 수 — 차종을 고르기 전에는 필터 매칭 수 */
+  function filterResultCount() {
+    var res = state.results;
+    if (state.trunk && res) {
+      return res.roomy.length + res.tight.length + res.no.length + res.unknown.length;
+    }
+    var f = Object.assign({}, state.filters, { query: state.query });
+    return DATA.strollers.filter(function (s) { return matchesFilters(s, f); }).length;
+  }
+
+  /** 유모차 필터 시트 하단의 `N종 결과 보기` 버튼 */
+  function updateFilterFoot() {
+    if (!els.applyFilter) return;
+    var n = filterResultCount();
+    els.applyFilter.textContent = n + "종 결과 보기";
+  }
+
+  /**
+   * 판정 요약 한 줄 — `여유 48 · 빠듯 1 · 불가 2` + `상세·제보`.
+   * 공정위 고지(disclosureHTML)와 베스트 매치 카드가 이 줄 바로 아래에 이어집니다.
+   */
   function summaryHTML(res) {
-    var t = state.trunk;
-    var fits = res.roomy.length + res.tight.length;
     var cargo = currentCargo();
-    var sub = [];
-    if (t.seatMode && t.seatMode.label) sub.push("시트 " + t.seatMode.label);
-    if (typeof t.openingH === "number") sub.push("개구부 높이 " + fmtNum(t.openingH) + "cm");
-    if (res.filteredOut) sub.push("필터로 " + res.filteredOut + "종 제외");
-    if (res.carrierBlocked) sub.push((cargo ? cargo.short : "추가 짐") + " 조건으로 " + res.carrierBlocked + "종 제외");
-
-    var cargoChips = CARGO_PRESETS.map(function (p) {
-      var on = p.id === state.cargoId;
-      return '<button type="button" class="cargo-chip' + (on ? " is-active" : "") + '" role="radio" aria-checked="' +
-        (on ? "true" : "false") + '" data-cargo-id="' + p.id + '" aria-label="' +
-        escAttr(p.label + (p.spec ? " " + p.spec : "")) + '" title="' + escAttr(p.spec || p.label) + '">' +
-        escapeHtml(p.name) + "</button>";
-    }).join("");
-
-    return '<section class="summary" id="summaryBar">' +
-      '<div class="summary__top">' +
-        '<div class="summary__id">' +
-          '<p class="eyebrow">내 차 트렁크</p>' +
-          '<h2 class="summary__car">' + escapeHtml(state.trunkLabel) + "</h2>" +
-          '<p class="summary__dims">바닥 <b>' + fmtNum(t.w) + " × " + fmtNum(t.d) + "</b>cm · 높이 <b>" +
-            fmtNum(t.h) + "</b>cm</p>" +
-          (sub.length ? '<p class="summary__sub">' + escapeHtml(sub.join(" · ")) + "</p>" : "") +
-        "</div>" +
-        '<div class="score"><b>' + (res.total ? fits : "–") + "</b><span>/ " + (res.total ? res.total + "종 적재" : "결과 없음") + "</span></div>" +
-      "</div>" +
-      '<div class="counts">' +
-        countHTML("roomy", res.roomy.length, "여유 적재") +
-        countHTML("tight", res.tight.length, "빠듯함") +
-        countHTML("no", res.no.length, "불가") +
-      "</div>" +
-      '<div class="carrierbox' + (cargo ? " is-on" : "") + '" id="cargo-box" data-cargo-id="' + state.cargoId + '">' +
-        '<span class="carrierbox__icon">' + cargoIcon(cargoById(state.cargoId)) + "</span>" +
-        '<div class="cargopick">' +
-          '<span class="cargopick__label" id="cargo-label">추가 짐</span>' +
-          '<div class="chiprow cargochips" id="cargo-chips" role="radiogroup" aria-labelledby="cargo-label">' + cargoChips + "</div>" +
-        "</div>" +
+    var extra = [];
+    if (res.filteredOut) extra.push("필터 제외 " + res.filteredOut);
+    if (res.carrierBlocked) extra.push((cargo ? cargo.short : "추가 짐") + " 제외 " + res.carrierBlocked);
+    var aria = "여유 적재 " + res.roomy.length + "종 · 빠듯함 " + res.tight.length +
+      "종 · 적재 불가 " + res.no.length + "종";
+    return '<section class="vline" id="summaryBar">' +
+      '<p class="vline__counts" aria-label="' + escAttr(aria) + '">' +
+        '<span class="vitem vitem--roomy">여유 <b>' + res.roomy.length + "</b></span>" +
+        '<span class="vitem vitem--tight">빠듯 <b>' + res.tight.length + "</b></span>" +
+        '<span class="vitem vitem--no">불가 <b>' + res.no.length + "</b></span>" +
+        (extra.length ? '<span class="vitem vitem--muted">' + escapeHtml(extra.join(" · ")) + "</span>" : "") +
+      "</p>" +
+      '<div class="vline__links">' +
+        '<button type="button" class="vline__link" id="verdict-detail" aria-controls="method">상세</button>' +
+        '<span class="vline__dot" aria-hidden="true">·</span>' +
+        '<a class="vline__link" href="' + REPORT_URL + '" target="_blank" rel="noopener noreferrer">제보</a>' +
       "</div>" +
       "</section>";
+  }
+
+  /* ---------- 상단 컨트롤 바 · 바텀시트 ---------- */
+
+  /** 트렁크 치수 한 줄 (예: `103 × 100 × 78`) */
+  function trunkDimsText(t) {
+    if (!t || !hasDims(t)) return "";
+    return fmtNum(t.w) + " × " + fmtNum(t.d) + " × " + fmtNum(t.h);
+  }
+
+  /** 컨트롤 바 세 버튼의 값·배지·시트 상태 칩을 지금 상태로 맞춘다 */
+  function renderCtrlBar() {
+    if (!els.ctrlCarValue) return;
+    var car = state.carId ? carById(state.carId) : null;
+    var trunk = state.trunk;
+    var dims = trunkDimsText(trunk);
+    var seat = trunk && trunk.seatMode && trunk.seatMode.label ? trunk.seatMode.label : "";
+    var set = !!(car || (trunk && hasDims(trunk)));
+
+    els.ctrlCar.classList.toggle("is-set", set);
+    if (car) {
+      els.ctrlCarValue.textContent = car.name;
+      els.ctrlCarDims.textContent = [dims, seat].filter(Boolean).join(" · ");
+      els.ctrlCarAction.textContent = "변경 ▾";
+    } else if (trunk && hasDims(trunk)) {
+      els.ctrlCarValue.textContent = "직접 입력";
+      els.ctrlCarDims.textContent = [dims, typeof trunk.openingH === "number" ? "입구 " + fmtNum(trunk.openingH) + "cm" : ""]
+        .filter(Boolean).join(" · ");
+      els.ctrlCarAction.textContent = "변경 ▾";
+    } else {
+      els.ctrlCarValue.textContent = state.carId ? "치수 직접 입력" : "차종을 선택하세요";
+      els.ctrlCarDims.textContent = state.carId ? "폭 치수가 확인되지 않았어요" : "내 차 트렁크 실측";
+      els.ctrlCarAction.textContent = "선택 ▾";
+    }
+    els.ctrlCar.setAttribute("aria-label", "내 차: " + els.ctrlCarValue.textContent +
+      (els.ctrlCarDims.textContent ? " " + els.ctrlCarDims.textContent : "") + " — 눌러서 바꾸기");
+
+    var n = filterActiveCount();
+    els.ctrlFilterValue.textContent = filterSummaryText();
+    if (els.ctrlFilterCount) {
+      els.ctrlFilterCount.textContent = String(n);
+      els.ctrlFilterCount.hidden = n === 0;
+    }
+    els.ctrlFilter.setAttribute("aria-label", "유모차 필터: " + filterSummaryText() +
+      (n ? " — " + n + "개 조건 적용 중" : "") + " — 눌러서 바꾸기");
+
+    var cargo = cargoById(state.cargoId) || cargoById("none");
+    els.ctrlCargoValue.textContent = cargo ? cargo.name : "유모차만";
+    els.ctrlCargo.setAttribute("aria-label", "추가 짐: " + (cargo ? cargo.label : "유모차만") + " — 눌러서 바꾸기");
+
+    if (els.seatQuick) {
+      var modes = car ? seatModesOf(car) : [];
+      els.seatQuick.innerHTML = (car && modes.length > 1)
+        ? seatModeHTML(car, seatModeById(car, state.seatModeId) || defaultSeatMode(car))
+        : "";
+    }
+  }
+
+  /** 추가 짐 시트의 선택 목록 — 이름 + 치수 (radiogroup) */
+  function renderCargoChips() {
+    if (els.cargoChips) {
+      els.cargoChips.innerHTML = CARGO_PRESETS.map(function (p) {
+        var on = p.id === state.cargoId;
+        return '<button type="button" class="cargo-chip' + (on ? " is-active" : "") + '" role="radio" aria-checked="' +
+          (on ? "true" : "false") + '" data-cargo-id="' + p.id + '" aria-label="' +
+          escAttr(p.label + (p.spec ? " · " + p.spec : "")) + '">' +
+          '<span class="cargo-chip__ico" aria-hidden="true">' + cargoIcon(p.id === "none" ? null : p) + "</span>" +
+          '<span class="cargo-chip__name">' + escapeHtml(p.name) + "</span>" +
+          '<span class="cargo-chip__spec">' + escapeHtml(p.spec || "추가 짐 없이") + "</span>" +
+          '<span class="cargo-chip__check" aria-hidden="true">✓</span>' +
+          "</button>";
+      }).join("");
+    }
+    if (els.cargoBox) {
+      els.cargoBox.setAttribute("data-cargo-id", state.cargoId);
+      els.cargoBox.classList.toggle("is-on", !!currentCargo());
+    }
+    if (els.cargoBoxIcon) els.cargoBoxIcon.innerHTML = cargoIcon(cargoById(state.cargoId));
+  }
+
+  var sheetName = null;
+  var sheetReturnFocus = null;
+  var SHEET_TRIGGER = { car: "ctrlCar", filter: "ctrlFilter", cargo: "ctrlCargo" };
+
+  /** 컨트롤 바 버튼의 aria-expanded 를 시트 상태와 맞춘다 */
+  function setSheetExpanded(name, open) {
+    var key = SHEET_TRIGGER[name];
+    var btn = key ? els[key] : null;
+    if (btn && btn.setAttribute) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  /** 바텀시트를 연다 (열기 전 포커스는 닫을 때 돌려준다) */
+  function openSheet(name) {
+    var el = $("sheet-" + name);
+    if (!el || sheetName === name) return;
+    if (sheetName) closeSheet({ restoreFocus: false });
+    sheetReturnFocus = (typeof document !== "undefined" && document.activeElement) || null;
+    el.hidden = false;
+    sheetName = name;
+    setSheetExpanded(name, true);
+    if (typeof document !== "undefined" && document.body) document.body.classList.add("sheet-open");
+    if (name === "car") {
+      if (els.carSearch) els.carSearch.value = "";
+      setActive(els.brandChips, els.brandChips.querySelector(".chip"));
+      renderCarOptions({ initial: true });
+      els.carSelect.value = state.carId || "";
+      renderCarInfo(state.carId ? carById(state.carId) : null);
+      setModeUI(state.mode);
+    } else if (name === "filter") {
+      renderFilterChips();
+      renderSearchHint();
+      updateFilterFoot();
+    } else if (name === "cargo") {
+      renderCargoChips();
+    }
+    var panel = el.querySelector(".sheet__panel");
+    if (panel && typeof panel.focus === "function") {
+      panel.setAttribute("tabindex", "-1");
+      try { panel.focus({ preventScroll: true }); } catch (e) { try { panel.focus(); } catch (e2) { /* 무시 */ } }
+    }
+  }
+
+  function closeSheet(opts) {
+    opts = opts || {};
+    if (!sheetName) return;
+    var el = $("sheet-" + sheetName);
+    if (el) el.hidden = true;
+    setSheetExpanded(sheetName, false);
+    sheetName = null;
+    if (typeof document !== "undefined" && document.body) document.body.classList.remove("sheet-open");
+    var back = sheetReturnFocus;
+    sheetReturnFocus = null;
+    if (opts.restoreFocus !== false && back && typeof back.focus === "function") {
+      try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) { /* 무시 */ } }
+    }
+  }
+
+  function sheetIsOpen() { return !!sheetName; }
+
+  /** 필터 시트의 `N종 결과 보기` — 결과가 보이도록 닫고 스크롤 */
+  function applyFilterSheet() {
+    closeSheet();
+    scrollToResults();
+  }
+
+  function resetFilters() {
+    state.filters = { type: "전체", maxWeight: null, maxPrice: null, carrierOnly: false };
+    state.query = "";
+    state.expanded = false;
+    if (els.strollerSearch) els.strollerSearch.value = "";
+    renderFilterChips();
+    renderSearchHint();
+    updateFilterFoot();
+    syncUrl();
+    renderResults();
+    showToast("필터를 초기화했습니다.");
+  }
+
+  /** 첫 화면(차종 선택 전)의 짧은 안내 — 큰 히어로 대신 한 카드 */
+  function startHTML() {
+    var partial = !!state.carId;
+    return '<section class="startcard" id="startcard">' +
+      '<p class="startcard__kicker">내 차 트렁크 · 유모차 ' + DATA.meta.strollerCount + "종</p>" +
+      '<h2 class="startcard__title">' +
+        (partial ? "이 차종은 폭 치수가 확인되지 않았어요" : "내 차를 고르면 트렁크 도면에<br />유모차를 바로 그려 드려요") +
+      "</h2>" +
+      '<button type="button" class="btn btn--primary" id="start-car-btn">' +
+        (partial ? "치수 직접 입력하기" : "내 차 선택하기") + "</button>" +
+      '<p class="startcard__hint">6방향으로 돌려 계산 · 20·24·28인치 캐리어까지 동시 적재 판정</p>' +
+      "</section>";
+  }
+
+  /** 추가 짐 선택 — 판정·도면·필터·URL·GA4(select_cargo + toggle_carrier)를 한 번에 */
+  function setCargo(id, opts) {
+    opts = opts || {};
+    var cid = id;
+    var cargoSel = cargoById(cid);
+    if (!cargoSel || cid === state.cargoId) return false;
+    state.cargoId = cid;
+    var cargoOn = cargoSel.id !== "none";
+    if (!cargoOn) state.filters.carrierOnly = false;
+    syncUrl();
+    track("select_cargo", { cargo_id: cid, cargo_name: cargoSel.label, car_id: state.carId || "custom" });
+    track("toggle_carrier", { enabled: cargoOn, cargo_id: cid, car_id: state.carId || "custom" });
+    renderFilterChips();
+    renderCargoChips();
+    renderResults();
+    if (!opts.silent) {
+      showToast(cargoOn ? cargoSel.label + " 동시 적재로 다시 판정합니다." : "유모차만 적재로 판정합니다.");
+    }
+    return true;
   }
 
   /* ---------- 광고 고지 (첫 쿠팡 링크 바로 위) ---------- */
@@ -3056,14 +3271,17 @@
   function renderResults(opts) {
     opts = opts || {};
     var trunk = state.trunk;
+    renderCtrlBar();
 
     if (!trunk || !hasDims(trunk)) {
-      els.results.innerHTML = "";
+      state.results = null;
+      els.results.innerHTML = startHTML();
       els.resultTitle.textContent = "차종을 선택하면 결과가 나옵니다";
       els.resultSub.textContent = state.carId
         ? "선택한 차종의 치수가 일부 비어 있습니다. 직접 입력으로 폭을 채워 주세요."
         : "차종을 고르면 트렁크 도면 위에 유모차가 어디에 어떻게 들어가는지 그려 드립니다.";
       els.actionbar.hidden = true;
+      updateFilterFoot();
       renderCompareBar();
       return;
     }
@@ -3156,6 +3374,7 @@
 
     els.shareBtn.dataset.ready = best ? "1" : "0";
     bindSlideScrolls();
+    updateFilterFoot();
     renderCompareBar();
   }
 
@@ -3313,20 +3532,26 @@
     if (typeof document !== "undefined" && document.body) document.body.classList.remove("modal-open");
   }
 
-  function switchMode(mode) {
-    state.mode = mode;
-    var list = mode === "list";
+  /** 탭 모양만 바꾼다(부수 효과 없음) — 시트를 열 때도 그대로 쓴다 */
+  function setModeUI(mode) {
+    var list = mode !== "custom";
     els.modeList.classList.toggle("is-active", list);
     els.modeCustom.classList.toggle("is-active", !list);
     els.modeList.setAttribute("aria-selected", String(list));
     els.modeCustom.setAttribute("aria-selected", String(!list));
     els.carPicker.hidden = !list;
     els.customPanel.hidden = list;
+  }
+
+  function switchMode(mode) {
+    state.mode = mode;
+    var list = mode === "list";
+    setModeUI(mode);
     if (list) {
       state.trunk = null;
       var car = carById(els.carSelect.value);
       if (car && hasDims(car)) {
-        selectCar(car.id);
+        selectCar(car.id, { scroll: false });
       } else {
         els.carSelect.value = "";
         renderCarInfo(null);
@@ -3350,7 +3575,7 @@
     if (!(h >= 20 && h <= 200)) bad.push("높이(20~200cm)");
     if (bad.length) {
       showToast("값을 확인해 주세요: " + bad.join(", "));
-      return;
+      return false;
     }
 
     state.trunk = {
@@ -3370,6 +3595,7 @@
     els.carInfo.hidden = true;
     renderResults();
     if (opts.scroll !== false) scrollToResults();
+    return true;
   }
 
   /** 화면에 그려진 결과에서 유모차 id 로 행을 찾는다(베스트 매치 포함) */
@@ -3586,6 +3812,30 @@
   }
 
   function bindEvents() {
+    /* 상단 컨트롤 바 → 바텀시트 */
+    els.ctrlCar.addEventListener("click", function () { openSheet("car"); });
+    els.ctrlFilter.addEventListener("click", function () { openSheet("filter"); });
+    els.ctrlCargo.addEventListener("click", function () { openSheet("cargo"); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-sheet-close]"), function (btn) {
+      btn.addEventListener("click", function () { closeSheet(); });
+    });
+    if (els.seatQuick) {
+      els.seatQuick.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-seat-mode]");
+        if (btn) setSeatMode(btn.getAttribute("data-seat-mode"));
+      });
+    }
+    if (els.applyFilter) els.applyFilter.addEventListener("click", applyFilterSheet);
+    if (els.resetFilter) els.resetFilter.addEventListener("click", resetFilters);
+    /* 추가 짐 시트 — 고르면 바로 반영하고 시트를 닫는다 */
+    if (els.cargoChips) {
+      els.cargoChips.addEventListener("click", function (e) {
+        var btn = e.target.closest(".cargo-chip");
+        if (!btn) return;
+        if (setCargo(btn.getAttribute("data-cargo-id"))) closeSheet();
+      });
+    }
+
     els.modeList.addEventListener("click", function () { switchMode("list"); });
     els.modeCustom.addEventListener("click", function () { switchMode("custom"); });
     $("to-custom").addEventListener("click", function () {
@@ -3610,8 +3860,15 @@
       renderCarOptions({ source: "chip" });
     });
     els.carSelect.addEventListener("change", function () {
-      if (els.carSelect.value) selectCar(els.carSelect.value);
-      else clearCarSelection();
+      if (els.carSelect.value) {
+        var car = carById(els.carSelect.value);
+        selectCar(els.carSelect.value, { scroll: false });
+        /* 폭 치수가 없어 직접 입력이 필요한 차종은 시트를 열어 둔 채 입력칸으로 */
+        if (car && car.quality === "partial" && !hasDims(car)) return;
+      } else {
+        clearCarSelection();
+      }
+      closeSheet();
     });
 
     /* 시트 상태 칩 (3열·다인승) — 차량 정보 박스 안에서 바로 전환 */
@@ -3671,7 +3928,9 @@
       els.strollerSearch.addEventListener("search", onStrollerSearch);
     }
 
-    $("apply-custom").addEventListener("click", function () { applyCustom(); });
+    $("apply-custom").addEventListener("click", function () {
+      if (applyCustom({ scroll: false })) closeSheet();
+    });
     [els.customW, els.customD, els.customH].forEach(function (inp) {
       inp.addEventListener("keydown", function (e) {
         if (e.key === "Enter") applyCustom();
@@ -3681,6 +3940,23 @@
     });
 
     els.results.addEventListener("click", function (e) {
+      var startBtn = e.target.closest("#start-car-btn");
+      if (startBtn) {
+        openSheet("car");
+        if (state.carId && !hasDims(carById(state.carId) || {})) switchMode("custom");
+        return;
+      }
+      var detailBtn = e.target.closest("#verdict-detail");
+      if (detailBtn) {
+        var method = $("method");
+        if (method) {
+          method.open = true;
+          if (typeof method.scrollIntoView === "function") {
+            try { method.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (err) { /* 무시 */ }
+          }
+        }
+        return;
+      }
       var cmpBtn = e.target.closest("[data-cmp]");
       if (cmpBtn) {
         toggleCompare(cmpBtn.getAttribute("data-cmp"));
@@ -3712,26 +3988,6 @@
       var viewBtn = e.target.closest(".diag-tab, .diag-dot");
       if (viewBtn) {
         setPanelView(viewBtn.closest(".diag-panel"), viewBtn.getAttribute("data-view"), true);
-        return;
-      }
-      var cargoBtn = e.target.closest(".cargo-chip");
-      if (cargoBtn) {
-        var cid = cargoBtn.getAttribute("data-cargo-id");
-        if (!cargoById(cid) || cid === state.cargoId) return;
-        state.cargoId = cid;
-        var cargoSel = cargoById(cid);
-        var cargoOn = !!cargoSel && cargoSel.id !== "none";
-        if (!cargoOn) state.filters.carrierOnly = false;
-        syncUrl();
-        track("select_cargo", {
-          cargo_id: cid,
-          cargo_name: cargoSel ? cargoSel.label : "",
-          car_id: state.carId || "custom"
-        });
-        track("toggle_carrier", { enabled: cargoOn, cargo_id: cid, car_id: state.carId || "custom" });
-        renderFilterChips();
-        renderResults();
-        showToast(cargoOn ? cargoSel.label + " 동시 적재로 다시 판정합니다." : "유모차만 적재로 판정합니다.");
         return;
       }
       var buy = e.target.closest(".btn--coupang");
@@ -3782,7 +4038,9 @@
     }
     if (typeof document !== "undefined" && document.addEventListener) {
       document.addEventListener("keydown", function (e) {
-        if ((e.key === "Escape" || e.key === "Esc") && els.compareBox && !els.compareBox.hidden) closeCompare();
+        if (e.key !== "Escape" && e.key !== "Esc") return;
+        if (sheetIsOpen()) { closeSheet(); return; }
+        if (els.compareBox && !els.compareBox.hidden) closeCompare();
       });
     }
 
@@ -3833,6 +4091,7 @@
     if (q.filters.carrierOnly) state.filters.carrierOnly = true;
     if (q.cargoId) state.cargoId = q.cargoId;
     if (state.cargoId === "none") state.filters.carrierOnly = false;
+    renderCargoChips();
     if (q.query) {
       state.query = q.query;
       if (els.strollerSearch) els.strollerSearch.value = q.query;
@@ -3865,6 +4124,22 @@
   function initUI() {
     if (els && els.results) return; // 중복 초기화 방지 (DOMContentLoaded + 스크립트 재주입)
     els = {
+      ctrlCar: $("ctrl-car"),
+      ctrlCarValue: $("ctrl-car-value"),
+      ctrlCarDims: $("ctrl-car-dims"),
+      ctrlCarAction: $("ctrl-car-action"),
+      ctrlFilter: $("ctrl-filter"),
+      ctrlFilterValue: $("ctrl-filter-value"),
+      ctrlFilterCount: $("ctrl-filter-count"),
+      ctrlCargo: $("ctrl-cargo"),
+      ctrlCargoValue: $("ctrl-cargo-value"),
+      seatQuick: $("seat-quick"),
+      cargoChips: $("cargo-chips"),
+      cargoBox: $("cargo-box"),
+      cargoBoxIcon: $("cargo-box-icon"),
+      applyFilter: $("apply-filter"),
+      resetFilter: $("reset-filter"),
+      method: $("method"),
       carSearch: $("car-search"),
       carSelect: $("car-select"),
       brandChips: $("brand-chips"),
@@ -3914,11 +4189,14 @@
     renderBrandChips();
     renderCarOptions({ initial: true });
     renderFilterChips();
+    renderCargoChips();
     restoreCustomDims();
     bindEvents();
+    renderCtrlBar();
 
     /* URL 쿼리(?car= · seat= · cargo= · 필터 · 검색 · 비교)로 들어오면 그 상태를 그대로 복원 */
-    applyStateFromUrl();
+    var restored = applyStateFromUrl();
+    if (!restored) renderResults();
 
     if (els.dataBadge) {
       els.dataBadge.textContent = "차 " + DATA.meta.carCount + "종 · 유모차 " + DATA.meta.strollerCount + "종";

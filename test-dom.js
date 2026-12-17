@@ -107,23 +107,18 @@ setTimeout(() => {
   check("PNG 요약 카드도 딥 네이비 팔레트 유지", /bg:\s*"#F2F4F1"/.test(fs.readFileSync(path.join(__dirname, "app.js"), "utf8")) &&
     /panel:\s*"#0A2030"/.test(fs.readFileSync(path.join(__dirname, "app.js"), "utf8")));
 
-  /* 2 원하는 유모차 — 기본은 검색창 + 유형 칩 한 줄, 나머지는 접힌 상세 필터 */
-  const moreBox = $("filter-more");
-  const moreSum = moreBox && moreBox.querySelector("summary");
-  check("상세 필터는 기본 접힌 details", !!moreBox && moreBox.tagName === "DETAILS" && moreBox.open === false);
-  check("상세 필터 요약 문구(무게·가격·기내캐리어)", !!moreSum && /상세 필터/.test(moreSum.textContent) &&
-    /무게·가격·기내캐리어/.test(moreSum.textContent), moreSum && moreSum.textContent.replace(/\s+/g, " "));
-  check("검색창·유형 칩은 접힌 밖에 노출", !$("stroller-search").closest("details") && !$("filter-type").closest("details") &&
-    !!$("stroller-search").closest("#filter-step") && !!$("filter-type").closest("#filter-step"));
-  check("무게·가격·기내캐리어 칩은 상세 필터 안", ["filter-weight", "filter-price", "filter-carrier"]
-    .every((id) => $(id) && $(id).closest("#filter-more")), ["filter-weight", "filter-price", "filter-carrier"]
-    .map((id) => $(id) && !!$(id).closest("#filter-more")).join(","));
-  check("기본 상태에서는 적용 배지 숨김", $("filter-more-badge").hidden === true &&
-    !moreBox.classList.contains("is-on"));
-  check("상세 필터 요약은 터치 가능한 요약줄(tap target)", !!moreSum &&
-    /\.filter-more\s*>\s*summary\s*\{[^}]*cursor:\s*pointer/.test(cssSrc) &&
-    /\.filter-more\s*>\s*summary\s*\{[^}]*border-radius:\s*999px/.test(cssSrc),
-    (cssSrc.match(/\.filter-more\s*>\s*summary\s*\{[^}]*\}/) || [])[0]);
+  /* v3.13 — 필터는 상단 컨트롤 바 → 유모차 바텀시트 안에서 한 번에 보인다 */
+  check("필터 입력은 유모차 시트(#sheet-filter) 안", ["stroller-search", "filter-type", "filter-weight", "filter-price", "filter-carrier"]
+    .every((id) => $(id) && !!$(id).closest("#sheet-filter")), ["stroller-search", "filter-type", "filter-weight", "filter-price", "filter-carrier"]
+    .map((id) => id + ":" + !!($(id) && $(id).closest("#sheet-filter"))).join(","));
+  check("필터를 접는 details 없음(시트에서 한 번에 보인다)", !$("filter-more") && !$("filter-more-badge") &&
+    !doc.querySelector(".filter-more") && !/\.filter-more\s*\{/.test(cssSrc));
+  check("유모차 시트 하단에 초기화·결과 보기 버튼", !!$("reset-filter") && !!$("apply-filter") &&
+    !!$("reset-filter").closest("#sheet-filter") && !!$("apply-filter").closest("#sheet-filter"));
+  check("유모차 시트는 dialog(aria-modal) · 기본 숨김", (() => {
+    const el = $("sheet-filter");
+    return !!el && el.getAttribute("role") === "dialog" && el.getAttribute("aria-modal") === "true" && el.hidden === true;
+  })(), $("sheet-filter") && [$("sheet-filter").getAttribute("role"), $("sheet-filter").hidden].join("|"));
 
   /* 1 내 차 트렁크 — '내 차가 없어요'는 카드 헤더의 조용한 텍스트 링크 */
   const toCustom = $("to-custom");
@@ -141,13 +136,16 @@ setTimeout(() => {
 
   /* ---------- 첫 화면 (차종 선택 전) ---------- */
   check("처음에는 하단 공유 바 숨김(hidden)", $("actionbar").hidden === true);
-  check("히어로 부제는 한 줄", $("car-step") && doc.querySelector(".hero__sub").textContent.trim().length <= 60 &&
-    !/넘기면/.test(doc.querySelector(".hero__sub").textContent), doc.querySelector(".hero__sub").textContent.trim());
+  check("처음에는 안내 카드만(쿠팡 링크·광고 고지 없음)", !!$("startcard") && !$("disclosure") && qsa(".stroller").length === 0);
+  check("안내 카드에서 바로 내 차 선택", !!$("start-car-btn") && /내 차 선택/.test($("start-car-btn").textContent),
+    $("start-car-btn") && $("start-car-btn").textContent);
+  check("큰 히어로 배너 제거 → sr-only h1 유지", !doc.querySelector(".hero") && !!doc.querySelector("h1.sr-only") &&
+    /들어갈까/.test(doc.querySelector("h1").textContent));
   check("'내 차가 없어요' 칩", !!$("to-custom") && $("to-custom").textContent.includes("내 차가 없어요"),
     $("to-custom") && $("to-custom").textContent);
   check("직접 입력 안내 줄글 삭제", !/줄자 실측값/.test($("car-picker").textContent));
   check("필터 힌트 문구 삭제", !$("filter-hint"));
-  check("필터 라벨은 '이하' 표기", $("label-weight").textContent.includes("≤") && $("label-price").textContent.includes("≤"),
+  check("필터 라벨은 '≤' 표기", $("label-weight").textContent.includes("≤") && $("label-price").textContent.includes("≤"),
     $("label-weight").textContent + " / " + $("label-price").textContent);
   check("판정 기준은 접힌 details", !!doc.querySelector("details.method") && doc.querySelector("details.method").open === false);
   check("판정 기준 요약 문구", doc.querySelector("details.method summary").textContent.includes("상자 근사"),
@@ -397,9 +395,12 @@ setTimeout(() => {
   /* ---------- 추가 짐 칩 선택(유모차만 · 20·24·28인치 · 기저귀 가방 · 접이식 웨건) ---------- */
   const cargoChips0 = qsa("#cargo-chips .cargo-chip");
   check("추가 짐 칩 6개(유모차만 + 5종)", cargoChips0.length === 6, cargoChips0.length + "개");
-  check("추가 짐 칩 라벨", cargoChips0.map((c) => c.textContent.trim()).join(",") ===
+  check("추가 짐 칩 라벨(이름)", cargoChips0.map((c) => c.querySelector(".cargo-chip__name").textContent).join(",") ===
     "유모차만,20인치 기내,24인치 중형,28인치 대형,기저귀 가방,접이식 웨건",
     cargoChips0.map((c) => c.textContent.trim()).join(","));
+  check("추가 짐 칩에 실측 치수(유모차만은 '추가 짐 없이')", cargoChips0.slice(1).every((c) => /\d+ × \d+ × \d+cm/.test(c.textContent)) &&
+    /추가 짐 없이/.test(cargoChips0[0].textContent), cargoChips0[1] && cargoChips0[1].textContent);
+  check("추가 짐 칩은 추가 짐 시트 안", cargoChips0.every((c) => !!c.closest("#sheet-cargo")));
   check("추가 짐 칩은 radiogroup/radio", $("cargo-chips").getAttribute("role") === "radiogroup" &&
     cargoChips0.every((c) => c.getAttribute("role") === "radio"));
   const activeChip0 = qsa("#cargo-chips .cargo-chip.is-active");
@@ -479,16 +480,16 @@ setTimeout(() => {
   const carrierChip = qsa("#filter-carrier .chip")[0];
   click(carrierChip);
   check("캐리어 필터 aria-pressed", qsa("#filter-carrier .chip")[0].getAttribute("aria-pressed") === "true");
-  check("캐리어 필터 적용 → 접힌 상세 필터에 배지 1", !$("filter-more-badge").hidden &&
-    $("filter-more-badge").textContent === "1" && $("filter-more").classList.contains("is-on"),
-    $("filter-more-badge").textContent + " / " + $("filter-more-badge").hidden);
+  check("캐리어 필터 적용 → 컨트롤 바 조건 배지 1", !$("ctrl-filter-count").hidden &&
+    $("ctrl-filter-count").textContent === "1" && /1개 조건/.test($("ctrl-filter").getAttribute("aria-label")),
+    $("ctrl-filter-count").textContent + " / " + $("ctrl-filter-count").hidden);
   check("캐리어 필터: 모두 캐리어 적재 가능", qsa(".cbadge--no").length === 0);
   check("캐리어 필터: 결과가 전부 캐리어 동시 적재", qsa(".cbadge--fit").length === qsa(".stroller--roomy, .stroller--tight").length &&
     qsa(".cbadge--fit").length > 0, qsa(".cbadge--fit").length + "개");
   click(qsa("#filter-carrier .chip")[0]);
   check("캐리어 필터 해제", qsa("#filter-carrier .chip")[0].getAttribute("aria-pressed") === "false");
-  check("캐리어 필터 해제 → 배지 숨김", $("filter-more-badge").hidden === true &&
-    !$("filter-more").classList.contains("is-on"));
+  check("캐리어 필터 해제 → 배지 숨김", $("ctrl-filter-count").hidden === true &&
+    $("ctrl-filter-value").textContent === "전체");
 
   /* ---------- v3.12 상세 필터 적용 표시(접힌 채로도 개수 배지) ---------- */
   const weightChip = (v) => qsa("#filter-weight .chip").find((c) => c.dataset.weight === String(v));
@@ -496,23 +497,21 @@ setTimeout(() => {
   check("무게·가격 칩에도 '전체' 기본값", !!weightChip("") && !!priceChip("") &&
     weightChip("").classList.contains("is-active") && priceChip("").classList.contains("is-active"));
   click(weightChip(9));
-  check("무게 ~9kg 선택 → 배지 1", $("filter-more-badge").textContent === "1" &&
-    !$("filter-more-badge").hidden && $("filter-more").classList.contains("is-on"), $("filter-more-badge").textContent);
+  check("무게 ~9kg 선택 → 컨트롤 바 조건 배지 1", $("ctrl-filter-count").textContent === "1" &&
+    !$("ctrl-filter-count").hidden, $("ctrl-filter-count").textContent);
   check("무게 ~9kg 선택 → 결과도 9kg 이하", qsa(".stroller").length > 0 && qsa(".stroller").every((c) => {
     const s = DATA.strollers.find((x) => x.id === c.dataset.id);
     return !s || s.weight <= 9;
   }), qsa(".stroller").length + "개");
   click(priceChip(1000000));
-  check("가격 ~100만까지 선택 → 배지 2", $("filter-more-badge").textContent === "2" &&
-    $("filter-more").classList.contains("is-on"));
+  check("가격 ~100만까지 선택 → 배지 2", $("ctrl-filter-count").textContent === "2" &&
+    !$("ctrl-filter-count").hidden);
   click(weightChip(""));
-  check("무게 해제 → 배지 1", $("filter-more-badge").textContent === "1" &&
-    !$("filter-more-badge").hidden);
+  check("무게 해제 → 배지 1", $("ctrl-filter-count").textContent === "1" &&
+    !$("ctrl-filter-count").hidden);
   click(priceChip(""));
-  check("모두 해제 → 배지 숨김·is-on 해제", $("filter-more-badge").hidden === true &&
-    $("filter-more-badge").textContent === "0" && !$("filter-more").classList.contains("is-on"));
+  check("모두 해제 → 배지 숨김", $("ctrl-filter-count").hidden === true);
   check("해제 후 추천 5개 복귀", qsa(".block--picks .stroller").length === 5, qsa(".stroller").length + "개");
-  check("상세 필터 접힘 상태는 사용자가 만진 그대로(기본 닫힘)", $("filter-more").open === false);
 
   /* ---------- 유형 필터 ---------- */
   const compactChip = qsa("#filter-type .chip").find((c) => c.dataset.type === "휴대용");
@@ -646,7 +645,7 @@ setTimeout(() => {
     sel.value = "santafe-mx5";
     sel.dispatchEvent(new win.Event("change", { bubbles: true }));
     const dimVals = () => qsa("#car-info .info__dims b").map((e) => e.textContent).join("/");
-    const subTxt = () => (doc.querySelector("#results .summary__sub") || {}).textContent || "";
+    const subTxt = () => (doc.querySelector("#ctrl-car-dims") || {}).textContent || "";
     const seatChips = qsa("#car-info .chip--seat");
     check("싼타페 MX5 시트 상태 칩 3개", seatChips.length === 3, seatChips.length + "개");
     check("기본 칩은 3열 폴딩(짧은 라벨, 꼬리표 없음)", !!seatChips[0] &&
@@ -660,7 +659,7 @@ setTimeout(() => {
     check("칩은 radiogroup 안에", qsa('#car-info [role="radiogroup"] .chip--seat').length === 3);
     check("기본 상태 치수 107/105/81", dimVals() === "107/105/81", dimVals());
     check("결과 제목에 시트 상태", $("result-title").textContent.includes("3열 폴딩"), $("result-title").textContent);
-    check("요약에 시트 상태", subTxt().includes("시트 3열 폴딩"), subTxt());
+    check("컨트롤 바에 시트 상태", subTxt().includes("3열 폴딩"), subTxt());
 
     /* v3.7 문구 다이어트 — 장문 note 는 출처 옆 `상세 ▾` 로 접힘 */
     const infoBox = $("car-info");
@@ -689,7 +688,7 @@ setTimeout(() => {
       qsa("#car-info .chip--seat")[0].getAttribute("aria-checked") === "false");
     check("칩 클릭 → 결과 제목 갱신", $("result-title").textContent.includes("3열 세움") &&
       $("result-title").textContent.includes("37"), $("result-title").textContent);
-    check("칩 클릭 → 요약 갱신", subTxt().includes("시트 3열 세움"), subTxt());
+    check("칩 클릭 → 컨트롤 바 갱신", subTxt().includes("3열 세움"), subTxt());
     check("칩 클릭 → 도면도 37cm 로 다시 그림", /37/.test($("results").innerHTML));
     check("칩 클릭 → 다른 시트 상태 안내가 '상세' 안에", (doc.querySelector("#car-info .info__morebody") || {}).textContent &&
       /37cm/.test(doc.querySelector("#car-info .info__morebody").textContent),
@@ -940,7 +939,139 @@ setTimeout(() => {
     sel.value = "sportage-nq5";
     sel.dispatchEvent(new win.Event("change", { bubbles: true }));
 
-    /* ---------- 스타일/마크업 기본 검사 ---------- */
+    /* ---------- v3.13: 상단 컴팩트 컨트롤 바 ---------- */
+    check("컨트롤 바에 세 버튼(내 차·유모차·추가 짐)", !!$("ctrl-car") && !!$("ctrl-filter") && !!$("ctrl-cargo") &&
+      qsa("#ctrlbar .ctrl").length === 3, qsa("#ctrlbar .ctrl").length + "개");
+    check("세 버튼 모두 안내 아이콘 + 라벨", qsa("#ctrlbar .ctrl").every((b) =>
+      !!b.querySelector(".ctrl__ico") && !!b.querySelector(".ctrl__label") && b.querySelector(".ctrl__label").textContent.trim().length > 0),
+      qsa("#ctrlbar .ctrl__label").map((l) => l.textContent).join(","));
+    check("컨트롤 바 버튼은 시트를 연다(aria-haspopup=dialog · aria-controls)", ["ctrl-car", "ctrl-filter", "ctrl-cargo"].every((id) => {
+      const b = $(id);
+      const target = $(b.getAttribute("aria-controls") || "");
+      return b.getAttribute("aria-haspopup") === "dialog" && !!target && target.getAttribute("role") === "dialog";
+    }), ["ctrl-car", "ctrl-filter", "ctrl-cargo"].map((id) => $(id).getAttribute("aria-controls")).join(","));
+    check("내 차 버튼 = 차종 + 치수(103×100×78) + 변경", $("ctrl-car-value").textContent === "스포티지 (NQ5)" &&
+      /103 × 100 × 78/.test($("ctrl-car-dims").textContent) && /변경/.test($("ctrl-car-action").textContent),
+      [$("ctrl-car-value").textContent, $("ctrl-car-dims").textContent, $("ctrl-car-action").textContent].join(" | "));
+    check("유모차 버튼 = 전체 · 추가 짐 버튼 = 20인치 기내", $("ctrl-filter-value").textContent === "전체" &&
+      $("ctrl-cargo-value").textContent === "20인치 기내" &&
+      $("ctrl-filter-count").hidden === true);
+    check("내 차 입력 카드가 메인 흐름에 없음(시트 안에만)", !!$("car-step").closest(".sheet") &&
+      !doc.querySelector("main #car-select") && !doc.querySelector("main #car-search") &&
+      !doc.querySelector("main #brand-chips") && !doc.querySelector("main #custom-w"));
+    check("유모차 필터·추가 짐도 메인 흐름에 없음", !doc.querySelector("main #stroller-search") &&
+      !doc.querySelector("main #filter-type") && !doc.querySelector("main #cargo-chips"));
+    check("컨트롤 바는 sticky 로 상단에 붙는다", /#ctrlbar\s*\{[^}]*position:\s*sticky|[^#]\.ctrlbar\s*\{[^}]*position:\s*sticky/.test(cssSrc),
+      (cssSrc.match(/\.ctrlbar\s*\{[^}]*\}/) || [])[0]);
+    check("컨트롤 바 버튼 터치 영역 44px 이상", /\.ctrl\s*\{[^}]*min-height:\s*4[4-9]px/.test(cssSrc),
+      (cssSrc.match(/\.ctrl\s*\{[^}]*\}/) || [])[0]);
+
+    /* ---------- v3.13: 바텀시트 열기/닫기 ---------- */
+    $("ctrl-car").focus();
+    click($("ctrl-car"));
+    check("내 차 버튼 → 내 차 시트 열림", $("sheet-car").hidden === false &&
+      doc.body.classList.contains("sheet-open"), $("sheet-car").hidden + " / " + doc.body.className);
+    check("시트가 열리면 버튼 aria-expanded=true", $("ctrl-car").getAttribute("aria-expanded") === "true");
+    check("닫히면 aria-expanded=false", (() => {
+      click(doc.querySelector("#sheet-car .sheet__scrim"));
+      return $("ctrl-car").getAttribute("aria-expanded") === "false" && $("sheet-car").hidden === true;
+    })());
+    click($("ctrl-car"));
+    check("시트는 role=dialog · aria-modal=true · labelledby", $("sheet-car").getAttribute("role") === "dialog" &&
+      $("sheet-car").getAttribute("aria-modal") === "true" &&
+      !!$(($("sheet-car").getAttribute("aria-labelledby") || "")));
+    check("시트는 스크림·닫기(✕) 버튼을 갖는다", !!doc.querySelector("#sheet-car .sheet__scrim[data-sheet-close]") &&
+      !!doc.querySelector("#sheet-car .sheet__close[data-sheet-close]") &&
+      $("sheet-car").querySelector(".sheet__close").getAttribute("aria-label") !== null);
+    check("시트를 열면 시트 안으로 포커스", $("sheet-car").querySelector(".sheet__panel").contains(doc.activeElement),
+      doc.activeElement && doc.activeElement.className);
+    check("시트 안에 차종 검색·선택·직접 입력·시트 상태가 모두 있다", !!$("car-search").closest("#sheet-car") &&
+      !!$("car-select").closest("#sheet-car") && !!$("mode-list").closest("#sheet-car") &&
+      !!$("custom-panel").closest("#sheet-car") && !!$("to-custom").closest("#sheet-car"));
+    check("시트는 열 때 검색어를 비우고 현재 차종을 보여 준다", $("car-search").value === "" && $("car-select").value === "sportage-nq5",
+      [$("car-search").value, $("car-select").value].join(" / "));
+    click(doc.querySelector("#sheet-car .sheet__close"));
+    check("✕ 로 닫힌다 · 배경 스크롤 잠금 해제 · 포커스 복귀", $("sheet-car").hidden === true &&
+      !doc.body.classList.contains("sheet-open") && doc.activeElement === $("ctrl-car"),
+      doc.activeElement && doc.activeElement.id);
+    click($("ctrl-car"));
+    click(doc.querySelector("#sheet-car .sheet__scrim"));
+    check("배경(스크림) 클릭으로 닫힌다", $("sheet-car").hidden === true);
+    click($("ctrl-car"));
+    doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    check("Escape 로 닫힌다", $("sheet-car").hidden === true && !doc.body.classList.contains("sheet-open"));
+
+    /* 시트에서 차종 선택 → 즉시 반영 + 닫힘 */
+    click($("ctrl-car"));
+    $("car-select").value = "avante";
+    $("car-select").dispatchEvent(new win.Event("change", { bubbles: true }));
+    check("시트에서 고르면 바로 반영되고 시트가 닫힌다", $("sheet-car").hidden === true &&
+      $("ctrl-car-value").textContent === "아반떼 (CN7)" && $("result-title").textContent.includes("아반떼"),
+      $("ctrl-car-value").textContent);
+    click($("ctrl-car"));
+    const sheetSearch = $("car-search");
+    sheetSearch.value = "스포티지";
+    sheetSearch.dispatchEvent(new win.Event("input", { bubbles: true }));
+    check("시트에서 검색해도 입력 중에는 닫히지 않는다", $("sheet-car").hidden === false &&
+      $("car-select").value === "sportage-nq5", $("sheet-car").hidden + " / " + $("car-select").value);
+    sheetSearch.value = "";
+    sheetSearch.dispatchEvent(new win.Event("input", { bubbles: true }));
+    doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    check("검색으로 스포티지 복귀", $("ctrl-car-value").textContent === "스포티지 (NQ5)");
+
+    /* ---------- v3.13: 유모차 필터 시트 ---------- */
+    click($("ctrl-filter"));
+    check("유모차 버튼 → 필터 시트 열림", $("sheet-filter").hidden === false);
+    check("시트 하단 `N종 결과 보기` = 지금 결과 수", /^\d+종 결과 보기$/.test($("apply-filter").textContent),
+      $("apply-filter").textContent);
+    check("필터를 바꾸면 결과·버튼 개수가 즉시 따라온다", (() => {
+      const before = $("apply-filter").textContent;
+      click(qsa("#filter-type .chip").find((c) => c.dataset.type === "휴대용"));
+      return $("apply-filter").textContent !== before && /^\d+종 결과 보기$/.test($("apply-filter").textContent) &&
+        qsa(".stroller").length > 0 &&
+        qsa(".stroller .stroller__brand").every((b) => b.textContent.includes("휴대용"));
+    })(), $("apply-filter").textContent);
+    check("필터 변경이 컨트롤 바 값·배지에 반영", $("ctrl-filter-value").textContent === "휴대용" &&
+      $("ctrl-filter-count").textContent === "1" && $("ctrl-filter-count").hidden === false);
+    click($("apply-filter"));
+    check("`결과 보기` → 시트 닫힘", $("sheet-filter").hidden === true);
+    click($("ctrl-filter"));
+    click($("reset-filter"));
+    check("초기화 → 유형 전체·검색 비움·결과 복귀", doc.querySelector("#filter-type .chip.is-active").dataset.type === "전체" &&
+      $("stroller-search").value === "" && qsa(".block--picks .stroller").length === 5 &&
+      $("ctrl-filter-count").hidden === true, [$("ctrl-filter-value").textContent, qsa(".stroller").length].join(" / "));
+    check("초기화는 시트를 닫지 않는다", $("sheet-filter").hidden === false);
+    click($("apply-filter"));
+
+    /* ---------- v3.13: 추가 짐 시트 ---------- */
+    click($("ctrl-cargo"));
+    check("추가 짐 버튼 → 추가 짐 시트 열림(6종)", $("sheet-cargo").hidden === false &&
+      qsa("#sheet-cargo .cargo-chip").length === 6);
+    click(qsa("#sheet-cargo .cargo-chip").find((c) => c.dataset.cargoId === "carry28"));
+    check("추가 짐을 고르면 바로 반영되고 시트가 닫힌다", $("sheet-cargo").hidden === true &&
+      $("ctrl-cargo-value").textContent === "28인치 대형" &&
+      qsa('[data-el="carrier"]').every((el) => el.getAttribute("data-cargo-id") === "carry28"),
+      $("ctrl-cargo-value").textContent);
+    click($("ctrl-cargo"));
+    click(qsa("#sheet-cargo .cargo-chip").find((c) => c.dataset.cargoId === "carry20"));
+    check("20인치로 되돌리기", $("ctrl-cargo-value").textContent === "20인치 기내" &&
+      qsa('[data-el="carrier"]').every((el) => el.getAttribute("data-cargo-id") === "carry20"));
+
+    /* ---------- v3.13: 3열 차량은 컨트롤 바에서 시트 상태 전환 ---------- */
+    $("car-select").value = "santafe-mx5";
+    $("car-select").dispatchEvent(new win.Event("change", { bubbles: true }));
+    check("3열 차량이면 컨트롤 바에 시트 칩 3개", qsa("#seat-quick .chip--seat").length === 3 &&
+      /3열 폴딩/.test($("ctrl-car-dims").textContent), $("ctrl-car-dims").textContent);
+    check("컨트롤 바 시트 칩은 radiogroup", !!doc.querySelector('#seat-quick [role="radiogroup"]'));
+    click(qsa("#seat-quick .chip--seat")[1]);
+    check("컨트롤 바에서 시트 전환 → 치수·제목·도면 갱신", /37/.test($("ctrl-car-dims").textContent) &&
+      $("result-title").textContent.includes("3열 세움") && /37/.test($("results").innerHTML),
+      $("ctrl-car-dims").textContent);
+    $("car-select").value = "sportage-nq5";
+    $("car-select").dispatchEvent(new win.Event("change", { bubbles: true }));
+    check("2열 차량이면 시트 칩이 사라진다", qsa("#seat-quick .chip--seat").length === 0 && $("seat-quick").innerHTML === "");
+
+    /* 스타일/마크업 기본 검사 */
     const css = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
     const open = (css.match(/{/g) || []).length;
     const close = (css.match(/}/g) || []).length;
@@ -977,6 +1108,13 @@ setTimeout(() => {
       (css.match(/\.lg--buffer\s*\{[^}]*\}/) || [])[0]);
     check("빠듯함 간섭 라벨 스타일", /\.verdict-note\s*\{[^}]*font-size:\s*9\.5px/.test(css),
       (css.match(/\.verdict-note\s*\{[^}]*\}/) || [])[0]);
+    check("바텀시트 CSS — 모바일 하단 정렬·둥근 상단", /\.sheet\s*\{[^}]*align-items:\s*flex-end/.test(css) &&
+      /\.sheet__panel\s*\{[^}]*border-radius:\s*22px 22px 0 0/.test(css),
+      (css.match(/\.sheet\s*\{[^}]*\}/) || [])[0]);
+    check("데스크탑에서는 시트가 중앙 모달", /@media \(min-width: 700px\)[\s\S]*?\.sheet\s*\{[^}]*align-items:\s*center/.test(css));
+    check("시트 열림 중 배경 스크롤 잠금", /body\.sheet-open\s*\{[^}]*overflow:\s*hidden/.test(css));
+    check("판정 요약 한 줄 스타일(.vline)", /\.vline\s*\{[^}]*display:\s*flex/.test(css) && /\.vline__link\s*\{/.test(css));
+    check("히어로·요약 카드 스타일 제거", !/\.hero\s*\{/.test(css) && !/\.summary\s*\{/.test(css) && !/\.score\s*\{/.test(css));
     check("모바일 뷰포트 메타", html.includes('name="viewport"'));
     check("safe-area 패딩", css.includes("env(safe-area-inset-bottom"));
     check("Pretendard 지정", css.includes("Pretendard"));
