@@ -312,8 +312,9 @@ input:focus, select:focus { border-color: var(--teal); }
   min-width: 0;
 }
 /* 브랜드 칩 줄 + "내 차가 없어요" 칩 */
-.brandrow { display: flex; align-items: flex-start; gap: 6px; margin-top: 2px; }
-.chip--aside { flex: 0 0 auto; white-space: nowrap; }
+.brandrow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin-top: 2px; }
+#brand-chips { flex: 1 1 100%; }
+.chip--aside { flex: 0 0 auto; white-space: nowrap; margin-left: auto; }
 #brand-chips::-webkit-scrollbar { display: none; }
 #brand-chips .chip { flex: 0 0 auto; }
 .chip {
@@ -435,7 +436,7 @@ input:focus, select:focus { border-color: var(--teal); }
 .filter:last-child { margin-bottom: 0; }
 .filter--carrier { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .filter__label {
-  flex: 0 0 36px;
+  flex: 0 0 40px;
   font-size: 11px;
   font-weight: 700;
   color: var(--muted);
