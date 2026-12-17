@@ -1170,8 +1170,10 @@ const tightRowCard = (() => {
   return { stroller: s, fit: f, carrier: STF.evaluateCarrier(car("morning"), f.perm), carrierAlt: false };
 })();
 const tightMetaCard = STF.shareCardMeta(tightRowCard, car("morning"), "기아 모닝 어반", {});
-eq("딱 맞음 카드 배지", tightMetaCard.verdict, "딱 맞음");
-eq("딱 맞음 카드 색상 키", tightMetaCard.verdictKey, "tight");
+eq("빠듯함 카드 배지", tightMetaCard.verdict, "빠듯함");
+eq("빠듯함 카드 간섭 라벨", tightMetaCard.verdictNote, "시트·바퀴 간섭 주의");
+eq("빠듯함 카드 색상 키", tightMetaCard.verdictKey, "tight");
+check("빠듯함 카드 note에 점선 범례", /점선=시트·바퀴 여유\(\+5cm\)/.test(tightMetaCard.note), tightMetaCard.note);
 
 /* 추가 짐 프리셋별 PNG 카드 — 이름·치수·배지 */
 check("20인치 카드 cargo 줄(이름·치수)", avMeta.cargo && avMeta.cargo.id === "carry20" &&
@@ -1412,6 +1414,154 @@ check("비교 버튼 문구(+ 비교 / ✓ 비교중)", appSrc2.includes("+ 비�
 check("compare_strollers 이벤트", /track\("compare_strollers"/.test(appSrc2));
 check("광고 고지는 요약 아래 · 첫 카드 앞에 렌더", /summaryHTML\(res\) \+ openingNoteHTML\(trunk\) \+ disclosureHTML\(\)/.test(appSrc2));
 check("광고 고지 문구 원문", STF.disclosureHTML().includes("이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."));
+
+/* ---------- 10. v3.10 — 실사용 여유 마진 + 도면 점선 버퍼 ---------- */
+console.log("\n== v3.10 실사용 마진·도면 버퍼 ==");
+eq("REAL_BUFFER_CM 디럭스 5cm", STF.REAL_BUFFER_CM["디럭스"], 5);
+eq("REAL_BUFFER_CM 절충형 5cm", STF.REAL_BUFFER_CM["절충형"], 5);
+eq("REAL_BUFFER_CM 휴대용 3cm", STF.REAL_BUFFER_CM["휴대용"], 3);
+eq("유형 없으면 보수적으로 5cm", STF.realBufferCm(item(50, 40, 30)), 5);
+eq("realBufferCm 휴대용", STF.realBufferCm({ type: "휴대용" }), 3);
+eq("realBufferCm 절충형", STF.realBufferCm({ type: "절충형" }), 5);
+
+/* 합성 경계값 — margin 기준 판정 */
+let mFit = STF.evaluateFit(trunk(54, 44, 34), { w: 50, d: 40, h: 30, type: "디럭스" });
+eq("디럭스 여유 4cm < 5cm → 빠듯함", mFit.rating, "tight");
+eq("판정 결과에 margin 5", mFit.margin, 5);
+mFit = STF.evaluateFit(trunk(55, 45, 35), { w: 50, d: 40, h: 30, type: "디럭스" });
+eq("디럭스 여유 5cm 경계 → 여유 적재", mFit.rating, "roomy");
+mFit = STF.evaluateFit(trunk(52, 42, 32), { w: 50, d: 40, h: 30, type: "휴대용" });
+eq("휴대용 여유 2cm < 3cm → 빠듯함", mFit.rating, "tight");
+eq("휴대용 판정 결과에 margin 3", mFit.margin, 3);
+mFit = STF.evaluateFit(trunk(53, 43, 33), { w: 50, d: 40, h: 30, type: "휴대용" });
+eq("휴대용 여유 3cm 경계 → 여유 적재", mFit.rating, "roomy");
+mFit = STF.evaluateFit(trunk(49, 45, 35), { w: 50, d: 40, h: 30, type: "휴대용" });
+eq("여유 음수면 유형과 무관하게 적재 불가", mFit.rating, "no");
+
+/* 실제 데이터 케이스 */
+mFit = STF.evaluateFit(car("ray"), st("nuna-trvl-lx"));
+close("휴대용 레이 + 트래블 LX 최소 여유 3cm", mFit.clearance, 3);
+eq("휴대용 최소 여유 3cm 경계 = 여유 적재", mFit.rating, "roomy");
+eq("휴대용 마진 3", mFit.margin, 3);
+mFit = STF.evaluateFit(car("g70"), st("oyster-mini-plus"));
+eq("휴대용 G70 + 오이스터 미니 플러스(여유 3.8) → 여유 적재", mFit.rating, "roomy");
+mFit = STF.evaluateFit(car("morning"), st("inglesina-aptica"));
+eq("절충형 모닝 + 앱티카(여유 4) → 빠듯함", mFit.rating, "tight");
+eq("절충형 마진 5", mFit.margin, 5);
+mFit = STF.evaluateFit(car("ray"), st("bugaboo-bee6"));
+eq("절충형 레이 + 비6(여유 3) → 빠듯함", mFit.rating, "tight");
+
+/* verdictMeta 문구 */
+const vT = STF.verdictMeta("tight"), vR = STF.verdictMeta("roomy"), vN = STF.verdictMeta("no");
+eq("빠듯함 배지 문구", vT.text, "빠듯함");
+eq("빠듯함 한 줄 라벨", vT.note, "시트·바퀴 간섭 주의");
+eq("여유 적재 배지 문구", vR.text, "여유 적재");
+check("여유/불가에는 간섭 라벨 없음", !vR.note && !vN.note);
+const tightCardHtml = STF.strollerCardHTML({
+  stroller: st("inglesina-aptica"), fit: STF.evaluateFit(car("morning"), st("inglesina-aptica")),
+  carrier: { status: "na" }, carrierAlt: false
+}, car("morning"), {});
+check("빠듯함 카드 배지 + 간섭 라벨", tightCardHtml.includes("verdict--tight") && tightCardHtml.includes(">빠듯함</span>") &&
+  tightCardHtml.includes("verdict-note") && tightCardHtml.includes("시트·바퀴 간섭 주의"), tightCardHtml.slice(0, 400));
+const roomyCardHtml = STF.strollerCardHTML({ stroller: st("stokke-yoyo3"), fit: STF.evaluateFit(car("avante"), st("stokke-yoyo3")), carrier: { status: "na" }, carrierAlt: false }, car("avante"), {});
+check("여유 카드에는 간섭 라벨 없음", !roomyCardHtml.includes("verdict-note"));
+
+/* pickHero: 여유 → 빠듯함 → 불가 */
+eq("여유가 없으면 빠듯함이 베스트 매치", (STF.pickHero({ roomy: [], tight: [{ stroller: st("inglesina-aptica") }], no: [] }) || {}).stroller.id, "inglesina-aptica");
+eq("여유가 있으면 빠듯함보다 여유 우선", (STF.pickHero({ roomy: [{ stroller: st("stokke-yoyo3") }], tight: [{ stroller: st("inglesina-aptica") }], no: [] }) || {}).stroller.id, "stokke-yoyo3");
+
+/* 도면 실사용 점선 버퍼 — 탑뷰·후면·공유 카드 */
+const bufS = st("bugaboo-fox5"); /* 디럭스 +5cm */
+const bufT = { w: 103, d: 100, h: 78, openingW: null, openingH: null, segment: "준중형 SUV" };
+const bufF = STF.evaluateFit(bufT, bufS);
+const bufPlan = STF.renderPlanSVG(bufT, bufS, bufF, {});
+const bufRear = STF.renderRearSVG(bufT, bufS, bufF, {});
+const RBUF = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="real-buffer"[^>]*data-margin="([\d.]+)"/;
+const bPlan = RBUF.exec(bufPlan), bRear = RBUF.exec(bufRear);
+check("탑뷰 실사용 버퍼 rect", !!bPlan, (bufPlan.match(/data-el="real-buffer"[^>]*/) || [])[0]);
+check("후면 뷰 실사용 버퍼 rect", !!bRear, (bufRear.match(/data-el="real-buffer"[^>]*/) || [])[0]);
+check("버퍼는 점선 테두리", /stroke-dasharray="4 3"[^>]*data-el="real-buffer"/.test(bufPlan) && /stroke-dasharray="4 3"[^>]*data-el="real-buffer"/.test(bufRear));
+check("버퍼 색은 캐리어·남는 공간 점선과 구분(주황 #FB923C)", /stroke="#FB923C"[^>]*data-el="real-buffer"/.test(bufPlan) && /stroke="#FB923C"[^>]*data-el="real-buffer"/.test(bufRear));
+check("버퍼 margin 속성 5", bPlan && bPlan[5] === "5" && bRear && bRear[5] === "5", bPlan && bPlan[5]);
+
+function planScale(svg) {
+  const m = /<rect x="[\d.]+" y="[\d.]+" width="([\d.]+)" height="[\d.]+" rx="3"[^>]*data-el="floor" data-cm-w="([\d.]+)"/.exec(svg);
+  return m ? parseFloat(m[1]) / parseFloat(m[2]) : null;
+}
+function rearScale(svg) {
+  const m = /<rect x="[\d.]+" y="[\d.]+" width="([\d.]+)" height="[\d.]+"[^>]*data-el="cavity" data-cm-w="([\d.]+)"/.exec(svg);
+  return m ? parseFloat(m[1]) / parseFloat(m[2]) : null;
+}
+const PLAN_ST = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-box="plan-stroller"/;
+const REAR_ST = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-box="stroller"/;
+check("탑뷰 버퍼 = 실측 박스 바깥 +5cm", (() => {
+  const s = planScale(bufPlan), box = PLAN_ST.exec(bufPlan);
+  if (!s || !box || !bPlan) return false;
+  return Math.abs(parseFloat(bPlan[1]) - (parseFloat(box[1]) - 5 * s)) < 0.08 &&
+    Math.abs(parseFloat(bPlan[2]) - (parseFloat(box[2]) - 5 * s)) < 0.08 &&
+    Math.abs(parseFloat(bPlan[3]) - (parseFloat(box[3]) + 10 * s)) < 0.08 &&
+    Math.abs(parseFloat(bPlan[4]) - (parseFloat(box[4]) + 10 * s)) < 0.08;
+})());
+check("후면 버퍼 = 좌우·위로 +5cm(바닥 고정)", (() => {
+  const s = rearScale(bufRear), box = REAR_ST.exec(bufRear);
+  if (!s || !box || !bRear) return false;
+  return Math.abs(parseFloat(bRear[1]) - (parseFloat(box[1]) - 5 * s)) < 0.08 &&
+    Math.abs(parseFloat(bRear[2]) - (parseFloat(box[2]) - 5 * s)) < 0.08 &&
+    Math.abs(parseFloat(bRear[3]) - (parseFloat(box[3]) + 10 * s)) < 0.08 &&
+    Math.abs(parseFloat(bRear[4]) - (parseFloat(box[4]) + 5 * s)) < 0.08;
+})());
+
+/* 도면 범례 */
+const figBuf5 = STF.figureHTML(bufT, bufS, bufF, {});
+check("도면 범례에 시트·바퀴 여유(+5cm)", figBuf5.includes("lg--buffer") && figBuf5.includes("시트·바퀴 여유(+5cm)"));
+const figBuf3 = STF.figureHTML(bufT, st("stokke-yoyo3"), STF.evaluateFit(bufT, st("stokke-yoyo3")), {});
+check("도면 범례 휴대용 +3cm", figBuf3.includes("시트·바퀴 여유(+3cm)"));
+
+/* 공유 카드 */
+const bufMeta = STF.shareCardMeta({ stroller: bufS, fit: bufF, carrier: STF.evaluateCarrier(bufT, bufF.perm), carrierAlt: false }, bufT, "기아 스포티지 (NQ5)", {});
+eq("공유 카드 bufferCm", bufMeta.bufferCm, 5);
+check("공유 카드 note에 점선 범례", /점선=시트·바퀴 여유\(\+5cm\)/.test(bufMeta.note) && /6방향/.test(bufMeta.note) && /2~3cm/.test(bufMeta.note), bufMeta.note);
+check("래스터 변환한 공유 카드 도면에도 버퍼", STF.svgForRaster(STF.renderPlanSVG(bufT, bufS, bufF, {}), 900).includes('data-el="real-buffer"') &&
+  STF.svgForRaster(STF.renderRearSVG(bufT, bufS, bufF, {}), 900).includes('data-el="real-buffer"'));
+
+/* 전 조합 — 버퍼 존재·마진·좌표·viewBox 안쪽 */
+let bufBad = 0, bufCount = 0;
+DATA.cars.forEach((c6) => {
+  if (!STF.hasDims(c6)) return;
+  DATA.strollers.forEach((s6) => {
+    const t6 = { w: c6.w, d: c6.d, h: c6.h, openingW: c6.openingW, openingH: c6.openingH, segment: c6.segment };
+    const f6 = STF.evaluateFit(t6, s6);
+    if (f6.status === "unknown") return;
+    const wantM = s6.type === "휴대용" ? 3 : 5;
+    const p6 = STF.renderPlanSVG(t6, s6, f6, { compact: true });
+    const r6 = STF.renderRearSVG(t6, s6, f6, { compact: true });
+    bufCount++;
+    if (f6.margin !== wantM) bufBad++;
+    const bp = RBUF.exec(p6), br = RBUF.exec(r6);
+    if (!bp || !br) { bufBad++; return; }
+    if (parseFloat(bp[5]) !== wantM || parseFloat(br[5]) !== wantM) bufBad++;
+    if (/NaN|undefined/.test(p6 + r6)) bufBad++;
+    const ps = planScale(p6), rs = rearScale(r6);
+    const pb2 = PLAN_ST.exec(p6), rb2 = REAR_ST.exec(r6);
+    if (!ps || !rs || !pb2 || !rb2) { bufBad++; return; }
+    if (Math.abs(parseFloat(bp[1]) - (parseFloat(pb2[1]) - wantM * ps)) > 0.08) bufBad++;
+    if (Math.abs(parseFloat(bp[2]) - (parseFloat(pb2[2]) - wantM * ps)) > 0.08) bufBad++;
+    if (Math.abs(parseFloat(bp[3]) - (parseFloat(pb2[3]) + 2 * wantM * ps)) > 0.08) bufBad++;
+    if (Math.abs(parseFloat(bp[4]) - (parseFloat(pb2[4]) + 2 * wantM * ps)) > 0.08) bufBad++;
+    if (Math.abs(parseFloat(br[1]) - (parseFloat(rb2[1]) - wantM * rs)) > 0.08) bufBad++;
+    if (Math.abs(parseFloat(br[2]) - (parseFloat(rb2[2]) - wantM * rs)) > 0.08) bufBad++;
+    if (Math.abs(parseFloat(br[3]) - (parseFloat(rb2[3]) + 2 * wantM * rs)) > 0.08) bufBad++;
+    if (Math.abs(parseFloat(br[4]) - (parseFloat(rb2[4]) + wantM * rs)) > 0.08) bufBad++;
+    const pv = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(p6), rv = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(r6);
+    if (!pv || !rv) { bufBad++; return; }
+    if (parseFloat(bp[1]) < 0 || parseFloat(bp[2]) < 0 || parseFloat(bp[1]) + parseFloat(bp[3]) > parseFloat(pv[1]) + 0.05 ||
+      parseFloat(bp[2]) + parseFloat(bp[4]) > parseFloat(pv[2]) + 0.05) bufBad++;
+    if (parseFloat(br[1]) < 0 || parseFloat(br[2]) < 0 || parseFloat(br[1]) + parseFloat(br[3]) > parseFloat(rv[1]) + 0.05 ||
+      parseFloat(br[2]) + parseFloat(br[4]) > parseFloat(rv[2]) + 0.05) bufBad++;
+  });
+});
+eq("실사용 버퍼: 전 조합 마진·좌표·viewBox 일치", bufBad, 0);
+check("실사용 버퍼 검사 조합 수", bufCount > 1000, bufCount);
 
 /* ---------- 8. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");

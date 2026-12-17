@@ -134,6 +134,38 @@ setTimeout(() => {
   click(moreBtn);
   check("더 보기 → 전체 결과", qsa(".stroller").length === DATA.strollers.length, qsa(".stroller").length + "개");
   check("더 보기 후 버튼 사라짐", !qsa(".btn--more").length);
+
+  /* ---------- v3.10 실사용 여유 점선 버퍼 ---------- */
+  const allCards = qsa(".stroller");
+  check("전체 카드 후면 뷰에 실사용 버퍼 점선", qsa('.diag-slide[data-slide="rear"] [data-el="real-buffer"]').length === allCards.length,
+    qsa('.diag-slide[data-slide="rear"] [data-el="real-buffer"]').length + "/" + allCards.length);
+  check("전체 카드 탑뷰에 실사용 버퍼 점선", qsa('.diag-slide[data-slide="top"] .diag-panel__plan [data-el="real-buffer"]').length === allCards.length,
+    qsa('.diag-slide[data-slide="top"] .diag-panel__plan [data-el="real-buffer"]').length + "/" + allCards.length);
+  check("버퍼는 점선 테두리 + margin 속성(3 또는 5)", qsa('[data-el="real-buffer"]').every((r) =>
+    r.getAttribute("stroke-dasharray") === "4 3" && ["3", "5"].includes(r.getAttribute("data-margin")) &&
+    (r.getAttribute("stroke") || "").toUpperCase() === "#FB923C"));
+  check("버퍼 마진이 카드 유형과 일치(휴대용 3·그 외 5)", allCards.every((c) => {
+    const sd = DATA.strollers.find((x) => x.id === c.dataset.id);
+    const want = sd.type === "휴대용" ? "3" : "5";
+    const els = c.querySelectorAll('[data-el="real-buffer"]');
+    return !!sd && els.length === 2 && Array.from(els).every((e) => e.getAttribute("data-margin") === want);
+  }));
+  check("도면 범례에 시트·바퀴 여유 항목", qsa(".lg--buffer").length === qsa(".diag-panel").length &&
+    qsa(".diag__legend").every((l) => /시트·바퀴 여유\(\+(3|5)cm\)/.test(l.textContent)),
+    qsa(".diag__legend")[0] && qsa(".diag__legend")[0].textContent.slice(0, 120));
+  const tightCards = qsa(".stroller--tight");
+  check("빠듯함 카드 존재(스포티지: 페도라 L5)", tightCards.length > 0 && tightCards.some((c) => c.dataset.id === "fedora-l5"),
+    tightCards.map((c) => c.dataset.id).join(","));
+  check("빠듯함 배지 문구 + 한 줄 간섭 라벨", tightCards.every((c) => {
+    const v = c.querySelector(".verdict"), n = c.querySelector(".verdict-note");
+    return v && v.textContent.trim() === "빠듯함" && n && n.textContent.trim() === "시트·바퀴 간섭 주의";
+  }));
+  check("여유 적재 배지 문구", qsa(".stroller--roomy .verdict").length > 0 &&
+    qsa(".stroller--roomy .verdict").every((v) => v.textContent.trim() === "여유 적재"));
+  check("빠듯함이 아닌 카드에는 간섭 라벨 없음", allCards.filter((c) => !c.classList.contains("stroller--tight"))
+    .every((c) => !c.querySelector(".verdict-note")));
+  check("빠듯함 카드에도 도면 버퍼 2장", tightCards.every((c) => c.querySelectorAll('[data-el="real-buffer"]').length === 2));
+
   sel.value = "sportage-nq5";
   sel.dispatchEvent(new win.Event("change", { bubbles: true }));
   check("차종을 다시 고르면 추천 5개로 복귀", qsa(".block--picks .stroller").length === 5,
@@ -802,6 +834,10 @@ setTimeout(() => {
       (css.match(/\.diag-tab\s*\{[^}]*\}/) || [])[0]);
     check("작은 도면 글씨 대비 상향(legend 0.7 이상)", /\.diag__legend\s*\{[^}]*rgba\(216, 230, 238, \.(7|8|9)/.test(css),
       (css.match(/\.diag__legend\s*\{[^}]*\}/) || [])[0]);
+    check("실사용 버퍼 범례 스타일(주황 점선)", /\.lg--buffer\s*\{[^}]*dashed\s+#fb923c/i.test(css),
+      (css.match(/\.lg--buffer\s*\{[^}]*\}/) || [])[0]);
+    check("빠듯함 간섭 라벨 스타일", /\.verdict-note\s*\{[^}]*font-size:\s*9\.5px/.test(css),
+      (css.match(/\.verdict-note\s*\{[^}]*\}/) || [])[0]);
     check("모바일 뷰포트 메타", html.includes('name="viewport"'));
     check("safe-area 패딩", css.includes("env(safe-area-inset-bottom"));
     check("Pretendard 지정", css.includes("Pretendard"));
@@ -978,6 +1014,7 @@ setTimeout(() => {
         cardText.slice(0, 240));
       check("PNG 카드에 24인치 치수(67 × 45 × 27cm)", cardText.includes("67 × 45 × 27cm"), cardText.slice(0, 240));
       check("PNG 카드 헤더에 추가 짐 줄", /함께 실을 짐 · 24인치 중형 67 × 45 × 27cm/.test(cardText), cardText.slice(0, 240));
+      check("PNG 카드 하단에 점선 범례(시트·바퀴 여유)", /점선=시트·바퀴 여유\(\+(3|5)cm\)/.test(cardText), cardText.slice(-240));
       click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry20"));
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
