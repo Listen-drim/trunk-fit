@@ -147,14 +147,8 @@ async function waitSlideSettled(page, view) {
   report.rotatedUrl = await page.evaluate(() => location.search);
   report.rotatedShot = await shot("v321-03-top-upright-rot90.png");
 
-  /* 같은 화면에서 도면 패널만 따로 크게 확인 */
-  const panelEl = await page.$(".stroller--hero .diag-panel");
-  if (panelEl) {
-    await panelEl.scrollIntoView();
-    await wait(200);
-    report.panelShot = path.join(OUT, "v321-04-panel-upright-rot90.png");
-    await panelEl.screenshot({ path: report.panelShot });
-  }
+  /* (v321-04 패널 크롭 이미지는 캡처 뒤 PIL 로 v321-03 에서 잘라 낸다 — 클립 캡처는
+     내부 가로 스크롤(.diag-slides)의 scrollLeft 를 0 으로 되돌려 보기를 바꿔 버린다.) */
 
   /* 탭을 오가도 카드 높이 불변 */
   await page.evaluate(() => document.querySelector(".stroller--hero .diag-tab[data-view='rear']").click());
