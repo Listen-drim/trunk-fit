@@ -1401,6 +1401,7 @@ setTimeout(() => {
     check("og:site_name", meta("og:site_name") === "트렁크핏");
     check("twitter:card 큰 이미지", meta("twitter:card") === "summary_large_image", meta("twitter:card"));
     check("twitter:image", !!meta("twitter:image"));
+    check("twitter:domain", meta("twitter:domain") === "listen-drim.github.io", meta("twitter:domain"));
 
     const ogPath = path.join(__dirname, "og-image.png");
     if (fs.existsSync(ogPath)) {
@@ -1437,6 +1438,62 @@ setTimeout(() => {
         d2.getElementById("result-title").textContent);
       check("?car= 딥링크도 결과 카드", d2.querySelectorAll(".stroller").length > 0);
       dom2.window.close();
+    }
+
+    /* ---------- 페이지 제목 동적 갱신 (차종 선택·?car= 딥링크·직접 입력) ---------- */
+    {
+      const DEFAULT_TITLE = "트렁크핏 — 내 차 트렁크에 유모차가 들어갈까?";
+      const mk = (url) => {
+        const dm = new JSDOM(html, { url, runScripts: "dangerously", pretendToBeVisual: true });
+        const w = dm.window;
+        const d = w.document;
+        const put = (src) => {
+          const el = d.createElement("script");
+          el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8");
+          d.body.appendChild(el);
+        };
+        put("data.js");
+        put("app.js");
+        d.dispatchEvent(new w.Event("DOMContentLoaded", { bubbles: true }));
+        return { w, d, click: (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true, cancelable: true })),
+          choose: (id) => {
+            const s = d.getElementById("car-select");
+            s.value = id;
+            s.dispatchEvent(new w.Event("change", { bubbles: true }));
+          } };
+      };
+
+      /* 차종을 고르기 전에는 기본 제목 그대로 */
+      const plain = mk("https://example.com/");
+      check("차종 선택 전 제목 = 기본 제목", plain.d.title === DEFAULT_TITLE, plain.d.title);
+
+      /* 차종을 고르면 그 차종 제목 */
+      plain.choose("carnival-ka4");
+      check("차종 선택 시 제목 동적 변경",
+        plain.d.title === "카니발 (KA4) 유모차 트렁크 적재 — 트렁크핏", plain.d.title);
+
+      /* 다른 차종으로 바꾸면 제목도 따라온다 */
+      plain.choose("model-3");
+      check("다른 차종으로 바꾸면 제목도 바뀜", plain.d.title === "모델 3 유모차 트렁크 적재 — 트렁크핏", plain.d.title);
+
+      /* 직접 입력으로 바꾸면 실측 입력 제목 */
+      plain.click(plain.d.getElementById("mode-custom"));
+      plain.d.getElementById("custom-w").value = "90";
+      plain.d.getElementById("custom-d").value = "70";
+      plain.d.getElementById("custom-h").value = "60";
+      plain.click(plain.d.getElementById("apply-custom"));
+      check("직접 입력 시 제목", plain.d.title === "내 차 트렁크 실측 유모차 적재 — 트렁크핏", plain.d.title);
+
+      /* 차종 선택을 비우면 기본 제목으로 돌아온다 */
+      plain.click(plain.d.getElementById("mode-list"));
+      plain.choose("");
+      check("선택 해제 시 기본 제목 복귀", plain.d.title === DEFAULT_TITLE, plain.d.title);
+      plain.w.close();
+
+      /* ?car= 딥링크로 바로 들어와도 그 차종 제목 */
+      const linked = mk("https://example.com/?car=carnival-ka4");
+      check("?car= 딥링크 제목", linked.d.title === "카니발 (KA4) 유모차 트렁크 적재 — 트렁크핏", linked.d.title);
+      linked.w.close();
     }
 
     /* ---------- 도면 PNG 저장 (Canvas 스텁으로 실제 경로 실행) ---------- */

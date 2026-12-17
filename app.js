@@ -3554,6 +3554,34 @@
     });
   }
 
+  /* ---------------- 페이지 제목 (검색 결과 제목) ---------------- */
+
+  var DEFAULT_TITLE = "트렁크핏 — 내 차 트렁크에 유모차가 들어갈까?";
+
+  /**
+   * 페이지 제목 — 차종을 골랐으면 그 차종으로, 직접 입력이면 실측 입력으로.
+   * 네이버 콘텐츠 마크업 가이드의 "페이지마다 다른 제목" 항목 대응(차종별 ?car= 링크가 모두 같은 제목을 쓰지 않게).
+   */
+  function pageTitleFor(opts) {
+    opts = opts || {};
+    if (opts.carName) return opts.carName + " 유모차 트렁크 적재 — 트렁크핏";
+    if (opts.custom) return "내 차 트렁크 실측 유모차 적재 — 트렁크핏";
+    return DEFAULT_TITLE;
+  }
+
+  /** 지금 화면 상태에 맞춰 document.title 갱신 — mini-app·file:// 에서도 동작(주소창 동기화와 무관) */
+  function syncTitle() {
+    try {
+      if (typeof document === "undefined" || !document) return;
+      var car = state.carId ? carById(state.carId) : null;
+      var next = pageTitleFor({
+        carName: (state.trunk && car) ? car.name : "",
+        custom: !!(state.trunk && !car)
+      });
+      if (document.title !== next) document.title = next;
+    } catch (e) { /* 제목 갱신 실패가 화면을 막지 않게 */ }
+  }
+
   /* 주소창도 현재 상태와 맞춘다 (mini-app·file:// 에서는 건너뜀) */
   function syncUrl() {
     try {
@@ -4325,6 +4353,8 @@
   function renderResults(opts) {
     opts = opts || {};
     var trunk = state.trunk;
+    /* 화면에 그리는 상태와 브라우저 제목을 같이 맞춘다 */
+    syncTitle();
     renderCtrlBar();
 
     if (!trunk || !hasDims(trunk)) {
@@ -5363,6 +5393,9 @@
     buildShareText: buildShareText,
     shareUrl: shareUrl,
     SITE_URL: SITE_URL,
+    DEFAULT_TITLE: DEFAULT_TITLE,
+    pageTitleFor: pageTitleFor,
+    syncTitle: syncTitle,
     commentFor: commentFor,
     renderPlanSVG: renderPlanSVG,
     PLAN_PHOTO: PLAN_PHOTO,

@@ -1229,6 +1229,32 @@ check("select_cargo + 기존 toggle_carrier 호환 전송", appSrc2.includes('tr
 check("select_car method 5종", ["select", "chip", "search", "manual", "deeplink"].every((m) => appSrc2.includes('"' + m + '"')));
 check("track 은 gtag 없이도 예외 없음", (() => { try { STF.track("select_car", { car_id: "x" }); return true; } catch (e) { return false; } })());
 
+/* ---------- 7.6.1. 페이지 제목·twitter:domain (네이버 콘텐츠 마크업) ---------- */
+console.log("== 페이지 제목·twitter:domain ==");
+eq("기본 제목", STF.DEFAULT_TITLE, "트렁크핏 — 내 차 트렁크에 유모차가 들어갈까?");
+eq("index.html <title> = 기본 제목", (htmlSrc.match(/<title>([^<]*)<\/title>/) || [])[1], STF.DEFAULT_TITLE);
+eq("차종 제목 — 카니발 (KA4)", STF.pageTitleFor({ carName: "카니발 (KA4)" }),
+  "카니발 (KA4) 유모차 트렁크 적재 — 트렁크핏");
+eq("차종 제목 — 데이터의 차종 이름 그대로", STF.pageTitleFor({ carName: DATA.cars.filter((c) => c.id === "carnival-ka4")[0].name }),
+  "카니발 (KA4) 유모차 트렁크 적재 — 트렁크핏");
+eq("직접 입력 제목", STF.pageTitleFor({ custom: true }), "내 차 트렁크 실측 유모차 적재 — 트렁크핏");
+eq("상태 없으면 기본 제목", STF.pageTitleFor({}), STF.DEFAULT_TITLE);
+eq("차종이 직접 입력보다 우선", STF.pageTitleFor({ carName: "모델 3", custom: true }),
+  "모델 3 유모차 트렁크 적재 — 트렁크핏");
+check("모든 차종 제목이 서로 다르고 60자 이내", (() => {
+  const titles = DATA.cars.filter((c) => STF.hasDims(c)).map((c) => STF.pageTitleFor({ carName: c.name }));
+  return new Set(titles).size === titles.length && titles.every((t) => t.length <= 60);
+})(), DATA.cars.filter((c) => STF.hasDims(c)).map((c) => STF.pageTitleFor({ carName: c.name }).length).sort((a, b) => b - a)[0] + "자");
+check("제목 갱신은 renderResults 에서 — 화면 상태와 같이", /function renderResults\(opts\) \{[\s\S]{0,400}?syncTitle\(\);/ .test(appSrc2));
+check("document.title 갱신 함수", /function syncTitle\(\)/.test(appSrc2) && /document\.title = next/.test(appSrc2));
+check("twitter:domain 태그", /<meta name="twitter:domain" content="listen-drim\.github\.io" \/>/.test(htmlSrc),
+  (htmlSrc.match(/<meta name="twitter:domain"[^>]*>/) || [])[0] || "없음");
+check("twitter:domain 은 한 번만", (htmlSrc.match(/name="twitter:domain"/g) || []).length === 1);
+check("twitter:domain 은 og:url 호스트와 같음", (() => {
+  const host = (htmlSrc.match(/<meta property="og:url" content="https:\/\/([^/]+)\//) || [])[1];
+  return host === "listen-drim.github.io";
+})());
+
 /* ---------- 7.7. 제보 채널(Google 폼) ---------- */
 console.log("== 제보 채널 ==");
 const reportHref = (htmlSrc.match(/<a href="([^"]+)"[^>]*>제보하기<\/a>/) || [])[1] || "";
