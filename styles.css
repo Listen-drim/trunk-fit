@@ -95,7 +95,7 @@ svg { display: block; }
 .topbar__inner {
   max-width: 720px;
   margin: 0 auto;
-  padding: 11px 18px;
+  padding: 8px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -589,8 +589,11 @@ input[type="number"] { -moz-appearance: textfield; }
   font-weight: 700;
   letter-spacing: -.01em;
   color: var(--emerald);
-  margin: -2px 0 12px;
+  margin: -2px 0 10px;
 }
+/* 베스트 매치의 `+ 비교` 는 배지 줄을 늘리지 않도록 안내 줄 오른쪽에 둔다 */
+.flag__text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flag .cmp-btn { flex: 0 0 auto; }
 .stroller--tight .flag { color: var(--amber); }
 .flag__dot {
   width: 6px; height: 6px;

@@ -3202,7 +3202,8 @@
 
     return '<article class="stroller stroller--' + meta.cls + (hero ? " stroller--hero" : "") +
       '" data-id="' + s.id + '" data-avail="' + purchaseState(s) + '">' +
-      (hero ? '<div class="flag"><span class="flag__dot"></span>' + escapeHtml(heroFlagText(row)) + "</div>" : "") +
+      (hero ? '<div class="flag"><span class="flag__dot"></span><span class="flag__text">' + escapeHtml(heroFlagText(row)) +
+        "</span>" + compareButtonHTML(s) + "</div>" : "") +
       '<div class="stroller__top">' +
         '<div class="stroller__ident">' +
           '<span class="stroller__mark stroller__mark--' + meta.cls + '">' + typeIcon(s.type) + "</span>" +
@@ -3212,7 +3213,7 @@
         '<div class="stroller__badges"><span class="verdict verdict--' + meta.cls + '"' +
           (meta.note ? ' title="' + escAttr(meta.note) + '"' : "") + '>' + meta.text + "</span>" +
           (meta.note ? '<span class="verdict-note">' + escAttr(meta.note) + "</span>" : "") +
-          badges + compareButtonHTML(s) + "</div>" +
+          badges + (hero ? "" : compareButtonHTML(s)) + "</div>" +
       "</div>" +
       (comment ? '<p class="comment">' + escapeHtml(comment) + "</p>" : "") +
       figureHTML(trunk, s, fit, { compact: !hero, carrier: showCarrier ? row.carrier : null }) +
