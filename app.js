@@ -1710,21 +1710,6 @@
     }, 5000);
   }
 
-  /** 인앱 웹뷰(미니앱)용 — 새 창에 PNG 를 열어 길게 눌러 저장하게 한다 */
-  function openBlobInNewWindow(blob) {
-    try {
-      if (typeof window === "undefined" || typeof window.open !== "function") return false;
-      var url = URL.createObjectURL(blob);
-      var win = null;
-      try { win = window.open(url, "_blank"); } catch (e) { win = null; }
-      if (win) return true;
-      try { URL.revokeObjectURL(url); } catch (e2) { /* 무시 */ }
-      return false;
-    } catch (e) {
-      return false;
-    }
-  }
-
   /** 공유 시트(모바일) 우선 → 미지원·실패면 다운로드. 사용자가 취소하면 아무것도 하지 않는다 */
   function shareOrDownloadCard(blob, filename, meta) {
     var nav = typeof navigator !== "undefined" ? navigator : null;
@@ -1738,11 +1723,6 @@
       try { canFiles = !!nav.canShare({ files: [file] }); } catch (e) { canFiles = false; }
     }
     if (!canFiles) {
-      /* 미니앱·인앱 웹뷰(pickle:// 등)는 a[download] 가 막히므로 새 창에 이미지를 열어 준다.
-         로컬 파일(file://)과 웹(http/https)은 그대로 다운로드 */
-      var proto = typeof location !== "undefined" ? String(location.protocol || "") : "https:";
-      var inWebview = !/^https?:$/.test(proto) && proto !== "file:";
-      if (inWebview && openBlobInNewWindow(blob)) return Promise.resolve("window");
       downloadBlobFile(blob, filename);
       return Promise.resolve("download");
     }
@@ -1782,7 +1762,6 @@
         return shareOrDownloadCard(blob, meta.fileName, meta).then(function (method) {
           if (method === "download") showToast("이미지를 저장했습니다 · " + meta.fileName);
           else if (method === "share") showToast("이미지를 공유했습니다.");
-          else if (method === "window") showToast("이미지를 새 창에 열었습니다. 길게 눌러 저장해 주세요.");
           return method !== "cancel";
         });
       })

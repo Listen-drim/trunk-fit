@@ -812,8 +812,8 @@ check("GA4 save_image 이벤트", /track\("save_image"/.test(appSrc2) && /car_id
 check("인라인 SVG → Blob URL → Image → drawImage",
   /URL\.createObjectURL\(new Blob\(\[text\]/.test(appSrc2) && /ctx\.drawImage\(img/.test(appSrc2));
 check("이미지 저장 중 버튼 잠금", /saveBtn\.disabled = true/.test(appSrc2));
-check("웹뷰(미니앱)는 새 창으로 열어 저장", /function openBlobInNewWindow/.test(appSrc2) &&
-  /!\/\^https\?:\$\/\.test\(location\.protocol/.test(appSrc2));
+check("미니앱 웹뷰도 blob 다운로드 경로를 그대로 씀", /function downloadBlobFile/.test(appSrc2) &&
+  /a\.download = filename/.test(appSrc2));
 check("도면 글꼴 지정 상수", /FONT_STACK/.test(appSrc2) && /Malgun Gothic/.test(appSrc2));
 
 /* ---------- 8. 전체 차종 요약 ---------- */

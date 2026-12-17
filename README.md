@@ -146,7 +146,7 @@ v3의 핵심은 **트렁크 뒤에서 실제로 본 적재 모습(Rear View)** �
   - 메인: 화면과 똑같은 `renderRearSVG()`(뒤에서 보기) · `renderPlanSVG()`(위에서 보기) 결과를 나란히. 인라인 SVG → Blob URL → `Image` → `ctx.drawImage`라 외부 이미지가 없어 **canvas가 오염되지 않고**, `svgForRaster()`가 `width="100%"`를 viewBox 비율의 픽셀 크기(900px)로 바꿔 선명하게 그립니다.
   - 하단: `listen-drim.github.io/trunk-fit` + `6방향으로 돌려 계산 · 실제 트렁크와 2~3cm 차이`
 - **한글 깨짐 방지**: `<img>`로 그린 SVG는 페이지 웹폰트를 쓰지 못하므로 `svgForRaster()`가 루트 `<svg>`에 `font-family`(Pretendard → Apple SD Gothic Neo → Malgun Gothic → Noto Sans KR)를 박습니다. 글자는 Canvas 2D로 그려 길면 자동으로 크기를 줄입니다(`cardFitFont`).
-- **저장/공유**: `canvas.toBlob('image/png')` → `trunkfit-{carId}-{strollerId}.png` → ① `navigator.canShare({files})` 지원 기기는 **OS 공유 시트**(카카오톡·에어드롭, 취소하면 아무것도 하지 않음) ② 미지원·데스크탑은 **즉시 다운로드** ③ 미니앱 웹뷰(`pickle://` 등)는 `a[download]`가 막히므로 **새 창에 PNG를 열어** 길게 눌러 저장. 생성 중에는 버튼을 잠그고, 실패하면 안내 토스트.
+- **저장/공유**: `canvas.toBlob('image/png')` → `trunkfit-{carId}-{strollerId}.png` → ① `navigator.canShare({files})` 지원 기기는 **OS 공유 시트**(카카오톡·에어드롭, 취소하면 아무것도 하지 않음) ② 미지원·데스크탑은 **즉시 다운로드**(`<a download>` + blob URL — 미니앱 웹뷰에서도 이 경로가 파일 공유 시트로 이어집니다). 생성 중에는 버튼을 잠그고, 실패하면 안내 토스트.
 - **계측**: `save_image` 이벤트(`{ car_id, stroller_id }`) 전송(gtag가 있을 때만).
 - **검증**: 실제 페이지에서 버튼을 눌러 **내려받은 PNG를 눈으로 확인** — 차량명·판정·칩·도면 2장·출처가 겹침·잘림·한글 깨짐 없이 1080×1350(283KB)로 생성. 샘플 `shots/trunkfit_v3_share_card.png`(아반떼 CN7 + 요요3), 적재 불가(레이 + 폭스5)·딱 맞음(모닝 + 폭스5)·개구부 경고(모델 3)·긴 이름(스포티지 QL + 멜리오 카본 4.0) 카드도 같은 방식으로 확인.
 - **테스트**: `test.js` 55건 추가(카드 문구·파일명·불가/딱맞음/개구부 케이스·전 조합 1,247카드 NaN 0건·`svgForRaster` 비율·글꼴·`canvas.toBlob`·`canShare`·`AbortError`·버튼 마크업 순서) · `test-dom.js` 18건 추가(canvas를 스텁해 버튼 클릭 → `save_image` 이벤트·PNG 다운로드 파일명·공유 시트 전달·취소 무시까지 실제 경로 검증). 전체 `test.js` 924 · `test-dom.js` 186 통과.
