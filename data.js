@@ -1774,6 +1774,10 @@ const STROLLERS = [
     price: null,
     priceLabel: "판매처 문의",
     keyword: "오이스터 미니 플러스 유모차",
+    /* 쿠팡 파트너스 2026-12-17: 쿠팡에 '미니 플러스' 판매 상품이 없고(현행 판매 모델은 미니2) 국내 판매처도 일시 품절이라,
+       검색 결과 간편 링크(파트너스 단축 링크)로 연결. 상품 상세 링크가 아니므로 '최저가'를 약속하지 않는 검색 CTA를 씁니다. */
+    coupangUrl: "https://link.coupang.com/a/jx2y8CC70C",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%98%A4%EC%9D%B4%EC%8A%A4%ED%84%B0%20%EB%AF%B8%EB%8B%88%20%ED%94%8C%EB%9F%AC%EC%8A%A4%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "공식 제품 정보 폴딩 483×385×600mm(W×H×D). 무게 7.5kg. 오토폴딩·셀프스탠딩. 접은 두께가 38.5cm라 기내 반입 규격(55×40×20cm)은 아닙니다.",
     source: { label: "오이스터 공식(국내)", url: "https://www.oysterstroller.co.kr/%EB%B3%B5%EC%A0%9C-%ED%94%8C%EB%9F%AC%EC%8A%A4-%ED%81%B4%EB%9E%98%EC%8B%9D" },
@@ -1869,6 +1873,10 @@ const STROLLERS = [
     price: null,
     priceLabel: "판매처 문의",
     keyword: "조이 팩트 유모차",
+    /* 쿠팡 파트너스 2026-12-17: 조이 팩트 상품 상세는 '판매자 요청에 따라 링크 생성 제한'이라 상품 딥링크를 만들 수 없어,
+       검색 결과 간편 링크로 연결. 상품 상세 링크가 아니므로 '최저가'를 약속하지 않는 검색 CTA를 씁니다. */
+    coupangUrl: "https://link.coupang.com/a/jx2uhSPcU8",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%A1%B0%EC%9D%B4%20%ED%8C%A9%ED%8A%B8%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 52.5×24×56.5cm(길이×폭×높이, 공식). 무게 6.02kg. 한 손 접이. 접은 폭 24cm라 기내 반입 규격(55×40×20cm)은 아닙니다.",
     source: { label: "조이 공식 스펙", url: "https://nzsupport.joiebaby.com/hc/en-us/articles/4410465313940-pact-manual-and-specs" },
@@ -1884,6 +1892,9 @@ const STROLLERS = [
     price: null,
     priceLabel: "판매처 문의",
     keyword: "누나 트리브 넥스트 유모차",
+    /* 쿠팡 파트너스 2026-12-17: 판매 중인 '뉴나 트리브넥스트 절충형 유모차'(productId 7735442838) 상품 상세 딥링크. */
+    coupangUrl: "https://link.coupang.com/a/jx2rz8sw3g",
+    coupangUrlType: "product",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%88%84%EB%82%98%20%ED%8A%B8%EB%A6%AC%EB%B8%8C%20%EB%84%A5%EC%8A%A4%ED%8A%B8%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 31.5×57.5×69cm(길이×폭×높이, 공식). 무게 8.72kg(안전가드·이너시트 제외). 양대면 시트, 신생아부터 22kg까지.",
     source: { label: "누나 공식", url: "https://nunababy.com/kr/triv-next-lightweight-pushchair" },

@@ -776,13 +776,23 @@ setTimeout(() => {
     check("CSS 중괄호 균형", open === close, open + "/" + close);
     check("슬라이드 CSS: 좌우 스와이프 스냅", css.includes("scroll-snap-type: x mandatory"));
     check("슬라이드 CSS: 가로 스크롤 영역", /\.diag-slides\s*\{[^}]*overflow-x:\s*auto/.test(css));
-    check("카드 액션 줄은 줄바꿈 허용(flex-wrap)", /\.stroller__actions\s*\{[^}]*flex-wrap:\s*wrap/.test(css),
+    check("카드 액션 줄은 두 버튼을 한 줄에(줄바꿈 없이)", /\.stroller__actions\s*\{[^}]*display:\s*flex/.test(css) &&
+      !/\.stroller__actions\s*\{[^}]*flex-wrap:\s*wrap/.test(css),
       (css.match(/\.stroller__actions\s*\{[^}]*\}/) || [])[0]);
+    check("쿠팡 버튼은 남는 폭을 채워 두 버튼이 나란히", /\.btn--coupang\s*\{[^}]*flex:\s*1/.test(css),
+      (css.match(/\.btn--coupang\s*\{[^}]*\}/) || [])[0]);
     check("시트 상태 칩 CSS", /\.seatmode\s*\{/.test(css) && /\.chip--seat\s*\{/.test(css) &&
       /\.chip--seat\.is-active\s*\{/.test(css));
-    check("열린 상세·출처는 한 줄 전체를 차지", /\.note\[open\]\s*\{[^}]*flex:\s*1 1 100%/.test(css),
+    check("상세·출처는 블록으로 버튼 아래 줄", /\.note\s*\{[^}]*display:\s*block/.test(css) &&
+      /\.note\s*\{[^}]*margin-top/.test(css),
+      (css.match(/\.note\s*\{[^}]*\}/) || [])[0]);
+    check("상세·출처 글씨는 11~12px 은은하게", (() => {
+      const m = css.match(/\.note summary\s*\{[^}]*font-size:\s*([\d.]+)px/);
+      return !!m && Number(m[1]) >= 11 && Number(m[1]) <= 12;
+    })(), (css.match(/\.note summary\s*\{[^}]*\}/) || [])[0]);
+    check("펠친 상세·출처는 위쪽 점선 구분선", /\.note\[open\]\s*\{[^}]*border-top:\s*1px dashed/.test(css),
       (css.match(/\.note\[open\]\s*\{[^}]*\}/) || [])[0]);
-    check("열린 상세·출처는 버튼 뒤 순서", /\.note\[open\]\s*\{[^}]*order:\s*[3-9]/.test(css));
+    check("펠친 상세·출처는 액션 줄을 밀지 않음(flex·order 없음)", !/\.note\[open\]\s*\{[^}]*order:/.test(css));
     check("[hidden] 은 항상 숨김", /\[hidden\]\s*\{\s*display:\s*none\s*!important/.test(css));
     check("자동 스크롤이 헤더에 안 가리도록 scroll-margin-top", /#results\s*\{[^}]*scroll-margin-top/.test(css),
       (css.match(/#results\s*\{[^}]*\}/) || [])[0]);
@@ -856,14 +866,24 @@ setTimeout(() => {
         saveButtons.length + "/" + qsa(".stroller").length);
       check("이미지 저장 버튼 접근성 라벨", saveButtons.every((b) => /PNG 이미지로 저장/.test(b.getAttribute("aria-label") || "")));
       check("이미지 저장 버튼 data-stroller", saveButtons.every((b) => !!b.dataset.stroller));
-      check("액션 줄 순서: 쿠팡 → 이미지 저장 → 상세·출처", (() => {
+      check("액션 줄 순서: 쿠팡 → 이미지 저장 (버튼 2개)", (() => {
         const acts = qsa(".stroller__actions")[0];
-        if (!acts || acts.children.length < 3) return false;
+        if (!acts || acts.children.length !== 2) return false;
         return /btn--coupang/.test(acts.children[0].className) &&
-          /btn--saveimg/.test(acts.children[1].className) &&
-          /note/.test(acts.children[2].className);
+          /btn--saveimg/.test(acts.children[1].className);
       })(), qsa(".stroller__actions")[0] &&
         Array.from(qsa(".stroller__actions")[0].children).map((c) => c.className).join(" | "));
+      check("상세·출처는 액션 줄 다음 형제", (() => {
+        const acts = qsa(".stroller__actions")[0];
+        const sib = acts && acts.nextElementSibling;
+        return !!sib && /note/.test(sib.className) && sib.tagName === "DETAILS" &&
+          /상세·출처/.test(sib.textContent || "");
+      })(), qsa(".stroller__actions")[0] && qsa(".stroller__actions")[0].nextElementSibling &&
+        qsa(".stroller__actions")[0].nextElementSibling.className);
+      check("카드마다 상세·출처가 액션 줄 밖에 있음", qsa(".stroller").every((card) => {
+        const acts = card.querySelector(".stroller__actions");
+        return !!acts && !acts.querySelector("details.note") && !!card.querySelector("details.note");
+      }));
 
       /* jsdom 에는 canvas 구현이 없어 2D 컨텍스트·toBlob·Image·URL 을 스텁한다 */
       let drawCount = 0;

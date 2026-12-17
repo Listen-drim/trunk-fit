@@ -1072,9 +1072,17 @@ newSearchStrollers.forEach((s) => {
   check("검색 링크 형식: " + s.id, COUPANG_SEARCH_RE.test(s.coupangSearchUrl || ""), s.coupangSearchUrl);
   if (s.coupangSearchUrl) searchUrls.push(s.coupangSearchUrl);
 });
-check("쿠팡 파트너스 딥링크 29종 유지", couponUrls.length === 29, couponUrls.length + "개");
-check("딥링크 없는 신규 22종은 검색 링크 보유", searchUrls.length === 22 && newSearchStrollers.length === 22,
+check("쿠팡 파트너스 딥링크 32종(기존 29 + 신규 3)", couponUrls.length === 32, couponUrls.length + "개");
+check("딥링크 없는 구형 19종은 검색 링크 보유", searchUrls.length === 19 && newSearchStrollers.length === 19,
   searchUrls.length + "/" + newSearchStrollers.length);
+check("신규 3종(오이스터 미니 플러스·조이 팩트·누나 트리브 넥스트) 파트너스 딥링크",
+  ["oyster-mini-plus", "joie-pact", "nuna-triv-next"].every((id) => /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(st(id).coupangUrl || "")),
+  ["oyster-mini-plus", "joie-pact", "nuna-triv-next"].map((id) => st(id).coupangUrl).join(","));
+check("신규 3종 버튼은 '쿠팡 최저가 보기' CTA",
+  ["oyster-mini-plus", "joie-pact", "nuna-triv-next"].every((id) => {
+    const html = STF.coupangButtonHTML(st(id));
+    return /<a class="btn--coupang" href="https:\/\/link\.coupang\.com\/a\//.test(html) && /쿠팡 최저가 보기/.test(html);
+  }));
 check("구매 버튼 링크 51종 전부", couponUrls.length + searchUrls.length === DATA.strollers.length && DATA.strollers.length === 51,
   (couponUrls.length + searchUrls.length) + "/" + DATA.strollers.length);
 check("쿠팡 링크 중복 없음", new Set(couponUrls.concat(searchUrls)).size === couponUrls.length + searchUrls.length,
@@ -1085,7 +1093,13 @@ check("검색 링크 없는 모델은 버튼(검색어 안내)으로 대체", ((
 })());
 check("검색 링크 모델은 앵커로 렌더", /^<a class="btn--coupang[^"]*" href="https:\/\/www\.coupang\.com\/np\/search\?q=/.test(STF.coupangButtonHTML(st("oyster3"))));
 check("단종 모델 검색 링크 CTA는 '최저가'를 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("oyster3"))) && /국내 단종 · 오픈마켓 검색/.test(STF.coupangButtonHTML(st("oyster3"))));
-check("판매 중 검색 링크 CTA는 '쿠팡에서 검색하기'", /쿠팡에서 검색하기/.test(STF.coupangButtonHTML(st("nuna-triv-next"))) && !/최저가/.test(STF.coupangButtonHTML(st("nuna-triv-next"))));
+check("판매 중 검색 링크 CTA는 '쿠팡에서 검색하기'", (() => {
+  const html = STF.coupangButtonHTML({
+    id: "x", keyword: "테스트 유모차", model: "x", brand: "x",
+    coupangSearchUrl: "https://www.coupang.com/np/search?q=%ED%85%8C%EC%8A%A4%ED%8A%B8"
+  });
+  return /쿠팡에서 검색하기/.test(html) && !/최저가/.test(html) && /^<a class="btn--coupang"/.test(html);
+})());
 
 /* ---------- 7.8. 도면 PNG 저장·공유 카드 ---------- */
 console.log("== 도면 PNG 저장 카드 ==");
@@ -1276,6 +1290,15 @@ const iSave = cardHTML.indexOf("btn--saveimg");
 const iNote = cardHTML.indexOf("상세·출처");
 check("액션 순서: 쿠팡 → 이미지 저장 → 상세·출처", iCoupang > -1 && iSave > iCoupang && iNote > iSave,
   [iCoupang, iSave, iNote].join(","));
+check("상세·출처는 액션 줄 밖(버튼 아래 별도 줄)", (() => {
+  const start = cardHTML.indexOf('<div class="stroller__actions">');
+  const end = cardHTML.indexOf('<details class="note">');
+  if (start < 0 || end < start) return false;
+  const slice = cardHTML.slice(start, end);   /* 액션 div 를 닫고 바로 상세·출처가 시작해야 함 */
+  return (slice.match(/<\/div>/g) || []).length === 1 && /<\/div>$/.test(slice.trim());
+})(), (cardHTML.match(/<div class="stroller__actions">[\s\S]*?<\/div>/) || [])[0]);
+check("액션 줄 안에 상세·출처 없음", !/<div class="stroller__actions">[^]*?<details/.test(
+  cardHTML.slice(cardHTML.indexOf('<div class="stroller__actions">'), cardHTML.indexOf('<details class="note">'))));
 check("쿠팡 링크는 새 탭 + noopener 유지",
   /class="btn--coupang" href="[^"]+" target="_blank" rel="noopener"/.test(cardHTML),
   (cardHTML.match(/<a class="btn--coupang"[^>]*>/) || [])[0]);

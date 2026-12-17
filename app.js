@@ -2884,14 +2884,15 @@
       '<div class="stroller__actions">' +
         coupangButtonHTML(s) +
         saveImageButtonHTML(s) +
-        '<details class="note"><summary>상세·출처</summary>' +
-          "<p>" + escapeHtml(s.note) + "</p>" +
-          '<p>출처: <a href="' + s.source.url + '" target="_blank" rel="noopener noreferrer">' +
-          escapeHtml(s.source.label) + "</a></p>" +
-          (s.priceSource ? '<p>가격 출처: <a href="' + s.priceSource.url + '" target="_blank" rel="noopener noreferrer">' +
-            escapeHtml(s.priceSource.label) + "</a></p>" : "") +
-          "</details>" +
       "</div>" +
+      /* 상세·출처는 메인 버튼 줄에서 떼어 아래 줄에 담백하게 — 펼쳐도 버튼 폭이 흔들리지 않습니다. */
+      '<details class="note"><summary>상세·출처</summary>' +
+        "<p>" + escapeHtml(s.note) + "</p>" +
+        '<p>출처: <a href="' + s.source.url + '" target="_blank" rel="noopener noreferrer">' +
+        escapeHtml(s.source.label) + "</a></p>" +
+        (s.priceSource ? '<p>가격 출처: <a href="' + s.priceSource.url + '" target="_blank" rel="noopener noreferrer">' +
+          escapeHtml(s.priceSource.label) + "</a></p>" : "") +
+        "</details>" +
       "</article>";
   }
 

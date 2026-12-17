@@ -1204,13 +1204,13 @@ input:focus, select:focus { border-color: var(--teal); }
 
 .stroller__actions {
   display: flex;
-  flex-wrap: wrap;          /* '상세·출처'가 열리면 쿠팡 버튼 아래 줄로 내려가도록 */
-  align-items: center;
+  align-items: stretch;      /* 쿠팡 버튼·이미지 저장을 한 줄에 나란히, 두 버튼이 폭을 나눠 씀 */
   gap: 8px;
   margin-top: 12px;
 }
 .btn--coupang {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1263,25 +1263,31 @@ input:focus, select:focus { border-color: var(--teal); }
   .btn--saveimg { padding: 10px 9px; font-size: 12px; }
 }
 
-.note { flex: 0 0 auto; position: relative; }
+/* 상세·출처 — 메인 버튼 줄과 분리한 아래 줄. 펼쳐도 위 버튼 폭이 변하지 않습니다. */
+.note {
+  display: block;
+  position: relative;
+  margin-top: 7px;
+  text-align: right;
+}
 .note summary {
   list-style: none;
   cursor: pointer;
+  display: inline-block;
   font-size: 11.5px;
-  font-weight: 700;
-  color: var(--muted);
-  padding: 10px 4px;
+  font-weight: 600;
+  color: var(--muted-2);
+  padding: 2px 2px;
   white-space: nowrap;
 }
 .note summary::-webkit-details-marker { display: none; }
 .note summary::after { content: " ▾"; font-size: 9px; }
 .note[open] summary::after { content: " ▴"; }
 .note[open] {
-  flex: 1 1 100%;
-  order: 3;
-  margin-top: 2px;
+  margin-top: 8px;
   padding-top: 8px;
   border-top: 1px dashed var(--line-strong);
+  text-align: left;
 }
 .note[open] summary {
   padding: 0 2px 2px;
