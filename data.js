@@ -5,6 +5,8 @@
  * null 은 "출처에서 확인되지 않음"을 뜻합니다(추정값을 넣지 않았습니다).
  * quality: "measured" = 실측/공식 치수 확인, "partial" = 일부 치수 미확인,
  *          "mixed" = 실측+제원 혼합
+ * availability: "discontinued" = 국내 단종, "soldout" = 판매처 품절. 없으면 판매 중.
+ *          구매 불가 모델은 정렬에서 판매 중 모델 뒤로 가고 CTA 버튼도 상태에 맞게 표시합니다.
  * 수집일: 2026-12-17 (출처 확인일 기준)
  */
 
@@ -824,6 +826,7 @@ const STROLLERS = [
     weight: 5.9,
     cabin: true,
     price: null,
+    availability: "discontinued",
     priceLabel: "국내 단종",
     priceNote: "오픈마켓 확인",
     keyword: "실버크로스 제트 유모차",
@@ -951,6 +954,7 @@ const STROLLERS = [
     weight: 6.9,
     cabin: true,
     price: null,
+    availability: "soldout",
     priceLabel: "판매처 품절",
     priceNote: "다나와 기준(2026-12-17)",
     keyword: "해밀턴 X1 플러스 유모차",

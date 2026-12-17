@@ -168,6 +168,51 @@ eq("결과 합계 = 유모차 수", all.roomy.length + all.tight.length + all.no
 eq("치수 확인 차량의 미확인 결과는 0", all.unknown.length, 0);
 check("스포티지에 여유 적재 모델이 있다", all.roomy.length > 0, all.roomy.length);
 
+/* ---------- 4-b. 판매 상태·베스트 매치 (P0) ---------- */
+console.log("== 판매 상태·베스트 매치 ==");
+eq("실버크로스 제트 = 국내 단종", STF.purchaseState(st("silvercross-jet")), "discontinued");
+eq("해밀턴 X1 플러스 = 판매처 품절", STF.purchaseState(st("hamilton-x1plus")), "soldout");
+eq("판매 중 모델", STF.purchaseState(st("bugaboo-fox5")), "on");
+check("가격 라벨로도 판매 상태 판정", STF.purchaseState({ priceLabel: "국내 단종" }) === "discontinued" &&
+  STF.purchaseState({ priceLabel: "판매처 품절" }) === "soldout" && STF.purchaseState({}) === "on");
+check("데이터에 단종·품절 표기가 실제 모델에만", DATA.strollers.filter((s) => !STF.isBuyable(s)).length === 2,
+  DATA.strollers.filter((s) => !STF.isBuyable(s)).map((s) => s.id).join(","));
+
+let heroBad = 0, orderBad = 0, heroCars = 0;
+DATA.cars.forEach((c) => {
+  if (!STF.hasDims(c)) return;
+  const res = STF.buildResults(c, DATA.strollers, {});
+  const h = STF.pickHero(res);
+  if (!h) return;
+  heroCars++;
+  const fits = res.roomy.concat(res.tight);
+  if (!STF.isBuyable(h.stroller) && fits.some((f) => STF.isBuyable(f.stroller))) heroBad++;
+  [res.roomy, res.tight].forEach((list) => {
+    let off = false;
+    list.forEach((x) => {
+      if (!STF.isBuyable(x.stroller)) off = true;
+      else if (off) orderBad++;
+    });
+  });
+});
+eq("베스트 매치가 단종·품절 모델이 된 차종 없음", heroBad, 0);
+check("베스트 매치 검사 차종 수", heroCars >= 40, heroCars);
+eq("단종·품절 모델이 판매 중 모델보다 앞서는 목록 없음", orderBad, 0);
+check("스포티지 베스트 매치는 살 수 있는 모델", STF.isBuyable(STF.pickHero(all).stroller), STF.pickHero(all).stroller.id);
+check("단종 제트가 여유 목록 맨 뒤로", all.roomy.slice(-2).some((x) => x.stroller.id === "silvercross-jet"),
+  all.roomy.slice(-2).map((x) => x.stroller.id).join(","));
+
+/* CTA·배지는 판매 상태에 맞게 */
+check("단종 CTA는 '최저가'라고 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("silvercross-jet"))), STF.coupangButtonHTML(st("silvercross-jet")));
+check("단종 CTA 라벨", STF.coupangButtonHTML(st("silvercross-jet")).includes("국내 단종 · 오픈마켓 검색"));
+check("품절 CTA 라벨", STF.coupangButtonHTML(st("hamilton-x1plus")).includes("판매처 품절 · 검색해보기"));
+check("단종 CTA는 점선(약한) 스타일", /btn--coupang--off/.test(STF.coupangButtonHTML(st("silvercross-jet"))));
+check("판매 중 CTA는 그대로 쿠팡 최저가", STF.coupangButtonHTML(st("bugaboo-fox5")).includes("쿠팡 최저가 보기") &&
+  !/btn--coupang--off/.test(STF.coupangButtonHTML(st("bugaboo-fox5"))));
+check("단종 배지", STF.availabilityBadgeHTML(st("silvercross-jet")).includes("국내 단종"));
+check("품절 배지", STF.availabilityBadgeHTML(st("hamilton-x1plus")).includes("판매처 품절"));
+eq("판매 중 배지 없음", STF.availabilityBadgeHTML(st("bugaboo-fox5")), "");
+
 const partial = STF.buildResults(car("casper"), DATA.strollers, { type: "전체" });
 eq("폭 미확인 차량은 전부 보류", partial.unknown.length, DATA.strollers.length);
 eq("폭 미확인 차량의 불가 오판 없음", partial.no.length, 0);
@@ -526,21 +571,32 @@ check("앞 공간 케이스: 두 뷰 캐리어 X 동일", frCar.status === "fit"
 /* ---------- 7. 코멘트·공유 텍스트 ---------- */
 console.log("== 코멘트·공유 ==");
 const rowSportage = sportage.roomy[0];
-const cmt = STF.commentFor(rowSportage);
-check("여유 카드 코멘트에 폭 여유", /^폭 여유 [\d.]+cm/.test(cmt), cmt);
-check("캐리어 적재 가능하면 코멘트에 안내", rowSportage.carrier.status !== "fit" || cmt.includes("기내 캐리어"), cmt);
-const cmtOff = STF.commentFor(rowSportage, { carrier: false });
-check("캐리어 끄면 코멘트에서 제외", !cmtOff.includes("기내"), cmtOff);
+eq("여유 카드는 문장 없음(배지·칩으로 대체)", STF.commentFor(rowSportage), "");
+const morningRes = STF.buildResults(car("morning"), DATA.strollers, {});
+const tightRow = morningRes.tight[0];
+check("딱 맞음 카드도 문장 없음", !!tightRow && STF.commentFor(tightRow) === "", tightRow && STF.commentFor(tightRow));
 const cmtNo = STF.commentFor(sportage.no[0]);
 check("불가 코멘트에 부족 cm", /부족/.test(cmtNo), cmtNo);
+check("불가 코멘트는 한 줄만", cmtNo.split("\n").length === 1 && cmtNo.length <= 40, cmtNo);
+check("캐리어 옵션과 무관하게 카드 문장은 한 줄 규칙", STF.commentFor(rowSportage, { carrier: false }) === "",
+  STF.commentFor(rowSportage, { carrier: false }));
 
-const shareTxt = STF.buildShareText("기아 스포티지 (NQ5)", svgTrunk, sportage);
+/* 카드에는 반복 문구가 없다 — 도면 주의는 결과 상단에서 한 번 */
+const sampleFig = STF.figureHTML(svgTrunk, st("bugaboo-fox5"), svgFit, {});
+check("도면 카드에 공통 주의 문구 반복 없음", !/휠하우스 내측 최소폭 기준/.test(sampleFig),
+  (sampleFig.match(/휠하우스 내측 최소폭 기준[^<]*/) || [])[0]);
+
+const shareTxt = STF.buildShareText("기아 스포티지 (NQ5)", svgTrunk, sportage, { carId: "sportage-nq5" });
 check("공유 텍스트에 차종", shareTxt.includes("기아 스포티지"));
 check("공유 텍스트에 트렁크 치수", shareTxt.includes("103 × 100 × 78"));
 check("공유 텍스트에 여유 개수", shareTxt.includes("여유 적재 (" + sportage.roomy.length + ")"));
 check("공유 텍스트에 캐리어 줄", shareTxt.includes("기내 캐리어"));
 check("공유 텍스트에 주의 문구", shareTxt.includes("2~3cm"));
-check("공유 텍스트 줄바꿈", shareTxt.split("\n").length >= 5);
+check("공유 텍스트 줄바꿈", shareTxt.split("\n").length >= 6);
+check("공유 텍스트에 사이트 URL", shareTxt.includes("https://listen-drim.github.io/trunk-fit/"), shareTxt.split("\n").pop());
+check("공유 텍스트에 차종 딥링크", shareTxt.includes("?car=sportage-nq5"));
+check("차종 없으면 URL만", STF.buildShareText("내 차 직접 입력", svgTrunk, sportage).trim().endsWith("https://listen-drim.github.io/trunk-fit/"));
+eq("shareUrl(?car=)", STF.shareUrl("model-3"), "https://listen-drim.github.io/trunk-fit/?car=model-3");
 eq("결과 없으면 공유 텍스트 없음", STF.buildShareText("x", null, null), "");
 
 const priceFmt = STF.fmtPrice(2340000);

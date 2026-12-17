@@ -8,8 +8,22 @@
   <meta name="theme-color" content="#0B2338" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230B2338'/%3E%3Cpath d='M22 58h56M78 58V40' stroke='%2334D399' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='36' cy='68' r='7' fill='%2334D399'/%3E%3Ccircle cx='64' cy='68' r='7' fill='%2334D399'/%3E%3C/svg%3E" />
   <meta property="og:title" content="트렁크핏 — 내 차 트렁크에 유모차가 들어갈까?" />
-  <meta property="og:description" content="차종을 고르면 트렁크 바닥 도면 위에 유모차가 들어가는 모습과 남는 공간을 그려 드립니다." />
+  <meta property="og:description" content="차종을 고르면 트렁크 도면 위에 접은 유모차와 남는 공간, 기내 캐리어 동시 적재까지 cm 단위로 그려 드립니다." />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://listen-drim.github.io/trunk-fit/" />
+  <meta property="og:site_name" content="트렁크핏" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:image" content="https://listen-drim.github.io/trunk-fit/og-image.png" />
+  <meta property="og:image:secure_url" content="https://listen-drim.github.io/trunk-fit/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="트렁크 뒤에서 본 도면 위에 접은 유모차와 기내 캐리어가 놓인 모습" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="트렁크핏 — 내 차 트렁크에 유모차가 들어갈까?" />
+  <meta name="twitter:description" content="차종을 고르면 트렁크 도면 위에 접은 유모차와 남는 공간, 기내 캐리어 동시 적재까지 cm 단위로 그려 드립니다." />
+  <meta name="twitter:image" content="https://listen-drim.github.io/trunk-fit/og-image.png" />
+  <link rel="canonical" href="https://listen-drim.github.io/trunk-fit/" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -38,10 +52,7 @@
       <p class="eyebrow">맘카페 단골 질문, 이제 도면으로</p>
       <h1>이 차 트렁크에<br />이 유모차, 들어갈까?</h1>
       <p class="hero__sub">
-        트렁크 바닥 실측 치수 위에 접은 유모차를 <strong>도면으로 그려</strong>
-        얼마나 남는지, <em>기내 캐리어까지</em> 같이 들어가는지까지 cm 단위로 판정합니다.
-        결과 카드를 <strong>좌우로 넘기면</strong> 트렁크 뒤에서 본 실제 모습과 위에서 본 평면 도면을
-        번갈아 볼 수 있습니다.
+        차종을 고르면 <strong>트렁크 도면</strong>으로 적재 여부와 남는 공간을 바로 판정합니다.
       </p>
       <div class="hero__stats">
         <span><b>45</b> 차종 실측</span>
@@ -75,32 +86,26 @@
           </label>
         </div>
 
-        <div class="chiprow" id="brand-chips" aria-label="브랜드 빠른 선택"></div>
+        <div class="brandrow">
+          <div class="chiprow" id="brand-chips" aria-label="브랜드 빠른 선택"></div>
+          <button type="button" class="chip chip--ghost chip--aside" id="to-custom">내 차가 없어요 →</button>
+        </div>
 
         <div id="car-info" class="info" hidden></div>
-
-        <p class="hint">
-          목록에 내 차가 없거나 트림이 다르면 <button type="button" class="linklike" id="to-custom">직접 입력</button>으로
-          줄자 실측값을 넣어 주세요. 같은 차종도 트림·시트 위치에 따라 몇 cm 차이가 납니다.
-        </p>
       </div>
 
       <div id="custom-panel" role="tabpanel" aria-labelledby="mode-custom" hidden>
-        <p class="hint hint--tight">
-          트렁크 바닥에서 <strong>휠하우스 사이 가장 좁은 폭</strong>, 2열 등받이부터 트렁크 입구까지의 <strong>깊이</strong>,
-          바닥부터 <strong>가장 낮은 천장(또는 개구부 상단)</strong>까지의 높이를 재면 가장 정확합니다.
-        </p>
         <div class="grid3">
           <label class="field">
-            <span class="field__label">폭 (cm)</span>
+            <span class="field__label">폭 (cm) <em>휠하우스 사이</em></span>
             <input type="number" id="custom-w" inputmode="decimal" min="30" max="250" step="0.1" placeholder="예: 103" />
           </label>
           <label class="field">
-            <span class="field__label">깊이 (cm)</span>
+            <span class="field__label">깊이 (cm) <em>등받이→입구</em></span>
             <input type="number" id="custom-d" inputmode="decimal" min="20" max="250" step="0.1" placeholder="예: 95" />
           </label>
           <label class="field">
-            <span class="field__label">높이 (cm)</span>
+            <span class="field__label">높이 (cm) <em>바닥→천장</em></span>
             <input type="number" id="custom-h" inputmode="decimal" min="20" max="200" step="0.1" placeholder="예: 78" />
           </label>
         </div>
@@ -129,18 +134,17 @@
         <div class="chiprow" id="filter-type" role="group" aria-labelledby="label-type"></div>
       </div>
       <div class="filter">
-        <span class="filter__label" id="label-weight">무게</span>
+        <span class="filter__label" id="label-weight">무게 ≤</span>
         <div class="chiprow" id="filter-weight" role="group" aria-labelledby="label-weight"></div>
       </div>
       <div class="filter">
-        <span class="filter__label" id="label-price">가격</span>
+        <span class="filter__label" id="label-price">가격 ≤</span>
         <div class="chiprow" id="filter-price" role="group" aria-labelledby="label-price"></div>
       </div>
       <div class="filter filter--carrier">
         <span class="filter__label" id="label-carrier">추가</span>
         <div class="chiprow" id="filter-carrier" role="group" aria-labelledby="label-carrier"></div>
       </div>
-      <p class="hint hint--filter" id="filter-hint">무게·가격은 ‘이하’ 기준입니다</p>
     </section>
 
     <section class="result-head" id="result-head" aria-live="polite">
@@ -155,8 +159,11 @@
 
     <section id="results" aria-live="polite" aria-busy="false"></section>
 
-    <section class="method" aria-labelledby="method-title">
-      <h2 id="method-title">도면과 판정 기준</h2>
+    <details class="method">
+      <summary>
+        <b>판정 기준·한계</b>
+        <span>상자 근사 ±2~3cm · 캐리어는 보수적</span>
+      </summary>
       <ul>
         <li><strong>뒤에서 보기</strong>는 트렁크 뒤에서 실제로 본 모습입니다. 좌우 벽면의 <em>휠하우스 돌출</em> 사이(내측 최소폭)에 접은 유모차를 배치 폭 × 배치 높이 그대로 그리고, 20인치 기내 캐리어가 같이 들어가면 함께 세워 둡니다. 세단처럼 개구부(문) 높이가 내부 높이보다 낮으면 <em>입구 높이선</em>을 점선으로 표시합니다. 카드를 <strong>좌우로 넘기거나</strong> 위의 탭으로 <strong>위에서 보기</strong>(평면 도면)로 바꿀 수 있습니다.</li>
         <li><strong>도면은 실측 비례</strong>입니다. 트렁크 바닥(폭 × 깊이)을 실제 비율로 그리고, 접은 유모차를 가장 유리한 방향(6방향 중 최소 여유가 최대)으로 놓은 모습을 그립니다.</li>
@@ -165,15 +172,17 @@
         <li>트렁크는 곡면·단차·바퀴 돌출이 있어 상자로 근사합니다. 실제와 2~3cm 차이가 날 수 있습니다.</li>
         <li>개구부 치수가 확인된 차종은 <strong>개구부 통과 주의</strong>를 표시합니다(세단은 문 높이가 낮아 본체가 들어가도 넣기 어렵습니다).</li>
       </ul>
-    </section>
+    </details>
 
     <footer class="footer">
       <p>
-        트렁크 치수 출처: 마이라이드(줄자 실측), ADAC Autotest, Carstroty 실측, km77·RiDC 자체 실측, 제조사 공식 자료.
-        유모차 치수 출처: 각 브랜드 공식 사양·판매처 고시.
+        트렁크 치수: 마이라이드 줄자 실측 · ADAC Autotest · Carstroty · km77·RiDC · 제조사 공식 자료.
+        유모차 치수: 각 브랜드 공식 사양·판매처 고시.
       </p>
-      <p>가격은 2026-12-17 확인 기준 최저가로, 판매처·시점에 따라 달라집니다.</p>
-      <p class="footer__contact">제보·수정 요청: 내 차 실측값을 보내주시면 다음 버전에 반영합니다.</p>
+      <p>
+        가격은 2026-12-17 확인 기준 · 판매처·시점에 따라 달라집니다. ·
+        <a href="https://github.com/Listen-drim/trunk-fit/issues/new" target="_blank" rel="noopener noreferrer">제보하기</a>
+      </p>
     </footer>
   </main>
 

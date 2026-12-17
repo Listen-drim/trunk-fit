@@ -67,6 +67,22 @@ setTimeout(() => {
   check("캐리어 필터 칩 존재", qsa("#filter-carrier .chip").length === 1);
   check("광고 고지는 처음부터 노출", $("disclosure").textContent.includes("쿠팡 파트너스 활동의 일환으로"));
 
+  /* ---------- 첫 화면 (차종 선택 전) ---------- */
+  check("처음에는 하단 공유 바 숨김(hidden)", $("actionbar").hidden === true);
+  check("히어로 부제는 한 줄", $("car-step") && doc.querySelector(".hero__sub").textContent.trim().length <= 60 &&
+    !/넘기면/.test(doc.querySelector(".hero__sub").textContent), doc.querySelector(".hero__sub").textContent.trim());
+  check("'내 차가 없어요' 칩", !!$("to-custom") && $("to-custom").textContent.includes("내 차가 없어요"),
+    $("to-custom") && $("to-custom").textContent);
+  check("직접 입력 안내 줄글 삭제", !/줄자 실측값/.test($("car-picker").textContent));
+  check("필터 힌트 문구 삭제", !$("filter-hint"));
+  check("필터 라벨은 '이하' 표기", $("label-weight").textContent.includes("≤") && $("label-price").textContent.includes("≤"),
+    $("label-weight").textContent + " / " + $("label-price").textContent);
+  check("판정 기준은 접힌 details", !!doc.querySelector("details.method") && doc.querySelector("details.method").open === false);
+  check("판정 기준 요약 문구", doc.querySelector("details.method summary").textContent.includes("상자 근사"),
+    doc.querySelector("details.method summary").textContent);
+  check("푸터 제보하기 링크", /제보하기/.test(doc.querySelector("footer").textContent) &&
+    !!doc.querySelector('footer a[href*="github.com/Listen-drim/trunk-fit"]'));
+
   /* ---------- 차종 선택 ---------- */
   const sel = $("car-select");
   sel.value = "sportage-nq5";
@@ -76,11 +92,33 @@ setTimeout(() => {
   check("결과 제목에 차종", $("result-title").textContent.includes("스포티지"), $("result-title").textContent);
   const cards = qsa(".stroller");
   check("결과 카드 렌더", cards.length > 0, cards.length + "개");
+  check("첫 화면은 상위 추천만(베스트 매치 1 + 추천 5)", qsa(".stroller--hero").length === 1 &&
+    qsa(".block--picks .stroller").length === 5 && cards.length === 7, cards.length + "개");
+  check("여유/딱맞음 카드는 문장을 쓰지 않음", qsa(".stroller--roomy .comment").length === 0,
+    qsa(".stroller--roomy .comment").length + "개");
+  check("불가 카드에만 주의 1줄", qsa(".stroller--no .comment").length === qsa(".stroller--no").length);
   check("판정 배지 존재", qsa(".verdict").length === cards.length);
   check("쿠팡 버튼 존재", qsa(".btn--coupang").length === cards.length);
   check("가격 표기 중복 없음", !$("results").innerHTML.includes("가격 미확인 · 가격 미확인"));
   check("하단 액션바 표시", !$("actionbar").hidden);
-  check("요약 문구", $("actionbar-summary").textContent.includes("여유"));
+  check("요약 문구는 차종 한 줄(중복 숫자 없음)", $("actionbar-summary").textContent.includes("스포티지") &&
+    !/여유\s*\d/.test($("actionbar-summary").textContent), $("actionbar-summary").textContent);
+
+  /* ---------- 나머지 더 보기 ---------- */
+  const moreBtn = qsa(".btn--more")[0];
+  check("나머지 더 보기 버튼", !!moreBtn && /나머지 \d+개 더 보기/.test(moreBtn.textContent), moreBtn && moreBtn.textContent);
+  click(moreBtn);
+  check("더 보기 → 전체 결과", qsa(".stroller").length === DATA.strollers.length, qsa(".stroller").length + "개");
+  check("더 보기 후 버튼 사라짐", !qsa(".btn--more").length);
+  sel.value = "sportage-nq5";
+  sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+  check("차종을 다시 고르면 추천 5개로 복귀", qsa(".block--picks .stroller").length === 5,
+    qsa(".block--picks .stroller").length + "개");
+
+  /* 판매 중 모델이 먼저 — 단종·품절은 뒤 */
+  const availOrder = qsa(".stroller").map((c) => c.dataset.avail);
+  check("베스트 매치는 판매 중 모델", qsa(".stroller--hero")[0].dataset.avail === "on",
+    qsa(".stroller--hero")[0].dataset.id + " / " + qsa(".stroller--hero")[0].dataset.avail);
 
   /* ---------- 도면 ---------- */
   check("카드마다 도면 패널", qsa(".diag-panel").length === cards.length, qsa(".diag-panel").length + "/" + cards.length);
@@ -113,8 +151,9 @@ setTimeout(() => {
   check("탑뷰에 휠하우스 음영", qsa('[data-el="plan-arch"]').length === cards.length * 2, qsa('[data-el="plan-arch"]').length);
   check("탑뷰에 2열 등받이/입구 라벨", $("results").innerHTML.includes("2열 등받이") &&
     $("results").innerHTML.includes("트렁크 입구 (뒤)"));
-  check("도면 하단 주의 문구", qsa(".diag__note").length === cards.length &&
-    qsa(".diag__note")[0].textContent.includes("휠하우스 내측 최소폭 기준"), qsa(".diag__note")[0]?.textContent);
+  check("도면 공통 주의는 결과 상단 1회", qsa(".fitnote").length === 1 &&
+    qsa(".fitnote")[0].textContent.includes("휠하우스 내측 최소폭 기준"), qsa(".fitnote").length + "개");
+  check("카드마다 반복하던 도면 주석 제거", qsa(".diag__note").length === 0);
   check("점 인디케이터 2개씩", qsa(".diag-dot").length === cards.length * 2);
   check("기본 활성 탭은 뒤에서", qsa(".diag-tab.is-active").length === cards.length &&
     qsa(".diag-tab.is-active")[0].getAttribute("data-view") === "rear" &&
@@ -200,7 +239,6 @@ setTimeout(() => {
   const toggle2 = $("carrier-toggle");
   check("토글 끄면 aria-checked=false", toggle2.getAttribute("aria-checked") === "false");
   check("토글 끄면 캐리어 배지 사라짐", qsa(".cbadge").length === 0);
-  check("토글 끄면 코멘트에서 캐리어 제외", !qsa(".comment")[0].textContent.includes("기내"));
   check("토글 끄면 카드·도면에 캐리어 없음", !qsa(".stroller").some((c) => c.textContent.includes("기내 캐리어")));
   check("토글 끄면 후면 뷰에서도 캐리어 없음", qsa('.diag-slide[data-slide="rear"] [data-el="carrier"]').length === 0,
     qsa('.diag-slide[data-slide="rear"] [data-el="carrier"]').length);
@@ -210,12 +248,11 @@ setTimeout(() => {
 
   /* ---------- 캐리어 필터 ---------- */
   const carrierChip = qsa("#filter-carrier .chip")[0];
-  const before = qsa(".stroller").length;
   click(carrierChip);
   check("캐리어 필터 aria-pressed", qsa("#filter-carrier .chip")[0].getAttribute("aria-pressed") === "true");
-  check("캐리어 필터: 결과 수 감소 또는 유지", qsa(".stroller").length <= before,
-    qsa(".stroller").length + "/" + before);
   check("캐리어 필터: 모두 캐리어 적재 가능", qsa(".cbadge--no").length === 0);
+  check("캐리어 필터: 결과가 전부 캐리어 동시 적재", qsa(".cbadge--fit").length === qsa(".stroller--roomy, .stroller--tight").length &&
+    qsa(".cbadge--fit").length > 0, qsa(".cbadge--fit").length + "개");
   click(qsa("#filter-carrier .chip")[0]);
   check("캐리어 필터 해제", qsa("#filter-carrier .chip")[0].getAttribute("aria-pressed") === "false");
 
@@ -223,12 +260,14 @@ setTimeout(() => {
   const compactChip = qsa("#filter-type .chip").find((c) => c.dataset.type === "휴대용");
   click(compactChip);
   const afterFilter = qsa(".stroller");
-  check("휴대용 필터 적용", afterFilter.length > 0 && afterFilter.length < cards.length,
-    afterFilter.length + "/" + cards.length);
+  check("휴대용 필터 적용", afterFilter.length > 0 &&
+    afterFilter.every((c) => c.querySelector(".stroller__brand").textContent.includes("휴대용")),
+    afterFilter.length + "개");
+  check("필터 조작 시에는 전체 결과 반영(더 보기 없음)", qsa(".btn--more").length === 0);
   check("필터 후에도 판정 문구", afterFilter.every((c) => c.querySelector(".verdict")));
   check("필터 후에도 도면 유지", afterFilter.every((c) => c.querySelector(".diag-panel svg")));
   click(qsa("#filter-type .chip").find((c) => c.dataset.type === "전체"));
-  check("유형 필터 해제", qsa(".stroller").length === cards.length);
+  check("유형 필터 해제", qsa(".block--picks .stroller").length === 5, qsa(".stroller").length + "개");
 
   /* ---------- 쿠팡 파트너스 딥링크 ---------- */
   const coupangBtns = qsa(".btn--coupang");
@@ -265,17 +304,30 @@ setTimeout(() => {
   check("캐스퍼 선택 시 직접 입력으로 전환", !$("custom-panel").hidden && $("custom-w").value === "");
   check("캐스퍼 안내 토스트", $("toast").textContent.includes("폭"), $("toast").textContent);
 
-  /* ---------- 개구부 경고 ---------- */
+  /* ---------- 개구부 경고 (차종 단위 1회 + 카드 단위) ---------- */
   click($("mode-list"));
   sel.value = "model-3";
   sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+  const opNote = qsa(".openingnote")[0];
+  check("개구부 안내는 결과 상단 1회", qsa(".openingnote").length === 1 && !!opNote);
+  check("개구부 안내에 문 높이", opNote && /39cm/.test(opNote.textContent), opNote && opNote.textContent);
+  click(qsa(".btn--more")[0]);
   const warnBox = qsa(".warnbox")[0];
-  check("개구부 경고 박스 표시", !!warnBox, qsa(".warnbox").length + "개");
+  check("개구부 경고 박스 표시(펼쳤을 때)", !!warnBox, qsa(".warnbox").length + "개");
   check("경고에 개구부 수치", warnBox && /문 높이 39cm/.test(warnBox.textContent), warnBox && warnBox.textContent.slice(0, 60));
   check("단면에 입구 높이선", $("results").innerHTML.includes("입구 39"));
+  sel.value = "sportage-nq5";
+  sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+  check("개구부 높이가 충분한 차는 안내 없음", qsa(".openingnote").length === 0);
+  sel.value = "model-3";
+  sel.dispatchEvent(new win.Event("change", { bubbles: true }));
 
-  /* ---------- 공유 (선택 가능한 텍스트 박스) ---------- */
-  check("클립보드 API 미사용", !/navigator\.clipboard/.test(fs.readFileSync(path.join(__dirname, "app.js"), "utf8")));
+  /* ---------- 공유 (navigator.share → 클립보드 → 선택 박스) ---------- */
+  const appSrc = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  check("공유는 navigator.share 를 지원하면 먼저 사용", /typeof navigator\.share === "function"/.test(appSrc) &&
+    /navigator\.share\(payload\)/.test(appSrc));
+  check("navigator.share 실패·미지원이면 클립보드 복사 경로", /navigator\.clipboard\.writeText/.test(appSrc) &&
+    /function fallbackShare/.test(appSrc));
   click($("share-btn"));
   setTimeout(() => {
     check("공유하면 선택 박스 열림", !$("share-fallback").hidden);
@@ -284,7 +336,10 @@ setTimeout(() => {
     const shareValue = $("share-text").value;
     check("공유 텍스트에 차종", shareValue.includes("테슬라") || shareValue.includes("모델 3"), shareValue.slice(0, 40));
     check("공유 텍스트에 캐리어 안내", shareValue.includes("기내 캐리어"));
-    check("공유 텍스트 줄바꿈", shareValue.split("\n").length >= 5);
+    check("공유 텍스트 줄바꿈", shareValue.split("\n").length >= 6);
+    check("공유 텍스트에 사이트 URL", shareValue.includes("https://listen-drim.github.io/trunk-fit/"),
+      shareValue.split("\n").pop());
+    check("공유 텍스트에 차종 딥링크", shareValue.includes("?car=model-3"), shareValue.split("\n").pop());
     click($("share-close"));
     check("공유 박스 닫기", $("share-fallback").hidden);
 
@@ -334,6 +389,15 @@ setTimeout(() => {
     check("CSS 중괄호 균형", open === close, open + "/" + close);
     check("슬라이드 CSS: 좌우 스와이프 스냅", css.includes("scroll-snap-type: x mandatory"));
     check("슬라이드 CSS: 가로 스크롤 영역", /\.diag-slides\s*\{[^}]*overflow-x:\s*auto/.test(css));
+    check("[hidden] 은 항상 숨김", /\[hidden\]\s*\{\s*display:\s*none\s*!important/.test(css));
+    check("자동 스크롤이 헤더에 안 가리도록 scroll-margin-top", /#results\s*\{[^}]*scroll-margin-top/.test(css),
+      (css.match(/#results\s*\{[^}]*\}/) || [])[0]);
+    check("점 인디케이터 터치 영역 36px 이상", /\.diag-dot\s*\{[^}]*height:\s*(3[6-9]|4\d)px/.test(css),
+      (css.match(/\.diag-dot\s*\{[^}]*\}/) || [])[0]);
+    check("탭 터치 영역 28px 이상", /\.diag-tab\s*\{[^}]*min-height:\s*(2[89]|3\d|4\d)px/.test(css),
+      (css.match(/\.diag-tab\s*\{[^}]*\}/) || [])[0]);
+    check("작은 도면 글씨 대비 상향(legend 0.7 이상)", /\.diag__legend\s*\{[^}]*rgba\(216, 230, 238, \.(7|8|9)/.test(css),
+      (css.match(/\.diag__legend\s*\{[^}]*\}/) || [])[0]);
     check("모바일 뷰포트 메타", html.includes('name="viewport"'));
     check("safe-area 패딩", css.includes("env(safe-area-inset-bottom"));
     check("Pretendard 지정", css.includes("Pretendard"));
@@ -341,6 +405,55 @@ setTimeout(() => {
     check("브랜드가 링크가 아님(링크 경고 방지)", !/<a[^>]*class="brand"/.test(html));
     check("쿠팡 버튼은 새 탭 앵커", qsa(".btn--coupang").every((b) => b.tagName === "A" && /^https:\/\/link\.coupang\.com\/a\//.test(b.getAttribute("href") || "")));
     check("대가성 문구 확정본", $("disclosure").textContent.includes("이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."));
+
+    /* ---------- OG·공유 메타 ---------- */
+    const meta = (prop) => {
+      const el = doc.querySelector('meta[property="' + prop + '"]') || doc.querySelector('meta[name="' + prop + '"]');
+      return el && el.getAttribute("content");
+    };
+    check("og:image 절대 URL", meta("og:image") === "https://listen-drim.github.io/trunk-fit/og-image.png", meta("og:image"));
+    check("og:image 크기 메타", meta("og:image:width") === "1200" && meta("og:image:height") === "630");
+    check("og:url", meta("og:url") === "https://listen-drim.github.io/trunk-fit/", meta("og:url"));
+    check("og:site_name", meta("og:site_name") === "트렁크핏");
+    check("twitter:card 큰 이미지", meta("twitter:card") === "summary_large_image", meta("twitter:card"));
+    check("twitter:image", !!meta("twitter:image"));
+
+    const ogPath = path.join(__dirname, "og-image.png");
+    if (fs.existsSync(ogPath)) {
+      const buf = fs.readFileSync(ogPath);
+      const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+      const w = isPng ? buf.readUInt32BE(16) : 0;
+      const h = isPng ? buf.readUInt32BE(20) : 0;
+      check("og-image.png 는 1200×630 PNG", isPng && w === 1200 && h === 630, w + "×" + h);
+      check("og-image.png 용량 500KB 이하", buf.length < 500 * 1024, Math.round(buf.length / 1024) + "KB");
+    } else {
+      check("og-image.png 존재", false, ogPath);
+    }
+
+    /* ---------- ?car= 딥링크 ---------- */
+    {
+      const dom2 = new JSDOM(html, {
+        url: "https://example.com/?car=model-3",
+        runScripts: "dangerously",
+        pretendToBeVisual: true
+      });
+      const w2 = dom2.window;
+      const d2 = w2.document;
+      const inject2 = (src) => {
+        const el = d2.createElement("script");
+        el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8");
+        d2.body.appendChild(el);
+      };
+      inject2("data.js");
+      inject2("app.js");
+      d2.dispatchEvent(new w2.Event("DOMContentLoaded", { bubbles: true }));
+      const d2sel = d2.getElementById("car-select");
+      check("?car= 딥링크로 차종 자동 선택", d2sel.value === "model-3", d2sel.value);
+      check("?car= 딥링크 결과 제목", d2.getElementById("result-title").textContent.includes("모델 3"),
+        d2.getElementById("result-title").textContent);
+      check("?car= 딥링크도 결과 카드", d2.querySelectorAll(".stroller").length > 0);
+      dom2.window.close();
+    }
 
     console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
     if (fail) {
