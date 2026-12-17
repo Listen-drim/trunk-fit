@@ -129,6 +129,14 @@ v3의 핵심은 **트렁크 뒤에서 실제로 본 적재 모습(Rear View)** �
 - **문구 다이어트**: 카드의 `comment` 문장(여유/딱 맞음) 삭제·불가 카드만 경고 1줄, 카드마다 반복하던 도면 주석 29회 → 결과 상단 1회, 히어로 부제 99자 → 1줄, 1단계 힌트 → `내 차가 없어요 →` 칩, 직접 입력 안내 3줄 → 필드 라벨 3개, 필터 힌트 삭제(라벨 `무게 ≤`/`가격 ≤`), 섹션 부제 3개 삭제, 판정 기준 6문단 → `<details>` 접기, 푸터 3문단 → 2줄+제보 링크, 하단 공유 바의 중복 숫자 제거. 전체 목록 기준 본문 9,752자 → 7,985자(−18%), 첫 화면 기준 −66%.
 - **테스트**: `test.js` 866개 · `test-dom.js` 163개 통과(단종·품절 정렬/CTA/배지, 공유 URL·딥링크, `?car=` 딥링크, 더 보기, 문구 반복 제거, OG 메타·`og-image.png` 1200×630, GA4 이벤트 4종 검사 추가).
 
+**⑥ v3.3 — `상세·출처` 열림 UI 수정 (2026-12-17)**
+
+- **원인**: `.stroller__actions`가 `display: flex`인데 `flex-wrap`이 없어, `상세·출처`를 열면(`.note[open] { flex: 1 1 100% }`) 100% 폭 상세가 쿠팡 버튼과 같은 줄에 억지로 끼어들어 카드(`overflow: hidden`) 밖으로 글자가 잘려 나갔습니다.
+- **수정**: `.stroller__actions`에 `flex-wrap: wrap`을 주어 열린 상세가 **쿠팡 버튼 아래 줄**로 내려오게 하고, 열린 상태에는 점선 구분선(`border-top: 1px dashed`)·위 여백 8px·요약 라벨 색(`--ink-2`)을 줘 버튼 아래 패널처럼 읽히게 정리했습니다. 닫힌 상태 레이아웃은 그대로입니다.
+- **쿠팡 링크 `rel`**: `noopener noreferrer` → `noopener`. `noreferrer`는 리퍼러까지 지워 데스크탑에서 쿠팡 첫 접속이 봇 요청처럼 보일 수 있어, 새 탭 보안(`noopener`)만 남겼습니다. 카드의 출처 링크·차량 정보 출처 링크는 `noopener noreferrer` 유지.
+- **검증**: 라이브(데스크탑)에서 스포티지(NQ5) 선택 후 첫 카드의 `상세·출처`를 클릭 — `flex-wrap: wrap` 적용, 열린 상세가 버튼 아래(y 504px, 버튼 bottom 494px)에서 시작하고 폭 646px(액션 줄 전체), 카드 밖 잘림·가로 오버플로 없음. 스크린샷 `browser/trunkfit-detail-open.png`.
+- **테스트**: `test-dom.js` 4건 추가(쿠팡 버튼 `rel`이 정확히 `noopener`, `.stroller__actions`의 `flex-wrap: wrap`, `.note[open]`의 `flex: 1 1 100%`·`order`). 전체 `test.js` 869 · `test-dom.js` 168 통과.
+
 ---
 
 ## 3. 수록 데이터
@@ -315,8 +323,9 @@ DOM 동작 검증 통과 ✅
 - 29종 전부 실제 파트너스 딥링크(`https://link.coupang.com/a/...`)를 `data.js`의 `coupangUrl`에 넣었음
   (파트너스 채널 = 기본값, 링크별 `keyword`도 함께 보관해 검색어 변경 시 재생성 가능). 2026-12-17 수입차·유모차 확장분 8종은
   같은 방식으로 추가 발급했고, 발급 직후 각 링크가 해당 검색어(`q=...`)로 이동하는지 HTTP 리다이렉트로 확인했음
-- 결과 카드의 `.btn--coupang` 은 `<a class="btn--coupang" href="<coupangUrl>" target="_blank" rel="noopener noreferrer">` —
-  클릭하면 새 탭으로 쿠팡 검색 결과가 열림(제휴 파라미터 자동 부착)
+- 결과 카드의 `.btn--coupang` 은 `<a class="btn--coupang" href="<coupangUrl>" target="_blank" rel="noopener">` —
+  클릭하면 새 탭으로 쿠팡 검색 결과가 열림(제휴 파라미터 자동 부착). `rel`은 `noopener`만 둡니다:
+  `noreferrer`까지 주면 리퍼러가 지워져 데스크탑 첫 접속이 봇 요청처럼 보일 수 있습니다(v3.3에서 조정, 2026-12-17).
 - `coupangUrl`이 없는 모델은 예전처럼 `<button>` 플레이스홀더로 그려지고 토스트로만 안내
 - **공정위 문구**: `#disclosure`에 확정 문장
   "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다." 표시
