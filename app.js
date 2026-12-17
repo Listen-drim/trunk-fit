@@ -737,7 +737,7 @@
   var PLAN_PAD = { l: 34, r: 24, t: 16, b: 58 };
   var PLAN_MAXW = 312, PLAN_MAXH = 286;
   var REAR_PAD = { l: 16, r: 24, t: 9, b: 34 };
-  var REAR_MAXW = 328, REAR_MAXH = 262;
+  var REAR_MAXW = 340, REAR_MAXH = 560;
   var SIDE_PAD = { l: 4, r: 40, t: 14, b: 12 };
   var SIDE_MAXH = 118;
 
@@ -749,6 +749,7 @@
     var wallT = 5.4, topRim = 4.6;
     var maxOuterW = 0, maxTop = 0, maxBot = 0, maxDefD = 0, maxAnyD = 0, maxDrawW = 0;
     var maxStrollerW = 0, maxStrollerD = 0, maxStrollerH = 0;
+    var maxPhotoW = 0, maxPhotoTop = 0, maxPhotoBot = 0;
     cars.forEach(function (c) {
       if (typeof c.w !== "number" || typeof c.h !== "number") return;
       var bt = bodyTypeFor({ segment: c.segment, w: c.w, h: c.h, d: c.d });
@@ -763,6 +764,16 @@
       (c.seatModes || []).forEach(function (m) { if (typeof m.d === "number") maxAnyD = Math.max(maxAnyD, m.d); });
       if (typeof c.d === "number") maxAnyD = Math.max(maxAnyD, c.d);
       maxDrawW = Math.max(maxDrawW, round1(drawW + st.side * 2));
+      /* AI 차체 사진이 차지하는 폭·높이 — 개구부 폭이 실제 (w + 휠하우스 ×2) 가 되도록
+         놓이므로 사진 전체는 그 / open.w 비율만금 커진다(정사각에 가까운 프레임). */
+      var ph = TRUNK_PHOTO[bt];
+      if (ph && ph.open && ph.open.w > 0) {
+        var phW = round1(c.w + aw * 2) / ph.open.w;
+        var phH = phW * (ph.h / ph.w) * 1.15;
+        maxPhotoW = Math.max(maxPhotoW, phW + 2);
+        maxPhotoTop = Math.max(maxPhotoTop, phH * (ph.open.y + ph.open.h) + 2);
+        maxPhotoBot = Math.max(maxPhotoBot, phH * (1 - ph.open.y - ph.open.h));
+      }
     });
     strollers.forEach(function (x) {
       maxStrollerW = Math.max(maxStrollerW, x.w || 0);
@@ -785,10 +796,10 @@
       (PLAN_MAXW - PLAN_PAD.l - PLAN_PAD.r) / planW,
       (PLAN_MAXH - PLAN_PAD.t - PLAN_PAD.b) / planD
     );
-    /* 뒤에서 보기 — 측면 라인까지 포함한 차체 폭, 루프·범퍼 높이 */
-    var rearW = Math.max(maxDrawW || round1(maxOuterW + wallT * 2 + 24), round1(wallT + 11 + maxStrollerW + 5 + 2));
-    var rearTop = Math.max(maxTop, round1(maxStrollerH + 5 + 1.8));
-    var rearBot = maxBot;
+    /* 뒤에서 보기 — 측면 라인까지 포함한 차체 폭, 루프·범퍼 높이 (AI 차체 사진 크기 포함) */
+    var rearW = Math.max(maxDrawW || round1(maxOuterW + wallT * 2 + 24), round1(wallT + 11 + maxStrollerW + 5 + 2), maxPhotoW);
+    var rearTop = Math.max(maxTop, round1(maxStrollerH + 5 + 1.8), maxPhotoTop);
+    var rearBot = Math.max(maxBot, maxPhotoBot);
     var rearScale = Math.min(
       (REAR_MAXW - REAR_PAD.l - REAR_PAD.r) / rearW,
       (REAR_MAXH - REAR_PAD.t - REAR_PAD.b) / round1(rearTop + rearBot)
@@ -1259,52 +1270,30 @@
         '" rx="' + f(lampW2 * 0.16) + '" fill="rgba(255,236,238,.75)"/>';
     };
     out.trim = '<g data-el="plan-trim" opacity="1">' +
-      '<path d="' + bump + '" fill="url(#' + cx.bumpId + ')" stroke="' + C.bumpLo + '" stroke-width="0.8" data-el="plan-bumper"/>' +
+      '<path d="' + bump + '" fill="url(#' + cx.bumpId + ')" stroke="' + C.bumpLo + '" stroke-width="0.8" opacity=".55" data-el="plan-bumper"/>' +
       /* 실버 스키드플레이트 */
       '<rect x="' + f((bL + bR) / 2 - (bR - bL) * 0.17) + '" y="' + f(bt - bh * 0.86) + '" width="' + f((bR - bL) * 0.34) + '" height="' + f(bh * 0.5) +
         '" rx="' + f(bh * 0.16) + '" fill="' + C.skid + '" stroke="' + C.skidLo + '" stroke-width="0.5"/>' +
-      /* 리플렉터 */
-      '<rect x="' + f(bL + (bR - bL) * 0.08) + '" y="' + f(bt - bh * 0.66) + '" width="' + f((bR - bL) * 0.09) + '" height="' + f(bh * 0.26) +
-        '" rx="' + f(bh * 0.1) + '" fill="#B91C1C"/>' +
-      '<rect x="' + f(bR - (bR - bL) * 0.17) + '" y="' + f(bt - bh * 0.66) + '" width="' + f((bR - bL) * 0.09) + '" height="' + f(bh * 0.26) +
-        '" rx="' + f(bh * 0.1) + '" fill="#B91C1C"/>' +
       '<path d="M' + f(bL + 2) + " " + f(botY + bh * 0.34) + "H" + f(bR - 2) +
         '" stroke="rgba(255,255,255,.28)" stroke-width="0.9" stroke-linecap="round"/>' +
-      lamp(-1) + lamp(1) +
       "</g>";
 
-    /* ---------- ③ 실내 — 시트 등받이·헤드레스트·매트 리브 (다크 차콜) ---------- */
+    /* ---------- ③ 실내 — 바닥 매트 리브 + 얇은 2열 경계선 (헤드레스트·시트 덩어리 없음) ---------- */
     var a = [];
-    /* 시트 등받이 두께 — 트렁크 안쪽(상단)에 깊이 방향으로 */
-    var seatD = cx.three ? Math.min(26, Math.max(12, trunk.d * 0.36)) : Math.min(18, Math.max(9, trunk.d * 0.18));
+    /* 2열 등받이 경계 — 두꺼운 시트 대신 바닥에 얇은 선 하나만 남긴다 */
+    var seatD = Math.min(9, Math.max(5, trunk.d * 0.07));
     var seatPx = seatD * s;
     var inset = Math.min(2.4, trunk.w * 0.03) * s;
     var topIn = Math.min((2.2 + trunk.w * 0.035) * s, fw * 0.1);
-    a.push('<path d="M' + f(bx + inset) + " " + f(by + seatPx + topIn * 0.25) +
-      "L" + f(bx + topIn + inset * 0.4) + " " + f(by + topIn * 0.1) +
-      "H" + f(bx + fw - topIn - inset * 0.4) +
-      "L" + f(bx + fw - inset) + " " + f(by + seatPx + topIn * 0.25) + "Z" +
-      '" fill="url(#' + cx.seatId + ')" stroke="' + C.charcoalHi + '" stroke-width="0.8" data-el="plan-seat" data-seat-rows="' + (cx.three ? 3 : 2) + '"/>');
-    /* 등받이 이음선 — 뒤에서 보기 seat-seam 과 같은 언어 */
-    a.push('<path d="M' + f(bx + inset + 1) + " " + f(by + seatPx * 0.62) + "H" + f(bx + fw - inset - 1) +
-      '" stroke="rgba(148,163,184,.4)" stroke-width="0.7" data-el="plan-seat-seam"/>');
-    /* 등받이 앞 모서리 하이라이트 */
     a.push('<path d="M' + f(bx + inset) + " " + f(by + seatPx) + "H" + f(bx + fw - inset) +
-      '" stroke="rgba(203,213,225,.65)" stroke-width="1.2" stroke-linecap="round" data-el="plan-seat-edge"/>');
-    /* 6:4 분할선 */
+      '" stroke="rgba(203,213,225,.62)" stroke-width="1.4" stroke-linecap="round" data-el="plan-seat-line" data-seat-rows="' + (cx.three ? 3 : 2) + '"/>');
+    /* 등받이 앞 모서리 하이라이트 */
+    a.push('<path d="M' + f(bx + inset) + " " + f(by + seatPx + 1.6) + "H" + f(bx + fw - inset) +
+      '" stroke="rgba(148,163,184,.3)" stroke-width="0.9" stroke-linecap="round" data-el="plan-seat-edge"/>');
+    /* 6:4 분할선 — 경계선에서 살짝만 */
     var splitX2 = bx + inset + (fw - inset * 2) * 0.58;
-    a.push('<path d="M' + f(splitX2) + " " + f(by + seatPx * 0.16) + "V" + f(by + seatPx * 0.92) +
-      '" stroke="rgba(148,163,184,.55)" stroke-width="0.9" stroke-dasharray="2.6 2.2" data-el="plan-seat-split"/>');
-    /* 헤드레스트 윗면 — 시트 등받이 밴드 안쪽에 2~3개 */
-    var rows2 = cx.three ? 2 : (cx.bodyType === "kei" ? 2 : 3);
-    var seg2 = (fw - inset * 2) / rows2;
-    var hw2 = Math.min(seg2 * 0.56, 22 * s);
-    var hh2 = Math.max(3, seatPx * 0.52);
-    for (var r2 = 0; r2 < rows2; r2++) {
-      var hx2 = bx + inset + seg2 * (r2 + 0.5);
-      a.push('<rect x="' + f(hx2 - hw2 / 2) + '" y="' + f(by + seatPx * 0.2) + '" width="' + f(hw2) + '" height="' + f(hh2) +
-        '" rx="' + f(hh2 * 0.42) + '" fill="' + C.charcoalHi + '" stroke="#55616E" stroke-width="0.7" data-el="plan-headrest"/>');
-    }
+    a.push('<path d="M' + f(splitX2) + " " + f(by + 1) + "V" + f(by + seatPx - 1) +
+      '" stroke="rgba(148,163,184,.5)" stroke-width="0.9" stroke-dasharray="2.6 2.2" data-el="plan-seat-split"/>');
     /* 카고 매트 리브 — 입구에서 시트 등받이까지 세로줄 */
     var ribs2 = compact ? 4 : 7;
     var ribTop = by + seatPx + 1.5 * s;
@@ -1512,6 +1501,40 @@
     kei: { h: 17, flare: 2.6, topInset: 5, r: 3.4, glass: true, hinge: "strut" }
   };
   var GATE_MAX_H = 35;   // 캔버스 위쪽에 미리 비워 두는 최대 문 높이(cm)
+
+  /*
+   * AI 스튜디오 일러스트(assets/trunk-*.webp) — 뒤에서 본 빈 트렁크 5종.
+   * open 은 이미지 안에서 '실제 적재 개구부'가 차지하는 정규화 사각형(0~1, 좌상단 기준)이며,
+   * 개구부가 (cavL, fy(h), bodyW·s, h·s) cm 좌표와 1:1 로 겹치도록 이미지를 역산 배치한다.
+   * 측정: tools/prep-assets.py(누끼·크롭) → tools/trunk-openings(Grid 육안 확인) 2026−12−18.
+   */
+  var TRUNK_PHOTO = {
+    suvM: { src: "assets/trunk-suvM.webp", w: 882, h: 999, open: { x: 0.2039, y: 0.2904, w: 0.5944, h: 0.4459 } },
+    suvS: { src: "assets/trunk-suvS.webp", w: 856, h: 999, open: { x: 0.1710, y: 0.3426, w: 0.6699, h: 0.3588 } },
+    sedan: { src: "assets/trunk-sedan.webp", w: 881, h: 937, open: { x: 0.1658, y: 0.4532, w: 0.6579, h: 0.2273 } },
+    van: { src: "assets/trunk-van.webp", w: 866, h: 997, open: { x: 0.1595, y: 0.2899, w: 0.6882, h: 0.4725 } },
+    kei: { src: "assets/trunk-kei.webp", w: 731, h: 986, open: { x: 0.1155, y: 0.3048, w: 0.7424, h: 0.4081 } }
+  };
+  /* 적재물 컷아웃 — 접은 유모차(뒤에서·정면) · 하드캐리어 · 기저귀 가방 · 접이식 웨건 */
+  var ITEM_PHOTO = {
+    stroller: "assets/stroller-rear.webp",
+    strollerFront: "assets/stroller-front.webp",
+    suitcase: "assets/suitcase.webp",
+    bag: "assets/bag.webp",
+    wagon: "assets/wagon.webp"
+  };
+
+  function trunkPhoto(bodyType) {
+    return TRUNK_PHOTO[bodyType] || TRUNK_PHOTO.suvM;
+  }
+
+  /** 추가 짐 프리셋 → AI 컷아웃 키 */
+  function cargoPhotoKey(cargo) {
+    var id = String((cargo && cargo.cargoId) || "");
+    if (id === "diaper-bag") return "bag";
+    if (id === "wagon") return "wagon";
+    return "suitcase";
+  }
 
   /** 차급(segment) → 차체 타입 5종 */
   function bodyTypeFor(trunk) {
@@ -2118,14 +2141,25 @@
        적재 공간·유모차 박스·점선 버퍼·휠하우스·추가 짐의 비례는 변하지 않습니다. */
     var yTop = Math.max(topExt, h + topRim + bst.roof);
     var yBot = -(lip + bst.bumper);
+    /* AI 차체 사진이 차지하는 cm 범위 — 캔버스·여백도 사진 크기까지 포함해 잡는다.
+       (사진은 개구부가 (bodyW × h) 가 되도록 놓이므로, 그 비율로 전체 폭·높이를 환산) */
+    var ph = trunkPhoto(bodyType);
+    var cavL = wallT, cavR = wallT + bodyW;
+    var phWcm = bodyW / ph.open.w;
+    var phHcm = phWcm * (ph.h / ph.w) * 1.15;   // 세로 배율 클램프(1.14) 여유 포함
+    var phLeftCm = cavL - ph.open.x * phWcm;
+    var phRightCm = cavL + bodyW + (1 - ph.open.x - ph.open.w) * phWcm;
+    var phTopCm = (ph.open.y + ph.open.h) * phHcm;
+    var phBotCm = (1 - ph.open.y - ph.open.h) * phHcm;
+    yTop = Math.max(yTop, phTopCm + 1.5);
     /* 차체 일러스트가 들어갈 자리 — 고정 축척(Fixed World Scale)
        v3.15: 차종마다 배율을 맞추지 않고, data.js 전 차종 범위로 뽑은 하나의 cm→px 배율
        (worldRefs().rearScale)과 고정 캔버스를 씁니다. 차체는 가로 중앙 + 바닥 기준선에
        맞춰 놓이므로 아반떼(높이 55)·스파크는 아담하게, 팰리세이드·카니발(높이 80~108)은
        높고 크게 그려집니다. 기준을 넘는 입력(직접 입력한 특대 차)만 배율을 줄입니다. */
     var WF = worldRefs();
-    var contentL = -bst.side;
-    var contentR = Math.max(drawW + bst.side, wallT + aw + perm.w + marginCm + 2);
+    var contentL = Math.min(-bst.side, phLeftCm - 1);
+    var contentR = Math.max(drawW + bst.side, wallT + aw + perm.w + marginCm + 2, phRightCm + 1);
     var contentW = round1(contentR - contentL);
     var PADR = REAR_PAD;
     var padTpx = compact ? 4 : PADR.t;
@@ -2134,10 +2168,9 @@
     var s = WF.rearScale;
     var availW = vw - PADR.l - PADR.r;
     if (contentW * s > availW) s = availW / contentW;
-    /* 열린 테일게이트가 올라갈 자리 — 배율은 그대로 두고 캔버스 위쪽만 비운다 */
-    var lidPx = GATE_MAX_H * s;
-    var yBase = padTpx + lidPx + yTop * s;
-    var vh = yBase + WF.rearBot * s + padBpx;
+    /* 열린 테일게이트와 차체 사진이 올라갈 자리 — 배율은 그대로 두고 캔버스 위·아래만 비운다 */
+    var yBase = padTpx + yTop * s;
+    var vh = yBase + Math.max(WF.rearBot, phBotCm) * s + padBpx;
     var originX = PADR.l + (availW - contentW * s) / 2 - contentL * s;
     var padB = 0;
     var bottomPx = padBpx;
@@ -2145,7 +2178,6 @@
     var X = function (cm) { return originX + cm * s; };
     var fy = function (v) { return yBase - v * s; };
 
-    var cavL = wallT, cavR = wallT + bodyW;
     var bandL = cavL + aw, bandR = bandL + w;
     /* 탑뷰(renderPlanSVG)와 같은 기준: 유모차는 왼쪽 휠하우스 내측(bandL)에서 margin/2 안쪽에 둔다.
        여유가 margin/2 보다 좁으면 실측 박스가 오른쪽 휠하우스 밖으로 나가지 않게 안쪽에 붙인다 */
@@ -2153,27 +2185,38 @@
     if (bandR - perm.w < boxL) boxL = Math.max(bandL, bandR - perm.w);
     var boxR = boxL + perm.w;
 
-    var idBody = nextId("rb");
-    var idArch = nextId("ra");
-    var idHatch = nextId("rh");
+    /* 뒤에서 보기 — AI 차체 일러스트(assets/trunk-*.webp)를 개구부 1:1 매핑으로 깔고,
+       실제 cm 축척의 오버레이(유모차·추가 짐·버퍼·치수선)만 SVG 로 얹는다.
+       좌표는 X(cm)=originX+cm·s · fy(v)=yBase−v·s 그대로이고(고정 축척 유지),
+       이미지는 '개구부 → (cavL, fy(h), bodyW·s, h·s)'가 되도록 x·y·width·height 를 역산한다. */
+    var kx = (bodyW * s) / (ph.open.w * ph.w);
+    var kyExact = (h * s) / (ph.open.h * ph.h);
+    /* 세로 배율은 가로 대비 ±14%까지만 허용 — 사진 원근과 실측 비율 차이로 차체가
+       찌그러져 보이지 않게 하면서, 개구부 천장·바닥은 cm 좌표에 최대한 붙인다. */
+    var ky = Math.min(kx * 1.14, Math.max(kx * 0.86, kyExact));
+    var imgX = X(cavL) - ph.open.x * ph.w * kx;
+    var imgY = fy(0) - (ph.open.y + ph.open.h) * ph.h * ky;
+    var imgW = ph.w * kx;
+    var imgH = ph.h * ky;
+    /* 차체 사진이 캔버스 밖으로 나가면 캔버스만 넓혀 담는다(cm→px 배율 s 는 불변) */
+    var dxL = Math.max(0, PADR.l - imgX);
+    var dxR = Math.max(0, imgX + imgW - (vw - PADR.r));
+    var dyT = Math.max(0, PADR.t - imgY);
+    var dyB = Math.max(0, imgY + imgH - (vh - PADR.b));
+    if (dxL || dxR || dyT || dyB) {
+      originX += dxL;
+      yBase += dyT;
+      vw += dxL + dxR;
+      vh += dyT + dyB;
+      imgX += dxL;
+      imgY += dyT;
+    }
+    var photoTop = imgY;
+    var photoBot = imgY + imgH;
+
     var idRose = nextId("ro");
-    var idGrid = nextId("rg");
-    var idDepth = nextId("rd");
     var idClipBox = nextId("rx");
-    var idShell = nextId("rs");
-    var idGlass = nextId("rl");
-    var idBump = nextId("rp");
-    var idPanel = nextId("rn");
-    var idClipOpen = nextId("rc");
     var idStudio = nextId("st");
-    var idShade = nextId("sd");
-    var idGateShade = nextId("gs");
-    var idGateInner = nextId("gi");
-    var idSeat = nextId("se");
-    var idLamp = nextId("lp");
-    var idSkid = nextId("sk");
-    var idTire = nextId("ti");
-    var idGold = nextId("gd");
     var hEff = g.apertureH != null ? Math.min(h, g.apertureH) : h;
 
     var out = [];
@@ -2182,345 +2225,83 @@
       escAttr(rearLabel(trunk, perm, fit, carrier, g)) + '">');
 
     out.push("<defs>");
-    /* 스튜디오 라이트 배경 — 흰 카드 위에 놓이는 밝은 도면 */
+    /* 스튜디오 라이트 배경 — 누끼 딴 차체 이미지가 떠 보이도록 아주 옅은 그라데이션 */
     out.push('<linearGradient id="' + idStudio + '" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="' + DIAG.studioTop + '"/><stop offset="1" stop-color="' + DIAG.studioBot + '"/></linearGradient>');
-    /* 펄화이트 차체 */
-    out.push('<linearGradient id="' + idBody + '" x1="0.05" y1="0" x2="0.55" y2="1">' +
-      '<stop offset="0" stop-color="' + CARC.bodyHi + '"/><stop offset="0.55" stop-color="' + CARC.bodyMid + '"/>' +
-      '<stop offset="1" stop-color="' + CARC.bodyLo + '"/></linearGradient>');
-    out.push('<linearGradient id="' + idShade + '" x1="0" y1="0" x2="1" y2="0.2">' +
-      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="0.62" stop-color="#94A3B8" stop-opacity="0.04"/>' +
-      '<stop offset="1" stop-color="#64748B" stop-opacity="0.26"/></linearGradient>');
-    out.push('<linearGradient id="' + idGateShade + '" x1="0" y1="0" x2="1" y2="0.4">' +
-      '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#8496A8" stop-opacity="0.22"/></linearGradient>');
-    out.push('<linearGradient id="' + idArch + '" x1="0" y1="0" x2="1" y2="0.3">' +
-      '<stop offset="0" stop-color="#39434E"/><stop offset="1" stop-color="#20262E"/></linearGradient>');
-    out.push('<pattern id="' + idHatch + '" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">' +
-      '<path d="M0 0V6" stroke="rgba(203,213,225,.22)" stroke-width="1.1"/></pattern>');
     out.push('<pattern id="' + idRose + '" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
       '<path d="M0 0V5" stroke="rgba(220,38,38,.55)" stroke-width="1.2"/></pattern>');
-    out.push('<pattern id="' + idGrid + '" width="9" height="9" patternUnits="userSpaceOnUse">' +
-      '<path d="M9 0H0V9" fill="none" stroke="' + DIAG.grid + '" stroke-width="0.6"/></pattern>');
-    out.push('<linearGradient id="' + idDepth + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="#02090f" stop-opacity="0.55"/><stop offset="0.5" stop-color="#02090f" stop-opacity="0"/></linearGradient>');
-    /* 컬러 일러스트용 그라데이션 */
-    out.push('<linearGradient id="' + idShell + '" x1="0.1" y1="0" x2="0.5" y2="1">' +
-      '<stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#EEF3F8"/><stop offset="1" stop-color="#D6DFE9"/></linearGradient>');
-    out.push('<linearGradient id="' + idGlass + '" x1="0" y1="0" x2="0.25" y2="1">' +
-      '<stop offset="0" stop-color="' + CARC.glassHi + '"/><stop offset="0.5" stop-color="' + CARC.glassMid + '"/>' +
-      '<stop offset="1" stop-color="' + CARC.glassLo + '"/></linearGradient>');
-    out.push('<linearGradient id="' + idBump + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="' + CARC.bumpHi + '"/><stop offset="0.45" stop-color="' + CARC.bumpMid + '"/>' +
-      '<stop offset="1" stop-color="' + CARC.bumpLo + '"/></linearGradient>');
-    out.push('<linearGradient id="' + idPanel + '" x1="0" y1="0" x2="1" y2="0">' +
-      '<stop offset="0" stop-color="#040F17" stop-opacity="0.7"/><stop offset="1" stop-color="#040F17" stop-opacity="0"/></linearGradient>');
-    out.push('<linearGradient id="' + idSeat + '" x1="0" y1="0" x2="0.15" y2="1">' +
-      '<stop offset="0" stop-color="' + CARC.charcoalHi + '"/><stop offset="0.55" stop-color="' + CARC.charcoal + '"/>' +
-      '<stop offset="1" stop-color="' + CARC.charcoalLo + '"/></linearGradient>');
-    out.push('<linearGradient id="' + idGateInner + '" x1="0" y1="0" x2="0.2" y2="1">' +
-      '<stop offset="0" stop-color="#333C47"/><stop offset="0.6" stop-color="#232A33"/>' +
-      '<stop offset="1" stop-color="#161B21"/></linearGradient>');
-    out.push('<linearGradient id="' + idLamp + '" x1="0" y1="0" x2="0.3" y2="1">' +
-      '<stop offset="0" stop-color="' + CARC.lampHi + '"/><stop offset="0.45" stop-color="' + CARC.lampMid + '"/>' +
-      '<stop offset="1" stop-color="' + CARC.lampLo + '"/></linearGradient>');
-    out.push('<linearGradient id="' + idSkid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="' + CARC.silverHi + '"/><stop offset="1" stop-color="' + CARC.skidLo + '"/></linearGradient>');
-    out.push('<linearGradient id="' + idTire + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="' + CARC.tireHi + '"/><stop offset="0.4" stop-color="' + CARC.tire + '"/>' +
-      '<stop offset="1" stop-color="' + CARC.tireLo + '"/></linearGradient>');
-    out.push('<linearGradient id="' + idGold + '" x1="0" y1="0" x2="0.7" y2="1">' +
-      '<stop offset="0" stop-color="' + CARC.goldHi + '"/><stop offset="0.45" stop-color="' + CARC.gold + '"/>' +
-      '<stop offset="1" stop-color="' + CARC.goldLo + '"/></linearGradient>');
-    out.push('<clipPath id="' + idClipOpen + '"><rect x="' + f(X(cavL)) + '" y="' + f(fy(hEff)) + '" width="' + f(bodyW * s) +
-      '" height="' + f(Math.max(0, hEff) * s) + '"/></clipPath>');
     out.push('<clipPath id="' + idClipBox + '"><rect x="' + f(X(boxL)) + '" y="' + f(fy(shownH)) + '" width="' + f(perm.w * s) +
       '" height="' + f(shownH * s) + '" rx="' + f(2.2 * s) + '"/></clipPath>');
     out.push("</defs>");
 
-    /* 스튜디오 바닥 — 밝은 배경 + 차체 아래 부드러운 그림자 */
-    out.push('<rect x="0" y="0" width="' + f(vw) + '" height="' + f(vh) + '" fill="none" data-el="studio"/>');
-    var bodyL = -bst.side, bodyR = round1(drawW + bst.side);
-    out.push('<ellipse cx="' + f(X((bodyL + bodyR) / 2)) + '" cy="' + f(fy(yBot) + 4) + '" rx="' + f((bodyR - bodyL) * 0.52 * s) +
-      '" ry="' + f(Math.max(3, 5 * s)) + '" fill="rgba(15,23,42,.10)" data-el="ground-shadow"/>');
+    /* 스튜디오 배경 + 차체 아래 부드러운 그림자 */
+    out.push('<rect x="0" y="0" width="' + f(vw) + '" height="' + f(vh) + '" fill="url(#' + idStudio + ')" data-el="studio"/>');
+    out.push('<ellipse cx="' + f(imgX + imgW / 2) + '" cy="' + f(photoBot - 2) + '" rx="' + f(imgW * 0.40) +
+      '" ry="' + f(Math.max(3, imgH * 0.016)) + '" fill="rgba(15,23,42,.10)" data-el="ground-shadow"/>');
 
-    /* 양쪽 뒷바퀴 — 범퍼 아래로 살짝 보이는 타이어 */
-    var tireW = Math.min(17, Math.max(11, (bodyR - bodyL) * 0.12));
-    var tireTop = -(lip + bst.bumper) + 8;
-    var tireBot = -(lip + bst.bumper) - 7;
-    [-1, 1].forEach(function (sd) {
-      var xc = sd < 0 ? bodyL + tireW * 0.55 : bodyR - tireW * 0.55;
-      var xa = X(xc - tireW / 2), xb2 = X(xc + tireW / 2);
-      var ya = fy(tireTop), yb2 = fy(tireBot);
-      out.push('<rect x="' + f(Math.min(xa, xb2)) + '" y="' + f(Math.min(ya, yb2)) + '" width="' + f(Math.abs(xb2 - xa)) +
-        '" height="' + f(Math.abs(yb2 - ya)) + '" rx="' + f(tireW * 0.42 * s) + '" fill="url(#' + idTire + ')" stroke="' + CARC.tireLo +
-        '" stroke-width="0.8" data-el="wheel"/>');
-      for (var tr = 1; tr <= 4; tr++) {
-        var tx = Math.min(xa, xb2) + Math.abs(xb2 - xa) * (tr / 5);
-        out.push('<path d="M' + f(tx) + " " + f(fy(-(lip + bst.bumper) + 1)) + "V" + f(yb2 + 1.4) +
-          '" stroke="rgba(148,163,184,.30)" stroke-width="1" data-el="tread"/>');
-      }
-      out.push('<circle cx="' + f(X(xc)) + '" cy="' + f(fy((tireTop + tireBot) / 2)) + '" r="' + f(Math.max(1.6, 2.2 * s)) +
-        '" fill="' + CARC.tireHi + '" stroke="' + CARC.tireLo + '" stroke-width="0.6"/>');
-    });
+    /* AI 차체 — 개구부가 cm 좌표와 1:1 로 겹치도록 배치 */
+    out.push('<image href="' + ph.src + '" x="' + f(imgX) + '" y="' + f(imgY) + '" width="' + f(imgW) + '" height="' + f(imgH) +
+      '" preserveAspectRatio="none" data-el="body-photo" data-body-type="' + bodyType + '" data-open="' +
+      escAttr(ph.open.x + "," + ph.open.y + "," + ph.open.w + "," + ph.open.h) + '"/>');
 
-    /* 차체 배경 일러스트 — 뒤에서 본 실제 트렁크 모습 (루프·리어 글래스·차체 실루엣) */
-    var ill = rearIllustration(trunk, {
-      X: X, fy: fy, s: s, f: f,
-      cavL: cavL, cavR: cavR, bodyW: bodyW, drawW: drawW,
-      w: w, h: h, hEff: hEff, topRim: topRim, lip: lip,
-      aw: aw, archTop: archTop, compact: compact, st: bst, bodyType: bodyType,
-      three: !!(trunk.seatMode && /세움/.test(String(trunk.seatMode.label || ""))),
-      yTop: yTop, yBot: yBot,
-      idShell: idShell, idGlass: idGlass, idBump: idBump, idPanel: idPanel, idClipOpen: idClipOpen,
-      idBody: idBody, idShade: idShade, idGateShade: idGateShade, idGateInner: idGateInner,
-      idSeat: idSeat, idLamp: idLamp, idSkid: idSkid
-    });
-    out.push(ill.back);
+    /* 측정 개구부 기준선 — 실제로 재는 입구(폭 × 높이)를 얇은 점선으로 표시 */
+    out.push('<rect x="' + f(X(cavL)) + '" y="' + f(fy(h)) + '" width="' + f(bodyW * s) + '" height="' + f(h * s) +
+      '" rx="' + f(seg.radius * s * 0.7) + '" fill="none" stroke="rgba(148,163,184,.42)" stroke-width="0.9" stroke-dasharray="3 3" data-el="cavity" data-cm-w="' + f(bodyW) + '"/>');
 
-    /* 차체(뒤에서 본 패널 + 범퍼 턱) */
-    out.push('<rect x="' + f(X(0)) + '" y="' + f(fy(h + topRim)) + '" width="' + f(drawW * s) + '" height="' + f((h + topRim + lip) * s) +
-      '" rx="' + f(3.6 * s) + '" fill="url(#' + idBody + ')" stroke="' + CARC.bodyEdge + '" stroke-width="1"/>');
-    out.push('<rect x="' + f(X(0.9)) + '" y="' + f(fy(h + topRim - 0.9)) + '" width="' + f((drawW - 1.8) * s) +
-      '" height="' + f((h + topRim - 0.9 + lip - 0.9) * s) + '" rx="' + f(2.8 * s) + '" fill="none" stroke="rgba(148,163,184,.35)" stroke-width="0.9"/>');
-    /* 범퍼 턱 */
-    out.push('<rect x="' + f(X(0.4)) + '" y="' + f(fy(0)) + '" width="' + f((drawW - 0.8) * s) + '" height="' + f(lip * s) +
-      '" rx="' + f(1.8 * s) + '" fill="' + CARC.bumpMid + '" stroke="' + CARC.bumpLo + '" stroke-width="0.8"/>');
-    out.push('<path d="M' + f(X(cavL - 1.4)) + " " + f(fy(0)) + "H" + f(X(cavR + 1.4)) +
-      '" stroke="' + CARC.skid + '" stroke-width="1.1" stroke-linecap="round"/>');
-    /* 차체 옆면(펜더)까지 이어지는 후면 패널 — 테일램프가 개구부 옆 흰 차체에 앉는다 */
-    out.push('<rect x="' + f(X(bodyL + 0.4)) + '" y="' + f(fy(h + topRim - 0.6)) + '" width="' + f((bodyR - bodyL - 0.8) * s) +
-      '" height="' + f((h + topRim + lip - 0.6) * s) + '" rx="' + f(3.4 * s) + '" fill="url(#' + idBody + ')" stroke="' + CARC.bodyEdge +
-      '" stroke-width="0.9" data-el="rear-panel"/>');
-    /* 테일램프 · 범퍼 · 트렁크 래치 — 차체 패널 위에 얹는 일러스트 레이어 */
-    out.push(ill.over);
-    /* 열린 테일게이트 — 루프 위로 젖혀진 문(가스 쇼바 포함) */
-    out.push(ill.gate);
-
-    /* 트렁크 내부(바닥 + 천장) */
-    out.push('<rect x="' + f(X(cavL)) + '" y="' + f(fy(h)) + '" width="' + f(bodyW * s) + '" height="' + f(h * s) +
-      '" rx="' + f(seg.radius * s * 0.7) + '" fill="' + DIAG.floor + '" data-el="cavity" data-cm-w="' + f(bodyW) + '"/>');
-    out.push('<rect x="' + f(X(cavL)) + '" y="' + f(fy(h)) + '" width="' + f(bodyW * s) + '" height="' + f(h * s) +
-      '" rx="' + f(seg.radius * s * 0.7) + '" fill="url(#' + idGrid + ')"/>');
-    out.push('<rect x="' + f(X(cavL)) + '" y="' + f(fy(h)) + '" width="' + f(bodyW * s) + '" height="' + f(h * s) +
-      '" rx="' + f(seg.radius * s * 0.7) + '" fill="url(#' + idDepth + ')"/>');
-    out.push('<rect x="' + f(X(cavL)) + '" y="' + f(fy(Math.min(4, h * 0.12))) + '" width="' + f(bodyW * s) +
-      '" height="' + f(Math.min(4, h * 0.12) * s) + '" fill="rgba(255,255,255,.035)"/>');
-    out.push('<rect x="' + f(X(cavL)) + '" y="' + f(fy(h)) + '" width="' + f(bodyW * s) + '" height="' + f(h * s) +
-      '" rx="' + f(seg.radius * s * 0.7) + '" fill="none" stroke="rgba(148,163,184,.35)" stroke-width="1"/>');
-    /* 개구부 다크 차콜 고무 실링 — 트렁크 입구를 따라 도는 테두리 */
-    out.push('<rect x="' + f(X(cavL - 0.9)) + '" y="' + f(fy(h + 0.9)) + '" width="' + f((bodyW + 1.8) * s) +
-      '" height="' + f((h + 1.8) * s) + '" rx="' + f((seg.radius + 0.9) * s * 0.7) + '" fill="none" stroke="' + CARC.rubber +
-      '" stroke-width="' + f(Math.max(1.6, 1.9 * s)) + '" data-el="opening-seal"/>');
-    out.push('<rect x="' + f(X(cavL)) + '" y="' + f(fy(h)) + '" width="' + f(bodyW * s) + '" height="' + f(h * s) +
-      '" rx="' + f(seg.radius * s * 0.7) + '" fill="none" stroke="' + CARC.sealHi + '" stroke-width="0.7" opacity=".7"/>');
-
-    /* 입구(개구부) 높이선 — 세단처럼 내부 높이보다 낮을 때 */
+    /* 입구(개구부) 높이선 — 세단처럼 트렁크 문턱이 내부 천장보다 낮을 때 */
     if (g.apertureH != null && g.apertureH < h - 0.05) {
       var lidBot = fy(g.apertureH);
-      var lidTop = fy(h);
-      if (g.frameKind === "sedan") {
-        var inset = Math.min(4.4, bodyW * 0.06);
-        out.push('<path d="M' + f(X(cavL)) + " " + f(lidTop) + "H" + f(X(cavR)) + "V" + f(lidBot - 2.2 * s) +
-          "Q" + f(X(cavR)) + " " + f(lidBot) + " " + f(X(cavR - inset)) + " " + f(lidBot) +
-          "H" + f(X(cavL + inset)) + "Q" + f(X(cavL)) + " " + f(lidBot) + " " + f(X(cavL)) + " " + f(lidBot - 2.2 * s) +
-          'Z" fill="url(#' + idBody + ')" stroke="rgba(127,190,210,.3)" stroke-width="0.9"/>');
-      } else {
-        out.push('<rect x="' + f(X(cavL)) + '" y="' + f(lidTop) + '" width="' + f(bodyW * s) +
-          '" height="' + f((h - g.apertureH) * s) + '" fill="url(#' + idBody + ')" stroke="rgba(127,190,210,.28)" stroke-width="0.9"/>');
-      }
       out.push('<path d="M' + f(X(cavL - 1.4)) + " " + f(lidBot) + "H" + f(X(cavR + 1.4)) +
         '" stroke="' + DIAG.opening + '" stroke-width="1.1" stroke-dasharray="4 2.6"/>');
       if (!compact) {
         out.push('<text x="' + f(X(cavR) - 2) + '" y="' + f(lidBot - 3.2) + '" text-anchor="end" font-size="8" font-weight="700" fill="' +
           DIAG.opening + '">입구 ' + fmtNum(g.apertureH) + 'cm</text>');
       }
-    } else {
-      out.push('<rect x="' + f(X(cavL)) + '" y="' + f(fy(h)) + '" width="' + f(bodyW * s) + '" height="' + f(Math.min(2, h * 0.06) * s) +
-        '" fill="' + CARC.sealHi + '" stroke="' + CARC.rubber + '" stroke-width="0.7"/>');
     }
-
-    /* 휠하우스 돌출 — 좌우 벽면 하단 */
-    function archPath(side) {
-      var xOut = side < 0 ? cavL : cavR;
-      var xIn = side < 0 ? cavL + aw : cavR - aw;
-      var dir = side < 0 ? 1 : -1;
-      var yt = fy(archTop), yb = fy(0);
-      var r = Math.min(2.4, aw * 0.42) * s;
-      return "M" + f(X(xOut)) + " " + f(yb) + "V" + f(yt + r) +
-        "Q" + f(X(xOut)) + " " + f(yt) + " " + f(X(xOut) + dir * r) + " " + f(yt) +
-        "H" + f(X(xIn) - dir * r) +
-        "Q" + f(X(xIn)) + " " + f(yt) + " " + f(X(xIn)) + " " + f(yt + r) +
-        "V" + f(yb) + "Z";
-    }
-    [-1, 1].forEach(function (side) {
-      var d = archPath(side);
-      out.push('<path d="' + d + '" fill="url(#' + idArch + ')"/>');
-      out.push('<path d="' + d + '" fill="url(#' + idHatch + ')" stroke="rgba(203,213,225,.45)" stroke-width="0.9" data-el="arch"/>');
-    });
-    if (!compact && archTop * s > 24) {
-      var ax = X(cavL + aw / 2), ay = fy(archTop / 2);
-      out.push('<text x="' + f(ax) + '" y="' + f(ay) + '" text-anchor="middle" font-size="7" fill="rgba(203,213,225,.7)" transform="rotate(-90 ' +
-        f(ax) + " " + f(ay) + ')">휠하우스</text>');
-    }
-
-    /* 실내 일러스트 — 러기지 매트 리브 · 내장재 · 2열(3열) 시트 (유모차·버퍼보다 뒤) */
-    out.push(ill.interior);
-
-    /* 추가 짐(캐리어·기저귀 가방·웨건) — 선택한 프리셋의 실측 폭 × 높이로 그린다.
-       20/24/28인치 = 머스타드 골드 하드캐리어(세로 리브·손잡이·바퀴),
-       기저귀 가방 = 네이비/코랄 소프트 백, 접이식 웨건 = 올리브/차콜 프레임. */
-    function suitcase(x, hgt, wd, halo, cmX, cargo) {
-      var x0 = X(x), x1 = X(x + wd);
-      var y0 = fy(hgt), y1 = fy(0);
-      var wpx = x1 - x0, hpx = y1 - y0;
-      if (wpx < 5 || hpx < 5) return "";
-      var C = CARC;
-      var cargoId = cargo ? cargo.cargoId : "";
-      var col = DIAG.carrier;
-      var cargoName = cargoCardName(cargo);
-      var a = [];
-      var isHard = !cargoId || cargoId === "carry20" || cargoId === "carry24" || cargoId === "carry28";
-      var isBag = cargoId === "diaper-bag";
-      var isWagon = cargoId === "wagon";
-      var bodyTop = y0 + hpx * (isBag ? 0.16 : 0.13);
-      var bodyH = y1 - bodyTop - hpx * (isHard ? 0.055 : 0.04);
-      var rr = Math.min(isBag ? 5 * s : 2.8 * s, Math.min(wpx, bodyH) * 0.2);
-      if (halo) {
-        a.push('<rect x="' + f(x0 + wpx * 0.02) + '" y="' + f(bodyTop - hpx * 0.02) + '" width="' + f(wpx * 0.96) + '" height="' + f(bodyH + hpx * 0.03) +
-          '" rx="' + f(rr + 1.2) + '" fill="none" stroke="rgba(248,250,252,.95)" stroke-width="5"/>');
-      }
-
-      if (isWagon) {
-        /* 접이식 웨건 — 올리브 패브릭 + 차콜 프레임 */
-        var fb = y0 + hpx * 0.34, fh = y1 - fb - hpx * 0.1;
-        a.push('<path d="M' + f(x0 + wpx * 0.06) + " " + f(fb + fh * 0.2) + "L" + f(x0 + wpx * 0.94) + " " + f(fb + fh * 0.2) +
-          "L" + f(x1 - wpx * 0.14) + " " + f(fb) + "H" + f(x0 + wpx * 0.14) + "Z" +
-          '" fill="' + C.olive + '" stroke="#4C5636" stroke-width="0.7"/>');
-        a.push('<rect x="' + f(x0 + wpx * 0.06) + '" y="' + f(fb + fh * 0.2) + '" width="' + f(wpx * 0.88) + '" height="' + f(fh * 0.8) +
-          '" rx="' + f(Math.min(2.4 * s, wpx * 0.06)) + '" fill="' + C.olive + '" stroke="#4C5636" stroke-width="0.8" data-el="carrier" data-w="' + f(wd) +
-          '" data-h="' + f(hgt) + '" data-cm-x="' + f(round1(cmX)) +
-          (cargo ? '" data-cargo-id="' + escAttr(cargo.cargoId || "") + '" data-cargo-name="' + escAttr(cargoName) +
-            '" data-cargo-spec="' + escAttr(cargo.spec || "") : "") + '"/>');
-        a.push('<path d="M' + f(x0 + wpx * 0.06) + " " + f(fb + fh * 0.52) + "H" + f(x1 - wpx * 0.06) +
-          '" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/>');
-        /* 차콜 프레임 · 핸들 · 바퀴 */
-        a.push('<path d="M' + f(x0 + wpx * 0.16) + " " + f(fb + fh * 0.2) + "L" + f(x0 + wpx * 0.3) + " " + f(y0 + hpx * 0.12) +
-          "M" + f(x1 - wpx * 0.16) + " " + f(fb + fh * 0.2) + "L" + f(x1 - wpx * 0.3) + " " + f(y0 + hpx * 0.12) +
-          '" fill="none" stroke="' + C.charcoalLo + '" stroke-width="' + f(Math.max(1, 1.1 * s)) + '" stroke-linecap="round"/>');
-        a.push('<path d="M' + f(x0 + wpx * 0.3) + " " + f(y0 + hpx * 0.12) + "H" + f(x1 - wpx * 0.3) +
-          '" fill="none" stroke="' + C.charcoalLo + '" stroke-width="' + f(Math.max(1.1, 1.4 * s)) + '" stroke-linecap="round"/>');
-        var wr0 = Math.max(1.2, Math.min(3.2, hpx * 0.05));
-        [0.18, 0.82].forEach(function (fx) {
-          a.push('<circle cx="' + f(x0 + wpx * fx) + '" cy="' + f(y1 - wr0 * 0.6) + '" r="' + f(wr0) +
-            '" fill="' + C.tire + '" stroke="' + C.tireLo + '" stroke-width="0.6"/>');
-        });
-      } else if (isBag) {
-        /* 기저귀 가방 — 네이비 몸체 + 코랄 플랩 */
-        a.push('<path d="M' + f(x0 + wpx * 0.35) + " " + f(bodyTop) + "Q" + f(x0 + wpx * 0.5) + " " + f(bodyTop - hpx * 0.14) + " " +
-          f(x1 - wpx * 0.35) + " " + f(bodyTop) + '" fill="none" stroke="' + C.navy + '" stroke-width="' + f(Math.max(1.2, 1.6 * s)) + '" stroke-linecap="round"/>');
-        a.push('<rect x="' + f(x0 + wpx * 0.03) + '" y="' + f(bodyTop) + '" width="' + f(wpx * 0.94) + '" height="' + f(bodyH) +
-          '" rx="' + f(rr) + '" fill="' + C.navy + '" stroke="#243348" stroke-width="0.9" data-el="carrier" data-w="' + f(wd) +
-          '" data-h="' + f(hgt) + '" data-cm-x="' + f(round1(cmX)) +
-          (cargo ? '" data-cargo-id="' + escAttr(cargo.cargoId || "") + '" data-cargo-name="' + escAttr(cargoName) +
-            '" data-cargo-spec="' + escAttr(cargo.spec || "") : "") + '"/>');
-        a.push('<path d="M' + f(x0 + wpx * 0.03) + " " + f(bodyTop + bodyH * 0.34) + "Q" + f(x0 + wpx * 0.5) + " " + f(bodyTop + bodyH * 0.46) + " " +
-          f(x1 - wpx * 0.03) + " " + f(bodyTop + bodyH * 0.34) + "V" + f(bodyTop + rr) +
-          "Q" + f(x1 - wpx * 0.03) + " " + f(bodyTop) + " " + f(x1 - wpx * 0.03 - rr) + " " + f(bodyTop) +
-          "H" + f(x0 + wpx * 0.03 + rr) + "Q" + f(x0 + wpx * 0.03) + " " + f(bodyTop) + " " + f(x0 + wpx * 0.03) + " " + f(bodyTop + rr) + "Z" +
-          '" fill="' + C.coral + '" opacity=".92"/>');
-        a.push('<rect x="' + f(x0 + wpx * 0.42) + '" y="' + f(bodyTop + bodyH * 0.42) + '" width="' + f(wpx * 0.16) + '" height="' + f(bodyH * 0.1) +
-          '" rx="' + f(bodyH * 0.04) + '" fill="' + C.goldHi + '" opacity=".9"/>');
-      } else {
-        /* 하드캐리어 — 머스타드 골드 + 세로 리브 */
-        if (wpx > 16 && hpx > 22) {
-          a.push('<path d="M' + f(x0 + wpx * 0.38) + " " + f(bodyTop + 1) + "V" + f(y0 + hpx * 0.055) + "H" + f(x1 - wpx * 0.38) +
-            "V" + f(bodyTop + 1) + '" fill="none" stroke="' + C.charcoalLo + '" stroke-width="' + f(Math.max(1.1, 1.2 * s)) + '" stroke-linecap="round"/>');
-          a.push('<path d="M' + f(x0 + wpx * 0.34) + " " + f(y0 + hpx * 0.075) + "H" + f(x1 - wpx * 0.34) +
-            '" stroke="' + C.goldHi + '" stroke-width="' + f(Math.max(0.8, 0.7 * s)) + '" stroke-linecap="round"/>');
-        }
-        a.push('<rect x="' + f(x0 + wpx * 0.03) + '" y="' + f(bodyTop) + '" width="' + f(wpx * 0.94) + '" height="' + f(bodyH) +
-          '" rx="' + f(rr) + '" fill="url(#' + idGold + ')" stroke="' + C.goldLo + '" stroke-width="0.9" data-el="carrier" data-w="' + f(wd) +
-          '" data-h="' + f(hgt) + '" data-cm-x="' + f(round1(cmX)) +
-          (cargo ? '" data-cargo-id="' + escAttr(cargo.cargoId || "") + '" data-cargo-name="' + escAttr(cargoName) +
-            '" data-cargo-spec="' + escAttr(cargo.spec || "") : "") + '"/>');
-        /* 세로 리브 4줄 + 상단 손잡이 홈 */
-        if (wpx > 16) {
-          for (var rb = 1; rb <= 4; rb++) {
-            var rxp = x0 + wpx * (0.03 + 0.94 * (rb / 5));
-            a.push('<path d="M' + f(rxp) + " " + f(bodyTop + bodyH * 0.12) + "V" + f(bodyTop + bodyH * 0.88) +
-              '" stroke="rgba(255,255,255,.42)" stroke-width="' + f(Math.max(0.8, 1.1 * s)) + '" stroke-linecap="round"/>');
-            a.push('<path d="M' + f(rxp + Math.max(0.7, 0.9 * s)) + " " + f(bodyTop + bodyH * 0.12) + "V" + f(bodyTop + bodyH * 0.88) +
-              '" stroke="rgba(146,92,10,.35)" stroke-width="0.6"/>');
-          }
-          a.push('<rect x="' + f(x0 + wpx * 0.36) + '" y="' + f(bodyTop + bodyH * 0.055) + '" width="' + f(wpx * 0.28) + '" height="' + f(bodyH * 0.05) +
-            '" rx="' + f(bodyH * 0.02) + '" fill="' + C.charcoalLo + '" opacity=".85"/>');
-        }
-        a.push('<path d="M' + f(x0 + wpx * 0.06) + " " + f(bodyTop + bodyH * 0.9) + "H" + f(x1 - wpx * 0.06) +
-          '" stroke="' + C.goldLo + '" stroke-width="0.7" opacity=".7"/>');
-      }
-
-      /* 이름·치수 라벨 (콤팩트 도면은 글자를 뺀다) */
-      if (!compact && cargo && wpx > 26 && bodyH > 18) {
-        var nmSize = Math.min(8, Math.max(6.2, bodyH * 0.24));
-        var inkCol = isHard ? "#5B3A05" : "#FFFFFF";
-        var specCol = isHard ? "#7A5208" : "rgba(255,255,255,.82)";
-        var labelY = isHard ? bodyTop + bodyH * (bodyH > 30 ? 0.46 : 0.6) : bodyTop + bodyH * 0.72;
-        var specY = isHard ? bodyTop + bodyH * 0.74 : bodyTop + bodyH * 0.88;
-        a.push('<text x="' + f(x0 + wpx * 0.5) + '" y="' + f(labelY) +
-          '" text-anchor="middle" font-size="' + f(nmSize) + '" font-weight="700" fill="' + inkCol +
-          '" data-el="cargo-label">' + escAttr(cargoName) + '</text>');
-        if (bodyH > 26) {
-          a.push('<text x="' + f(x0 + wpx * 0.5) + '" y="' + f(specY) +
-            '" text-anchor="middle" font-size="' + f(Math.max(5.6, nmSize * 0.82)) + '" fill="' + specCol +
-            '" data-el="cargo-spec">' + escAttr(cargo.spec || "") + '</text>');
-        }
-      }
-      /* 바퀴 */
-      var wr = Math.max(1.2, Math.min(3, hpx * 0.055));
-      if (isHard) {
-        a.push('<circle cx="' + f(x0 + wpx * 0.19) + '" cy="' + f(y1 - wr * 0.5) + '" r="' + f(wr) + '" fill="' + C.tire + '" stroke="' + C.tireLo + '" stroke-width="0.5"/>');
-        a.push('<circle cx="' + f(x1 - wpx * 0.19) + '" cy="' + f(y1 - wr * 0.5) + '" r="' + f(wr) + '" fill="' + C.tire + '" stroke="' + C.tireLo + '" stroke-width="0.5"/>');
-        a.push('<circle cx="' + f(x0 + wpx * 0.19) + '" cy="' + f(y1 - wr * 0.5) + '" r="' + f(wr * 0.4) + '" fill="' + C.silver + '"/>');
-        a.push('<circle cx="' + f(x1 - wpx * 0.19) + '" cy="' + f(y1 - wr * 0.5) + '" r="' + f(wr * 0.4) + '" fill="' + C.silver + '"/>');
-      } else if (isBag) {
-        a.push('<circle cx="' + f(x0 + wpx * 0.22) + '" cy="' + f(y1 - wr * 0.4) + '" r="' + f(wr * 0.7) + '" fill="' + C.charcoalLo + '"/>');
-        a.push('<circle cx="' + f(x1 - wpx * 0.22) + '" cy="' + f(y1 - wr * 0.4) + '" r="' + f(wr * 0.7) + '" fill="' + C.charcoalLo + '"/>');
-      }
-      return a.join("");
-    }
-
-    /* 캐리어 가로 위치는 탑뷰와 같은 carrierPlace() 값을 쓴다 — 두 뷰의 좌우가 어긋나지 않게 */
-    var sideCarrier = "";
-    var frontCarrier = "";
-    var carrierSpot = carrier ? carrierPlace(trunk, perm, carrier, marginCm / 2) : null;
-    if (carrierSpot) {
-      var fp = carrier.footprint || { w: 0, h: 0 };
-      var spotX = round1(bandL + carrierSpot.x);
-      if (carrier.strip === "side") {
-        sideCarrier = suitcase(spotX, Math.min(fp.h, h), fp.w, false, carrierSpot.x, carrier);
-      } else {
-        /* 앞(트렁크 입구 쪽) 공간 — 뒤에서 보면 유모차보다 앞에 서 있음 */
-        frontCarrier = suitcase(spotX, Math.min(fp.h, h), fp.w, true, carrierSpot.x, carrier);
-      }
-    }
-    if (sideCarrier) out.push(sideCarrier);
 
     /* 실사용 체감 부피 점선 버퍼 — 총 크기 (실측 변 + margin). 왼쪽 벽·바닥에서 시작해 오른쪽·천장 쪽으로만 뻗는다 */
     out.push('<rect x="' + f(X(bandL)) + '" y="' + f(fy(shownH + marginCm)) + '" width="' + f((perm.w + marginCm) * s) +
       '" height="' + f((shownH + marginCm) * s) + '" rx="' + f(Math.min(9, 2.6 * s)) + '" fill="rgba(251,146,60,.07)" stroke="' + DIAG.buffer +
       '" stroke-width="1.3" stroke-dasharray="4 3" data-el="real-buffer" data-margin="' + f(marginCm) + '" />');
 
-    /* 유모차 — 실측 배치 폭 × 배치 높이 그대로, 왼쪽 벽에서 margin/2 안쪽 */
+    /* 유모차 — 실측 배치 폭 × 높이 그대로, 왼쪽 벽에서 margin/2 안쪽.
+       AI 일러스트는 박스 안에 '바닥 붙임·가운데'로 맞춰 넣고, 실측 박스가 치수를 보여 준다. */
     out.push('<rect x="' + f(X(boxL)) + '" y="' + f(fy(shownH)) + '" width="' + f(perm.w * s) + '" height="' + f(shownH * s) +
       '" rx="' + f(2.2 * s) + '" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.7"' +
       (toneKey === "no" ? ' stroke-dasharray="5 3"' : "") + ' data-box="stroller" data-cm-x="' + f(round1(boxL - bandL)) + '"/>');
     out.push('<g clip-path="url(#' + idClipBox + ')">' +
-      foldedStrollerSVG(X(boxL), X(boxR), fy(shownH), fy(0), tone, compact) + "</g>");
-    if (frontCarrier) out.push(frontCarrier);
+      '<image href="' + ITEM_PHOTO.stroller + '" x="' + f(X(boxL)) + '" y="' + f(fy(shownH)) + '" width="' + f(perm.w * s) +
+      '" height="' + f(shownH * s) + '" preserveAspectRatio="xMidYMax meet" opacity="' + (toneKey === "no" ? "0.72" : "1") +
+      '" data-el="stroller-photo"/></g>');
     if (!compact && perm.w * s > 44 && shownH * s > 30) {
       out.push('<text x="' + f(X(boxL) + 2.5) + '" y="' + f(fy(shownH) + 9) + '" font-size="7.5" font-weight="700" fill="' +
-        tone.ink + '" opacity=".9" data-el="stroller-label">' + fmtNum(perm.w) + " × " + fmtNum(perm.h) + "</text>");
+        tone.ink + '" opacity=".95" stroke="#FFFFFF" stroke-width="2.4" paint-order="stroke" data-el="stroller-label">' +
+        fmtNum(perm.w) + " × " + fmtNum(perm.h) + "</text>");
+    }
+
+    /* 추가 짐(캐리어·기저귀 가방·웨건) — 탑뷰와 같은 carrierPlace() 좌표에 실측 폭 × 높이로 앉힌다 */
+    if (carrier) {
+      var fp = carrier.footprint || { w: 0, h: 0 };
+      var carrierSpot = carrierPlace(trunk, perm, carrier, marginCm / 2);
+      if (carrierSpot) {
+        var cW = fp.w, cH = Math.min(fp.h, h);
+        var cx0 = round1(bandL + carrierSpot.x);
+        var cargoName = cargoCardName(carrier);
+        out.push('<image href="' + ITEM_PHOTO[cargoPhotoKey(carrier)] + '" x="' + f(X(cx0)) + '" y="' + f(fy(cH)) +
+          '" width="' + f(cW * s) + '" height="' + f(cH * s) + '" preserveAspectRatio="xMidYMax meet" data-el="carrier" data-w="' + f(cW) +
+          '" data-h="' + f(cH) + '" data-cm-x="' + f(round1(carrierSpot.x)) + '" data-cargo-id="' + escAttr(carrier.cargoId || "") +
+          '" data-cargo-name="' + escAttr(cargoName) + '" data-cargo-spec="' + escAttr(carrier.spec || "") + '"/>');
+        if (!compact && cW * s > 20) {
+          var nmSize = Math.min(8, Math.max(6.2, cH * s * 0.26));
+          var labelY = fy(0) - 5;
+          out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(labelY) + '" text-anchor="middle" font-size="' + f(nmSize) +
+            '" font-weight="700" fill="#1F2937" stroke="#FFFFFF" stroke-width="2.6" paint-order="stroke" data-el="cargo-label">' +
+            escAttr(cargoName) + '</text>');
+          out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(labelY - nmSize - 2.2) + '" text-anchor="middle" font-size="' +
+            f(Math.max(5.4, nmSize * 0.8)) + '" fill="#4B5563" stroke="#FFFFFF" stroke-width="2.2" paint-order="stroke" data-el="cargo-spec">' +
+            escAttr(carrier.spec || "") + '</text>');
+        }
+      }
     }
 
     /* 넘칠 때 — 휠하우스·천장·입구를 붉게 넘어가는 부분 */
@@ -2559,8 +2340,8 @@
 
     /* 치수·캡션 */
     if (!compact) {
-      /* 폭 치수선은 범퍼 일러스트 아래로 내려서 차체와 겹치지 않게 한다 */
-      var dLineY = fy(yBot) + 8;
+      /* 폭 치수선은 차체 사진 아래로 내려서 차체와 겹치지 않게 한다 */
+      var dLineY = Math.max(fy(yBot) + 8, photoBot + 10);
       var dTextY = dLineY + 8.5;
       var footY = dTextY + 10;
       out.push('<path d="M' + f(X(bandL)) + " " + f(dLineY) + "H" + f(X(bandR)) +
@@ -2569,17 +2350,17 @@
         'v4" stroke="' + DIAG.dim + '" stroke-width="0.7"/>');
       out.push('<text x="' + f(X((bandL + bandR) / 2)) + '" y="' + f(dTextY) + '" text-anchor="middle" font-size="8" fill="' +
         DIAG.dim + '">휠하우스 사이 ' + fmtNum(w) + 'cm</text>');
-      var hxPx = X(bodyR) + 6;
+      var hxPx = imgX + imgW + 6;
       out.push('<path d="M' + f(hxPx) + " " + f(fy(0)) + "V" + f(fy(h)) + '" stroke="' + DIAG.dim +
         '" stroke-width="0.7"/>');
       out.push('<path d="M' + f(hxPx - 2) + " " + f(fy(0)) + "h4M" + f(hxPx - 2) + " " + f(fy(h)) +
         'h4" stroke="' + DIAG.dim + '" stroke-width="0.7"/>');
       out.push('<text x="' + f(hxPx + 10) + '" y="' + f(fy(h / 2)) + '" text-anchor="middle" font-size="7.5" fill="' + DIAG.dim +
         '" transform="rotate(-90 ' + f(hxPx + 10) + " " + f(fy(h / 2)) + ')">높이 ' + fmtNum(h) + "cm</text>");
-      out.push('<text x="' + f(X(0)) + '" y="' + f(footY) + '" font-size="7.5" fill="' + DIAG.dim + '">' +
+      out.push('<text x="' + f(imgX) + '" y="' + f(footY) + '" font-size="7.5" fill="' + DIAG.dim + '">' +
         escAttr(hatch ? "해치백" : bst.ko) + " · " + escAttr(hatch ? "해치" : bst.label) + " 뒤에서</text>");
       if (reasonTxt) {
-        out.push('<text x="' + f(X(drawW)) + '" y="' + f(footY) + '" text-anchor="end" font-size="7.5" font-weight="700" fill="' + DIAG.opening + '" data-el="reason">' +
+        out.push('<text x="' + f(imgX + imgW) + '" y="' + f(footY) + '" text-anchor="end" font-size="7.5" font-weight="700" fill="' + DIAG.opening + '" data-el="reason">' +
           escAttr(reasonTxt) + '</text>');
       }
     }
@@ -3106,9 +2887,45 @@
     ctx.textAlign = "left";
   }
 
+  /* 공유 카드(PNG) — SVG 안의 assets/ 이미지를 data URI 로 인라인한다.
+     Blob URL 로 만든 <img> 안에서는 외부 리소스가 막혀 사진이 빈칸으로 나오기 때문. */
+  var ASSET_DATA_URI = {};
+  function assetDataURI(path) {
+    if (ASSET_DATA_URI[path]) return Promise.resolve(ASSET_DATA_URI[path]);
+    if (typeof fetch !== "function" || typeof FileReader !== "function") return Promise.resolve("");
+    return fetch(path)
+      .then(function (r) { return r && r.ok !== false ? r.blob() : null; })
+      .then(function (blob) {
+        if (!blob) return "";
+        return new Promise(function (resolve) {
+          var fr = new FileReader();
+          fr.onload = function () { ASSET_DATA_URI[path] = String(fr.result || ""); resolve(ASSET_DATA_URI[path]); };
+          fr.onerror = function () { resolve(""); };
+          fr.readAsDataURL(blob);
+        });
+      })
+      .catch(function () { return ""; });
+  }
+
+  function svgWithInlineAssets(svg) {
+    if (!svg) return Promise.resolve(svg);
+    var paths = [];
+    String(svg).replace(/href="(assets\/[^"]+)"/g, function (m, p) {
+      if (paths.indexOf(p) < 0) paths.push(p);
+      return m;
+    });
+    if (!paths.length) return Promise.resolve(svg);
+    return Promise.all(paths.map(assetDataURI)).then(function (uris) {
+      var out = svg;
+      paths.forEach(function (p, i) {
+        if (uris[i]) out = out.split('href="' + p + '"').join('href="' + uris[i] + '"');
+      });
+      return out;
+    });
+  }
+
   /** SVG 문자열 → 로드된 Image (Blob URL: CORS 오염 없음) */
-  function svgToImage(svg, targetW) {
-    return new Promise(function (resolve, reject) {
+  function svgToImage(svg, targetW) {    return new Promise(function (resolve, reject) {
       var text = svgForRaster(svg, targetW);
       if (!text || typeof Image === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) {
         reject(new Error("svg-image-unsupported"));
@@ -3156,11 +2973,13 @@
       ? document.fonts.ready : null;
 
     return Promise.resolve(fonts).catch(function () { return null; }).then(function () {
-      return Promise.all([
-        svgToImage(rearSvg, 900),
-        svgToImage(planSvg, 900),
-        svgToImage(typeIcon(row.stroller.type).replace(/currentColor/g, "#0E7C74"), 240).catch(function () { return null; })
-      ]);
+      return Promise.all([svgWithInlineAssets(rearSvg), svgWithInlineAssets(planSvg)]).then(function (inlined) {
+        return Promise.all([
+          svgToImage(inlined[0], 900),
+          svgToImage(inlined[1], 900),
+          svgToImage(typeIcon(row.stroller.type).replace(/currentColor/g, "#0E7C74"), 240).catch(function () { return null; })
+        ]);
+      });
     }).then(function (imgs) {
       paintShareCard(ctx, meta, imgs[0], imgs[1], imgs[2]);
       return canvas;
@@ -5420,6 +5239,9 @@
     shareCardMeta: shareCardMeta,
     shareCardFileName: shareCardFileName,
     svgForRaster: svgForRaster,
+    svgWithInlineAssets: svgWithInlineAssets,
+    TRUNK_PHOTO: TRUNK_PHOTO,
+    ITEM_PHOTO: ITEM_PHOTO,
     cardImageFit: cardImageFit,
     renderShareCard: renderShareCard,
     paintShareCard: paintShareCard,

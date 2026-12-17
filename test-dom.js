@@ -278,13 +278,11 @@ setTimeout(() => {
     qsa(".diag__legend")[0] && qsa(".diag__legend")[0].textContent);
   check("범례에서 남는 공간·휠하우스 항목 제거", !qsa(".lg--free").length && !qsa(".lg--arch").length &&
     !/\.lg--free\s*\{/.test(cssNow) && !/\.lg--arch\s*\{/.test(cssNow));
-  check("후면 뷰마다 차체 일러스트(실루엣·램프·범퍼·시트)",
-    qsa('.diag-slide[data-slide="rear"] [data-el="body-shell"]').length === allCards.length &&
-    qsa('.diag-slide[data-slide="rear"] [data-el="tail-lamp"]').length === allCards.length * 2 &&
-    qsa('.diag-slide[data-slide="rear"] [data-el="bumper"]').length === allCards.length &&
-    qsa('.diag-slide[data-slide="rear"] [data-el="seat-row"]').length === allCards.length &&
-    qsa('.diag-slide[data-slide="rear"] [data-el="cargo-mat"]').length === allCards.length,
-    qsa('.diag-slide[data-slide="rear"] [data-el="tail-lamp"]').length + "/" + allCards.length * 2);
+  check("후면 뷰마다 AI 차체·유모차 사진",
+    qsa('.diag-slide[data-slide="rear"] [data-el="body-photo"]').length === allCards.length &&
+    qsa('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]').length === allCards.length &&
+    qsa('.diag-slide[data-slide="rear"] [data-el="cavity"]').length === allCards.length,
+    qsa('.diag-slide[data-slide="rear"] [data-el="body-photo"]').length + "/" + allCards.length);
   const curCar0 = DATA.cars.find((x) => x.id === doc.getElementById("car-select").value);
   const wantType0 = curCar0 ? win.STF.bodyTypeFor({ segment: curCar0.segment, w: curCar0.w, h: curCar0.h }) : null;
   check("차체 타입이 차급에 따라 정해진다", !!wantType0 && allCards.every((c) => {
@@ -292,15 +290,12 @@ setTimeout(() => {
     return types.length === 1 && types[0] === wantType0;
   }), (curCar0 && curCar0.name) + " → " + wantType0 + " / " + allCards.slice(0, 2).map((c) =>
     Array.from(c.querySelectorAll("[data-body-type]")).map((el) => el.getAttribute("data-body-type")).join(",")).join(" "));
-  check("스튜디오 라이트 컬러 일러스트(불투명 레이어)", (() => {
-    const op = (el) => {
-      const nodes = qsa('[data-el="' + el + '"]');
-      return nodes.length > 0 && nodes.every((n) => {
-        const v = parseFloat(n.getAttribute("opacity"));
-        return v >= 0.9 && v <= 1;
-      });
-    };
-    return op("body-shell") && op("body-trim") && op("interior");
+  check("차체 사진은 개구부 정규화 좌표를 갖는다", (() => {
+    const nodes = qsa('.diag-slide[data-slide="rear"] [data-el="body-photo"]');
+    return nodes.length > 0 && nodes.every((n) => {
+      const v = (n.getAttribute("data-open") || "").split(",").map(parseFloat);
+      return v.length === 4 && v.every((x) => x > 0 && x < 1.01);
+    });
   })());
 
   sel.value = "sportage-nq5";
@@ -339,15 +334,15 @@ setTimeout(() => {
   check("카드마다 후면 뷰 SVG", qsa('.diag-slide[data-slide="rear"] svg').length === cards.length,
     qsa('.diag-slide[data-slide="rear"] svg').length + "/" + cards.length);
   check("카드마다 탑뷰 도면", qsa('.diag-slide[data-slide="top"] .diag-panel__plan svg').length === cards.length);
-  check("후면 뷰에 휠하우스 돌출", qsa('.diag-slide[data-slide="rear"] [data-el="arch"]').length === cards.length * 2,
-    qsa('.diag-slide[data-slide="rear"] [data-el="arch"]').length);
+  check("후면 뷰에 측정 개구부 기준선", qsa('.diag-slide[data-slide="rear"] [data-el="cavity"]').length === cards.length,
+    qsa('.diag-slide[data-slide="rear"] [data-el="cavity"]').length);
   check("탑뷰에 휠하우스 음영", qsa('[data-el="plan-arch"]').length === cards.length * 2, qsa('[data-el="plan-arch"]').length);
   /* v3.15 — 고정 축척: 카드마다 같은 캔버스(폭) · 탑뷰 차체/시트 일러스트 */
   check("카드마다 탑뷰 차체 실루엣 일러스트", qsa('[data-el="plan-body"]').length === cards.length,
     qsa('[data-el="plan-body"]').length + "/" + cards.length);
-  check("카드마다 탑뷰 시트 등받이·헤드레스트", qsa('[data-el="plan-seat"]').length === cards.length &&
-    qsa('[data-el="plan-headrest"]').length >= cards.length * 2,
-    qsa('[data-el="plan-seat"]').length + "/" + qsa('[data-el="plan-headrest"]').length);
+  check("카드마다 탑뷰 2열 경계선(헤드레스트 없음)", qsa('[data-el="plan-seat-line"]').length === cards.length &&
+    qsa('[data-el="plan-headrest"]').length === 0,
+    qsa('[data-el="plan-seat-line"]').length + "/" + qsa('[data-el="plan-headrest"]').length);
   check("탑뷰 일러스트 레이어 스튜디오 라이트(0.9~1)", qsa('[data-el="plan-body"]').every((el) => {
     const v = parseFloat(el.getAttribute("opacity"));
     return v >= 0.9 && v <= 1;

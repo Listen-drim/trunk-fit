@@ -712,10 +712,13 @@ const rear = STF.renderRearSVG(rearT, rearS, rearFit, { carrier: rearCarrier });
 check("후면 뷰 SVG 생성", /^<svg /.test(rear) && /<\/svg>$/.test(rear));
 check("후면 뷰 viewBox 있음", /viewBox="0 0 [\d.]+ [\d.]+"/.test(rear));
 check("후면 뷰 접근성 라벨", /aria-label="트렁크 뒤에서 본 모습[^"]+"/.test(rear));
-check("후면 뷰 휠하우스 돌출 2개", (rear.match(/data-el="arch"/g) || []).length === 2);
+check("후면 뷰 AI 차체 일러스트", /<image href="assets\/trunk-suvM\.webp"/.test(rear) || /<image href="assets\/trunk-[a-zA-Z]+\.webp"/.test(rear),
+  (rear.match(/<image href="[^"]*"/) || [])[0]);
+check("후면 뷰 차체 사진은 개구부 정규화 좌표를 갖는다", /data-el="body-photo"[^>]*data-open="[\d.,]+"/.test(rear) ||
+  /data-open="[\d.,]+"[^>]*data-el="body-photo"/.test(rear));
 check("후면 뷰에 휠하우스 라벨", rear.includes("휠하우스"));
-check("후면 뷰에 바퀴(원) 실루엣", (rear.match(/<circle /g) || []).length >= 2);
-check("후면 뷰에 손잡이(굵은 선)", /stroke-width="2.6"/.test(rear));
+check("후면 뷰 측정 개구부 기준선", /<rect[^>]*data-el="cavity" data-cm-w="/.test(rear));
+check("후면 뷰 그라운드 섀도", rear.includes('data-el="ground-shadow"'));
 check("후면 뷰 폭 치수 표기", rear.includes("휠하우스 사이 " + rearT.w));
 check("후면 뷰 높이 치수 표기", rear.includes("높이 " + rearT.h));
 
@@ -775,55 +778,36 @@ BT_SAMPLE.forEach(([id, want]) => {
   btSvg[want] = svg;
   check("차체 타입 " + want + " → data-body-type", svg.includes('data-body-type="' + want + '"'),
     (svg.match(/data-body-type="[^"]*"/) || [])[0]);
-  const layers = ["body-shell", "rear-glass", "tail-lamp", "bumper", "latch", "seat-row", "cargo-mat", "mat-rib", "headrest", "arch-trim"];
-  check("차체 타입 " + want + " 일러스트 4요소", layers.every((el) => svg.includes('data-el="' + el + '"')),
-    layers.filter((el) => !svg.includes('data-el="' + el + '"')).join(","));
-  check("차체 타입 " + want + " 테일램프 좌우 2개", (svg.match(/data-el="tail-lamp"/g) || []).length === 2);
-  /* v3.16 스튜디오 라이트 — 컬러 일러스트는 배경 위에 또렷하게(불투명) 그린다 */
-  const ops = ["body-shell", "body-trim", "interior"].map((el) => {
-    const m = new RegExp('data-el="' + el + '"[^>]*opacity="([\\d.]+)"').exec(svg) ||
-      new RegExp('opacity="([\\d.]+)"[^>]*data-el="' + el + '"').exec(svg);
-    return m ? parseFloat(m[1]) : null;
-  });
-  check("차체 타입 " + want + " 스튜디오 라이트 불투명 레이어(0.9~1)",
-    ops.every((v) => v != null && v >= 0.9 && v <= 1), ops.join("/"));
-  /* 레이어 순서: 차체 배경 → 차체 패널·트림 → 실내 → 유모차 */
+  check("차체 타입 " + want + " AI 차체 사진", svg.includes('href="assets/trunk-' + want + '.webp"'),
+    (svg.match(/<image href="[^"]*"/) || [])[0]);
+  check("차체 타입 " + want + " 개구부 정규화 좌표(data-open)",
+    (svg.match(/data-el="body-photo"[^>]*data-open="([\d.]+),([\d.]+),([\d.]+),([\d.]+)"/) || []).length === 5,
+    (svg.match(/data-open="[^"]*"/) || [])[0]);
+  check("차체 타입 " + want + " 차체 사진은 cm 박스에 맞춰 늘려 앉힌다",
+    /<image href="assets\/trunk-[a-zA-Z]+\.webp"[^>]*preserveAspectRatio="none"/.test(svg));
+  /* 레이어 순서: 배경 → AI 차체 → 측정 개구부 → 버퍼 → 유모차 박스 → 유모차 사진 */
   check("차체 타입 " + want + " 레이어 순서",
-    svg.indexOf('data-el="body-shell"') < svg.indexOf('data-el="cavity"') &&
-    svg.indexOf('data-el="body-trim"') < svg.indexOf('data-el="interior"') &&
-    svg.indexOf('data-el="cavity"') < svg.indexOf('data-el="interior"') &&
-    svg.indexOf('data-el="interior"') < svg.indexOf('data-box="stroller"'));
+    svg.indexOf('data-el="studio"') < svg.indexOf('data-el="body-photo"') &&
+    svg.indexOf('data-el="body-photo"') < svg.indexOf('data-el="cavity"') &&
+    svg.indexOf('data-el="cavity"') < svg.indexOf('data-el="real-buffer"') &&
+    svg.indexOf('data-el="real-buffer"') < svg.indexOf('data-box="stroller"') &&
+    svg.indexOf('data-box="stroller"') < svg.indexOf('data-el="stroller-photo"'));
 });
-/* 타입끼리 실제로 다르게 그려지는지 — 루프·글래스·램프·헤드레스트 개수 */
-function shellPath(svg) { const m = /data-el="body-shell"[^>]*><path d="([^"]+)"/.exec(svg); return m ? m[1] : ""; }
-function lampPath(svg) { const m = /<path d="([^"]+)" fill="rgba\(186,64,86[^>]*data-el="tail-lamp"/.exec(svg); return m ? m[1] : ""; }
+/* 타입끼리 실제로 다르게 그려지는지 — 차체 사진과 개구부 좌표 */
+function bodySrc(svg) { const m = /data-el="body-photo"[^>]*/.exec(svg) || /<image href="assets\/trunk-[^"]+"[^>]*data-el="body-photo"/.exec(svg); return m ? m[0] : ""; }
 const btKeys = BT_SAMPLE.map((x) => x[1]);
 let btDup = 0;
 for (let i = 0; i < btKeys.length; i++) {
   for (let j = i + 1; j < btKeys.length; j++) {
-    if (shellPath(btSvg[btKeys[i]]) === shellPath(btSvg[btKeys[j]])) btDup++;
-    if (lampPath(btSvg[btKeys[i]]) === lampPath(btSvg[btKeys[j]])) btDup++;
+    if (bodySrc(btSvg[btKeys[i]]) === bodySrc(btSvg[btKeys[j]])) btDup++;
   }
 }
-eq("5가지 차체 타입의 실루엣·테일램프가 서로 다름", btDup, 0);
-check("경차는 헤드레스트 2개, 나머지는 3개",
-  (btSvg.kei.match(/data-el="headrest"/g) || []).length === 2 &&
-  ["sedan", "suvS", "suvM", "van"].every((k) => (btSvg[k].match(/data-el="headrest"/g) || []).length === 3),
-  btKeys.map((k) => k + ":" + (btSvg[k].match(/data-el="headrest"/g) || []).length).join(" "));
-check("SUV·MPV 는 루프 스포일러, 세단은 없음",
-  btSvg.suvM.includes('data-el="spoiler"') && btSvg.van.includes('data-el="spoiler"') &&
-  !btSvg.sedan.includes('data-el="spoiler"'));
-check("세단 램프는 가로로 길고, MPV 램프는 세로로 길다", (() => {
-  const size = (svg) => {
-    const p = lampPath(svg);
-    const m = /^M([\d.]+) ([\d.]+)Q[^H]+H([\d.]+)[^V]+V([\d.]+)/.exec(p);
-    return m ? { w: parseFloat(m[3]) - parseFloat(m[1]), h: parseFloat(m[4]) - parseFloat(m[2]) } : null;
-  };
-  const sed = size(btSvg.sedan), van = size(btSvg.van), suv = size(btSvg.suvM);
-  return sed && van && suv && sed.w > sed.h && van.w * 2 < van.h && suv.h > suv.w;
-})());
+eq("5가지 차체 타입의 사진·개구부 좌표가 서로 다름", btDup, 0);
+check("차체 타입마다 트렁크 사진이 따로 있다",
+  btKeys.every((k) => btSvg[k].includes('href="assets/trunk-' + k + '.webp"')),
+  btKeys.map((k) => k + ":" + btSvg[k].includes('href="assets/trunk-' + k + '.webp"')).join(" "));
 {
-  /* 3열 세움 상태면 그 시트(2개·더 가까이)를 그린다 */
+  /* 3열 세움 — 시트 모드에 따라 개구부 높이·캔버스가 따라온다 */
   const sf = car("santafe-mx5");
   const mode = sf.seatModes.filter((m) => /세움/.test(m.label))[0];
   const t3 = { w: mode.w, d: mode.d, h: mode.h, openingW: sf.openingW, openingH: sf.openingH,
@@ -832,17 +816,20 @@ check("세단 램프는 가로로 길고, MPV 램프는 세로로 길다", (() =
   const svg3 = STF.renderRearSVG(t3, st("stokke-yoyo3"), f3, {});
   const fold = STF.renderRearSVG({ w: sf.w, d: sf.d, h: sf.h, segment: sf.segment, openingW: sf.openingW, openingH: sf.openingH },
     st("stokke-yoyo3"), STF.evaluateFit({ w: sf.w, d: sf.d, h: sf.h, segment: sf.segment }, st("stokke-yoyo3")), {});
-  const rowOf = (svg) => /<path d="([^"]+)" fill="url\(#[^"]+\)"[^>]*data-el="seat-row"/.exec(svg);
-  check("3열 세움 — 시트 2개·벤치가 더 가깝게",
-    (svg3.match(/data-el="headrest"/g) || []).length === 2 && rowOf(svg3) && rowOf(fold) &&
-    rowOf(svg3)[1] !== rowOf(fold)[1],
-    (svg3.match(/data-seat-rows="\d"/) || [])[0]);
+  const cavOf = (svg) => {
+    const m = /<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"[^>]*data-el="cavity"/.exec(svg);
+    return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
+  };
+  const a3 = cavOf(svg3), af = cavOf(fold);
+  check("3열 세움 — 개구부 높이가 시트 모드에 따라 달라진다",
+    a3 && af && Math.abs(a3[1] / af[1] - mode.h / sf.h) < 0.02,
+    a3 && af ? (a3[1] / af[1]).toFixed(3) + " vs " + (mode.h / sf.h).toFixed(3) : "none");
 }
-check("콤팩트 후면 뷰도 일러스트 포함·글자 없음", (() => {
+check("콤팩트 후면 뷰도 차체·유모차 사진 포함·글자 없음", (() => {
   const c = car("sportage-nq5");
   const t = { w: c.w, d: c.d, h: c.h, openingW: c.openingW, openingH: c.openingH, segment: c.segment };
   const svg = STF.renderRearSVG(t, st("stokke-yoyo3"), STF.evaluateFit(t, st("stokke-yoyo3")), { compact: true });
-  return svg.includes('data-el="body-shell"') && svg.includes('data-el="interior"') && svg.includes('data-el="tail-lamp"') &&
+  return svg.includes('data-el="body-photo"') && svg.includes('data-el="stroller-photo"') &&
     !svg.includes("<text ") && !/NaN|undefined/.test(svg);
 })());
 check("실측 비례 불변 — 픽셀→cm 배율이 모든 요소에서 일치", (() => {
@@ -857,12 +844,12 @@ check("실측 비례 불변 — 픽셀→cm 배율이 모든 요소에서 일치
     const cav = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="cavity" data-cm-w="([\d.]+)"/.exec(svg);
     const box = /<rect x="([\d.]+)"[^>]*width="([\d.]+)"[^>]*height="([\d.]+)"[^>]*data-box="stroller"/.exec(svg);
     const buf = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="real-buffer"[^>]*data-margin="([\d.]+)"/.exec(svg);
-    const shell = /data-el="body-shell"[^>]*><path d="M([\d.]+)/.exec(svg);
-    if (!cav || !box || !buf || !shell) { bad++; return; }
+    const ph = /<image[^>]*\sx="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="body-photo"[^>]*data-open="([\d.]+),([\d.]+),([\d.]+),([\d.]+)"/.exec(svg);
+    if (!cav || !box || !buf || !ph) { bad++; return; }
     const sA = parseFloat(cav[3]) / parseFloat(cav[5]);
     const sB = parseFloat(box[2]) / f.perm.w;
     const sC = (parseFloat(buf[3]) - parseFloat(box[2])) / parseFloat(buf[5]);
-    const sD = (parseFloat(cav[1]) - parseFloat(shell[1])) / (5.4 + STF.REAR_BODY_STYLE[STF.bodyTypeFor(t)].side);
+    const sD = (parseFloat(ph[3]) * parseFloat(ph[7])) / parseFloat(cav[5]);
     n++;
     if (Math.max(sA, sB, sC, sD) - Math.min(sA, sB, sC, sD) > 0.02) bad++;
   });
@@ -881,34 +868,22 @@ console.log("\n== 스튜디오 라이트 일러스트 ==");
     /roomy:\s*\{[^}]*#047857/.test(appSrc) && /tight:\s*\{[^}]*#D97706/.test(appSrc) &&
     /no:\s*\{[^}]*#DC2626/.test(appSrc));
   check("뒤에서 보기: 스튜디오 배경 레이어", rear.includes('data-el="studio"') && rear.includes('data-el="ground-shadow"'));
-  check("뒤에서 보기: 열린 테일게이트 + 가스 쇼바·힌지",
-    rear.includes('data-el="tailgate"') && rear.includes('data-gate="open"') &&
-    rear.includes('data-el="gas-strut"') && rear.includes('data-el="hinge"'));
-  check("5가지 차체 타입 모두 열린 문을 그린다",
-    ["sedan", "suvS", "suvM", "van", "kei"].every((k) => btSvg[k].includes('data-el="tailgate"')));
-  check("뒤에서 보기: 리어 글래스 열선 4줄 이상", (rear.match(/data-el="heater-line"/g) || []).length >= 4,
-    (rear.match(/data-el="heater-line"/g) || []).length);
-  check("뒤에서 보기: 다크 차콜 고무 실링", rear.includes('data-el="opening-seal"'));
-  check("뒤에서 보기: 양쪽 뒷바퀴 + 트레드", (rear.match(/data-el="wheel"/g) || []).length === 2 &&
-    (rear.match(/data-el="tread"/g) || []).length >= 8);
-  check("뒤에서 보기: 실버 스키드플레이트·리플렉터 2개", rear.includes('data-el="skid-plate"') &&
-    (rear.match(/data-el="reflector"/g) || []).length === 2);
-  check("뒤에서 보기: 유모차는 세이지 패브릭·바퀴 일러스트", rear.includes(CARC_SAGE) && rear.includes('data-el="stroller-wheel"'));
+  check("뒤에서 보기: 차체는 AI 일러스트(테일게이트·램프 포함)",
+    /<image href="assets\/trunk-[a-zA-Z]+\.webp"/.test(rear) && rear.includes('data-el="body-photo"'));
+  check("5가지 차체 타입 모두 자기 사진을 쓴다",
+    ["sedan", "suvS", "suvM", "van", "kei"].every((k) => btSvg[k].includes('href="assets/trunk-' + k + '.webp"')));
+  check("뒤에서 보기: 개구부 기준선 + 그라운드 섀도", rear.includes('data-el="cavity"') && rear.includes('data-el="ground-shadow"'));
+  check("뒤에서 보기: 유모차는 AI 컷아웃(접은 유모차 뒷모습)", rear.includes('href="assets/stroller-rear.webp"') &&
+    rear.includes('data-el="stroller-photo"'));
   check("뒤에서 보기: 캐리어 손잡이·바퀴 달린 하드캐리어", /data-el="carrier"[^>]*data-cargo-id="carry20"/.test(rear));
-  check("뒤에서 보기: 캐리어는 골드 하드캐리어", rear.includes(CARC_GOLD) && rear.includes('data-el="carrier"'));
+  check("뒤에서 보기: 캐리어는 AI 컷아웃", rear.includes('href="assets/suitcase.webp"') && rear.includes('data-el="carrier"'));
   check("위에서 보기: 스튜디오 배경 + 흰 차체 + 컬러 윗면",
     plan.includes('data-el="studio"') && plan.includes('data-el="plan-stroller-canopy"') &&
-    plan.includes(CARC_GOLD));
-  check("위에서 보기: 붉은 테일램프 코너(#DC2626)", plan.includes('#DC2626'));
-  check("세단은 트렁크 리드가 따로 열린다(글래스는 차체)",
-    btSvg.sedan.includes('data-el="tailgate"') && btSvg.sedan.includes('data-el="rear-glass"'));
-  check("5타입 테일게이트 높이가 서로 다르다", (() => {
-    const hs = ["sedan", "suvS", "suvM", "van", "kei"].map((k) => {
-      const m = /data-gate-h="([\d.]+)"/.exec(btSvg[k]);
-      return m ? m[1] : null;
-    });
-    return hs.every((v) => v) && new Set(hs).size === 5;
-  })());
+    (plan.includes(CARC_SAGE) || plan.includes(CARC_GOLD)));
+  check("위에서 보기: 2열 헤드레스트·빨간 테일램프 덩어리 없음",
+    !plan.includes('data-el="plan-headrest"') && !plan.includes('data-el="plan-tail-lamp"') &&
+    !plan.includes('data-el="plan-seat"'));
+  check("위에서 보기: 얇은 2열 경계선", plan.includes('data-el="plan-seat-line"'));
 }
 
 /* 개구부보다 높은 유모차 = 붉게 넘어감 */
@@ -940,7 +915,7 @@ DATA.cars.forEach((c3) => {
     if (f3.status === "unknown") { if (r3) rearBad++; return; }
     if (!r3) { rearBad++; return; }
     if (/NaN|undefined|null/.test(r3)) rearBad++;
-    if ((r3.match(/data-el="arch"/g) || []).length !== 2) rearBad++;
+    if (!r3.includes('data-el="body-photo"')) rearBad++;
     const m3 = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-box="stroller"/.exec(r3);
     if (!m3) { rearBad++; return; }
     const perm3 = f3.perm || f3.missPerm;
@@ -975,7 +950,7 @@ function planBand(svg, t) {
 const BOX_RE = (tag) => new RegExp('<rect x="([\\d.]+)" y="([\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"[^>]*data-box="' + tag + '" data-cm-x="([-\\d.]+)"');
 const REAR_BOX = BOX_RE("stroller");
 const PLAN_BOX = BOX_RE("plan-stroller");
-const REAR_CARRIER = /<rect x="([\d.]+)"[^>]*data-el="carrier"[^>]*data-w="([\d.]+)"[^>]*data-cm-x="([-\d.]+)"/;
+const REAR_CARRIER = /<image[^>]*\sx="([\d.]+)"[^>]*data-el="carrier"[^>]*data-w="([\d.]+)"[^>]*data-cm-x="([-\d.]+)"/;
 const PLAN_CARRIER = /<rect x="([\d.]+)"[^>]*data-el="carrier"[^>]*data-cm-x="([-\d.]+)"/;
 
 let alignBad = 0, alignCount = 0, sideCount = 0, frontCount = 0, centeredCount = 0;
@@ -1012,7 +987,7 @@ DATA.cars.forEach((c4) => {
       const rC = REAR_CARRIER.exec(r4), pC = PLAN_CARRIER.exec(p4);
       if (!rC || !pC) { alignBad++; return; }
       if (parseFloat(rC[3]) !== parseFloat(pC[2])) alignBad++;                       // 모델 좌표
-      const rGeom = (parseFloat(rC[1]) - rb.bandLeft) / rb.s - 0.03 * parseFloat(rC[2]); // 그려진 픽셀 → cm
+      const rGeom = (parseFloat(rC[1]) - rb.bandLeft) / rb.s; // 그려진 픽셀 → cm
       const pGeom = (parseFloat(pC[1]) - pb.bandLeft) / pb.s;
       if (Math.abs(rGeom - parseFloat(pC[2])) > 0.6) alignBad++;
       if (Math.abs(pGeom - parseFloat(pC[2])) > 0.2) alignBad++;
@@ -1452,7 +1427,7 @@ check("래스터 SVG: class/style 제거", !/class=/.test(rasterRear) && !/style
 check("래스터 SVG: viewBox 유지", /viewBox="0 0 [\d.]+ [\d.]+"/.test(rasterRear));
 check("래스터 SVG: 한글 폰트 명시", /font-family="[^"]*(Malgun Gothic|Noto Sans KR)[^"]*"/.test(rasterRear),
   (rasterRear.match(/font-family="[^"]*"/) || [])[0]);
-check("래스터 SVG: 도면 내용 유지", rasterRear.indexOf('data-el="arch"') !== -1 && /<\/svg>$/.test(rasterRear));
+check("래스터 SVG: 도면 내용 유지", rasterRear.indexOf('data-el="body-photo"') !== -1 && /<\/svg>$/.test(rasterRear));
 function rasterSize(svg) {
   const m = /width="(\d+)" height="(\d+)"/.exec(svg);
   return m ? [Number(m[1]), Number(m[2])] : null;
@@ -2011,7 +1986,7 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
 /* ⑤ 위에서 보기 일러스트 — 뒤에서 보기와 같은 디자인 언어(저대비 배경) */
 {
   const p = WCAR_SUV.plan;
-  ["plan-body", "plan-trim", "plan-interior", "plan-seat", "plan-seat-edge", "plan-seat-split",
+  ["plan-body", "plan-trim", "plan-interior", "plan-seat-line", "plan-seat-edge", "plan-seat-split",
     "plan-mat-rib", "plan-arch-trim", "plan-bumper", "plan-arch", "plan-sill", "plan-latch"].forEach((el) => {
     check("탑뷰 일러스트 요소: " + el, p.includes('data-el="' + el + '"'));
   });
@@ -2023,29 +1998,27 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
   check("탑뷰 스튜디오 라이트 불투명 레이어(0.9~1)", ops.every((v) => v != null && v >= 0.9 && v <= 1), ops.join("/"));
   check("탑뷰 차체 외곽 실루엣은 한 덩어리(펜더·범퍼 포함)", p.includes('data-body-type="suvS"') &&
     (p.match(/data-el="plan-body"/g) || []).length === 1);
-  check("탑뷰 테일램프 코너 2개", (p.match(/data-el="plan-tail-lamp"/g) || []).length === 2,
-    (p.match(/data-el="plan-tail-lamp"/g) || []).length);
+  check("탑뷰에 빨간 테일램프·헤드레스트 덩어리 없음", !p.includes('data-el="plan-tail-lamp"') &&
+    !p.includes('data-el="plan-headrest"') && !p.includes('data-el="plan-seat"'));
   check("탑뷰 휠하우스 돌출 2개(기존 유지)", (p.match(/data-el="plan-arch"/g) || []).length === 2);
   check("탑뷰 매트 리브 4개 이상", (p.match(/data-el="plan-mat-rib"/g) || []).length >= 4,
     (p.match(/data-el="plan-mat-rib"/g) || []).length);
-  check("탑뷰 헤드레스트 3개(일반 SUV)", (p.match(/data-el="plan-headrest"/g) || []).length === 3,
-    (p.match(/data-el="plan-headrest"/g) || []).length);
+  check("탑뷰 2열 경계선은 얇은 선 하나", (p.match(/data-el="plan-seat-line"/g) || []).length === 1);
   check("탑뷰 레이어 순서: 차체 → 바닥 → 실내(시트·매트) → 유모차",
     p.indexOf('data-el="plan-body"') < p.indexOf('data-el="floor"') &&
     p.indexOf('data-el="floor"') < p.indexOf('data-el="plan-interior"') &&
     p.indexOf('data-el="plan-interior"') < p.indexOf('data-box="plan-stroller"'));
   const kei = WCAR_SMALL.plan, van = WCAR_VAN.plan;
-  check("탑뷰 경차는 헤드레스트 2개", (kei.match(/data-el="plan-headrest"/g) || []).length === 2,
-    (kei.match(/data-el="plan-headrest"/g) || []).length);
+  check("탑뷰 경차도 같은 방식(헤드레스트 없음)", !kei.includes('data-el="plan-headrest"') &&
+    kei.includes('data-el="plan-seat-line"'));
   check("탑뷰 차체 타입이 차급마다 다르게 그려진다",
     kei.includes('data-body-type="kei"') && van.includes('data-body-type="van"') &&
     WCAR_SEDAN.plan.includes('data-body-type="sedan"'));
   function bodyPath(svg) { const m = /data-el="plan-body"[^>]*><path d="([^"]+)"/.exec(svg); return m ? m[1] : ""; }
   check("탑뷰 차체 실루엣이 차급끼리 서로 다르다", bodyPath(kei) !== bodyPath(van) && bodyPath(WCAR_SEDAN.plan) !== bodyPath(van));
   const three = drawBoth("santafe-mx5", "bugaboo-fox5", "row3-up").plan;
-  check("탑뷰 3열 세움은 헤드레스트 2개·시트 밴드가 가깝다",
-    (three.match(/data-el="plan-headrest"/g) || []).length === 2 &&
-    /data-el="plan-seat" data-seat-rows="3"/.test(three));
+  check("탑뷰 3열 세움도 경계선 한 줄(data-seat-rows=3)",
+    /data-el="plan-seat-line" data-seat-rows="3"/.test(three) && !three.includes('data-el="plan-headrest"'));
   /* 내부 적재 좌표(판정)는 그대로 — 유모차 박스는 왼쪽 벽에서 margin/2 안쪽 */
   const sc = planScaleOf(p);
   const box = strollerBoxOf(p, "plan-stroller");
@@ -2067,7 +2040,7 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
     (parseFloat(hm[1]) / parseFloat(wm[1])).toFixed(3) + " vs " + (vb.h / vb.w).toFixed(3));
   const rasterPlan = STF.svgForRaster(WCAR_SUV.plan, 900);
   check("공유 카드 래스터(탑뷰)도 일러스트 유지", rasterPlan.includes('data-el="plan-body"') &&
-    rasterPlan.includes('data-el="plan-seat"'));
+    rasterPlan.includes('data-el="plan-seat-line"'));
   /* 카드 영역에 넣을 때도 비율 유지 */
   const fitCard = STF.cardImageFit(900, 900 * vb.h / vb.w, 500, 500);
   check("공유 카드 영역 배치: 비율 유지", fitCard && Math.abs(fitCard.w / fitCard.h - vb.w / vb.h) < 0.01);
