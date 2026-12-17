@@ -90,9 +90,7 @@ svg { display: block; }
 .topbar {
   position: relative;
   z-index: 30;
-  background: rgba(255, 255, 255, .96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: #FFFFFF;
   border-bottom: 1px solid var(--line);
 }
 .topbar__inner {
@@ -774,7 +772,7 @@ input[type="number"] { -moz-appearance: textfield; }
   justify-content: center;
 }
 
-/* 범례 + 점 인디케이터 (점은 40×36 터치 영역) */
+/* 범례 (v3.20 — 오른쪽 점 인디케이터는 없어짐: 위 탭이 보기를 바꾼다) */
 .diag-foot {
   display: flex;
   align-items: center;
@@ -782,28 +780,7 @@ input[type="number"] { -moz-appearance: textfield; }
   margin-top: 4px;
   padding: 0 2px;
 }
-.diag-dots { display: inline-flex; align-items: center; gap: 0; margin: -6px 0 -6px auto; flex: 0 0 auto; }
-.diag-dot {
-  position: relative;
-  width: 40px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-}
-.diag-dot::after {
-  content: "";
-  display: block;
-  width: 14px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(25, 31, 40, .18);
-  transition: width .16s ease, background .16s ease;
-}
-.diag-dot.is-active::after { width: 22px; background: var(--emerald); }
+.diag-dots { display: none; }
 
 /* 개구부 주의 — 카드마다 반복하지 않고 결과 상단에서 한 번 */
 .openingnote {
@@ -848,39 +825,40 @@ input[type="number"] { -moz-appearance: textfield; }
 .lg--buffer { background: rgba(234, 88, 12, .14); border: 1px dashed #ea580c; }
 .lg--carrier { background: rgba(233, 182, 60, .35); border: 1px dashed #b45309; }
 
-/* 위에서 보기 — 도면(위) + 높이 게이지(아래)를 같은 폭으로 세로로 쌓는다 (v3.18) */
+/* 위에서 보기 — 도면(왼쪽) + 세로 높이 게이지(오른쪽 74~84px 칸) (v3.20) */
 .diag-panel__body {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
   width: 100%;
 }
 .diag-panel__plan {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
-  width: 100%;
   display: flex;
   justify-content: center;
 }
 .diag-panel__gauge {
   flex: 0 0 auto;
-  width: 100%;
+  width: 84px;
+  align-self: center;
   display: flex;
   justify-content: center;
-  margin-top: 2px;
 }
+.diag-panel__gauge svg { width: 100%; height: auto; }
+.diag-panel--compact .diag-panel__gauge { width: 74px; }
 .diag { width: 100%; height: auto; }
 .diag--gauge { width: 100%; display: block; }
 
-/* 유모차 자세 칩 — 자동(최적) · 눕히기 · 세우기 */
+/* 유모차 자세 칩 — 자동(최적) · 눕히기 · 세우기 + 🔄 90° 회전 (v3.20) */
 .posepick {
   display: flex;
   align-items: center;
-  gap: 5px;
+  flex-wrap: wrap;
+  gap: 4px 4px;
   margin: 2px 2px 6px;
-  overflow: hidden;
 }
 .posepick__label {
   font-size: 10.5px;
@@ -894,12 +872,12 @@ input[type="number"] { -moz-appearance: textfield; }
   border: 1px solid var(--studio-line);
   background: #fff;
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: -.01em;
   line-height: 1;
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
@@ -910,7 +888,17 @@ input[type="number"] { -moz-appearance: textfield; }
   border-color: var(--chip-on);
   color: var(--chip-on-ink);
 }
-.diag-panel--compact .posepick { display: none; }
+/* 90° 회전 토글 — 자세 칩과 구분되는 틸 색, 눌린 상태로 남는다 */
+.posechip--rot { margin-left: auto; }
+.posechip--rot.is-active {
+  background: var(--teal-soft);
+  border-color: #9ed3c8;
+  color: var(--teal);
+}
+/* compact(목록) 카드도 같은 한 줄 — 글씨·간격만 줄여 카드 높이를 키우지 않는다 */
+.diag-panel--compact .posepick { margin: 1px 2px 5px; }
+.diag-panel--compact .posechip { font-size: 10px; min-height: 26px; padding: 0 7px; }
+.diag-panel--compact .posechip--rot { font-size: 10px; }
 
 /* 도면 아래 한 줄 요약 — 가로 여유·세로 여유·높이 여유를 한 줄로 (v3.14) */
 .dchiprow {
@@ -1253,9 +1241,8 @@ input[type="number"] { -moz-appearance: textfield; }
   max-width: 720px;
   margin: 0 auto;
   padding: 10px 14px calc(10px + var(--safe-b));
-  background: rgba(255, 255, 255, .94);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  /* v3.20 — 불투명 흰색: 스크롤된 카드가 버튼 뒤로 비치지 않는다 */
+  background: #FFFFFF;
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
@@ -1531,7 +1518,8 @@ body.modal-open { overflow: hidden; }
   gap: 6px;
   padding: 8px 0;
   margin: 0 0 6px;
-  background: linear-gradient(180deg, var(--bg) 78%, rgba(244, 246, 248, .92) 100%);
+  /* v3.20 — 반투명 rgba 대신 불투명 배경: 스크롤할 때 아래 카드 글자가 비치지 않는다 */
+  background: var(--bg);
 }
 .ctrl {
   display: flex;

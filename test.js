@@ -230,7 +230,50 @@ check("2차 유모차 22종 모두 검색 링크 보유", STROLLERS_2.every((id)
 check("2차 유모차 중 단종 19종 표기", STROLLERS_2.filter((id) => STF.purchaseState(st(id)) === "discontinued").length === 19,
   STROLLERS_2.filter((id) => STF.purchaseState(st(id)) === "discontinued").length + "종");
 check("판매 중 신규 2종(조이 팩트·누나 트리브 넥스트)", STF.isBuyable(st("joie-pact")) && STF.isBuyable(st("nuna-triv-next")));
-check("유모차 수 51종", DATA.strollers.length === 51, DATA.strollers.length + "종");
+check("유모차 수 52종", DATA.strollers.length === 52, DATA.strollers.length + "종");
+
+/* ---------- 3-c3. 2026-12-18 방문자 제보: 누나 익싸 스위브(IXXA swiv) ---------- */
+console.log("== 제보 유모차(익싸 스위브) ==");
+const ixxa = st("nuna-ixxa-swiv");
+check("제보 모델 있음", !!ixxa);
+if (ixxa) {
+  eq("익싸 스위브 브랜드/모델", ixxa.brand + "/" + ixxa.model, "누나/익싸 스위브");
+  eq("익싸 스위브 유형", ixxa.type, "절충형");
+  eq("익싸 스위브 접이 54 × 42.5 × 74", [ixxa.w, ixxa.d, ixxa.h].join("/"), "54/42.5/74");
+  close("익싸 스위브 무게 6.6kg", ixxa.weight, 6.6);
+  eq("익싸 스위브 기내 반입 아님", ixxa.cabin, false);
+  eq("익싸 스위브 공식가 132만원", ixxa.price, 1320000);
+  check("익싸 스위브 가격 출처(네이버 브랜드스토어)", /brand\.naver\.com\/nuna/.test((ixxa.priceSource || {}).url || ""),
+    (ixxa.priceSource || {}).url);
+  check("익싸 스위브 출처는 뉴나 공식", /nunababy\.com\/tw\/ixxaswiv/.test(ixxa.source.url), ixxa.source.url);
+  check("익싸 스위브 검색어에 브랜드 두 표기 모두 대응", ixxa.keyword.includes("뉴나") && /익싸|ixxa/i.test(ixxa.keyword), ixxa.keyword);
+  check("익싸 스위브는 판매 중 모델", STF.isBuyable(ixxa));
+  check("익싸 스위브 부가 설명(횡이동·양대면)", /360/.test(ixxa.note) && /양대면/.test(ixxa.note), ixxa.note);
+  eq("익싸 스위브 링크는 검색형", ixxa.coupangUrlType, "search");
+  check("익싸 스위브 파트너스 딥링크는 미발급(검색 장애)", !ixxa.coupangUrl);
+  check("익싸 스위브 검색 URL 형식", /^https:\/\/www\.coupang\.com\/np\/search\?q=[^\s]+$/.test(ixxa.coupangSearchUrl || ""), ixxa.coupangSearchUrl);
+  check("익싸 스위브 CTA는 '최저가'를 약속하지 않음",
+    /쿠팡에서 검색하기/.test(STF.coupangButtonHTML(ixxa)) && !/최저가/.test(STF.coupangButtonHTML(ixxa)),
+    STF.coupangButtonHTML(ixxa));
+  check("익싸 스위브 id 중복 없음", DATA.strollers.filter((s) => s.id === "nuna-ixxa-swiv").length === 1);
+}
+/* 제보 치수가 실제 판정에 쓰이는지 — 같은 트렁크에서 요요3와 비교 */
+r = STF.evaluateFit(car("sportage-nq5"), st("nuna-ixxa-swiv"));
+check("스포티지 NQ5 + 익싸 스위브 = 적재 가능", r.status === "fit" && r.rating !== "no", r.status + "/" + r.rating);
+r = STF.evaluateFit(car("avante"), st("nuna-ixxa-swiv"));
+check("아반떼 + 익싸 스위브 = 적재 가능", r.status === "fit" && r.rating !== "no", r.status + "/" + r.rating);
+r = STF.evaluateFit(car("morning"), st("nuna-ixxa-swiv"));
+check("모닝 + 익싸 스위브 = 딱 맞게(경차 46cm 깊이)", r.status === "fit" && r.rating === "tight", r.status + "/" + r.rating);
+close("모닝 + 익싸 스위브 최소 여유 3.5cm", r.clearance, 3.5);
+/* 브랜드 두 표기("누나"/"뉴나")와 영문명으로도 검색된다 */
+check("검색 '익싸' → 익싸 스위브 매칭", STF.matchesFilters(st("nuna-ixxa-swiv"), { query: "익싸" }));
+check("검색 '뉴나' → 익싸 스위브 매칭(별칭)", STF.matchesFilters(st("nuna-ixxa-swiv"), { query: "뉴나" }));
+check("검색 '누나 익싸' → 익싸 스위브 매칭", STF.matchesFilters(st("nuna-ixxa-swiv"), { query: "누나 익싸" }));
+check("검색 'ixxa' → 익싸 스위브 매칭", STF.matchesFilters(st("nuna-ixxa-swiv"), { query: "ixxa" }));
+check("검색 '뉴나' → 누나 4종 모두 매칭",
+  ["nuna-mixx-next", "nuna-trvl-lx", "nuna-triv-next", "nuna-ixxa-swiv"]
+    .every((id) => STF.matchesFilters(st(id), { query: "뉴나" })));
+check("검색 '요요' → 익싸 스위브는 제외", !STF.matchesFilters(st("nuna-ixxa-swiv"), { query: "요요" }));
 
 /* ---------- 3-d. 시트 상태(3열 폴딩↔세움) 전환 ---------- */
 console.log("== 시트 상태 전환 ==");
@@ -303,9 +346,9 @@ eq("싼타페 3열 폴딩 + 폭스5 = 여유 적재", STF.evaluateFit(mx5Fold, s
 eq("싼타페 3열 세움 + 폭스5 = 적재 불가", STF.evaluateFit(mx5Up, st("bugaboo-fox5")).rating, "no");
 close("싼타페 3열 세움 + 폭스5 부족분 8cm", STF.evaluateFit(mx5Up, st("bugaboo-fox5")).deficit, 8);
 const fitsOf = (t) => { const r2 = STF.buildResults(t, DATA.strollers, {}); return r2.roomy.length + r2.tight.length; };
-eq("싼타페 3열 폴딩 적재 종류 51", fitsOf(mx5Fold), 51);
+eq("싼타페 3열 폴딩 적재 종류 52", fitsOf(mx5Fold), 52);
 eq("싼타페 3열 세움 적재 종류 38", fitsOf(mx5Up), 38);
-eq("싼타페 2열 폴딩 적재 종류 51", fitsOf(mx5Deep), 51);
+eq("싼타페 2열 폴딩 적재 종류 52", fitsOf(mx5Deep), 52);
 check("기본(3열 폴딩)이 3열 세움보다 더 많이 들어간다", fitsOf(mx5Fold) > fitsOf(mx5Up));
 const tmUp = STF.trunkForSeatMode(car("santafe-tm"), STF.seatModeById(car("santafe-tm"), "row3-up"));
 eq("싼타페 TM 3열 세움 + 폭스5 = 불가", STF.evaluateFit(tmUp, st("bugaboo-fox5")).rating, "no");
@@ -1251,8 +1294,10 @@ newSearchStrollers.forEach((s) => {
   if (s.coupangSearchUrl) searchUrls.push(s.coupangSearchUrl);
 });
 check("쿠팡 파트너스 딥링크 32종(기존 29 + 신규 3)", couponUrls.length === 32, couponUrls.length + "개");
-check("딥링크 없는 구형 19종은 검색 링크 보유", searchUrls.length === 19 && newSearchStrollers.length === 19,
-  searchUrls.length + "/" + newSearchStrollers.length);
+/* 검색 링크만 있는 모델 = 단종·품절 19종 + 판매 중 검색 전용(익싸 스위브) */
+const discontinuedSearch = newSearchStrollers.filter((s) => STF.purchaseState(s) !== "on");
+check("딥링크 없는 구형 19종은 검색 링크 보유", searchUrls.length === 20 && discontinuedSearch.length === 19,
+  searchUrls.length + "/" + discontinuedSearch.length);
 check("신규 3종(오이스터 미니 플러스·조이 팩트·누나 트리브 넥스트) 파트너스 딥링크",
   ["oyster-mini-plus", "joie-pact", "nuna-triv-next"].every((id) => /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(st(id).coupangUrl || "")),
   ["oyster-mini-plus", "joie-pact", "nuna-triv-next"].map((id) => st(id).coupangUrl).join(","));
@@ -1261,7 +1306,7 @@ check("신규 3종 버튼은 '쿠팡 최저가 보기' CTA",
     const html = STF.coupangButtonHTML(st(id));
     return /<a class="btn--coupang" href="https:\/\/link\.coupang\.com\/a\//.test(html) && /쿠팡 최저가 보기/.test(html);
   }));
-check("구매 버튼 링크 51종 전부", couponUrls.length + searchUrls.length === DATA.strollers.length && DATA.strollers.length === 51,
+check("구매 버튼 링크 52종 전부", couponUrls.length + searchUrls.length === DATA.strollers.length && DATA.strollers.length === 52,
   (couponUrls.length + searchUrls.length) + "/" + DATA.strollers.length);
 check("쿠팡 링크 중복 없음", new Set(couponUrls.concat(searchUrls)).size === couponUrls.length + searchUrls.length,
   (couponUrls.length + searchUrls.length) + "개 중 고유 " + new Set(couponUrls.concat(searchUrls)).size + "개");
@@ -1982,7 +2027,7 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
     deepVb.w + "×" + deepVb.h + " vs 3열 폴딩 " + VB(WCAR_BIG.plan).w + "×" + VB(WCAR_BIG.plan).h);
 }
 
-/* ④ 높이 게이지 — 가로 막대 하나로 읽는 높이 (v3.18) */
+/* ④ 높이 게이지 — 위에서 보기 오른쪽 세로 막대 (v3.20) */
 {
   const trackOf = (svg) => {
     const m = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="#E9EFF5"[^>]*data-el="gauge-track"/.exec(svg);
@@ -1990,28 +2035,45 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
   };
   const a = trackOf(WCAR_SEDAN.side), b2 = trackOf(WCAR_VAN.side);
   check("높이 게이지: 트렁크 높이 55 vs 108cm가 막대 길이 비율로 그려진다",
-    a && b2 && Math.abs(b2.w / a.w - 108 / 55) < 0.03, a && b2 ? (b2.w / a.w).toFixed(3) + " vs " + (108 / 55).toFixed(3) : "none");
-  check("높이 게이지: 막대가 차종마다 같은 자리에서 시작", a && b2 && Math.abs(a.x - b2.x) < 0.06 && Math.abs(a.y - b2.y) < 0.06,
-    a && b2 ? a.x + "/" + b2.x : "none");
-  check("높이 게이지: 막대 두께가 충분히 굵다(가로 20px 이상)", a && a.h >= 20, a && a.h);
+    a && b2 && Math.abs(b2.h / a.h - 108 / 55) < 0.03, a && b2 ? (b2.h / a.h).toFixed(3) + " vs " + (108 / 55).toFixed(3) : "none");
+  check("높이 게이지: 유모차 막대는 트렁크 바닥에서 시작한다", (() => {
+    const st0 = /<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"[^>]*data-el="gauge-stroller"/.exec(WCAR_SEDAN.side);
+    return a && st0 && Math.abs((parseFloat(st0[1]) + parseFloat(st0[2])) - (a.y + a.h)) < 0.06;
+  })());
+  check("높이 게이지: 남는 높이 띠는 트렁크 천장부터", (() => {
+    const rm = /<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="[\d.]+"[^>]*data-el="gauge-room-bar"/.exec(WCAR_SEDAN.side);
+    return a && rm && Math.abs(parseFloat(rm[1]) - a.y) < 0.06;
+  })());
+  check("높이 게이지: 막대가 차종마다 같은 자리에서 시작(왼쪽 x)", a && b2 && Math.abs(a.x - b2.x) < 0.06, a && b2 ? a.x + "/" + b2.x : "none");
+  check("높이 게이지: 막대 두께가 충분히 굵다(가로 13px 이상)", a && a.w >= 13, a && a.w);
+  check("높이 게이지는 세로형(data-gauge=vertical)", /data-gauge="vertical"/.test(WCAR_SUV.side));
+  check("높이 게이지 칼럼은 74~84px", (() => {
+    const w = parseFloat((/class="diag diag--gauge"[^>]*viewBox="0 0 ([\d.]+)/.exec(WCAR_SUV.side) || [])[1]);
+    return w >= 74 && w <= 84;
+  })(), (WCAR_SUV.side.match(/class="diag diag--gauge"[^>]*viewBox="0 0 ([\d.]+)/) || [])[1]);
   const g = WCAR_SUV.side;
   check("높이 게이지: 총 높이 큰 숫자", /data-el="gauge-total"[^>]*>\s*78/.test(g) || /data-el="gauge-total">78/.test(g), (g.match(/data-el="gauge-total">[^<]*/) || [])[0]);
+  check("높이 게이지: 트렁크 라벨", /data-el="gauge-total"[\s\S]{0,160}트렁크/.test(g));
   const gH = WCAR_SUV.f.perm.h, gM = STF.fitMargin(st("bugaboo-fox5"), WCAR_SUV.f);
   const gRoom = Math.round((WCAR_SUV.t.h - gH - gM) * 10) / 10;
   check("높이 게이지: 유모차 높이 막대", g.includes('data-el="gauge-stroller"') &&
     new RegExp('data-el="gauge-stroller-num">' + gH).test(g), (g.match(/data-el="gauge-stroller-num">[^<]*/) || [])[0]);
   check("높이 게이지: 주황 여유 띠", g.includes('data-el="gauge-buffer"') &&
-    (g.match(/data-el="gauge-buffer-num">\+[\d.]+</) || [])[0] === 'data-el="gauge-buffer-num">+' + gM + "<",
-    (g.match(/data-el="gauge-buffer-num">\+[\d.]+</) || [])[0]);
+    (g.match(/data-el="gauge-buffer-num">\+[\d.]+/) || [])[0] === 'data-el="gauge-buffer-num">+' + gM,
+    (g.match(/data-el="gauge-buffer-num">\+[\d.]+/) || [])[0]);
   check("높이 게이지: 남는 높이(+" + gRoom + ")", (g.match(/data-el="gauge-room">\+[\d.]+/) || [])[0] ===
     'data-el="gauge-room">+' + gRoom,
     (g.match(/data-el="gauge-room">[^<]*/) || [])[0]);
-  check("높이 게이지는 도면과 같은 폭으로 그려진다", (() => {
-    const fig = STF.figureHTML(WCAR_SUV.t, st("bugaboo-fox5"), WCAR_SUV.f,
-      { carrier: WCAR_SUV.carrier, pose: "auto" });
-    const pw = /class="diag diag--plan"[^>]*viewBox="0 0 ([\d.]+)/.exec(fig);
-    const gw = /class="diag diag--gauge"[^>]*viewBox="0 0 ([\d.]+)/.exec(fig);
-    return pw && gw && Math.abs(parseFloat(pw[1]) - parseFloat(gw[1])) < 0.6;
+  check("높이 게이지: 아래에서 위로 유모차 → 여유 → 남음 순서", (() => {
+    const yStroller = parseFloat((/data-el="gauge-stroller"/.test(g) && /<rect x="[\d.]+" y="([\d.]+)"[^>]*data-el="gauge-stroller"/.exec(g)[1]) || "0");
+    const yRoom = parseFloat((/<rect x="[\d.]+" y="([\d.]+)"[^>]*data-el="gauge-room-bar"/.exec(g) || [])[1]);
+    return yStroller > yRoom;
+  })());
+  check("높이 게이지는 도면 오른쪽 칸에 놓인다(같은 body 안)", (() => {
+    const fig = STF.figureHTML(WCAR_SUV.t, st("bugaboo-fox5"), WCAR_SUV.f, { carrier: WCAR_SUV.carrier, pose: "auto" });
+    const body = /<div class="diag-panel__body">([\s\S]*?)<\/div><\/div><\/div>/.exec(fig);
+    return !!(body && /diag-panel__plan/.test(body[1]) && /diag-panel__gauge/.test(body[1]) &&
+      body[1].indexOf("diag-panel__gauge") > body[1].indexOf("diag-panel__plan"));
   })());
   check("개구부 있는 차는 게이지에 입구 표기", WCAR_SEDAN.side.includes("입구") ||
     STF.renderHeightSVG({ w: 80.5, d: 106.5, h: 51.5, openingH: 39, segment: "세단" }, st("bugaboo-fox5"),
@@ -2095,8 +2157,8 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
   check("공유 카드 영역 배치: 비율 유지", fitCard && Math.abs(fitCard.w / fitCard.h - vb.w / vb.h) < 0.01);
 }
 
-/* ---------- 8-b. v3.18 — 유모차 자세(눕히기/세우기) + 탑뷰 헤드레스트 매핑 ---------- */
-console.log("\n== v3.18 자세 옵션 · 탑뷰 AI 에셋 ==");
+/* ---------- 8-b. v3.18~3.20 — 유모차 자세(눕히기/세우기)·90° 회전 + 탑뷰 헤드레스트 매핑 ---------- */
+console.log("\n== v3.18~3.20 자세·회전 · 탑뷰 AI 에셋 ==");
 {
   /* ① 옵션·정규화 */
   eq("POSE_OPTIONS 3개(자동·눕히기·세우기)", STF.POSE_OPTIONS.map((o) => o.id).join(","), "auto,flat,upright");
@@ -2105,18 +2167,20 @@ console.log("\n== v3.18 자세 옵션 · 탑뷰 AI 에셋 ==");
   eq("normalizePose flat 유지", STF.normalizePose("flat"), "flat");
   eq("poseLabel", STF.poseLabel("upright"), "세우기");
 
-  /* ② 허용 회전 — 눕히기는 2방향(가장 짧은 변이 높이), 세우기는 4방향 */
+  /* ② 허용 회전 — 눕히기는 2방향(가장 짧은 변이 높이), 세우기는 2방향(가장 긴 변이 높이) */
   const dims = item(60, 45, 90);                       // 최소 45 · 중간 60 · 최대 90
   const flatPerms = STF.posePerms(dims, "flat");
   const upPerms = STF.posePerms(dims, "upright");
   eq("auto 는 6방향 그대로", STF.posePerms(dims, "auto").length, 6);
   eq("눕히기는 2방향", flatPerms.length, 2);
-  eq("세우기는 4방향", upPerms.length, 4);
+  eq("세우기는 2방향(가장 긴 변만)", upPerms.length, 2, upPerms.length + "방향");
   const dimsArr = [dims.w, dims.d, dims.h];
   check("눕히기는 모두 높이 = 가장 짧은 변(45)",
     flatPerms.every((p) => dimsArr[p[2]] === 45), flatPerms.map((p) => dimsArr[p[2]]).join(","));
-  check("세우기는 높이가 최소변이 아님(60 또는 90)",
-    upPerms.every((p) => dimsArr[p[2]] === 60 || dimsArr[p[2]] === 90), upPerms.map((p) => dimsArr[p[2]]).join(","));
+  check("세우기는 모두 높이 = 가장 긴 변(90)",
+    upPerms.every((p) => dimsArr[p[2]] === 90), upPerms.map((p) => dimsArr[p[2]]).join(","));
+  check("세우기가 중간 변(60)을 높이로 잡지 않는다(v3.20 수정)",
+    upPerms.every((p) => dimsArr[p[2]] !== 60), upPerms.map((p) => dimsArr[p[2]]).join(","));
   check("정육면체처럼 세 변이 같아도 방향을 잃지 않는다", STF.posePerms(item(50, 50, 50), "flat").length === 6 ||
     STF.posePerms(item(50, 50, 50), "flat").length === 2, STF.posePerms(item(50, 50, 50), "flat").length);
 
@@ -2129,9 +2193,30 @@ console.log("\n== v3.18 자세 옵션 · 탑뷰 AI 에셋 ==");
   eq("evaluateFit 기본은 auto(기존 동작 유지)", fAuto.pose, "auto");
   check("auto 는 가장 유리한 방향(높이 45)", fAuto.perm.h === 45 && fAuto.status === "fit", JSON.stringify(fAuto.perm));
   check("눕히기: 높이 = 가장 짧은 변(45)", fFlat.perm.h === 45, JSON.stringify(fFlat.perm));
-  check("세우기: 높이 = 중간·긴 변(60 또는 90)", fUp.perm.h === 60 || fUp.perm.h === 90, JSON.stringify(fUp.perm));
-  check("세우기가 눕히기보다 높이 여유가 작다", fUp.clear.h < fFlat.clear.h, fUp.clear.h + " vs " + fFlat.clear.h);
+  /* 세우면 높이 90 > 트렁크 78 → 정상적으로 적재 불가(높이 초과) */
+  check("세우기: 높이 = 가장 긴 변(90)", fUp.missPerm && fUp.missPerm.h === 90, JSON.stringify(fUp.missPerm));
+  eq("세우기: 트렁크 높이가 모자라면 적재 불가", fUp.status, "no");
+  eq("세우기 불가 사유는 높이", fUp.missAxis, "h");
+  close("세우기 부족 12cm", fUp.deficit, 12);
   check("자세별 fit.pose 기록", fFlat.pose === "flat" && fUp.pose === "upright");
+
+  /* 오이스터4(57×37×70) — 세우면 높이 70, 바닥 57×37 (사용자가 짚은 버그) */
+  const oyster = st("oyster4");
+  const carn = { w: 127, d: 115, h: 108, segment: "MPV" };
+  const oUp = STF.evaluateFit(carn, oyster, { pose: "upright" });
+  check("오이스터4 세우기: 높이 70cm", oUp.perm && oUp.perm.h === 70, JSON.stringify(oUp.perm));
+  check("오이스터4 세우기: 바닥 57×37", oUp.perm && oUp.perm.w === 57 && oUp.perm.d === 37, JSON.stringify(oUp.perm));  const oFlat = STF.evaluateFit(carn, oyster, { pose: "flat" });
+  check("오이스터4 눕히기: 높이 37cm", oFlat.perm && oFlat.perm.h === 37, JSON.stringify(oFlat.perm));
+  check("오이스터4 눕히기: 바닥 57×70(순서 무관)", oFlat.perm && oFlat.perm.h === 37 &&
+    [oFlat.perm.w, oFlat.perm.d].sort((a, b) => a - b).join("×") === "57×70", JSON.stringify(oFlat.perm));
+  /* 낮은 트렁크(높이 60)에서는 세우기가 높이 초과로 불가 */
+  const lowT = { w: 127, d: 115, h: 60 };
+  check("낮은 트렁크(60cm): 오이스터4 세우기 불가(높이 초과)",
+    STF.evaluateFit(lowT, oyster, { pose: "upright" }).status === "no" &&
+    STF.evaluateFit(lowT, oyster, { pose: "upright" }).missAxis === "h",
+    JSON.stringify(STF.evaluateFit(lowT, oyster, { pose: "upright" }).missPerm));
+  check("낮은 트렁크(60cm): 눕히기는 들어간다", STF.evaluateFit(lowT, oyster, { pose: "flat" }).status === "fit");
+
   /* 눕히기로는 안 들어가지만 세우면 들어가는 트렁크 */
   const tightT = { w: 50, d: 100, h: 100 };
   check("눕히기 불가 · 세우기 가능 케이스",
@@ -2141,37 +2226,108 @@ console.log("\n== v3.18 자세 옵션 · 탑뷰 AI 에셋 ==");
   check("불가일 때도 허용 방향 안에서 가장 가까운 배치를 보여 준다",
     STF.evaluateFit(tightT, dims, { pose: "flat" }).missPerm !== null);
 
-  /* ④ 결과·비교·도면·공유 카드까지 같은 자세 */
+  /* ③-b v3.20 90° 회전 — 고른 배치의 가로·세로를 맞바꾼다 */
+  const rotCarn = { w: 127, d: 115, h: 108, segment: "MPV" };
+  const oUpRot = STF.evaluateFit(rotCarn, oyster, { pose: "upright", rotated: true });
+  check("회전: 바닥 57×37 → 37×57", oUpRot.perm && oUpRot.perm.w === 37 && oUpRot.perm.d === 57, JSON.stringify(oUpRot.perm));
+  eq("회전: 높이는 그대로(70)", oUpRot.perm && oUpRot.perm.h, 70);
+  check("회전: fit.rotated 기록", oUpRot.rotated === true && oUp.rotated === false);
+  check("회전해도 카니발에는 그대로 들어간다", oUpRot.status === "fit", oUpRot.status);
+  /* 폭이 좁은 트렁크 × 깊은 유모차 — 회전하면 폭이 모자라 적재 불가 */
+  const narrowT = { w: 60, d: 140, h: 110 };
+  const oFlatN = STF.evaluateFit(narrowT, oyster, { pose: "flat" });
+  const oFlatNR = STF.evaluateFit(narrowT, oyster, { pose: "flat", rotated: true });
+  check("회전 전: 바닥 57×70 이 좁은 폭(60)에 들어간다", oFlatN.status === "fit", JSON.stringify(oFlatN.perm));
+  check("회전 후: 바닥 70×57 은 폭 60을 넘어 적재 불가", oFlatNR.status === "no" && oFlatNR.missAxis === "w",
+    JSON.stringify(oFlatNR.missPerm) + " · " + oFlatNR.missAxis);
+  close("회전 후 폭 부족 10cm", oFlatNR.deficit, 10);
+  eq("회전 불가도 원래 자세는 들어갔다고 기록", oFlatNR.baseStatus, "fit");
+  /* 90° 회전은 auto 에서도 보이는 방향을 바꾼다 (auto 배치 70×57 → 57×70) */
+  const autoRot = STF.evaluateFit(rotCarn, oyster, { rotated: true });
+  check("auto + 회전: auto 배치를 그대로 돌린다", autoRot.perm && autoRot.perm.h === 37 && autoRot.perm.w === 57 && autoRot.perm.d === 70,
+    JSON.stringify(autoRot.perm));
+  /* 미확인 치수는 회전해도 미확인 */
+  eq("치수 미확인은 회전해도 unknown", STF.evaluateFit({ w: null, d: 100, h: 80 }, oyster, { rotated: true }).status, "unknown");
+
+  /* ④ 결과·비교·도면·공유 카드까지 같은 자세·회전 */
   const resAuto = STF.buildResults(pT, DATA.strollers, {}, "auto");
   const resUp = STF.buildResults(pT, DATA.strollers, {}, "upright");
   check("buildResults(pose) 가 행마다 자세를 반영", resUp.roomy.concat(resUp.tight, resUp.no).every((r) => r.fit.pose === "upright"));
   check("buildResults 자세에 따라 결과가 달라질 수 있다",
     resAuto.roomy.length !== resUp.roomy.length || resAuto.roomy.length + resAuto.tight.length !== resUp.roomy.length + resUp.tight.length ||
     resAuto.roomy[0].fit.perm.h !== resUp.roomy[0].fit.perm.h, resAuto.roomy.length + "/" + resUp.roomy.length);
+  const narrowResT = { w: 70, d: 140, h: 110 };
+  const resRot = STF.buildResults(narrowResT, DATA.strollers, {}, "auto", true);
+  check("buildResults(rotated) 가 행마다 회전을 반영",
+    resRot.roomy.concat(resRot.tight, resRot.no).every((r) => r.fit.rotated === true));
+  const resNoRot = STF.buildResults(narrowResT, DATA.strollers, {}, "auto");
+  check("buildResults(rotated) 결과가 회전 전과 다르다",
+    resRot.roomy.length + resRot.tight.length !== resNoRot.roomy.length + resNoRot.tight.length,
+    (resRot.roomy.length + resRot.tight.length) + " vs " + (resNoRot.roomy.length + resNoRot.tight.length));
   const cmpUp = STF.buildCompareRows(["stokke-yoyo3", "bugaboo-fox5"], pT, "carry20", "upright");
   check("buildCompareRows(pose) 반영", cmpUp.every((r) => r.fit.pose === "upright"));
+  const cmpRot = STF.buildCompareRows(["stokke-yoyo3", "oyster4"], rotCarn, "carry20", "upright", true);
+  check("buildCompareRows(rotated) 반영", cmpRot.every((r) => r.fit.rotated === true));
   const planUp = STF.renderPlanSVG(pT, pS, fUp, { pose: "upright" });
   check("위에서 보기: 세우기 배치가 도면에 그려진다", (() => {
     const b = strollerBoxOf(planUp, "plan-stroller");
-    return b && Math.abs(b.w / b.h - fUp.perm.w / fUp.perm.d) < 0.03;
+    return b && Math.abs(b.w / b.h - fUp.missPerm.w / fUp.missPerm.d) < 0.03;
   })());
   const metaUp = STF.shareCardMeta({ stroller: pS, fit: fUp, carrier: STF.evaluateCarrier(pT, fUp.perm), carrierAlt: false },
     pT, "기아 스포티지 (NQ5)", { pose: "upright" });
   check("공유 카드: 자세를 문구에 남긴다", /유모차 세우기/.test(metaUp.trunkSpec), metaUp.trunkSpec);
+  const metaRot = STF.shareCardMeta({ stroller: oyster, fit: oUpRot, carrier: null, carrierAlt: false },
+    rotCarn, "기아 카니발 (KA4)", { pose: "upright", rotated: true });
+  check("공유 카드: 90° 회전 문구", /90° 회전/.test(metaRot.trunkSpec), metaRot.trunkSpec);
   const metaAuto = STF.shareCardMeta({ stroller: pS, fit: fAuto, carrier: null, carrierAlt: false }, pT, "스포티지", {});
-  check("공유 카드: auto 면 자세 문구 없음", !/유모차 자동|유모차 세우기|유모차 눕히기/.test(metaAuto.trunkSpec), metaAuto.trunkSpec);
+  check("공유 카드: auto 면 자세 문구 없음", !/유모차 자동|유모차 세우기|유모차 눕히기|90° 회전/.test(metaAuto.trunkSpec), metaAuto.trunkSpec);
 
   /* ⑤ 화면·URL·계측 */
   const figPose = STF.figureHTML(pT, pS, fUp, { pose: "upright" });
-  check("도면 위 자세 칩 3개", (figPose.match(/class="posechip/g) || []).length === 3);
+  check("도면 위 자세 칩 3개 + 90° 회전 버튼", (figPose.match(/class="posechip/g) || []).length === 4 &&
+    /class="posechip posechip--rot" data-rot="1"/.test(figPose), (figPose.match(/class="posechip[^"]*"/g) || []).join(","));
   check("선택한 자세만 활성", /class="posechip is-active" data-pose="upright"/.test(figPose));
   check("자세 칩은 라디오 역할(접근성)", /role="radiogroup" aria-label="유모차 자세"/.test(figPose) &&
     (figPose.match(/role="radio"/g) || []).length === 3);
+  check("회전 버튼은 토글(aria-pressed)", /data-rot="1" aria-pressed="false"/.test(figPose));
+  const figRot = STF.figureHTML(pT, pS, fUp, { pose: "upright", rotated: true });
+  check("회전 켜면 버튼이 눌린 상태", /posechip posechip--rot is-active" data-rot="1" aria-pressed="true"/.test(figRot));
+  /* 추가 9 — 목록 카드(compact)도 자세·회전 줄을 그린다(짧은 이름으로 한 줄) */
+  const figCompact = STF.figureHTML(pT, pS, fUp, { pose: "upright", compact: true });
+  check("compact 카드에도 자세 칩 3개 + 회전 버튼", (figCompact.match(/class="posechip/g) || []).length === 4 &&
+    /posepick/.test(figCompact) && /data-rot="1"/.test(figCompact), (figCompact.match(/class="posechip[^"]*"/g) || []).join(","));
+  check("compact 카드는 짧은 이름(자동·눕히기·세우기)으로 한 줄", /data-pose="auto"[^>]*>자동</.test(figCompact) &&
+    /data-pose="flat"[^>]*>눕히기</.test(figCompact) && /data-pose="upright"[^>]*>세우기</.test(figCompact) &&
+    !/posepick__label/.test(figCompact), (figCompact.match(/>자동<|>눕히기<|>세우기</g) || []).join(","));
+  check("compact 카드에서도 지금 자세·회전이 표시된다", /class="posechip is-active" data-pose="upright"/.test(figCompact) &&
+    /posechip--rot is-active" data-rot="1"/.test(STF.figureHTML(pT, pS, fUp, { pose: "upright", compact: true, rotated: true })));
   check("URL: pose=flat 기록", /(^|&)pose=flat(&|$)/.test(STF.buildQueryFromState({ pose: "flat", carId: "sportage-nq5" })));
   check("URL: auto 는 기록하지 않음", !/pose=/.test(STF.buildQueryFromState({ pose: "auto", carId: "sportage-nq5" })));
   eq("URL 복원: pose=upright", STF.stateFromQuery("?car=sportage-nq5&pose=upright").pose, "upright");
   eq("URL 복원: 잘못된 pose 무시", STF.stateFromQuery("?car=sportage-nq5&pose=sideways").pose, null);
+  check("URL: rot=1 기록", /(^|&)rot=1(&|$)/.test(STF.buildQueryFromState({ rotated: true, carId: "sportage-nq5" })));
+  check("URL: 회전 안 하면 rot 없음", !/rot=/.test(STF.buildQueryFromState({ rotated: false, carId: "sportage-nq5" })));
+  eq("URL 복원: rot=1", STF.stateFromQuery("?car=sportage-nq5&rot=1").rotated, true);
+  eq("URL 복원: rot 없음", STF.stateFromQuery("?car=sportage-nq5").rotated, false);
   check("GA4 select_pose 이벤트", /track\("select_pose"/.test(appSrc3) && /pose_label/.test(appSrc3));
+  check("GA4 rotate_stroller 이벤트", /track\("rotate_stroller"/.test(appSrc3));
+
+  /* ⑤-b v3.20 탑뷰 유모차 모양 — 눕힘 vs 세움 구분 + 90° 회전 반영 */
+  const planFlatTop = STF.renderPlanSVG(rotCarn, oyster, oFlat, {});
+  check("탑뷰: 눕힘 자세 표시(data-stance=flat)", /data-el="plan-stroller" data-stance="flat" data-rotated="0"/.test(planFlatTop));
+  check("탑뷰 눕힘: 캐노피 넓은 윗면 + 바퀴 4짝", (planFlatTop.match(/data-el="plan-wheel"/g) || []).length === 4 &&
+    planFlatTop.includes('data-el="plan-stroller-canopy"') && !planFlatTop.includes('data-el="plan-frame"'));
+  check("탑뷰 세움: 프레임 두 줄 + U자 손잡이 아치", /data-el="plan-stroller" data-stance="upright"/.test(planUp) &&
+    planUp.includes('data-el="plan-frame"') && planUp.includes('data-el="plan-stroller-handle"') &&
+    (planUp.match(/data-el="plan-wheel"/g) || []).length === 4);
+  check("탑뷰 눕힘/세움 그림이 서로 다르다", !planFlatTop.includes('data-el="plan-frame"') && planUp.includes('data-el="plan-frame"'));
+  const planRot = STF.renderPlanSVG(rotCarn, oyster, oUpRot, {});
+  check("탑뷰 90° 회전: 그룹이 중심 기준 90° 돈다", /data-el="plan-stroller"[^>]*data-rotated="1"[^>]*transform="rotate\(90 [\d.]+ [\d.]+\)"/.test(planRot),
+    (planRot.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("탑뷰 90° 회전: 박스는 바뀐 perm.w × perm.d", (() => {
+    const b = strollerBoxOf(planRot, "plan-stroller");
+    return b && b.w < b.h && Math.abs(b.w / b.h - 37 / 57) < 0.06;
+  })(), JSON.stringify(strollerBoxOf(planRot, "plan-stroller")));
 
   /* ⑥ 탑뷰 헤드레스트 매핑 — 전 차종 */
   const mapBad = [];
@@ -2198,6 +2354,25 @@ console.log("\n== v3.18 자세 옵션 · 탑뷰 AI 에셋 ==");
   eq("MPV → 3헤드레스트", STF.planPhotoKey({ w: 127, d: 115, h: 108, segment: "MPV" }), "3hr");
   check("탑뷰 사진 3종이 모두 정의됨", ["2hr", "3hr", "sedan"].every((k) =>
     /^assets\/plan-trunk-[a-z0-9]+\.webp$/.test(STF.PLAN_PHOTO[k].src) && STF.PLAN_PHOTO[k].open.w > 0.5));
+
+  /* ⑦ v3.20 — 빈 회색 점선 박스·점 인디케이터 제거, 점선은 버퍼·캐리어에만 */
+  {
+    const few = [drawBoth("carnival-ka4", "oyster4"), drawBoth("sportage-nq5", "bugaboo-fox5"),
+      drawBoth("avante", "stokke-xploryx")];
+    check("탑뷰에 빈 회색 점선 박스 없음", few.every((d) => !/rgba\(15,23,42,\.04\)/.test(d.plan)),
+      few.map((d) => /rgba\(15,23,42,\.04\)/.test(d.plan)).join(","));
+    check("탑뷰 점선(dasharray 3 3) 자체가 없다", few.every((d) => !/stroke-dasharray="3 3"/.test(d.plan)));
+    const dashedIds = new Set();
+    few.forEach((d) => { (d.plan.match(/stroke-dasharray="[^"]*" data-el="([^"]+)"/g) || []).forEach((m) => dashedIds.add(m)); });
+    check("탑뷰 점선은 실사용 버퍼·캐리어뿐", dashedIds.size > 0 && Array.from(dashedIds).every((m) => /real-buffer|carrier/.test(m)),
+      Array.from(dashedIds).join(" | "));
+    const figAll = STF.figureHTML({ w: 127, d: 115, h: 108, segment: "MPV" }, st("oyster4"),
+      STF.evaluateFit({ w: 127, d: 115, h: 108, segment: "MPV" }, st("oyster4")), {});
+    check("도면 하단 범례 줄에 점 인디케이터 없음(v3.20)", !/diag-dots|diag-dot\b/.test(figAll));
+    check("범례는 오른쪽 정렬 점 없이 범례만", /<div class="diag-foot"><span class="diag__legend">/.test(figAll));
+    check("세로 게이지는 가로 막대(barY) 구조가 아니다", !/data-el="gauge-track"[^>]*height="22"/.test(WCAR_SUV.side) &&
+      /data-gauge="vertical"/.test(WCAR_SUV.side));
+  }
 
   /* ⑦ 콤팩트 카드도 자세·사진 도면을 그린다(글자만 생략) */
   const planUpC = STF.renderPlanSVG(pT, pS, fUp, { compact: true, pose: "upright" });

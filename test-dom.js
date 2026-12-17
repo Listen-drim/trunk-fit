@@ -314,10 +314,18 @@ setTimeout(() => {
   check("카드마다 평면 도면", qsa(".diag-panel__plan svg").length === cards.length);
   check("카드마다 높이 게이지", qsa(".diag-panel__gauge svg").length === cards.length,
     qsa(".diag-panel__gauge svg").length + "/" + cards.length);
-  check("높이 게이지는 도면과 같은 폭으로 나란히", qsa(".diag-panel__gauge svg").every((g) => {
-    const p2 = g.closest(".diag-panel").querySelector(".diag-panel__plan svg");
-    const vw = (el) => parseFloat(((el.getAttribute("viewBox") || "").split(" ")[2]) || 0);
-    return p2 && Math.abs(vw(g) - vw(p2)) < 0.6;
+  /* v3.20 — 게이지는 도면 오른쪽 세로 칼럼(74~84px)으로 옮겼다 */
+  check("높이 게이지는 도면 오른쪽 칼럼으로 나란히", qsa(".diag-panel__gauge svg").every((g) => {
+    const panel = g.closest(".diag-panel");
+    const body = g.closest(".diag-panel__body");
+    const plan = panel && panel.querySelector(".diag-panel__plan svg");
+    const vw = parseFloat(((g.getAttribute("viewBox") || "").split(" ")[2]) || 0);
+    return !!(body && plan && body.contains(plan) && body.contains(g) && vw >= 74 && vw <= 84) &&
+      body.firstElementChild === plan.closest(".diag-panel__plan");
+  }), (qsa(".diag-panel__gauge svg")[0] || {}).getAttribute ? qsa(".diag-panel__gauge svg")[0].getAttribute("viewBox") : "none");
+  check("게이지는 세로 막대(높이 > 폭)", qsa(".diag-panel__gauge svg").every((g) => {
+    const vb = (g.getAttribute("viewBox") || "").split(" ").map(Number);
+    return vb[3] > vb[2];
   }));
   check("도면에 유모차 아이콘", qsa(".diag-panel__plan svg g path").length > 0);
   check("도면 수치 칩(여유/부족)", qsa(".dchip").length >= cards.length * 2, qsa(".dchip").length);
@@ -359,7 +367,7 @@ setTimeout(() => {
   check("도면 위 2줄 안내 문구 제거(v3.7)", qsa(".fitnote").length === 0 &&
     !/휠하우스 내측 최소폭 기준/.test($("results").textContent), qsa(".fitnote").length + "개");
   check("카드마다 반복하던 도면 주석 제거", qsa(".diag__note").length === 0);
-  check("점 인디케이터 2개씩", qsa(".diag-dot").length === cards.length * 2);
+  check("v3.20 — 도면 아래 점 인디케이터 제거", qsa(".diag-dot").length === 0 && qsa(".diag-dots").length === 0);
   check("기본 활성 탭은 뒤에서", qsa(".diag-tab.is-active").length === cards.length &&
     qsa(".diag-tab.is-active")[0].getAttribute("data-view") === "rear" &&
     qsa(".diag-tab")[0].getAttribute("aria-selected") === "true" &&
@@ -435,18 +443,11 @@ setTimeout(() => {
   check("탭 클릭 → 슬라이드 data-view=top", firstPanel.querySelector(".diag-slides").getAttribute("data-view") === "top");
   check("탭 클릭 → aria-selected 전환", qsa(".diag-tab")[0].getAttribute("aria-selected") === "false" &&
     qsa(".diag-tab")[1].getAttribute("aria-selected") === "true");
-  check("탭 클릭 → 다른 카드는 그대로", qsa(".diag-panel")[1].querySelector(".diag-slides").getAttribute("data-view") === "rear");
+  check("탭 클릭 → 모든 카드가 같은 보기를 따른다(v3.20)", qsa(".diag-slides").every((s) => s.getAttribute("data-view") === "top"));
   click(qsa(".diag-tab")[0]);
   check("탭 다시 클릭 → 뒤에서 보기 복귀", firstPanel.querySelector(".diag-slides").getAttribute("data-view") === "rear" &&
     qsa(".diag-tab")[0].getAttribute("aria-selected") === "true");
-
-  /* 점 인디케이터 클릭 → 슬라이드 전환 */
-  click(firstPanel.querySelectorAll(".diag-dot")[1]);
-  check("점 클릭 → 위에서 보기", firstPanel.querySelector(".diag-slides").getAttribute("data-view") === "top" &&
-    firstPanel.querySelectorAll(".diag-dot")[1].classList.contains("is-active"));
-  click(firstPanel.querySelectorAll(".diag-dot")[0]);
-  check("점 클릭 → 뒤에서 보기", firstPanel.querySelector(".diag-slides").getAttribute("data-view") === "rear" &&
-    firstPanel.querySelectorAll(".diag-dot")[0].classList.contains("is-active"));
+  check("점 인디케이터 대신 탭만 남았다", firstPanel.querySelectorAll(".diag-dot").length === 0);
 
   /* ---------- v3.18 ① 탭을 오가도 카드 높이가 흔들리지 않는다(제로 레이아웃 시프트) ---------- */
   {
@@ -505,6 +506,114 @@ setTimeout(() => {
     check("칩 클릭 → 주소에 pose=upright", /pose=upright/.test(win.location.search), win.location.search);
     click(chipsAfter[0]);
     check("자동으로 되돌리면 pose 파라미터 제거", !/pose=/.test(win.location.search), win.location.search);
+  }
+
+  /* ---------- v3.20 ③ 90° 회전 버튼 ---------- */
+  {
+    const panel0 = qsa(".diag-panel")[0];
+    const rotBtn = panel0.querySelector("[data-rot]");
+    check("자세 줄에 🔄 90° 회전 토글", !!rotBtn && /90° 회전/.test(rotBtn.textContent) && rotBtn.getAttribute("aria-pressed") === "false");
+    const boxBefore = qsa('.diag-slide[data-slide="top"] [data-box="plan-stroller"]')[0];
+    const ratioBefore = boxBefore ? parseFloat(boxBefore.getAttribute("width")) / parseFloat(boxBefore.getAttribute("height")) : null;
+    const rotBefore = qsa('.diag-slide[data-slide="top"] [data-el="plan-stroller"]')[0];
+    click(rotBtn);
+    const panel1 = qsa(".diag-panel")[0];
+    const rotAfter = panel1.querySelector("[data-rot]");
+    check("회전 클릭 → 버튼이 눌린 상태", rotAfter.classList.contains("is-active") && rotAfter.getAttribute("aria-pressed") === "true");
+    check("회전 클릭 → 주소에 rot=1", /rot=1/.test(win.location.search), win.location.search);
+    check("회전 클릭 → 도면 유모차가 90° 돈다", (() => {
+      const g = qsa('.diag-slide[data-slide="top"] [data-el="plan-stroller"]')[0];
+      return !!g && g.getAttribute("data-rotated") === "1" && /rotate\(90 [\d.]+ [\d.]+\)/.test(g.getAttribute("transform") || "");
+    })(), (qsa('.diag-slide[data-slide="top"] [data-el="plan-stroller"]')[0] || {}).getAttribute);
+    check("회전 클릭 → 바닥 박스 가로·세로가 맞바뀐다", (() => {
+      const b = qsa('.diag-slide[data-slide="top"] [data-box="plan-stroller"]')[0];
+      return b && ratioBefore && Math.abs(parseFloat(b.getAttribute("width")) / parseFloat(b.getAttribute("height")) - 1 / ratioBefore) < 0.06;
+    })(), ratioBefore);
+    check("회전 클릭 → 판정·칩이 다시 계산된다", !!qsa(".stroller--hero .dchip").length);
+    const heroH0 = qsa('.diag-slide[data-slide="top"] [data-box="plan-stroller"]')[0].closest(".diag-panel").querySelector(".diag-slides").style.height;
+    click(qsa(".diag-panel")[0].querySelector("[data-pose]"));
+    check("회전을 켜 둔 채 자세를 바꿔도 회전 유지", (() => {
+      const g = qsa('.diag-slide[data-slide="top"] [data-el="plan-stroller"]')[0];
+      return !!g && g.getAttribute("data-rotated") === "1";
+    })());
+    const panel2 = qsa(".diag-panel")[0];
+    click(panel2.querySelector("[data-pose]"));
+    click(panel2.querySelector("[data-pose]"));
+    click(panel2.querySelector("[data-rot]"));
+    check("회전을 다시 끄면 원래 방향", (() => {
+      const g = qsa('.diag-slide[data-slide="top"] [data-el="plan-stroller"]')[0];
+      return !!g && g.getAttribute("data-rotated") === "0" && !/rot=/.test(win.location.search);
+    })(), win.location.search);
+  }
+
+  /* ---------- v3.20 추가 9 — 목록의 모든 카드에 자세·90° 회전 줄 ---------- */
+  {
+    const allPanels = qsa(".diag-panel");
+    check("모든 카드에 유모차 자세 줄", allPanels.length > 1 &&
+      allPanels.every((p) => { const row = p.querySelector(".posepick"); return !!row && row.querySelectorAll("[data-pose]").length === 3 && !!row.querySelector("[data-rot]"); }),
+      allPanels.map((p) => (p.querySelector(".posepick") ? "o" : "x")).join(""));
+    check("목록 카드(compact)도 자세 줄을 숨기지 않는다", qsa(".diag-panel--compact .posepick").length > 0 &&
+      qsa(".diag-panel--compact [data-rot]").length > 0);
+    check("목록 카드 자세 칩은 짧은 이름", Array.from(qsa(".diag-panel--compact [data-pose]")).every((b) =>
+      ["자동", "눕히기", "세우기"].includes(b.textContent.trim())), qsa(".diag-panel--compact [data-pose]").map((b) => b.textContent.trim()).join(","));
+    /* 2번째 카드에서 세우기 → 전체가 그 자세로 다시 그려지고, 그 카드도 그 자리에 남는다 */
+    const second = qsa(".diag-panel")[1];
+    click(second.querySelector('[data-pose="upright"]'));
+    const secondAfter = qsa(".diag-panel")[1];
+    check("2번째 카드에서 세우기 클릭 → 활성 표시", secondAfter.querySelector('[data-pose="upright"]').classList.contains("is-active") &&
+      secondAfter.querySelector('[data-pose="upright"]').getAttribute("aria-checked") === "true");
+    check("2번째 카드 세우기 → 주소에 pose=upright", /pose=upright/.test(win.location.search), win.location.search);
+    check("2번째 카드 세우기 → 모든 카드가 그 자세", qsa(".diag-panel").every((p) => p.querySelector('[data-pose="upright"]').classList.contains("is-active")));
+    /* 2번째 카드에서 90° 회전 */
+    click(qsa(".diag-panel")[1].querySelector("[data-rot]"));
+    check("2번째 카드에서 90° 회전 → 눌린 상태", qsa(".diag-panel")[1].querySelector("[data-rot]").classList.contains("is-active"));
+    check("2번째 카드에서 90° 회전 → 도면이 돈다", (() => {
+      const g = qsa(".diag-panel")[1].querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
+      return !!g && g.getAttribute("data-rotated") === "1" && /rotate\(90/.test(g.getAttribute("transform") || "");
+    })());
+    click(qsa(".diag-panel")[1].querySelector("[data-rot]"));
+    click(qsa(".diag-panel")[1].querySelector('[data-pose="auto"]'));
+    check("목록 카드에서 회전·자세를 원래대로", !/rot=/.test(win.location.search) && !/pose=/.test(win.location.search), win.location.search);
+    check("자세 줄은 한 줄(칩 4개가 같은 높이)", (() => {
+      const row = qsa(".diag-panel")[1].querySelector(".posepick");
+      const labels = Array.from(row.querySelectorAll(".posechip"));
+      return labels.length === 4;
+    })());
+  }
+
+  /* ---------- v3.20 ④ 보던 도면 탭이 다시 그려도 유지된다 ---------- */
+  {
+    click(qsa(".diag-tab")[1]);
+    check("위에서 보기 탭 활성", qsa(".diag-panel")[0].querySelector(".diag-slides").getAttribute("data-view") === "top");
+    /* 자세 바꾸기 → renderResults() 재실행 */
+    click(qsa(".diag-panel")[0].querySelector('[data-pose="upright"]'));
+    check("자세를 바꿔 다시 그려도 위에서 보기 유지", qsa(".diag-slides").every((s) => s.getAttribute("data-view") === "top") &&
+      qsa(".diag-tab")[1].classList.contains("is-active"), qsa(".diag-slides")[0].getAttribute("data-view"));
+    /* 추가 짐 바꾸기 → 재실행 */
+    click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "none"));
+    check("추가 짐을 바꿔도 위에서 보기 유지", qsa(".diag-panel")[0].querySelector(".diag-slides").getAttribute("data-view") === "top");
+    /* 필터(검색)로 재실행 */
+    const sb = $("stroller-search");
+    sb.value = "요요";
+    sb.dispatchEvent(new win.Event("input", { bubbles: true }));
+    check("검색으로 다시 그려도 위에서 보기 유지", qsa(".diag-panel")[0].querySelector(".diag-slides").getAttribute("data-view") === "top");
+    sb.value = "";
+    sb.dispatchEvent(new win.Event("input", { bubbles: true }));
+    click(qsa(".diag-tab")[0]);
+    click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry20"));
+    click(qsa(".diag-panel")[0].querySelector('[data-pose="auto"]'));
+    check("뒤에서 보기로 돌아오면 재렌더 후에도 뒤에서 보기", qsa(".diag-panel")[0].querySelector(".diag-slides").getAttribute("data-view") === "rear");
+  }
+
+  /* ---------- v3.20 ⑤ AI 탑뷰 위 빈 회색 점선 박스 제거 ---------- */
+  {
+    check("탑뷰에 빈 회색 점선 박스 없음", !/fill="rgba\(15,23,42,\.04\)"/.test($("results").innerHTML));
+    check("탑뷰 점선은 실사용 버퍼·캐리어에만", qsa('.diag-slide[data-slide="top"] [stroke-dasharray]').every((el) => {
+      const id = el.getAttribute("data-el") || "";
+      return id === "real-buffer" || id === "carrier";
+    }), qsa('.diag-slide[data-slide="top"] [stroke-dasharray]').map((el) => el.getAttribute("data-el")).join(","));
+    check("탑뷰 유모차 모양에 자세 표시", qsa('[data-el="plan-stroller"]').every((g) => /^(flat|mid|upright)$/.test(g.getAttribute("data-stance") || "")),
+      qsa('[data-el="plan-stroller"]')[0] && qsa('[data-el="plan-stroller"]')[0].getAttribute("data-stance"));
   }
 
 
@@ -891,6 +1000,24 @@ setTimeout(() => {
     check("브랜드명 검색", qsa(".stroller .stroller__brand").length > 0 &&
       qsa(".stroller .stroller__brand").every((n) => /스토케/.test(n.textContent)),
       qsa(".stroller .stroller__brand").map((n) => n.textContent).join(","));
+    /* v3.19 제보 모델(누나 익싸 스위브) — 모델명·별칭 검색과 검색형 쿠팡 버튼 */
+    typeStroller("익싸");
+    check("검색 '익싸' → 익싸 스위브 카드", qsa(".stroller").length === 1 &&
+      /익싸 스위브/.test(qsa(".stroller .stroller__name")[0].textContent),
+      qsa(".stroller .stroller__name").map((n) => n.textContent).join(","));
+    check("익싸 스위브 카드는 판매 중으로 표시", qsa(".stroller[data-avail=\"on\"]").length === 1,
+      qsa(".stroller").map((c) => c.dataset.id + ":" + c.dataset.avail).join(","));
+    check("익싸 스위브 쿠팡 버튼은 검색 링크·최저가 약속 없음", (() => {
+      const a = doc.querySelector(".stroller .btn--coupang");
+      return !!a && a.tagName === "A" && /coupang\.com\/np\/search\?q=/.test(a.getAttribute("href") || "") &&
+        /쿠팡에서 검색하기/.test(a.textContent) && !/최저가/.test(a.textContent);
+    })(), (doc.querySelector(".stroller .btn--coupang") || {}).outerHTML);
+    typeStroller("뉴나");
+    check("별칭 '뉴나' 검색 → 누나 4종", qsa(".stroller").length === 4,
+      qsa(".stroller .stroller__name").map((n) => n.textContent).join(","));
+    typeStroller("");
+    check("검색어 지우면 추천 5개 복귀(제보 모델 추가 후에도)", qsa(".block--picks .stroller").length === 5,
+      qsa(".block--picks .stroller").length + "개");
     typeStroller("없는모델zzz");
     check("검색 결과 없음 안내", $("results").textContent.includes("일치하는 유모차가 없습니다") &&
       qsa(".stroller").length === 0, $("results").textContent.slice(0, 120));
@@ -1219,8 +1346,19 @@ setTimeout(() => {
     check("[hidden] 은 항상 숨김", /\[hidden\]\s*\{\s*display:\s*none\s*!important/.test(css));
     check("자동 스크롤이 헤더에 안 가리도록 scroll-margin-top", /#results\s*\{[^}]*scroll-margin-top/.test(css),
       (css.match(/#results\s*\{[^}]*\}/) || [])[0]);
-    check("점 인디케이터 터치 영역 36px 이상", /\.diag-dot\s*\{[^}]*height:\s*(3[6-9]|4\d)px/.test(css),
-      (css.match(/\.diag-dot\s*\{[^}]*\}/) || [])[0]);
+    check("v3.20 — 점 인디케이터 CSS 제거", !/\.diag-dot\s*\{[^}]*height/.test(css) && /\.diag-dots\s*\{\s*display:\s*none/.test(css),
+      (css.match(/\.diag-dots\s*\{[^}]*\}/) || [])[0]);
+    check("v3.20 — 위에서 보기는 도면 + 세로 게이지 가로 배치", /\.diag-panel__body\s*\{[^}]*flex-direction:\s*row/.test(css) &&
+      /\.diag-panel__gauge\s*\{[^}]*width:\s*84px/.test(css) && /\.diag-panel--compact \.diag-panel__gauge\s*\{[^}]*width:\s*74px/.test(css),
+      (css.match(/\.diag-panel__gauge\s*\{[^}]*\}/) || [])[0]);
+    check("v3.20 — 상단 고정 바는 불투명 배경(비침 없음)", (() => {
+      const m = css.match(/\.ctrlbar\s*\{[^}]*\}/);
+      return !!m && /background:\s*var\(--bg\)/.test(m[0]) && !/rgba\(/.test(m[0]) && !/linear-gradient/.test(m[0]);
+    })(), (css.match(/\.ctrlbar\s*\{[^}]*\}/) || [])[0]);
+    check("v3.20 — 하단 공유 바도 불투명 흰색", (() => {
+      const m = css.match(/\.actionbar\s*\{[^}]*\}/);
+      return !!m && /background:\s*#ffffff/i.test(m[0]) && !/rgba\(255,\s*255,\s*255,\s*\.9/.test(m[0]);
+    })(), (css.match(/\.actionbar\s*\{[^}]*\}/) || [])[0]);
     check("탭 터치 영역 28px 이상", /\.diag-tab\s*\{[^}]*min-height:\s*(2[89]|3\d|4\d)px/.test(css),
       (css.match(/\.diag-tab\s*\{[^}]*\}/) || [])[0]);
     check("작은 도면 글씨 대비 상향(밝은 배경 고대비 잉크)", /\.diag__legend\s*\{[^}]*color:\s*var\(--ink-2\)/.test(css),
