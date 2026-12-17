@@ -63,7 +63,9 @@ async function waitSlideSettled(page, view) {
   /* ① SUV — 스포티지 NQ5 + 20인치 기내 캐리어 */
   await page.goto(BASE + "?car=sportage-nq5&cargo=carry20", { waitUntil: "networkidle0" });
   await page.waitForSelector(".stroller--hero .diag-panel", { timeout: 25000 });
-  await wait(700);
+  await wait(1200);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await wait(250);
   out.suv = await shotInfo("v317-live-suv-rear.png");
   out.suvInfo = await page.evaluate(() => {
     const svg = document.querySelector('.stroller--hero .diag-slide[data-slide="rear"] svg');
@@ -79,7 +81,9 @@ async function waitSlideSettled(page, view) {
   /* ② 세단 — 아반떼 CN7 */
   await page.goto(BASE + "?car=avante&cargo=carry20", { waitUntil: "networkidle0" });
   await page.waitForSelector(".stroller--hero .diag-panel", { timeout: 25000 });
-  await wait(600);
+  await wait(1100);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await wait(250);
   out.sedan = await shotInfo("v317-live-sedan-rear.png");
 
   /* ③ 위에서 보기 */

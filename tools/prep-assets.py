@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "assets")
+SRC = os.path.join(os.path.dirname(ROOT), "trunk-fit-ai-src")  # AI 원본 PNG(미니앱 폴더 밖)
 
 TRUNKS = ["trunk-suvM", "trunk-suvS", "trunk-sedan", "trunk-van", "trunk-kei"]
 ITEMS = {
@@ -33,7 +34,7 @@ def flood_edges(mask_img):
 
 
 def cut(name, out_name, pure_white, max_w=920, erode=True):
-    src = os.path.join(ASSETS, name + ".png")
+    src = os.path.join(SRC, name + ".png")
     im = Image.open(src).convert("RGB")
     a = np.asarray(im).astype(int)
     mn, mx = a.min(axis=2), a.max(axis=2)
