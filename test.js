@@ -133,6 +133,34 @@ eq("카니발 + 폭스5 = 여유 적재", r.rating, "roomy");
 r = STF.evaluateFit(car("casper"), st("stokke-yoyo3"));
 eq("캐스퍼(폭 미확인)는 판정 보류", r.status, "unknown");
 
+/* ---------- 3-b. 수입차 확장분 ---------- */
+console.log("== 수입차 확장분 ==");
+const IMPORT_BRANDS = ["BMW", "벤츠", "볼보", "아우디", "폭스바겐", "미니", "렉서스"];
+const importCars = DATA.cars.filter((c) => IMPORT_BRANDS.includes(c.brand));
+check("수입차 브랜드 7개 추가", IMPORT_BRANDS.every((b) => DATA.cars.some((c) => c.brand === b)), IMPORT_BRANDS.join(","));
+check("수입차 12종 이상", importCars.length >= 12, importCars.length + "종");
+check("수입차 모두 w·d·h 확보", importCars.every((c) => STF.hasDims(c)),
+  importCars.filter((c) => !STF.hasDims(c)).map((c) => c.id).join(","));
+check("수입차 출처가 실측 기관", importCars.every((c) => /km77|RiDC|WillThisFitMyCar|ADAC|Ausfahrt|공식/.test(c.source.label + c.source.url)),
+  importCars.filter((c) => !/km77|RiDC|WillThisFitMyCar|ADAC|Ausfahrt|공식/.test(c.source.label + c.source.url)).map((c) => c.id).join(","));
+check("BMW 5시리즈 휠하우스 사이 폭 81cm", car("bmw-5-g30").w === 81, car("bmw-5-g30").w);
+check("볼보 XC60 천장 높이 76cm", car("volvo-xc60").h === 76, car("volvo-xc60").h);
+check("수입차 브랜드 칩이 순서대로 잡히는 데이터", DATA.cars.filter((c) => c.brand === "BMW").length === 5);
+r = STF.evaluateFit(car("volvo-xc60"), st("joolz-day5"));
+eq("XC60 + 줄즈 데이5 = 적재 가능", r.status, "fit");
+r = STF.evaluateFit(car("bmw-5-g30"), st("bugaboo-fox5"));
+eq("BMW 5 + 폭스5 = 여유 적재", r.rating, "roomy");
+r = STF.evaluateFit(car("benz-c-w206"), st("cybex-melio-carbon"));
+eq("C클래스 + 멜리오 카본 = 딱 맞음", r.rating, "tight");
+
+/* 신규 유모차 8종 */
+const NEW_STROLLERS = ["bugaboo-bee6", "inglesina-electa", "joolz-day5", "cybex-melio-carbon",
+  "hamilton-x1plus", "whyup-genie-s3", "silvercross-clic2", "ryan-nest-compact"];
+check("신규 유모차 8종 모두 있음", NEW_STROLLERS.every((id) => !!st(id)),
+  NEW_STROLLERS.filter((id) => !st(id)).join(","));
+check("신규 유모차 모두 딥링크 보유", NEW_STROLLERS.every((id) => /^https:\/\/link\.coupang\.com\/a\//.test(st(id).coupangUrl)));
+check("와이업 지니에스3 접이 42×25×58", st("whyup-genie-s3").w === 42 && st("whyup-genie-s3").d === 25 && st("whyup-genie-s3").h === 58);
+
 /* ---------- 4. 결과 집계·필터 ---------- */
 console.log("== 결과 집계·필터 ==");
 const all = STF.buildResults(car("sportage-nq5"), DATA.strollers, { type: "전체" });
@@ -387,7 +415,10 @@ DATA.cars.forEach((c3) => {
     if (!m3) { rearBad++; return; }
     const perm3 = f3.perm || f3.missPerm;
     const ratio = parseFloat(m3[3]) / parseFloat(m3[4]);
-    const want = perm3.w / perm3.h;
+    // 후면 뷰는 트렁크 높이를 넘는 부분을 잘라 그리므로, 잘린 경우엔 그려진 높이로 비교한다
+    const capH3 = t3.h + Math.max(8, t3.h * 0.42);
+    const drawnH = Math.min(perm3.h, capH3);
+    const want = perm3.w / drawnH;
     if (Math.abs(ratio - want) > 0.03) rearPropBad++;
   });
 });
@@ -441,7 +472,7 @@ DATA.strollers.forEach((s) => {
   check("쿠팡 검색어 있음: " + s.id, typeof s.keyword === "string" && s.keyword.trim().length > 0);
   if (s.coupangUrl) couponUrls.push(s.coupangUrl);
 });
-check("쿠팡 링크 21종 전부", couponUrls.length === DATA.strollers.length && DATA.strollers.length === 21,
+check("쿠팡 링크 29종 전부", couponUrls.length === DATA.strollers.length && DATA.strollers.length === 29,
   couponUrls.length + "/" + DATA.strollers.length);
 check("쿠팡 링크 중복 없음", new Set(couponUrls).size === couponUrls.length,
   couponUrls.length + "개 중 고유 " + new Set(couponUrls).size + "개");
