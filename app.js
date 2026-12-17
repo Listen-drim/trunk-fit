@@ -851,8 +851,9 @@
     if (innerW * s > availW) s = availW / innerW;
 
     /* 트렁크 입구(뒤)가 캔버스 하단 기준선 — 깊은 차는 위로 길게, 짧은 차는 짧게.
-       콤팩트 카드는 빈 앞공간을 잘라 카드 높이를 줄인다(배율은 그대로라 크기 비교는 유지) */
-    var farD = compact ? innerD : Math.max(W.planD, innerD);
+       캔버스 세로는 그 차의 실제 깊이에 맞춰 자르고(빈 공간 없음), 배율은 전 차종 공통이라
+       깊이 차이가 곧 그려지는 길이 차이가 된다 */
+    var farD = innerD;
     var vh = padT + farD * s + padB;
     var entranceY = vh - padB;
 
@@ -1794,7 +1795,7 @@
     var padBpx = compact ? 8 : PADR.b;
     var vw = PADR.l + PADR.r + WF.rearW * WF.rearScale;
     var s = WF.rearScale;
-    var yBase = padTpx + (compact ? yTop : WF.rearTop) * WF.rearScale;
+    var yBase = padTpx + yTop * WF.rearScale;
     var vh = yBase + WF.rearBot * WF.rearScale + padBpx;
     var availW = vw - PADR.l - PADR.r;
     if (contentW * s > availW) s = availW / contentW;

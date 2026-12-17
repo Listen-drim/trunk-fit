@@ -1910,8 +1910,13 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
     (cavW[4] / cavW[0]).toFixed(2) + "배");
   check("차급 차이: 카니발 캐비티 높이가 아반떼의 1.8배 이상", sc[4].h > sc[1].h * 1.8,
     (sc[4].h / sc[1].h).toFixed(2) + "배");
-  check("고정 축척(뒤): 바닥 기준선(캐비티 아래)이 차종마다 같다",
-    sc.every((v) => Math.abs(v.floorY - sc[0].floorY) < 0.06), sc.map((v) => v.floorY.toFixed(1)).join(","));
+  /* 캔버스 세로는 차체 높이에 맞춰 잘리지만, 바닥선은 캔버스 아래에서 항상 같은 위치 */
+  const bottomGap = WSET.map((x, i) => VB(x.rear).h - sc[i].floorY);
+  check("고정 축척(뒤): 바닥 기준선이 캔버스 아래에서 같은 위치",
+    bottomGap.every((v) => Math.abs(v - bottomGap[0]) < 0.06), bottomGap.map((v) => v.toFixed(1)).join(","));
+  check("고정 축척(뒤): 캔버스 세로가 차체 높이만큼만 자란다(아반떼 < 카니발)",
+    VB(WCAR_SEDAN.rear).h < VB(WCAR_VAN.rear).h - 30,
+    VB(WCAR_SEDAN.rear).h + " vs " + VB(WCAR_VAN.rear).h);
 }
 
 /* ③ 위에서 보기 — 전 차종 같은 캔버스·같은 배율 + 입구 기준선 고정 */
@@ -1924,8 +1929,13 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
     sc.map((v) => v && v.s.toFixed(3)).join(","));
   check("고정 축척(탑): 배율 = worldRefs().planScale", Math.abs(sc[0].s - REFS.planScale) < 0.01,
     sc[0].s.toFixed(3) + " vs " + REFS.planScale.toFixed(3));
-  check("고정 축척(탑): 트렁크 입구(아래) 기준선이 차종마다 같다",
-    sc.every((v) => Math.abs(v.entranceY - sc[0].entranceY) < 0.06), sc.map((v) => v.entranceY.toFixed(1)).join(","));
+  /* 탑뷰도 세로는 그 차의 깊이에 맞춰 자르고, 입구선은 캔버스 아래에서 같은 위치 */
+  const pBottomGap = WSET.map((x, i) => VB(x.plan).h - sc[i].entranceY);
+  check("고정 축척(탑): 트렁크 입구(아래)가 캔버스 아래에서 같은 위치",
+    pBottomGap.every((v) => Math.abs(v - pBottomGap[0]) < 0.06), pBottomGap.map((v) => v.toFixed(1)).join(","));
+  check("고정 축척(탑): 캔버스 세로가 트렁크 깊이만큼만 자란다(아반떼 < 카니발)",
+    VB(WCAR_SEDAN.plan).h < VB(WCAR_VAN.plan).h - 10,
+    VB(WCAR_SEDAN.plan).h + " vs " + VB(WCAR_VAN.plan).h);
   /* 깊이 차이 = 픽셀 길이 차이 (아반떼 100 < 팰리세이드 121) */
   check("탑뷰 깊이 차이: 팰리세이드(121cm) 바닥이 아반떼(100cm)보다 길다",
     sc[3].h > sc[1].h * 1.15, (sc[3].h / sc[1].h).toFixed(2) + "배");
@@ -1939,8 +1949,8 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
   check("2열 폴딩(187cm): 배율은 그대로(축소 없음)", Math.abs(deepSc.s - sc[0].s) < 0.01,
     deepSc.s.toFixed(3) + " vs " + sc[0].s.toFixed(3));
   check("2열 폴딩(187cm): 캔버스만 위로 길어진다",
-    Math.abs(deepVb.w - vbs[0].w) < 0.05 && deepVb.h > vbs[0].h + 40,
-    deepVb.w + "×" + deepVb.h + " vs " + vbs[0].w + "×" + vbs[0].h);
+    Math.abs(deepVb.w - vbs[0].w) < 0.05 && deepVb.h > VB(WCAR_BIG.plan).h + 60,
+    deepVb.w + "×" + deepVb.h + " vs 3열 폴딩 " + VB(WCAR_BIG.plan).w + "×" + VB(WCAR_BIG.plan).h);
 }
 
 /* ④ 높이 단면도도 같은 원칙 */
