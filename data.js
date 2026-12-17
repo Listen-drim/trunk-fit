@@ -7,6 +7,9 @@
  *          "mixed" = 실측+제원 혼합
  * availability: "discontinued" = 국내 단종, "soldout" = 판매처 품절. 없으면 판매 중.
  *          구매 불가 모델은 정렬에서 판매 중 모델 뒤로 가고 CTA 버튼도 상태에 맞게 표시합니다.
+ * seatModes: 3열·다인승 차량의 시트 상태별 실측값 [{ id, label, w, d, h, note? }].
+ *          배열의 첫 번째가 기본값이며, 한국 부모들이 유모차를 실제로 싣는 3열 폴딩(2열 기준) 상태를 둡니다.
+ *          최상위 w·d·h 는 기본 모드와 같은 값입니다. 실측 출처에 있는 상태만 넣고, 없는 상태는 만들지 않습니다.
  * 수집일: 2026-12-17 (출처 확인일 기준)
  */
 
@@ -92,7 +95,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "가솔린 기준. 하이브리드는 높이 47.7cm·외측 폭이 더 좁음.",
+    note: "가솔린 기준(7세대 GN7). 6세대(IG) 하이브리드는 트렁크 높이가 47.7cm로 낮았지만, GN7은 하이브리드도 가솔린과 같은 480L·설계입니다.",
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/1771" }
   },
   {
@@ -173,10 +176,10 @@ const CARS = [
     name: "투싼 (NX4)",
     segment: "준중형 SUV",
     w: 103, d: 95, h: 74,
-    openingW: 111, openingH: 85,
+    openingW: 104, openingH: 66,
     volumeL: 622,
     quality: "measured",
-    note: "실측. 입구 좌우 111cm·상하 85cm.",
+    note: "마이라이드 실측(적재함 103 × 95 × 74cm). 개구부 104×66cm는 ADAC NX4 자체 실측값 — 111×85cm는 3세대 투싼(TL) 수치라 이 차종에 쓰지 않았습니다.",
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/973" }
   },
   {
@@ -196,11 +199,16 @@ const CARS = [
     brand: "기아",
     name: "쏘렌토 (MQ4)",
     segment: "중형 SUV",
-    w: 108, d: 38, h: 76,
+    w: 108, d: 107, h: 76,
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "3열 시트 세운 상태 실측(깊이 38cm). 3열을 접으면 깊이 107cm로 늘어남. 적재 용량은 5인승 705L 기준으로 알려져 있어 3열 세움 상태와는 다름.",
+    note: "6인승(2열 캡틴시트) 실측. 3열 세움 38cm / 3열 폴딩 107cm / 2열까지 폴딩 175cm. 적재 용량은 5인승 705L 기준으로 알려져 있어 3열 세움 상태와는 다름.",
+    seatModes: [
+      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 108, d: 107, h: 76, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 107cm." },
+      { id: "row3-up", label: "3열 세움 (6·7인승)", w: 108, d: 38, h: 76, note: "3열에 사람이 타는 상태. 깊이가 38cm로 줄어듭니다." },
+      { id: "row2-fold", label: "2열까지 폴딩", w: 108, d: 175, h: 76, note: "2열 시트까지 접은 풀플랫 상태. 175cm." }
+    ],
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/838" }
   },
   {
@@ -208,11 +216,16 @@ const CARS = [
     brand: "현대",
     name: "싼타페 (MX5)",
     segment: "중형 SUV",
-    w: 107, d: 37, h: 81,
+    w: 107, d: 105, h: 81,
     openingW: 121, openingH: 84,
     volumeL: null,
     quality: "measured",
-    note: "7인승 3열 세운 상태 실측(깊이 37cm). 3열 접으면 105cm, 2열까지 179cm. 634L는 5인승 적재 용량으로 알려져 있음.",
+    note: "7인승 실측. 3열 세움 37cm / 3열 폴딩 105cm / 2열까지 폴딩 179cm. 적재함 내측 천장은 83cm, 개구부 외측 121×84cm. 634L는 5인승 적재 용량으로 알려져 있음.",
+    seatModes: [
+      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 107, d: 105, h: 81, note: "7인승 3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 105cm." },
+      { id: "row3-up", label: "3열 세움 (7인승)", w: 107, d: 37, h: 81, note: "3열에 사람이 타는 상태. 깊이가 37cm로 줄어듭니다." },
+      { id: "row2-fold", label: "2열까지 폴딩", w: 107, d: 179, h: 81, note: "2열 시트까지 접은 풀플랫 상태. 179cm." }
+    ],
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/2067" }
   },
   {
@@ -224,7 +237,11 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "3열 시트를 접은 상태 실측(깊이 121cm). 3열을 세우면 깊이가 크게 줄어듦.",
+    note: "3열 시트를 접은 상태 실측(깊이 121cm), 2열까지 폴딩하면 187cm. 3열 세움 상태의 깊이는 공개된 실측이 없어 시트 모드에 넣지 않았습니다.",
+    seatModes: [
+      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 110, d: 121, h: 80, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 121cm." },
+      { id: "row2-fold", label: "2열까지 폴딩", w: 110, d: 187, h: 80, note: "2열 시트까지 접은 풀플랫 상태. 187cm." }
+    ],
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/602" }
   },
   {
@@ -232,12 +249,17 @@ const CARS = [
     brand: "기아",
     name: "카니발 (KA4)",
     segment: "MPV",
-    w: 127, d: 67, h: 108,
+    w: 127, d: 115, h: 108,
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "9인승 4열 시트를 세운 상태 실측(가로 126~128·세로 67·높이 108). 7인승 3열 세움은 깊이 64cm. 적재 용량은 7인승 3열 세움 506L / 3열 폴딩 1,307L(기아 제원).",
-    source: { label: "Carstroty 실측", url: "https://carlist.tistory.com/entry/%EC%B9%B4%EB%8B%88%EB%B0%9C-9%EC%9D%B8%EC%8A%B9-3%EC%97%B4-%EB%B0%8F-%ED%8A%B8%EB%9F%81%ED%81%AC-%EC%8B%A4%EC%B8%A1%EA%B3%BC-7%EC%9D%B8%EC%8A%B9%EA%B3%BC-%EB%B9%84%EA%B5%90-%EB%A6%AC%EB%B7%B0" }
+    note: "7인승 3열 폴딩 115cm(2열 레일 기본) / 9인승 4열 세움 67cm(가로 126~128·높이 108) / 2열을 레일 끝까지 밀면 155~160cm. 적재 용량은 7인승 3열 세움 506L·3열 폴딩 1,307L(기아 제원).",
+    seatModes: [
+      { id: "row3-fold", label: "7인승 3열 폴딩", w: 127, d: 115, h: 108, note: "7인승 3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 시트백까지 115cm." },
+      { id: "row4-up", label: "9인승 4열 세움", w: 127, d: 67, h: 108, note: "9인승 4열 시트를 세운 상태. 깊이 67cm." },
+      { id: "row2-forward", label: "2열 최전진", w: 127, d: 155, h: 108, note: "2열을 레일 맨 앞까지 민 상태. 실측 범위 155~160cm 중 보수적으로 155cm를 썼습니다." }
+    ],
+    source: { label: "Carstroty 실측", url: "https://carlist.tistory.com/entry/%EC%B9%B4%EB%8B%88%EB%B0%9C-9%EC%9D%B8%EC%8A%B9-3%EC%97%B4-%EB%B0%8F-%ED%8A%B8%EB%A0%81%ED%81%AC-%EC%8B%A4%EC%B8%A1%EA%B3%BC-7%EC%9D%B8%EC%8A%B9%EA%B3%BC-%EB%B9%84%EA%B5%90-%EB%A6%AC%EB%B7%B0" }
   },
   {
     id: "gv70",
@@ -256,11 +278,16 @@ const CARS = [
     brand: "제네시스",
     name: "GV80",
     segment: "대형 SUV",
-    w: 105, d: 41, h: 74,
+    w: 105, d: 108, h: 74,
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "3열 시트 세운 상태 실측(깊이 41cm). 3열 접으면 108cm, 2열까지 171cm.",
+    note: "3열 세움 41cm / 3열 폴딩 108cm / 2열까지 폴딩 171cm.",
+    seatModes: [
+      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 105, d: 108, h: 74, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 108cm." },
+      { id: "row3-up", label: "3열 세움", w: 105, d: 41, h: 74, note: "3열에 사람이 타는 상태. 깊이가 41cm로 줄어듭니다." },
+      { id: "row2-fold", label: "2열까지 폴딩", w: 105, d: 171, h: 74, note: "2열 시트까지 접은 풀플랫 상태. 171cm." }
+    ],
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/779" }
   },
   {
@@ -297,18 +324,23 @@ const CARS = [
     volumeL: 490,
     quality: "measured",
     note: "실측(휠하우스 102cm, 입구 약 100cm). 쿠페형 루프로 위쪽 공간이 좁아짐.",
-    source: { label: "Carstroty 실측", url: "https://carlist.tistory.com/entry/%EA%B8%B0%EC%95%84-2026-EV6-%ED%8A%B8%EB%9F%81%ED%81%AC-%EC%8B%A4%EC%B8%A1-%EC%82%AC%EC%9D%B4%EC%A6%88-%EB%A6%AC%EB%B7%B0-%EC%B0%A8%EB%B0%95-%EA%B0%80%EB%8A%A5%ED%95%A0%EA%B9%8C" }
+    source: { label: "Carstroty 실측", url: "https://carlist.tistory.com/entry/%EA%B8%B0%EC%95%84-2026-EV6-%ED%8A%B8%EB%A0%81%ED%81%AC-%EC%8B%A4%EC%B8%A1-%EC%82%AC%EC%9D%B4%EC%A6%88-%EB%A6%AC%EB%B7%B0-%EC%B0%A8%EB%B0%95-%EA%B0%80%EB%8A%A5%ED%95%A0%EA%B9%8C" }
   },
   {
     id: "ev9",
     brand: "기아",
     name: "EV9",
     segment: "대형 SUV (EV)",
-    w: 106, d: 53, h: 74,
+    w: 106, d: 117, h: 74,
     openingW: 118, openingH: 86,
     volumeL: null,
     quality: "measured",
-    note: "3열 시트 세운 상태 실측(깊이 53cm). 3열 접으면 117cm.",
+    note: "6인승(2열 캡틴시트) 실측. 3열 세움 53cm / 3열 폴딩 117cm / 2열까지 폴딩 187cm. 적재함 내측 천장은 83cm, 해치 입구 118×86cm.",
+    seatModes: [
+      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 106, d: 117, h: 74, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 117cm." },
+      { id: "row3-up", label: "3열 세움 (6·7인승)", w: 106, d: 53, h: 74, note: "3열에 사람이 타는 상태. 깊이가 53cm로 줄어듭니다." },
+      { id: "row2-fold", label: "2열까지 폴딩", w: 106, d: 187, h: 74, note: "2열 시트까지 접은 풀플랫 상태. 187cm." }
+    ],
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/2004" }
   },
   {
@@ -372,6 +404,193 @@ const CARS = [
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/1278" }
   },
 
+  /* ---------- 구형 인기 차종 (2026-12-17 추가 · 마이라이드 줄자 실측) ---------- */
+  {
+    id: "avante-ad",
+    brand: "현대",
+    name: "아반떼 (AD)",
+    segment: "준중형 세단",
+    w: 107, d: 99, h: 56,
+    openingW: 115, openingH: 43,
+    volumeL: null,
+    quality: "measured",
+    note: "2017년식 아반떼AD(아반떼 스포츠) 실측 — 일반 세단과 트렁크 동일. 입구 좌우 115cm·앞뒤 43cm로 낮아 세워 넣을 때 걸릴 수 있음.",
+    source: { label: "마이라이드 실측 · 아반떼AD", url: "https://myride.tistory.com/2048" }
+  },
+  {
+    id: "grandeur-ig",
+    brand: "현대",
+    name: "그랜저 (IG)",
+    segment: "준대형 세단",
+    w: 109, d: 109, h: 50,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "더뉴그랜저 IG 3.3 가솔린 실측(인치로 잰 값을 cm로 환산). 하이브리드는 높이 47.7cm·외측 최대 폭 123cm로 더 좁습니다.",
+    source: { label: "마이라이드 실측 · 더뉴그랜저IG", url: "https://myride.tistory.com/1195" }
+  },
+  {
+    id: "sonata-nf",
+    brand: "현대",
+    name: "쏘나타 (NF)",
+    segment: "중형 세단",
+    w: 111.6, d: 108.7, h: 51.9,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "2005년식 NF쏘나타 실측. 2열 암레스트와 스키스루가 있어 긴 짐은 스루로 넣을 수 있습니다.",
+    source: { label: "마이라이드 실측 · NF쏘나타", url: "https://myride.tistory.com/1151" }
+  },
+  {
+    id: "accent-rb",
+    brand: "현대",
+    name: "엑센트 (RB)",
+    segment: "소형 세단",
+    w: 101, d: 94, h: 56,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "2018년식 엑센트 세단(디젤 DCT) 실측. 내측 최소 폭 101cm로 소형 세단 중에서는 무난한 편입니다.",
+    source: { label: "마이라이드 실측 · 엑센트 세단", url: "https://myride.tistory.com/1696" }
+  },
+  {
+    id: "sm5-impression",
+    brand: "르노코리아",
+    name: "SM5 뉴임프레션",
+    segment: "중형 세단",
+    w: 116, d: 110, h: 58,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "2009년식 SM5 뉴임프레션(당시 르노삼성) 2.0 가솔린 실측. 천장 쪽에 공기청정기가 걸린 구간은 높이 44cm로 낮습니다.",
+    source: { label: "마이라이드 실측 · SM5 뉴임프레션", url: "https://myride.tistory.com/1678" }
+  },
+  {
+    id: "sm6",
+    brand: "르노코리아",
+    name: "SM6 (더뉴SM6)",
+    segment: "중형 세단",
+    w: 111, d: 120, h: 49,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "더뉴SM6(당시 르노삼성) 실측. 깊이 120cm로 세단 중 긴 편이지만 높이가 49cm라 세워 넣는 대형 유모차에는 불리합니다.",
+    source: { label: "마이라이드 실측 · 더뉴SM6", url: "https://myride.tistory.com/1013" }
+  },
+  {
+    id: "tucson-tl",
+    brand: "현대",
+    name: "투싼 (TL)",
+    segment: "준중형 SUV",
+    w: 103, d: 83.5, h: 76,
+    openingW: 111, openingH: 85,
+    volumeL: null,
+    quality: "measured",
+    note: "3세대 투싼(TL) 후기형 실측 — 전기형과 트렁크 동일. 적재함 내측 천장은 84cm, 2열 폴딩 시 깊이 147cm, 해치 입구 111×85cm.",
+    source: { label: "마이라이드 실측 · 투싼TL", url: "https://myride.tistory.com/2027" }
+  },
+  {
+    id: "santafe-tm",
+    brand: "현대",
+    name: "싼타페 (TM)",
+    segment: "중형 SUV",
+    w: 107, d: 108, h: 77,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "더뉴싼타페(TM, 2021) 7인승 실측. 3열 세움 40cm / 3열 폴딩 108cm / 2열까지 폴딩 175cm. 2열·3열 연결부에 턱이 있습니다.",
+    seatModes: [
+      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 107, d: 108, h: 77, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 108cm." },
+      { id: "row3-up", label: "3열 세움 (7인승)", w: 107, d: 40, h: 77, note: "3열에 사람이 타는 상태. 깊이가 40cm로 줄어듭니다." },
+      { id: "row2-fold", label: "2열까지 폴딩", w: 107, d: 175, h: 77, note: "2열 시트까지 접은 풀플랫 상태. 175cm." }
+    ],
+    source: { label: "마이라이드 실측 · 더뉴싼타페TM", url: "https://myride.tistory.com/858" }
+  },
+  {
+    id: "sorento-um",
+    brand: "기아",
+    name: "쏘렌토 (UM, 더 마스터)",
+    segment: "중형 SUV",
+    w: 107, d: 110, h: 77,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "2020 쏘렌토 더마스터 5인승 실측. 2열까지 폴딩하면 178cm. 7인승은 3열을 세우면 깊이가 크게 줄어듭니다.",
+    source: { label: "마이라이드 실측 · 쏘렌토 더마스터", url: "https://myride.tistory.com/610" }
+  },
+  {
+    id: "tivoli-berenew",
+    brand: "쌍용",
+    name: "티볼리 (베리뉴)",
+    segment: "소형 SUV",
+    w: 105, d: 68, h: 70,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "2020 베리뉴티볼리 실측. 깊이는 중앙부 최대 68cm(가장자리 60cm), 2열 폴딩 시 130cm. 적재함 아래 2단 수납 15cm.",
+    source: { label: "마이라이드 실측 · 베리뉴티볼리", url: "https://myride.tistory.com/582" }
+  },
+  {
+    id: "tivoli-air",
+    brand: "쌍용",
+    name: "티볼리 에어",
+    segment: "소형 SUV",
+    w: 106, d: 90, h: 74,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "티볼리 에어 실측. 내측 천장 82cm, 2열 폴딩 시 깊이 154cm(제조사 표기 187cm는 1열까지 민 값).",
+    source: { label: "마이라이드 실측 · 티볼리에어", url: "https://myride.tistory.com/963" }
+  },
+  {
+    id: "spark",
+    brand: "쉐보레",
+    name: "스파크 (더뉴)",
+    segment: "경차",
+    w: 95, d: 48, h: 83,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "더뉴스파크 실측. 2열 폴딩(풀플랫) 110cm. 2열 시트 엉덩이 부분을 들어 올려야 완전히 편평해집니다.",
+    source: { label: "마이라이드 실측 · 더뉴스파크", url: "https://myride.tistory.com/1361" }
+  },
+  {
+    id: "morning-new",
+    brand: "기아",
+    name: "뉴모닝 (2010)",
+    segment: "경차",
+    w: 95, d: 48, h: 85,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "2010년식 뉴모닝 실측. 내측 천장 88cm, 2열 폴딩 시 깊이 108cm.",
+    source: { label: "마이라이드 실측 · 뉴모닝", url: "https://myride.tistory.com/1823" }
+  },
+  {
+    id: "xm3",
+    brand: "르노코리아",
+    name: "XM3",
+    segment: "소형 SUV",
+    w: 100, d: 95, h: 62,
+    openingW: null, openingH: 30,
+    volumeL: null,
+    quality: "measured",
+    note: "XM3 실측. 입구 쪽 가장 낮은 높이가 30cm라 세워 넣기가 어렵습니다. 2열 폴딩 시 159cm, 2단 적재함 15cm.",
+    source: { label: "마이라이드 실측 · XM3", url: "https://myride.tistory.com/733" }
+  },
+  {
+    id: "trailblazer",
+    brand: "쉐보레",
+    name: "트레일블레이저",
+    segment: "소형 SUV",
+    w: 104, d: 79, h: 71,
+    openingW: null, openingH: null,
+    volumeL: null,
+    quality: "measured",
+    note: "트레일블레이저 실측(하단 트레이 상단 기준). 2열 폴딩 시 140cm, 트레이를 내리면 높이가 7cm 더해집니다.",
+    source: { label: "마이라이드 실측 · 트레일블레이저", url: "https://myride.tistory.com/1867" }
+  },
+
   /* ---------- 수입차 (2026-12-17 추가) ---------- */
   {
     id: "bmw-3-g20",
@@ -379,10 +598,10 @@ const CARS = [
     name: "3시리즈 (G20)",
     segment: "중형 세단",
     w: 99, d: 96, h: 38,
-    openingW: 93, openingH: 42,
+    openingW: 93, openingH: 41,
     volumeL: null,
     quality: "measured",
-    note: "km77 자체 실측. 폭은 휠하우스 사이 최소 99cm(최대 108cm), 깊이 96~102cm, 높이는 적재 커버(파슬) 아래 38cm 기준 — 커버를 들어내면 천장까지 더 높습니다. 개구부 93×42cm.",
+    note: "km77 자체 실측. 폭은 휠하우스 사이 최소 99cm(최대 108cm), 깊이 96~102cm, 높이는 적재 커버(파슬) 아래 38cm 기준 — 커버를 들어내면 천장까지 더 높습니다. 개구부 93×41cm(높이 최소값).",
     source: { label: "km77 실측 · BMW 3 Series (G20)", url: "https://www.km77.com/coches/bmw/serie-3/2019/berlina/mediciones-propias/detalle" }
   },
   {
@@ -406,8 +625,8 @@ const CARS = [
     openingW: 86, openingH: 65.5,
     volumeL: null,
     quality: "measured",
-    note: "BMW 공식 제원 정리(3세대 U11). 바닥 90×100.5cm·높이 80cm, 개구부 86×65.5cm — 개구부 폭이 트렁크 폭보다 좁아 넣을 때가 먼저 걸립니다.",
-    source: { label: "BMW 공식 제원 (WillThisFitMyCar 정리)", url: "https://willthisfitmycar.com/cars/bmw/x1-u11/" }
+    note: "ADAC Autotest(sDrive18i) 실측 인용. 바닥 90×100.5cm·높이 80cm, 개구부 86×65.5cm — 개구부 폭이 트렁크 폭보다 좁아 넣을 때가 먼저 걸립니다.",
+    source: { label: "ADAC Autotest (인용)", url: "https://willthisfitmycar.com/cars/bmw/x1-u11/" }
   },
   {
     id: "bmw-x3-g01",
@@ -522,12 +741,12 @@ const CARS = [
     brand: "미니",
     name: "컨트리맨 (F60)",
     segment: "소형 SUV",
-    w: 100.7, d: 75.8, h: 71.2,
-    openingW: 101, openingH: 71.2,
+    w: 100.7, d: 75.8, h: 72.6,
+    openingW: 101, openingH: 72.6,
     volumeL: null,
     quality: "measured",
-    note: "RiDC 실측. 휠하우스 사이 100.7cm·깊이 75.8cm(2열 접으면 154cm). 내부 높이가 원문에 없어 개구부 높이 71.2cm를 높이로 썼습니다.",
-    source: { label: "RiDC 실측 (WillThisFitMyCar 정리)", url: "https://willthisfitmycar.com/cars/mini/countryman-2017/" }
+    note: "RiDC 실측(F60 2019). 바닥 100.7×75.8cm(2열 접으면 154.1cm), 개구부 수직 높이 72.6cm·하단 폭 101cm. 내부 천장 높이는 원문에 없어 개구부 높이 72.6cm를 높이로 썼습니다.",
+    source: { label: "RiDC 실측 · MINI Countryman F60", url: "https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/countryman-cooper-5dr-saloon-2019" }
   },
   {
     id: "lexus-es-xz10",
@@ -546,12 +765,12 @@ const CARS = [
     brand: "렉서스",
     name: "NX (AZ20)",
     segment: "중형 SUV",
-    w: 102, d: 87, h: 64,
+    w: 102, d: 87, h: 42,
     openingW: 102, openingH: 64,
     volumeL: null,
     quality: "mixed",
-    note: "km77 실측(휠하우스 사이 102cm·깊이 87cm)과 ADAC 실측 개구부 102×64cm를 합쳤습니다. 내부 천장 높이는 원문에 없어 개구부 높이를 높이로 썼습니다.",
-    source: { label: "km77·ADAC 실측 · Lexus NX (AZ20)", url: "https://www.km77.com/coches/lexus/nx/2022/estandar/mediciones-propias/detalle" }
+    note: "km77 자체 실측(휠하우스 사이 102cm·깊이 87cm·적재 커버 아래 높이 42cm). 개구부 102×64cm는 ADAC 실측 — 커버를 들어내면 천장까지 더 높게 쌓을 수 있습니다.",
+    source: { label: "km77 실측 · Lexus NX (AZ20)", url: "https://www.km77.com/coches/lexus/nx/2022/estandar/mediciones-propias/detalle" }
   }
 ];
 

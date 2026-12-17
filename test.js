@@ -163,6 +163,141 @@ check("신규 유모차 8종 모두 있음", NEW_STROLLERS.every((id) => !!st(id
 check("신규 유모차 모두 딥링크 보유", NEW_STROLLERS.every((id) => /^https:\/\/link\.coupang\.com\/a\//.test(st(id).coupangUrl)));
 check("와이업 지니에스3 접이 42×25×58", st("whyup-genie-s3").w === 42 && st("whyup-genie-s3").d === 25 && st("whyup-genie-s3").h === 58);
 
+/* ---------- 3-c. 구형 인기 차종 15종 ---------- */
+console.log("== 구형 인기 차종 확장 ==");
+const OLD_CARS = ["avante-ad", "grandeur-ig", "sonata-nf", "accent-rb", "sm5-impression", "sm6",
+  "tucson-tl", "santafe-tm", "sorento-um", "tivoli-berenew", "tivoli-air", "spark", "morning-new",
+  "xm3", "trailblazer"];
+check("신규 구형 차종 15종 모두 있음", OLD_CARS.every((id) => !!car(id)),
+  OLD_CARS.filter((id) => !car(id)).join(","));
+check("신규 차종 모두 w·d·h 확보", OLD_CARS.every((id) => STF.hasDims(car(id))),
+  OLD_CARS.filter((id) => !STF.hasDims(car(id))).join(","));
+check("신규 차종 출처는 마이라이드 줄자 실측", OLD_CARS.every((id) => /myride\.tistory\.com\/\d+/.test(car(id).source.url)),
+  OLD_CARS.filter((id) => !/myride\.tistory\.com\/\d+/.test(car(id).source.url)).map((id) => car(id).source.url).join(","));
+check("차종 수 60종", DATA.cars.length === 60, DATA.cars.length + "종");
+eq("아반떼 AD 실측 107 × 99 × 56", [car("avante-ad").w, car("avante-ad").d, car("avante-ad").h].join("/"), "107/99/56");
+eq("아반떼 AD 개구부 115 × 43", [car("avante-ad").openingW, car("avante-ad").openingH].join("/"), "115/43");
+eq("그랜저 IG 실측 109 × 109 × 50", [car("grandeur-ig").w, car("grandeur-ig").d, car("grandeur-ig").h].join("/"), "109/109/50");
+eq("투싼 TL 실측 103 × 83.5 × 76", [car("tucson-tl").w, car("tucson-tl").d, car("tucson-tl").h].join("/"), "103/83.5/76");
+eq("투싼 TL 개구부 111 × 85", [car("tucson-tl").openingW, car("tucson-tl").openingH].join("/"), "111/85");
+eq("쏘렌토 UM 실측 107 × 110 × 77", [car("sorento-um").w, car("sorento-um").d, car("sorento-um").h].join("/"), "107/110/77");
+eq("스파크 실측 95 × 48 × 83", [car("spark").w, car("spark").d, car("spark").h].join("/"), "95/48/83");
+check("XM3 는 낮은 입구(30cm)를 개구부 높이로 보관", car("xm3").openingH === 30, car("xm3").openingH);
+check("신규 차종 중복 id 없음", new Set(DATA.cars.map((c) => c.id)).size === DATA.cars.length);
+/* 신규 차종도 실제 조합이 성립한다 */
+r = STF.evaluateFit(car("avante-ad"), st("stokke-yoyo3"));
+eq("아반떼 AD + 요요3 = 적재 가능", r.status, "fit");
+r = STF.evaluateFit(car("spark"), st("bugaboo-fox5"));
+eq("스파크 + 폭스5 = 딱 맞음(경차 48cm 깊이)", r.rating, "tight");
+close("스파크 + 폭스5 최소 여유 3cm", r.clearance, 3);
+r = STF.evaluateFit(car("sorento-um"), st("stokke-xploryx"));
+eq("쏘렌토 UM + 익스플로리X = 적재 가능", r.status, "fit");
+
+/* ---------- 3-d. 시트 상태(3열 폴딩↔세움) 전환 ---------- */
+console.log("== 시트 상태 전환 ==");
+const SEAT_CARS = ["santafe-mx5", "santafe-tm", "sorento-mq4", "gv80", "palisade", "carnival-ka4", "ev9"];
+check("시트 모드 차량 7종", SEAT_CARS.every((id) => !!car(id) && Array.isArray(car(id).seatModes)),
+  SEAT_CARS.filter((id) => !car(id) || !Array.isArray(car(id).seatModes)).join(","));
+SEAT_CARS.forEach((id) => {
+  const c = car(id);
+  const modes = STF.seatModesOf(c);
+  check("시트 모드 2개 이상: " + id, modes.length >= 2, modes.length);
+  check("시트 모드 id 중복 없음: " + id, new Set(modes.map((m) => m.id)).size === modes.length);
+  check("시트 모드 w·d·h 양수: " + id, modes.every((m) =>
+    [m.w, m.d, m.h].every((v) => typeof v === "number" && v > 10)));
+  check("시트 모드 라벨 있음: " + id, modes.every((m) => !!m.label && m.label.length >= 3));
+  const def = STF.defaultSeatMode(c);
+  check("기본 모드는 3열·4열 폴딩: " + id, !!def && /폴딩/.test(def.label), def && def.label);
+  check("기본 모드가 최상위 치수와 같음: " + id, def.w === c.w && def.d === c.d && def.h === c.h,
+    [def.w, def.d, def.h].join("/") + " vs " + [c.w, c.d, c.h].join("/"));
+  const t = STF.trunkForSeatMode(c, def);
+  check("trunkForSeatMode 가 기본 모드를 쓴다: " + id,
+    t.w === c.w && t.d === c.d && t.h === c.h && t.seatMode && t.seatMode.id === def.id);
+});
+check("시트 모드 없는 차량은 seatMode null", STF.trunkForSeatMode(car("avante"), null).seatMode === null);
+check("없는 모드 id 는 null", STF.seatModeById(car("santafe-mx5"), "no-such-mode") === null);
+
+/* 깊이 숫자는 실측 출처에서 온 값 그대로 */
+const modeD = (id, mid) => STF.seatModeById(car(id), mid).d;
+eq("싼타페 MX5 기본 깊이 = 3열 폴딩 105", car("santafe-mx5").d, 105);
+eq("싼타페 MX5 3열 세움 37", modeD("santafe-mx5", "row3-up"), 37);
+eq("싼타페 MX5 2열 폴딩 179", modeD("santafe-mx5", "row2-fold"), 179);
+eq("싼타페 TM 3열 폴딩 108", car("santafe-tm").d, 108);
+eq("싼타페 TM 3열 세움 40", modeD("santafe-tm", "row3-up"), 40);
+eq("싼타페 TM 2열 폴딩 175", modeD("santafe-tm", "row2-fold"), 175);
+eq("쏘렌토 MQ4 3열 폴딩 107", car("sorento-mq4").d, 107);
+eq("쏘렌토 MQ4 3열 세움 38", modeD("sorento-mq4", "row3-up"), 38);
+eq("GV80 3열 폴딩 108", car("gv80").d, 108);
+eq("GV80 3열 세움 41", modeD("gv80", "row3-up"), 41);
+eq("GV80 2열 폴딩 171", modeD("gv80", "row2-fold"), 171);
+eq("팰리세이드 3열 폴딩 121", car("palisade").d, 121);
+eq("팰리세이드 2열 폴딩 187", modeD("palisade", "row2-fold"), 187);
+eq("카니발 7인승 3열 폴딩 115", car("carnival-ka4").d, 115);
+eq("카니발 9인승 4열 세움 67", modeD("carnival-ka4", "row4-up"), 67);
+eq("EV9 3열 폴딩 117", car("ev9").d, 117);
+eq("EV9 3열 세움 53", modeD("ev9", "row3-up"), 53);
+eq("EV9 2열 폴딩 187", modeD("ev9", "row2-fold"), 187);
+check("팰리세이드 3열 세움 모드는 넣지 않음(실측 없음)", !STF.seatModeById(car("palisade"), "row3-up"));
+
+/* 같은 차·같은 유모차라도 시트 상태로 판정이 바뀌는지 */
+const mx5 = car("santafe-mx5");
+const mx5Fold = STF.trunkForSeatMode(mx5, STF.defaultSeatMode(mx5));
+const mx5Up = STF.trunkForSeatMode(mx5, STF.seatModeById(mx5, "row3-up"));
+const mx5Deep = STF.trunkForSeatMode(mx5, STF.seatModeById(mx5, "row2-fold"));
+eq("싼타페 3열 폴딩 + 폭스5 = 여유 적재", STF.evaluateFit(mx5Fold, st("bugaboo-fox5")).rating, "roomy");
+eq("싼타페 3열 세움 + 폭스5 = 적재 불가", STF.evaluateFit(mx5Up, st("bugaboo-fox5")).rating, "no");
+close("싼타페 3열 세움 + 폭스5 부족분 8cm", STF.evaluateFit(mx5Up, st("bugaboo-fox5")).deficit, 8);
+const fitsOf = (t) => { const r2 = STF.buildResults(t, DATA.strollers, {}); return r2.roomy.length + r2.tight.length; };
+eq("싼타페 3열 폴딩 적재 종류 29", fitsOf(mx5Fold), 29);
+eq("싼타페 3열 세움 적재 종류 21", fitsOf(mx5Up), 21);
+eq("싼타페 2열 폴딩 적재 종류 29", fitsOf(mx5Deep), 29);
+check("기본(3열 폴딩)이 3열 세움보다 더 많이 들어간다", fitsOf(mx5Fold) > fitsOf(mx5Up));
+const tmUp = STF.trunkForSeatMode(car("santafe-tm"), STF.seatModeById(car("santafe-tm"), "row3-up"));
+eq("싼타페 TM 3열 세움 + 폭스5 = 불가", STF.evaluateFit(tmUp, st("bugaboo-fox5")).rating, "no");
+const ka4Up = STF.trunkForSeatMode(car("carnival-ka4"), STF.seatModeById(car("carnival-ka4"), "row4-up"));
+check("카니발 9인승 4열 세움은 3열 폴딩보다 캐리어 동시 적재가 적다",
+  STF.buildResults(ka4Up, DATA.strollers, {}).roomy.concat(STF.buildResults(ka4Up, DATA.strollers, {}).tight)
+    .filter((x) => x.carrier.status === "fit").length <
+  STF.buildResults(STF.trunkForSeatMode(car("carnival-ka4"), STF.defaultSeatMode(car("carnival-ka4"))), DATA.strollers, {})
+    .roomy.filter((x) => x.carrier.status === "fit").length);
+
+/* 도면·공유 텍스트·PNG 카드까지 시트 상태를 따라간다 */
+const mx5Res = STF.buildResults(mx5Fold, DATA.strollers, {});
+const mx5Plan = STF.renderPlanSVG(mx5Fold, st("bugaboo-fox5"), STF.evaluateFit(mx5Fold, st("bugaboo-fox5")), {});
+check("3열 폴딩 도면이 105cm 깊이로 그려짐", mx5Plan.includes("105") && !/NaN|undefined/.test(mx5Plan));
+const mx5Text = STF.buildShareText("현대 싼타페 (MX5)", mx5Fold, mx5Res, { carId: "santafe-mx5" });
+check("공유 텍스트에 시트 상태 줄", mx5Text.includes("시트 상태: 3열 폴딩 (2열 기준)"), mx5Text.split("\n")[2]);
+const mx5UpText = STF.buildShareText("현대 싼타페 (MX5)", mx5Up, STF.buildResults(mx5Up, DATA.strollers, {}), {});
+check("3열 세움 공유 텍스트도 라벨이 바뀜", mx5UpText.includes("시트 상태: 3열 세움 (7인승)"));
+const mx5Row = { stroller: st("bugaboo-fox5"), fit: STF.evaluateFit(mx5Fold, st("bugaboo-fox5")),
+  carrier: STF.evaluateCarrier(mx5Fold, STF.evaluateFit(mx5Fold, st("bugaboo-fox5")).perm), carrierAlt: false };
+const mx5Meta = STF.shareCardMeta(mx5Row, mx5Fold, "현대 싼타페 (MX5)", { carId: "santafe-mx5" });
+eq("PNG 카드 규격에 시트 상태 라벨", mx5Meta.trunkSpec, "트렁크 107 × 105 × 81cm · 3열 폴딩 (2열 기준)");
+check("PNG 카드 meta.seatMode", mx5Meta.seatMode && mx5Meta.seatMode.id === "row3-fold");
+check("시트 모드 없는 카드는 라벨 없음", avMetaLbl(STF.shareCardMeta({ stroller: st("bugaboo-fox5"),
+  fit: STF.evaluateFit(car("avante"), st("bugaboo-fox5")),
+  carrier: { status: "no" }, carrierAlt: false }, car("avante"), "현대 아반떼 (CN7)", {})));
+function avMetaLbl(m) { return m.trunkSpec === "트렁크 105 × 100 × 55cm" && !m.seatMode; }
+
+/* ---------- 3-e. 치수 감사 정정(2026-12-17) ---------- */
+console.log("== 치수 감사 정정 ==");
+eq("투싼 NX4 개구부 104 × 66", [car("tucson-nx4").openingW, car("tucson-nx4").openingH].join("/"), "104/66");
+check("투싼 NX4 note 에 TL 수치 혼입 없음", /104×66/.test(car("tucson-nx4").note) &&
+  /3세대 투싼\(TL\)/.test(car("tucson-nx4").note), car("tucson-nx4").note);
+check("NX 내부 높이 42 · 개구부 64", car("lexus-nx-az20").h === 42 && car("lexus-nx-az20").openingH === 64,
+  car("lexus-nx-az20").h + "/" + car("lexus-nx-az20").openingH);
+check("캐러·EV6 출처 URL 인코딩 정상", ["carnival-ka4", "ev6"].every((id) =>
+  car(id).source.url.includes("%ED%8A%B8%EB%A0%81%ED%81%AC") && !car(id).source.url.includes("%EB%9F%81")),
+  car("carnival-ka4").source.url);
+check("전 차종 출처에 트뼁크 오타 없음", !DATA.cars.some((c) => /%EB%9F%81/.test(c.source.url)));
+check("컨트리맨 개구부 높이 72.6", car("mini-countryman-f60").openingH === 72.6 && car("mini-countryman-f60").h === 72.6,
+  car("mini-countryman-f60").openingH);
+check("컨트리맨 출처는 RiDC(404 해소)", /ridc\.org\.uk/.test(car("mini-countryman-f60").source.url));
+check("BMW 3시리즈 개구부 높이 41(최소)", car("bmw-3-g20").openingH === 41, car("bmw-3-g20").openingH);
+check("BMW X1 출처는 ADAC Autotest", /ADAC/.test(car("bmw-x1-u11").source.label), car("bmw-x1-u11").source.label);
+check("그랜저 note 에 IG 하이브리드 수치를 GN7 것으로 오표기하지 않음",
+  /6세대\(IG\)/.test(car("grandeur").note), car("grandeur").note);
+
 /* ---------- 4. 결과 집계·필터 ---------- */
 console.log("== 결과 집계·필터 ==");
 const all = STF.buildResults(car("sportage-nq5"), DATA.strollers, { type: "전체" });
@@ -283,8 +418,10 @@ check("방향 전환 여지 판정 함수 동작", typeof STF.carrierFitsOtherOr
 const sportage = STF.buildResults(car("sportage-nq5"), DATA.strollers, {});
 check("모든 결과 행에 캐리어 판정이 있다", [...sportage.roomy, ...sportage.tight, ...sportage.no]
   .every((x) => x.carrier && ["fit", "no", "na", "unknown"].includes(x.carrier.status)));
-const carrierOnly = STF.buildResults(car("ev9"), DATA.strollers, { carrierOnly: true });
-const ev9All = STF.buildResults(car("ev9"), DATA.strollers, {});
+/** 3열 세움 상태의 트렁크 — 캐리어 필터 검증은 깊이가 짧은 세움 상태로 본다 */
+const ev9Up = STF.trunkForSeatMode(car("ev9"), STF.seatModeById(car("ev9"), "row3-up"));
+const carrierOnly = STF.buildResults(ev9Up, DATA.strollers, { carrierOnly: true });
+const ev9All = STF.buildResults(ev9Up, DATA.strollers, {});
 check("캐리어 필터: 전부 캐리어 적재 가능", [...carrierOnly.roomy, ...carrierOnly.tight]
   .every((x) => x.carrier.status === "fit"));
 check("캐리어 필터: 제외 수 집계", carrierOnly.carrierBlocked > 0, carrierOnly.carrierBlocked);
@@ -411,7 +548,7 @@ check("buildResults(cargoId=carry24) 행 캐리어에 cargoId", [...res24.roomy,
 const res20 = STF.buildResults(car("sportage-nq5"), DATA.strollers, {});
 check("buildResults 기본값은 20인치", [...res20.roomy, ...res20.tight, ...res20.no]
   .every((r) => r.carrier.cargoId === "carry20"));
-const only24 = STF.buildResults(car("ev9"), DATA.strollers, { cargoId: "carry24", carrierOnly: true });
+const only24 = STF.buildResults(ev9Up, DATA.strollers, { cargoId: "carry24", carrierOnly: true });
 check("24인치 필터: 전부 24인치 함께 적재 가능", [...only24.roomy, ...only24.tight].length > 0 &&
   [...only24.roomy, ...only24.tight].every((r) => r.carrier.status === "fit" && r.carrier.cargoId === "carry24"));
 check("24인치 필터: 20인치보다 더 많이 걸러냄", only24.carrierBlocked > carrierOnly.carrierBlocked,
@@ -827,7 +964,7 @@ check("gtag 스크립트 URL", htmlSrc.includes("https://www.googletagmanager.co
 check("gtag config 호출", htmlSrc.includes("gtag('config', 'G-80RTWSRES4')"));
 check("미니앱(pickle://)·file:// 에서는 계측 스크립트 제외", /\^https\?:\$/.test(htmlSrc) && htmlSrc.includes("location.protocol"));
 check("track 헬퍼는 gtag 함수일 때만 전송", /typeof window\.gtag === "function"/.test(appSrc2));
-["select_car", "select_cargo", "toggle_carrier", "click_coupang", "share_result"].forEach((ev) => {
+["select_car", "select_seat_mode", "select_cargo", "toggle_carrier", "click_coupang", "share_result"].forEach((ev) => {
   check("이벤트 이름 포함: " + ev, appSrc2.includes('"' + ev + '"'));
 });
 ["car_id", "car_name", "stroller_id", "method", "cargo_id"].forEach((p) => {

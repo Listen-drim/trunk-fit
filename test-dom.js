@@ -439,6 +439,56 @@ setTimeout(() => {
       !!clickEv[0].params.stroller_id && !!clickEv[0].params.stroller_name && !!clickEv[0].params.car_id,
       JSON.stringify(clickEv[0] && clickEv[0].params));
 
+    /* ---------- 시트 상태(3열 폴딩↔세움) UI ---------- */
+    sel.value = "santafe-mx5";
+    sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+    const dimVals = () => qsa("#car-info .info__dim strong").map((e) => e.textContent).join("/");
+    const subTxt = () => (doc.querySelector("#results .summary__sub") || {}).textContent || "";
+    const seatChips = qsa("#car-info .chip--seat");
+    check("싼타페 MX5 시트 상태 칩 3개", seatChips.length === 3, seatChips.length + "개");
+    check("기본 칩은 3열 폴딩 + 기본 꼬리표", !!seatChips[0] && seatChips[0].textContent.includes("3열 폴딩") &&
+      !!seatChips[0].querySelector(".chip__tag") && seatChips[0].getAttribute("aria-checked") === "true",
+      seatChips[0] && seatChips[0].textContent);
+    check("칩 접근성 라벨에 깊이", !!seatChips[0] && /깊이 105cm/.test(seatChips[0].getAttribute("aria-label")),
+      seatChips[0] && seatChips[0].getAttribute("aria-label"));
+    check("칩은 radiogroup 안에", qsa('#car-info [role="radiogroup"] .chip--seat').length === 3);
+    check("기본 상태 치수 107/105/81", dimVals() === "107/105/81", dimVals());
+    check("결과 제목에 시트 상태", $("result-title").textContent.includes("3열 폴딩"), $("result-title").textContent);
+    check("요약에 시트 상태", subTxt().includes("시트 3열 폴딩"), subTxt());
+
+    check("두 번째 칩은 3열 세움", seatChips[1] && seatChips[1].textContent.includes("3열 세움"),
+      seatChips[1] && seatChips[1].textContent);
+    click(seatChips[1]);
+    check("칩 클릭 → 치수 갱신 107/37/81", dimVals() === "107/37/81", dimVals());
+    check("칩 클릭 → 선택 상태 이동", qsa("#car-info .chip--seat")[1].classList.contains("is-active") &&
+      qsa("#car-info .chip--seat")[1].getAttribute("aria-checked") === "true" &&
+      qsa("#car-info .chip--seat")[0].getAttribute("aria-checked") === "false");
+    check("칩 클릭 → 결과 제목 갱신", $("result-title").textContent.includes("3열 세움") &&
+      $("result-title").textContent.includes("37"), $("result-title").textContent);
+    check("칩 클릭 → 요약 갱신", subTxt().includes("시트 3열 세움"), subTxt());
+    check("칩 클릭 → 도면도 37cm 로 다시 그림", /37/.test($("results").innerHTML));
+    check("칩 클릭 → 다른 시트 상태 안내 문구", (doc.querySelector("#car-info .info__note--seat") || {}).textContent &&
+      /37cm/.test(doc.querySelector("#car-info .info__note--seat").textContent),
+      (doc.querySelector("#car-info .info__note--seat") || {}).textContent);
+    const seatEvents = Array.from(win.dataLayer || []).filter((a) => a[0] === "event" && a[1] === "select_seat_mode");
+    check("select_seat_mode 이벤트(car_id·seat_mode)", seatEvents.length === 1 &&
+      seatEvents[0][2].car_id === "santafe-mx5" && seatEvents[0][2].seat_mode === "row3-up" &&
+      !!seatEvents[0][2].seat_mode_label, JSON.stringify(seatEvents[0] && seatEvents[0][2]));
+
+    sel.value = "santafe-mx5";
+    sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+    check("같은 차종 재선택 시 시트 상태 유지", dimVals() === "107/37/81", dimVals());
+    click(qsa("#car-info .chip--seat")[2]);
+    check("2열 폴딩 → 치수 107/179/81", dimVals() === "107/179/81", dimVals());
+
+    sel.value = "sorento-mq4";
+    sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+    check("쏘렌토도 시트 칩 3개", qsa("#car-info .chip--seat").length === 3, qsa("#car-info .chip--seat").length);
+    check("쏘렌토 기본은 3열 폴딩 108/107/76", dimVals() === "108/107/76", dimVals());
+    sel.value = "avante";
+    sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+    check("시트 모드 없는 차종은 칩 없음", qsa("#car-info .chip--seat").length === 0 && !doc.querySelector("#car-info .seatmode"));
+
     /* ---------- 차종 검색 ↔ 선택칸 동기화 ---------- */
     const search = $("car-search");
     const typeSearch = (v) => {
@@ -487,6 +537,8 @@ setTimeout(() => {
     check("슬라이드 CSS: 가로 스크롤 영역", /\.diag-slides\s*\{[^}]*overflow-x:\s*auto/.test(css));
     check("카드 액션 줄은 줄바꿈 허용(flex-wrap)", /\.stroller__actions\s*\{[^}]*flex-wrap:\s*wrap/.test(css),
       (css.match(/\.stroller__actions\s*\{[^}]*\}/) || [])[0]);
+    check("시트 상태 칩 CSS", /\.seatmode\s*\{/.test(css) && /\.chip--seat\s*\{/.test(css) &&
+      /\.chip--seat\.is-active\s*\{/.test(css));
     check("열린 상세·출처는 한 줄 전체를 차지", /\.note\[open\]\s*\{[^}]*flex:\s*1 1 100%/.test(css),
       (css.match(/\.note\[open\]\s*\{[^}]*\}/) || [])[0]);
     check("열린 상세·출처는 버튼 뒤 순서", /\.note\[open\]\s*\{[^}]*order:\s*[3-9]/.test(css));

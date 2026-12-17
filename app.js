@@ -121,6 +121,50 @@
       Math.abs(a.w - b.w) < 1e-9 && Math.abs(a.d - b.d) < 1e-9 && Math.abs(a.h - b.h) < 1e-9;
   }
 
+  /* ---------- 시트 상태(3열 세움 / 폴딩) ---------- */
+
+  /** 차량의 시트 모드 — w·d·h 가 실측으로 채워진 모드만 씁니다 */
+  function seatModesOf(car) {
+    if (!car || !Array.isArray(car.seatModes)) return [];
+    return car.seatModes.filter(function (m) { return !!m && !!m.id && hasDims(m); });
+  }
+
+  /**
+   * 기본 시트 모드 — 한국 부모들이 유모차를 실제로 싣는 3열 폴딩(2열 기준) 상태.
+   * data.js 의 seatModes 첫 번째가 기본이며, seatModeDefault 로 다른 모드를 지목할 수도 있습니다.
+   */
+  function defaultSeatMode(car) {
+    var modes = seatModesOf(car);
+    if (!modes.length) return null;
+    if (car.seatModeDefault) {
+      for (var i = 0; i < modes.length; i++) {
+        if (modes[i].id === car.seatModeDefault) return modes[i];
+      }
+    }
+    return modes[0];
+  }
+
+  function seatModeById(car, id) {
+    var modes = seatModesOf(car);
+    for (var i = 0; i < modes.length; i++) {
+      if (modes[i].id === id) return modes[i];
+    }
+    return null;
+  }
+
+  /** 차종 + 시트 모드 → 판정에 쓰는 트렁크 상자 (모드가 없으면 차량 기본값) */
+  function trunkForSeatMode(car, mode) {
+    return {
+      w: mode && typeof mode.w === "number" ? mode.w : car.w,
+      d: mode && typeof mode.d === "number" ? mode.d : car.d,
+      h: mode && typeof mode.h === "number" ? mode.h : car.h,
+      segment: car.segment,
+      openingW: typeof car.openingW === "number" ? car.openingW : null,
+      openingH: typeof car.openingH === "number" ? car.openingH : null,
+      seatMode: mode ? { id: mode.id, label: mode.label } : null
+    };
+  }
+
   /**
    * 접은 유모차를 6방향으로 돌려 트렁크에 들어가는지 본다.
    * 반환: { status:'fit'|'no'|'unknown', rating:'roomy'|'tight'|'no'|null,
@@ -1440,10 +1484,15 @@
     if (typeof trunk.openingH === "number" && trunk.openingH < trunk.h - 0.05) {
       spec += " · 입구 높이 " + fmtNum(trunk.openingH) + "cm";
     }
+    /* 3열·다인승 차량은 어느 시트 상태로 판정했는지 카드에 남깁니다 */
+    if (trunk.seatMode && trunk.seatMode.label) {
+      spec += " · " + trunk.seatMode.label;
+    }
 
     return {
       carName: trunkLabel,
       trunkSpec: spec,
+      seatMode: trunk.seatMode || null,
       brand: s.brand + " · " + s.type,
       model: s.model,
       verdict: meta.text,
@@ -1948,11 +1997,14 @@
 
     var lines = [
       "[트렁크핏] " + trunkLabel + " 트렁크에 유모차가 들어갈까?",
-      "🚗 트렁크 " + fmtNum(trunk.w) + " × " + fmtNum(trunk.d) + " × " + fmtNum(trunk.h) + "cm",
-      "✅ 여유 적재 (" + results.roomy.length + "): " + names(results.roomy, 5),
-      "⚠️ 딱 맞음 (" + results.tight.length + "): " + names(results.tight, 5),
-      "❌ 적재 불가: " + results.no.length + "종"
+      "🚗 트렁크 " + fmtNum(trunk.w) + " × " + fmtNum(trunk.d) + " × " + fmtNum(trunk.h) + "cm"
     ];
+    if (trunk.seatMode && trunk.seatMode.label) {
+      lines.push("🪑 시트 상태: " + trunk.seatMode.label);
+    }
+    lines.push("✅ 여유 적재 (" + results.roomy.length + "): " + names(results.roomy, 5));
+    lines.push("⚠️ 딱 맞음 (" + results.tight.length + "): " + names(results.tight, 5));
+    lines.push("❌ 적재 불가: " + results.no.length + "종");
     var cargo = resolveCargoOpt(opts);
     if (carrierRows.length && cargo) {
       var cargoDims = fmtNum(cargo.w) + "×" + fmtNum(cargo.d) + "×" + fmtNum(cargo.h);
@@ -2043,9 +2095,10 @@
   var state = {
     mode: "list",
     carId: null,
-    trunk: null,          // {w,d,h,openingW,openingH}
+    trunk: null,          // {w,d,h,openingW,openingH,seatMode}
     trunkLabel: "",
     trunkSource: null,
+    seatModeId: null,     // 3열·다인승 차량의 선택된 시트 상태
     filters: { type: "전체", maxWeight: null, maxPrice: null, carrierOnly: false },
     cargoId: DEFAULT_CARGO_ID,
     expanded: false,      // "나머지 N개 더 보기" 상태
@@ -2215,6 +2268,7 @@
     opts = opts || {};
     var car = carById(id);
     if (!car) return;
+    var sameCar = state.carId === car.id;
     state.carId = car.id;
     state.trunkLabel = car.brand + " " + car.name;
     state.trunkSource = car;
@@ -2225,12 +2279,12 @@
       car_name: car.brand + " " + car.name,
       method: opts.method || "select"
     });
-    state.trunk = {
-      w: car.w, d: car.d, h: car.h,
-      segment: car.segment,
-      openingW: typeof car.openingW === "number" ? car.openingW : null,
-      openingH: typeof car.openingH === "number" ? car.openingH : null
-    };
+    /* 같은 차종을 다시 고르면 보던 시트 상태를 유지, 다른 차종이면 기본(3열 폴딩)으로 */
+    var seat = seatModesOf(car).length
+      ? (sameCar ? (seatModeById(car, state.seatModeId) || defaultSeatMode(car)) : defaultSeatMode(car))
+      : null;
+    state.seatModeId = seat ? seat.id : null;
+    state.trunk = trunkForSeatMode(car, seat);
     renderCarInfo(car);
     if (car.quality === "partial" && !hasDims(car)) {
       if (opts.auto) {
@@ -2263,18 +2317,63 @@
     var sedanNote = (String(car.segment).indexOf("세단") !== -1 && typeof car.openingH !== "number")
       ? '<div class="info__note info__note--warn">세단은 트렁크 개구부 높이가 낮아, 본체가 들어가도 문으로 넣을 때 걸릴 수 있습니다.</div>'
       : "";
+    var modes = seatModesOf(car);
+    var mode = modes.length ? (seatModeById(car, state.seatModeId) || defaultSeatMode(car)) : null;
+    var dims = mode || car;
 
     els.carInfo.innerHTML =
       '<div class="info__title"><span>' + escapeHtml(car.brand + " " + car.name) + "</span>" + qualityPill + "</div>" +
       '<div class="info__dims">' +
-        dimBox("폭", car.w) + dimBox("깊이", car.d) + dimBox("높이", car.h) +
+        dimBox("폭", dims.w) + dimBox("깊이", dims.d) + dimBox("높이", dims.h) +
       "</div>" +
+      seatModeHTML(car, mode) +
       (car.volumeL ? '<div class="info__note">공식 적재 용량 ' + car.volumeL + "L</div>" : "") +
       '<div class="info__note">' + escapeHtml(car.note) + "</div>" +
+      (mode && mode.note ? '<div class="info__note info__note--seat">' + escapeHtml(mode.note) + "</div>" : "") +
       sedanNote +
       '<div class="info__src">출처: <a href="' + car.source.url + '" target="_blank" rel="noopener noreferrer">' +
         escapeHtml(car.source.label) + "</a></div>";
     els.carInfo.hidden = false;
+  }
+
+  /**
+   * 시트 상태 칩 — 3열·다인승 차량만. 누르면 트렁크 치수·판정·도면·공유 카드가 모두 그 상태로 갱신됩니다.
+   * 기본(3열 폴딩) 모드에는 `기본` 꼬리표를 답니다.
+   */
+  function seatModeHTML(car, current) {
+    var modes = seatModesOf(car);
+    if (modes.length < 2) return "";
+    var def = defaultSeatMode(car);
+    var chips = modes.map(function (m) {
+      var on = !!current && m.id === current.id;
+      return '<button type="button" class="chip chip--seat' + (on ? " is-active" : "") + '"' +
+        ' role="radio" aria-checked="' + (on ? "true" : "false") + '" data-seat-mode="' + escAttr(m.id) + '"' +
+        ' aria-label="' + escAttr(m.label + ": 트렁크 깊이 " + fmtNum(m.d) + "cm") + '">' +
+        escapeHtml(m.label) +
+        (def && m.id === def.id ? '<em class="chip__tag">기본</em>' : "") + "</button>";
+    }).join("");
+    return '<div class="seatmode">' +
+      '<span class="seatmode__label" id="seatmode-label">시트 상태</span>' +
+      '<div class="seatmode__chips" role="radiogroup" aria-labelledby="seatmode-label">' + chips + "</div>" +
+      "</div>";
+  }
+
+  /** 시트 상태 전환 — 트렁크 치수부터 도면·판정·공유 카드까지 같은 상태로 다시 그립니다 */
+  function setSeatMode(id) {
+    var car = carById(state.carId);
+    if (!car) return;
+    var mode = seatModeById(car, id);
+    if (!mode || state.seatModeId === mode.id) return;
+    state.seatModeId = mode.id;
+    state.trunk = trunkForSeatMode(car, mode);
+    state.expanded = false;
+    track("select_seat_mode", {
+      car_id: car.id,
+      seat_mode: mode.id,
+      seat_mode_label: mode.label
+    });
+    renderCarInfo(car);
+    renderResults();
   }
 
   function dimBox(label, v) {
@@ -2349,6 +2448,7 @@
     var fits = res.roomy.length + res.tight.length;
     var cargo = currentCargo();
     var sub = [];
+    if (t.seatMode && t.seatMode.label) sub.push("시트 " + t.seatMode.label);
     if (typeof t.openingH === "number") sub.push("개구부 높이 " + fmtNum(t.openingH) + "cm");
     if (res.filteredOut) sub.push("필터로 " + res.filteredOut + "종 제외");
     if (res.carrierBlocked) sub.push((cargo ? cargo.short : "추가 짐") + " 조건으로 " + res.carrierBlocked + "종 제외");
@@ -2560,7 +2660,8 @@
     var res = buildResults(trunk, DATA.strollers, filterInput);
     state.results = res;
 
-    els.resultTitle.textContent = state.trunkLabel + " · 트렁크 " +
+    els.resultTitle.textContent = state.trunkLabel +
+      (trunk.seatMode ? " · " + trunk.seatMode.label : "") + " · 트렁크 " +
       fmtNum(trunk.w) + " × " + fmtNum(trunk.d) + " × " + fmtNum(trunk.h) + "cm";
     els.resultSub.textContent = "여유 " + res.roomy.length + "종 · 딱 맞음 " + res.tight.length +
       "종 · 불가 " + res.no.length + "종" + (res.filteredOut ? " (필터로 " + res.filteredOut + "종 제외)" : "");
@@ -2630,7 +2731,8 @@
 
     els.results.innerHTML = html;
     els.actionbar.hidden = false;
-    els.actionbarSummary.innerHTML = "<b>" + escapeHtml(state.trunkLabel) + "</b>";
+    els.actionbarSummary.innerHTML = "<b>" + escapeHtml(state.trunkLabel +
+      (trunk.seatMode ? " · " + trunk.seatMode.label : "")) + "</b>";
 
     els.shareBtn.dataset.ready = best ? "1" : "0";
     bindSlideScrolls();
@@ -2683,6 +2785,7 @@
     state.carId = null;
     state.trunkLabel = "내 차 직접 입력";
     state.trunkSource = null;
+    state.seatModeId = null;
     state.expanded = false;
     track("select_car", { car_id: "custom", car_name: "내 차 직접 입력", method: "manual" });
     els.carInfo.hidden = true;
@@ -2924,6 +3027,13 @@
       else clearCarSelection();
     });
 
+    /* 시트 상태 칩 (3열·다인승) — 차량 정보 박스 안에서 바로 전환 */
+    els.carInfo.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-seat-mode]");
+      if (!btn) return;
+      setSeatMode(btn.getAttribute("data-seat-mode"));
+    });
+
     els.filterType.addEventListener("click", function (e) {
       var btn = e.target.closest(".chip");
       if (!btn) return;
@@ -3077,7 +3187,9 @@
       shareText: $("share-text"),
       shareStatus: $("share-status"),
       toast: $("toast"),
-      dataBadge: $("data-badge")
+      dataBadge: $("data-badge"),
+      statCars: $("stat-cars"),
+      statStrollers: $("stat-strollers")
     };
 
     buildBrandList();
@@ -3096,6 +3208,9 @@
     if (els.dataBadge) {
       els.dataBadge.textContent = "차 " + DATA.meta.carCount + "종 · 유모차 " + DATA.meta.strollerCount + "종";
     }
+    /* 히어로 카운터도 데이터 수에 맞춰 (차종·유모차 추가 시 자동 반영) */
+    if (els.statCars) els.statCars.textContent = String(DATA.meta.carCount);
+    if (els.statStrollers) els.statStrollers.textContent = String(DATA.meta.strollerCount);
   }
 
   if (typeof document !== "undefined" && typeof window !== "undefined") {
@@ -3117,6 +3232,11 @@
     cargoBadgeName: cargoBadgeName,
     TIGHT_LIMIT_CM: TIGHT_LIMIT_CM,
     hasDims: hasDims,
+    seatModesOf: seatModesOf,
+    defaultSeatMode: defaultSeatMode,
+    seatModeById: seatModeById,
+    trunkForSeatMode: trunkForSeatMode,
+    seatModeHTML: seatModeHTML,
     evaluateFit: evaluateFit,
     checkOpening: checkOpening,
     carrierOrientations: carrierOrientations,
