@@ -2312,6 +2312,19 @@ console.log("\n== v3.18~3.20 자세·회전 · 탑뷰 AI 에셋 ==");
   check("GA4 select_pose 이벤트", /track\("select_pose"/.test(appSrc3) && /pose_label/.test(appSrc3));
   check("GA4 rotate_stroller 이벤트", /track\("rotate_stroller"/.test(appSrc3));
 
+  /* ④-b 회전해서 폭이 모자라면 뒤에서 보기에 넘침(over-w)이 그려진다 */
+  {
+    const narrow2 = { w: 60, d: 140, h: 110, openingW: null, openingH: null };
+    const fNarrowRot = STF.evaluateFit(narrow2, st("oyster4"), { pose: "flat", rotated: true });
+    const rearOver = STF.renderRearSVG(narrow2, st("oyster4"), fNarrowRot, {});
+    check("회전 넘침: 뒤에서 보기에 폭 초과 해치", /data-el="over-w"/.test(rearOver) && /폭 [\d.]+cm 넘침|폭 [\d.]+cm 부족/.test(rearOver),
+      (rearOver.match(/data-el="reason"[^>]*>[^<]*/) || [])[0]);
+    const planOver = STF.renderPlanSVG(narrow2, st("oyster4"), fNarrowRot, {});
+    check("회전 넘침: 탑뷰도 그려지고 NaN 없음", /^<svg /.test(planOver) && !/NaN|undefined/.test(planOver));
+    check("회전 넘침 안내 문구는 회전 때문임을 밝힌다", /90° 회전하면.*회전을 풀면 들어감/.test(STF.commentFor({ fit: fNarrowRot })),
+      STF.commentFor({ fit: fNarrowRot }));
+  }
+
   /* ⑤-b v3.20 탑뷰 유모차 모양 — 눕힘 vs 세움 구분 + 90° 회전 반영 */
   const planFlatTop = STF.renderPlanSVG(rotCarn, oyster, oFlat, {});
   check("탑뷰: 눕힘 자세 표시(data-stance=flat)", /data-el="plan-stroller" data-stance="flat" data-rotated="0"/.test(planFlatTop));
