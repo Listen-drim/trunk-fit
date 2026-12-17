@@ -900,7 +900,7 @@ input[type="number"] { -moz-appearance: textfield; }
 .diag-panel--compact .posechip { font-size: 10px; min-height: 26px; padding: 0 7px; }
 .diag-panel--compact .posechip--rot { font-size: 10px; }
 /* 좁은 화면(360px 이하급)에서는 라벨을 빼서 칩 4개가 한 줄에 들어가게 한다 */
-@media (max-width: 399px) {
+@media (max-width: 389px) {
   .posepick__label { display: none; }
 }
 @media (max-width: 340px) {
