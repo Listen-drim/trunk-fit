@@ -1325,6 +1325,7 @@ const STROLLERS = [
     priceNote: "쿠팡 최저가(2026-12-16)",
     priceSource: { label: "더타이밍 쿠팡 가격 추적", url: "https://thetiming.kr/p/1345/" },
     keyword: "누나 믹스 넥스트 유모차",
+    aliases: ["뉴나", "nuna", "믹스 넥스트"],
     coupangUrl: "https://link.coupang.com/a/jxFVz5WeGa",
     note: "폴딩 L76×W60×H42cm(공식).",
     source: { label: "누나 공식", url: "https://nunababy.com/kr/mixx-next-magnetic-buckle" }
@@ -1340,6 +1341,7 @@ const STROLLERS = [
     price: 860000,
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "누나 트래블 LX 유모차",
+    aliases: ["뉴나", "nuna", "트래블", "trvl"],
     coupangUrl: "https://link.coupang.com/a/jxFWfJpP0S",
     note: "폴딩 L34×W52×H71cm(공식). 기내 규격은 아님(게이트 체크).",
     source: { label: "누나 공식", url: "https://nunababy.com/kr/trvl-lx-pushchair-bmw-collection" }
@@ -1892,6 +1894,7 @@ const STROLLERS = [
     price: null,
     priceLabel: "판매처 문의",
     keyword: "누나 트리브 넥스트 유모차",
+    aliases: ["뉴나", "nuna", "트리브", "triv"],
     /* 쿠팡 파트너스 2026-12-17: 판매 중인 '뉴나 트리브넥스트 절충형 유모차'(productId 7735442838) 상품 상세 딥링크. */
     coupangUrl: "https://link.coupang.com/a/jx2rz8sw3g",
     coupangUrlType: "product",
@@ -1899,10 +1902,31 @@ const STROLLERS = [
     note: "폴딩 31.5×57.5×69cm(길이×폭×높이, 공식). 무게 8.72kg(안전가드·이너시트 제외). 양대면 시트, 신생아부터 22kg까지.",
     source: { label: "누나 공식", url: "https://nunababy.com/kr/triv-next-lightweight-pushchair" },
   },
+  /* ---------- 2026-12-18 방문자 제보 반영: 누나 익싸 스위브(IXXA swiv) ---------- */
+  {
+    id: "nuna-ixxa-swiv",
+    brand: "누나",
+    model: "익싸 스위브",
+    type: "절충형",
+    w: 54, d: 42.5, h: 74,
+    weight: 6.6,
+    cabin: false,
+    price: 1320000,
+    priceNote: "공식 판매가(2026-12-18)",
+    priceSource: { label: "뉴나 네이버 브랜드스토어", url: "https://m.brand.naver.com/nuna/products/13779913971" },
+    keyword: "뉴나 익싸 스위브 유모차",
+    aliases: ["누나", "뉴나", "nuna", "ixxa", "ixxa swiv", "스위브"],
+    /* 쿠팡 파트너스 2026-12-18: 파트너스 상품 검색이 모든 검색어에 0건을 돌려주는 장애 상태라 딥링크를 발급하지 못했습니다.
+       파트너스 검색이 복구되면 상품 상세(또는 모델 검색 간편) 링크로 교체합니다. 그전까지는 일반 쿠팡 검색 URL로 연결. */
+    coupangUrlType: "search",
+    coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%89%B4%EB%82%98%20%EC%9D%B5%EC%8B%B8%20%EC%8A%A4%EC%9C%84%EB%B8%8C%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
+    note: "폴딩 42.5×54×74cm(공식). 무게 6.6kg(이너시트·안전가드 제외, 총중량 약 7.56kg). 4바퀴 360° 횡이동·양대면 초경량 절충형.",
+    source: { label: "뉴나 공식(Nuna)", url: "https://nunababy.com/tw/ixxaswiv" },
+  },
 ];
 
 const DATA_META = {
-  updatedAt: "2026-12-17",
+  updatedAt: "2026-12-18",
   carCount: CARS.length,
   strollerCount: STROLLERS.length,
   disclaimer:

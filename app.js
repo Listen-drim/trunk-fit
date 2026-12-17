@@ -507,7 +507,9 @@
     q = String(q == null ? "" : q).trim().toLowerCase();
     if (!q) return true;
     if (!stroller) return false;
-    var hay = (stroller.brand + " " + stroller.model).toLowerCase();
+    /* aliases: 브랜드/모델의 다른 표기(예: 누나 ↔ 뉴나, 영문명)도 같은 결과로 잇습니다. */
+    var aliases = Array.isArray(stroller.aliases) ? stroller.aliases.join(" ") : "";
+    var hay = (stroller.brand + " " + stroller.model + " " + aliases).toLowerCase();
     var tokens = q.split(/\s+/);
     for (var i = 0; i < tokens.length; i++) {
       if (tokens[i] && hay.indexOf(tokens[i]) === -1) return false;
