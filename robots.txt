@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://listen-drim.github.io/trunk-fit/sitemap.xml
