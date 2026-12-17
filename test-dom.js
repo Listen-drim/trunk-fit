@@ -342,6 +342,19 @@ setTimeout(() => {
   check("후면 뷰에 휠하우스 돌출", qsa('.diag-slide[data-slide="rear"] [data-el="arch"]').length === cards.length * 2,
     qsa('.diag-slide[data-slide="rear"] [data-el="arch"]').length);
   check("탑뷰에 휠하우스 음영", qsa('[data-el="plan-arch"]').length === cards.length * 2, qsa('[data-el="plan-arch"]').length);
+  /* v3.15 — 고정 축척: 카드마다 같은 캔버스(폭) · 탑뷰 차체/시트 일러스트 */
+  check("카드마다 탑뷰 차체 실루엣 일러스트", qsa('[data-el="plan-body"]').length === cards.length,
+    qsa('[data-el="plan-body"]').length + "/" + cards.length);
+  check("카드마다 탑뷰 시트 등받이·헤드레스트", qsa('[data-el="plan-seat"]').length === cards.length &&
+    qsa('[data-el="plan-headrest"]').length >= cards.length * 2,
+    qsa('[data-el="plan-seat"]').length + "/" + qsa('[data-el="plan-headrest"]').length);
+  check("탑뷰 일러스트 레이어 저대비(0.14~0.28)", qsa('[data-el="plan-body"]').every((el) => {
+    const v = parseFloat(el.getAttribute("opacity"));
+    return v >= 0.14 && v <= 0.28;
+  }));
+  const rearVbW = qsa('.diag-slide[data-slide="rear"] svg').map((s) => parseFloat((s.getAttribute("viewBox") || "").split(" ")[2]));
+  check("고정 축척(화면): 후면 도면 viewBox 폭이 카드마다 같다",
+    rearVbW.length > 0 && rearVbW.every((w) => Math.abs(w - rearVbW[0]) < 0.05), rearVbW.join(","));
   check("탑뷰에 2열 등받이/입구 라벨", $("results").innerHTML.includes("2열 등받이") &&
     $("results").innerHTML.includes("트렁크 입구 (뒤)"));
   check("도면 위 2줄 안내 문구 제거(v3.7)", qsa(".fitnote").length === 0 &&

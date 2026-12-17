@@ -691,6 +691,87 @@
     no: { fill: "rgba(244,63,94,.18)", stroke: "#FB7185", ink: "#FECDD3" }
   };
 
+  /* ---------------- 고정 축척 기준 캔버스(Fixed World Scale) ----------------
+   * v3.15 — 차급에 따른 실제 크기 차이가 도면 크기로 바로 보이도록, 모든 차종을 같은
+   * cm→px 배율로 그리고 캔버스(vw·vh)도 하나로 고정합니다.
+   *   · planW/planD : 위에서 보기 — 차체 외곽 최대 폭, 기본(첫) 시트 상태 기준 최대 깊이
+   *   · rearW       : 뒤에서 보기 — 차체 외곽(좌우 측면 라인 포함) 최대 폭
+   *   · rearTop/Bot : 뒤에서 보기 — 바닥 기준선 위(루프)·아래(범퍼) 최대 높이
+   * 기준값은 data.js 전 차종·전 유모차의 실측 범위에서 뽑습니다(데이터가 늘면 자동 반영).
+   * 차체는 가로 중앙 + 바닥(입구) 기준선에 맞춰 놓고, 기준을 넘는 입력(2열 폴딩 175~187cm
+   * 같은 깊은 시트 모드, 직접 입력한 특대 차량)만 배율을 유지한 채 도면을 그 방향으로 더
+   * 길게 그립니다 — 큰 차가 작게 그려지던 문제를 없애기 위한 선택입니다.
+   */
+  var PLAN_PAD = { l: 34, r: 24, t: 16, b: 58 };
+  var PLAN_MAXW = 312, PLAN_MAXH = 286;
+  var REAR_PAD = { l: 16, r: 24, t: 9, b: 34 };
+  var REAR_MAXW = 328, REAR_MAXH = 262;
+  var SIDE_PAD = { l: 4, r: 40, t: 14, b: 12 };
+  var SIDE_MAXH = 118;
+
+  var WORLD = null;
+  function worldRefs() {
+    if (WORLD) return WORLD;
+    var cars = (DATA && DATA.cars) || [];
+    var strollers = (DATA && DATA.strollers) || [];
+    var wallT = 5.4, topRim = 4.6;
+    var maxOuterW = 0, maxTop = 0, maxBot = 0, maxDefD = 0, maxAnyD = 0, maxDrawW = 0;
+    var maxStrollerW = 0, maxStrollerD = 0, maxStrollerH = 0;
+    cars.forEach(function (c) {
+      if (typeof c.w !== "number" || typeof c.h !== "number") return;
+      var bt = bodyTypeFor({ segment: c.segment, w: c.w, h: c.h, d: c.d });
+      var st = REAR_BODY_STYLE[bt] || REAR_BODY_STYLE.suvM;
+      var aw = archWidth(c);
+      var drawW = round1(c.w + aw * 2) + wallT * 2;
+      maxOuterW = Math.max(maxOuterW, round1(c.w + aw * 2));
+      maxTop = Math.max(maxTop, round1(c.h + topRim + st.roof));
+      maxBot = Math.max(maxBot, round1(lipCm() + st.bumper));
+      var d0 = c.seatModes && c.seatModes.length ? c.seatModes[0].d : c.d;
+      if (typeof d0 === "number") { maxDefD = Math.max(maxDefD, d0); maxAnyD = Math.max(maxAnyD, d0); }
+      (c.seatModes || []).forEach(function (m) { if (typeof m.d === "number") maxAnyD = Math.max(maxAnyD, m.d); });
+      if (typeof c.d === "number") maxAnyD = Math.max(maxAnyD, c.d);
+      maxDrawW = Math.max(maxDrawW, round1(drawW + st.side * 2));
+    });
+    strollers.forEach(function (x) {
+      maxStrollerW = Math.max(maxStrollerW, x.w || 0);
+      maxStrollerD = Math.max(maxStrollerD, x.d || 0);
+      maxStrollerH = Math.max(maxStrollerH, x.h || 0);
+    });
+    /* 차종 데이터가 비어 있는 경우의 안전 기본값 */
+    if (!(maxOuterW > 0)) maxOuterW = 130;
+    if (!(maxTop > 0)) maxTop = 100;
+    if (!(maxBot > 0)) maxBot = 12;
+    if (!(maxDefD > 0)) maxDefD = 110;
+    if (!(maxStrollerW > 0)) maxStrollerW = 60;
+    if (!(maxStrollerD > 0)) maxStrollerD = 105;
+    if (!(maxStrollerH > 0)) maxStrollerH = 100;
+
+    /* 위에서 보기 — 차체 외곽 폭과 기본 시트 상태 최대 깊이(+실사용 여유) */
+    var planW = Math.max(round1(maxOuterW + 5), round1(11 + maxStrollerW + 5 + 3));
+    var planD = Math.max(round1(maxDefD + 5), round1(maxStrollerD + 5));
+    var planScale = Math.min(
+      (PLAN_MAXW - PLAN_PAD.l - PLAN_PAD.r) / planW,
+      (PLAN_MAXH - PLAN_PAD.t - PLAN_PAD.b) / planD
+    );
+    /* 뒤에서 보기 — 측면 라인까지 포함한 차체 폭, 루프·범퍼 높이 */
+    var rearW = Math.max(maxDrawW || round1(maxOuterW + wallT * 2 + 24), round1(wallT + 11 + maxStrollerW + 5 + 2));
+    var rearTop = Math.max(maxTop, round1(maxStrollerH + 5 + 1.8));
+    var rearBot = maxBot;
+    var rearScale = Math.min(
+      (REAR_MAXW - REAR_PAD.l - REAR_PAD.r) / rearW,
+      (REAR_MAXH - REAR_PAD.t - REAR_PAD.b) / round1(rearTop + rearBot)
+    );
+    var sideScale = SIDE_MAXH / Math.max(maxTop, round1(maxStrollerH));
+    WORLD = {
+      planW: planW, planD: planD, planScale: planScale,
+      rearW: rearW, rearTop: rearTop, rearBot: rearBot, rearScale: rearScale,
+      maxHeight: Math.max(maxTop, round1(maxStrollerH)), sideScale: sideScale,
+      maxDefD: maxDefD, maxAnyD: maxAnyD
+    };
+    return WORLD;
+  }
+  function lipCm() { return 3.2; }
+
   var diagSeq = 0;
   function nextId(prefix) {
     diagSeq += 1;
@@ -730,7 +811,13 @@
   }
 
   /**
-   * 트렁크 바닥 평면 도면
+   * 트렁크 바닥 평면 도면 (위에서 보기)
+   *  - 고정 축척: 모든 차종 같은 cm→px 배율 · 같은 캔버스 → 큰 차는 크게, 짧은 트렁크는 짧게
+   *  - 트렁크 입구(뒤)를 캔버스 하단 기준선에 고정하고 깊이는 위(2열 등받이)로 뻗는다
+   *  - 뒤에서 보기와 같은 디자인 언어의 저대비(0.14~0.28) 배경 일러스트:
+   *      차체 외곽·펜더 라인·뒷범퍼 곡선·테일램프 코너(plan-body/plan-trim),
+   *      2열(3열) 시트 등받이 두께·6:4 분할·헤드레스트 윗면·바닥 매트 리브(plan-interior)
+   *  - 적재 cm 비례 좌표(data-box·data-el="real-buffer" 등)는 v3.14와 100% 동일
    * opts: { compact, tone, carrier(적재 성공 시에만 그림) }
    */
   function renderPlanSVG(trunk, item, fit, opts) {
@@ -744,39 +831,54 @@
     var tone = DIAG_TONE[toneKey] || DIAG_TONE.roomy;
     var carrier = opts.carrier && opts.carrier.status === "fit" ? opts.carrier : null;
 
+    var W = worldRefs();
     var aw = archWidth(trunk);
     var marginCm = round1(fitMargin(item, fit));
     var outerW = round1(trunk.w + aw * 2);
     /* 실사용 점선 버퍼(+margin)까지 잘리지 않게 도면 범위를 margin 만큼 더 잡는다 */
     var innerW = Math.max(outerW, round1(aw + perm.w + marginCm + (fit.status === "no" ? 3 : 0)));
     var innerD = Math.max(trunk.d, round1(perm.d + marginCm));
-    var extW = round1(innerW + marginCm);
-    var extD = round1(innerD + marginCm);
-    var padL = compact ? 6 : 22;
-    var padTBase = compact ? 6 : 20;
-    var padR = compact ? 6 : 30;
-    var padB = compact ? 6 : 40;
-    var maxW = compact ? 272 : 300;
-    var maxD = compact ? 172 : 220;
-    var s = Math.min(maxW / extW, maxD / extD);
+
+    /* 고정 캔버스 — 위에서 보기·뒤에서 보기 모두 전 차종 같은 크기
+       (콤팩트 카드는 수치 글자가 없어 위·아래 여백만 줄인다 — 배율은 그대로) */
+    var PAD = PLAN_PAD;
+    var padT = compact ? 10 : PAD.t;
+    var padB = compact ? 12 : PAD.b;
+    var vw = PAD.l + PAD.r + W.planW * W.planScale;
+    var s = W.planScale;
+    var availW = vw - PAD.l - PAD.r;
+    /* 기준 캔버스를 넘는 입력(직접 입력한 특대 차량)만 배율을 줄여 안전하게 담는다 */
+    if (innerW * s > availW) s = availW / innerW;
+
+    /* 트렁크 입구(뒤)가 캔버스 하단 기준선 — 깊은 차는 위로 길게, 짧은 차는 짧게.
+       콤팩트 카드는 빈 앞공간을 잘라 카드 높이를 줄인다(배율은 그대로라 크기 비교는 유지) */
+    var farD = compact ? innerD : Math.max(W.planD, innerD);
+    var vh = padT + farD * s + padB;
+    var entranceY = vh - padB;
 
     var fw = outerW * s, fd = trunk.d * s;
-    var px = (function (v) { return v * s; });
-    var pw = px(perm.w), pd = px(perm.d);
-    var mpx = px(marginCm);
-    /* 점선 버퍼가 2열 등받이 바깥(위)으로 넘치는 만큼 위 여백을 늘려 도면에서 잘리지 않게 한다 */
-    var padT = padTBase + Math.max(0, innerD - trunk.d) * s;
-    var bx = padL + mpx, by = padT + mpx;
+    var mpx = marginCm * s;
+    var pw = perm.w * s, pd = perm.d * s;
+    var px = function (v) { return v * s; };
+    var bx = PAD.l + Math.max(0, (availW - fw) / 2);
+    var by = entranceY - fd;
+    /* 유모차가 차체 폭 밖으로 나가는 경우(직접 입력) 도면 오른쪽으로 밀리지 않게 왼쪽으로 당긴다 */
+    var overR = Math.max(0, bx + aw * s + pw + mpx - (bx + fw));
+    if (overR > 0) bx = Math.max(PAD.l, bx - overR);
     var ux = bx + aw * s;           // 휠하우스 사이 유효 적재 폭 시작
-    var bandW = px(trunk.w);        // 휠하우스 내측 최소폭
-    var vw = padL + extW * s + padR;
-    var vh = padT + extD * s + padB;
+    var bandW = trunk.w * s;        // 휠하우스 내측 최소폭
+    var bandR = ux + bandW;
+
+    var bodyType = bodyTypeFor({ segment: trunk.segment || opts.segment, w: trunk.w, h: trunk.h, d: trunk.d });
+    var bst = REAR_BODY_STYLE[bodyType] || REAR_BODY_STYLE.suvM;
+    var sp = bst.side * s;          // 차체 측면(펜더) 두께 px — 라벨을 차체 밖에 두는 기준
 
     var gridId = nextId("pf");
     var hatchId = nextId("ph");
+    var shellId = nextId("pb");
     var out = [];
     out.push('<svg class="diag" viewBox="0 0 ' + f(vw) + " " + f(vh) + '" width="100%" style="max-width:' + f(vw) +
-      'px" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' +
+      'px" preserveAspectRatio="xMidYMid meet" role="img" data-view="plan" aria-label="' +
       escAttr(planLabel(trunk, perm, fit, carrier)) + '">');
 
     out.push("<defs>");
@@ -785,7 +887,18 @@
       '" stroke-width="0.6" /></pattern>');
     out.push('<pattern id="' + hatchId + '" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">' +
       '<path d="M0 0V6" stroke="rgba(147,197,253,.22)" stroke-width="1.1" /></pattern>');
+    out.push('<linearGradient id="' + shellId + '" x1="0.1" y1="0" x2="0.6" y2="1">' +
+      '<stop offset="0" stop-color="#2B6180"/><stop offset="0.45" stop-color="#17435C"/><stop offset="1" stop-color="#0A1E2B"/></linearGradient>');
     out.push("</defs>");
+
+    /* 차체 외곽(펜더·측면 라인·뒷범퍼) — 바닥 rect 보다 뒤에 깔리는 배경 레이어 */
+    var ill = planIllustration(trunk, {
+      bx: bx, by: by, fw: fw, fd: fd, entranceY: entranceY, s: s,
+      aw: aw, bandW: bandW, ux: ux, bandR: bandR, compact: compact,
+      st: bst, bodyType: bodyType, shellId: shellId,
+      three: !!(trunk.seatMode && /세움/.test(String(trunk.seatMode.label || "")))
+    });
+    out.push(ill.body);
 
     /* 트렁크 바닥 */
     out.push('<rect x="' + f(bx) + '" y="' + f(by) + '" width="' + f(fw) + '" height="' + f(fd) +
@@ -793,12 +906,18 @@
     out.push('<rect x="' + f(bx) + '" y="' + f(by) + '" width="' + f(fw) + '" height="' + f(fd) +
       '" rx="3" fill="url(#' + gridId + ')" />');
 
+    /* 실내 일러스트 — 2열(3열) 시트 등받이·헤드레스트·매트 리브 (바닥 위, 박스보다 뒤) */
+    out.push(ill.interior);
+
     /* 트렁크 입구 실(문턱) 트림 + 래치 힌트 — 뒤에서 보기와 같은 톤의 일러스트 디테일 */
     var sillH = Math.min(5.5, fd * 0.1);
     out.push('<rect x="' + f(bx) + '" y="' + f(by + fd - sillH) + '" width="' + f(fw) + '" height="' + f(sillH) +
       '" rx="2" fill="rgba(6,18,26,.5)" stroke="rgba(147,197,253,.16)" stroke-width="0.7" data-el="plan-sill"/>');
     out.push('<rect x="' + f(bx + fw / 2 - 5) + '" y="' + f(by + fd - sillH * 0.62) + '" width="10" height="' + f(Math.max(2, sillH * 0.34)) +
       '" rx="1.2" fill="rgba(206,236,250,.22)" data-el="plan-latch"/>');
+
+    /* 차체 트림 — 뒷범퍼 곡선·테일램프 코너 (바닥 밖) */
+    out.push(ill.trim);
 
     /* 휠하우스 돌출 음영 — 바닥 좌우 가장자리를 따라 */
     if (aw > 0) {
@@ -823,11 +942,12 @@
 
     /* 유모차 실측 박스 — 왼쪽 휠하우스 내측(ux)·트렁크 입구(아래)에서 margin/2 안쪽으로.
        여유가 margin/2 보다 좁은 빠듯한 변에서는 실측 박스가 벽 밖으로 나가지 않게 안쪽에 붙인다 */
-    var bandR = ux + bandW;
     var boxX = ux + mpx / 2;
     if (bandR - pw < boxX) boxX = Math.max(ux, bandR - pw);
-    var boxY = by + fd - mpx / 2 - pd;
-    if (boxY < by) boxY = by;
+    var boxY = entranceY - mpx / 2 - pd;
+    /* 들어가는(여유·빠듯) 경우에는 실측 박스가 2열 등받이를 넘지 않게 안쪽에 붙이고,
+       불가(깊이 부족)일 때만 2열 등받이 쪽으로 넘쳐 나오는 모습을 그대로 보여 준다 */
+    if (fit.status !== "no" && boxY < by) boxY = by;
     var boxR = boxX + pw;
     /* 실사용 체감 부피 점선 버퍼 — 총 크기 (실측 변 + margin), 왼쪽 벽·입구에서 시작해 오른쪽·2열 등받이 쪽으로만 뻗는다 */
     var bufX = ux;
@@ -870,7 +990,7 @@
         if (!compact && cw > 30 && ch > 20) {
           out.push('<text x="' + f(cx + cw / 2) + '" y="' + f(cy + ch / 2 + (ch > 30 ? -1 : 3.2)) + '" text-anchor="middle" font-size="8.5" fill="' +
             DIAG.carrier + '" data-el="cargo-label">' + escAttr(cargoName) + '</text>');
-          if (ch > 30) {
+          if (ch > 26) {
             out.push('<text x="' + f(cx + cw / 2) + '" y="' + f(cy + ch / 2 + 8.4) + '" text-anchor="middle" font-size="6.8" fill="' +
               DIAG.dim + '" data-el="cargo-spec">' + escAttr(carrier.spec || "") + '</text>');
           }
@@ -889,7 +1009,7 @@
     }
     if (!compact && pw > 42 && pd > 26) {
       out.push('<text x="' + f(boxX + 5) + '" y="' + f(boxY + 12) + '" font-size="9" fill="' + tone.ink +
-        '" font-weight="700">' + fmtNum(perm.w) + " × " + fmtNum(perm.d) + "</text>");
+        '" font-weight="700">' + fmtNum(perm.w) + " × " + fmtNum(perm.d) + '</text>');
     }
 
     /* 트렁크 외곽(벽) */
@@ -909,7 +1029,7 @@
           out.push('<text x="' + f((bufRight + bandR) / 2) + '" y="' + f(boxY + pd / 2 + 3) +
             '" text-anchor="middle" font-size="8.5" fill="' + DIAG.dim + '" data-el="free-w">' + rTxt + "</text>");
         } else if (fit.status !== "no") {
-          out.push('<text x="' + f(bx + fw + 5) + '" y="' + f(boxY + pd / 2 + 3) +
+          out.push('<text x="' + f(Math.min(bx + fw + sp + 3, vw - rTxt.length * 5 - 3)) + '" y="' + f(boxY + pd / 2 + 3) +
             '" font-size="8.5" fill="' + DIAG.dim + '" data-el="free-w">' + rTxt + "</text>");
         }
       }
@@ -921,26 +1041,28 @@
             '" text-anchor="middle" font-size="8.5" fill="' + DIAG.dim + '" data-el="free-d">' + dTxt + "</text>");
         } else if (fit.status !== "no") {
           // 세로가 빠듯해 버퍼 위에 자리가 없으면 2열 등받이 라벨 오른쪽에 붙여 점선과 겹치지 않게 한다
-          out.push('<text x="' + f(bx + fw / 2 + 34) + '" y="' + f(by - mpx - 8) +
+          out.push('<text x="' + f(bx + fw / 2 + 34) + '" y="' + f(Math.min(by, bufY) - 8) +
             '" font-size="8.5" fill="' + DIAG.dim + '" data-el="free-d">' + dTxt + "</text>");
         }
       }
-      // 바닥 폭 (휠하우스 사이, 아래)
-      var footY = padT + extD * s;
+      // 바닥 폭 (휠하우스 사이, 아래) — 범퍼 띠 아래로 내려 차체와 겹치지 않게
+      var footY = entranceY + (ill.bumperPx || 0) + 2;
       out.push('<path d="M' + f(ux) + " " + f(footY + 7) + "H" + f(ux + bandW) + '" stroke="' + DIAG.dim + '" stroke-width="0.7" />');
       out.push('<path d="M' + f(ux) + " " + f(footY + 4) + "v5M" + f(ux + bandW) + " " + f(footY + 4) +
         'v5" stroke="' + DIAG.dim + '" stroke-width="0.7" />');
       out.push('<text x="' + f(ux + bandW / 2) + '" y="' + f(footY + 17) + '" text-anchor="middle" font-size="8.5" fill="' +
         DIAG.dim + '">바닥 폭 ' + fmtNum(trunk.w) + "cm · 휠하우스 사이</text>");
-      // 깊이 (왼쪽)
-      out.push('<path d="M' + f(bx - 7) + " " + f(by) + "V" + f(by + fd) + '" stroke="' + DIAG.dim + '" stroke-width="0.7" />');
-      out.push('<path d="M' + f(bx - 4) + " " + f(by) + "h5M" + f(bx - 4) + " " + f(by + fd) +
+      // 깊이 (왼쪽) — 차체 펜더 바깥에 세워 바닥·차체와 겹치지 않게
+      var dX = bx - sp - 7;
+      out.push('<path d="M' + f(dX) + " " + f(by) + "V" + f(by + fd) + '" stroke="' + DIAG.dim + '" stroke-width="0.7" />');
+      out.push('<path d="M' + f(dX + 3) + " " + f(by) + "h5M" + f(dX + 3) + " " + f(by + fd) +
         'h5" stroke="' + DIAG.dim + '" stroke-width="0.7" />');
-      out.push('<text x="' + f(bx - 11) + '" y="' + f(by + fd / 2) + '" text-anchor="middle" font-size="8.5" fill="' + DIAG.dim +
-        '" transform="rotate(-90 ' + f(bx - 11) + " " + f(by + fd / 2) + ')">깊이 ' + fmtNum(trunk.d) + "cm</text>");
+      out.push('<text x="' + f(dX - 5) + '" y="' + f(by + fd / 2) + '" text-anchor="middle" font-size="8.5" fill="' + DIAG.dim +
+        '" transform="rotate(-90 ' + f(dX - 5) + " " + f(by + fd / 2) + ')">깊이 ' + fmtNum(trunk.d) + "cm</text>");
 
       // 앞(2열 등받이) / 뒤(트렁크 입구) 방향 라벨 — 점선 버퍼 위로 겹치지 않게 그 위에
-      out.push('<text x="' + f(bx + fw / 2) + '" y="' + f(by - mpx - 8) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="rgba(216,230,238,.62)">▲ 2열 등받이</text>');
+      var farY = Math.min(by, bufY);
+      out.push('<text x="' + f(bx + fw / 2) + '" y="' + f(farY - 8) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="rgba(216,230,238,.62)">▲ 2열 등받이</text>');
       out.push('<text x="' + f(bx + fw / 2) + '" y="' + f(footY + 29) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="rgba(216,230,238,.62)">▼ 트렁크 입구 (뒤)</text>');
       // 안 들어갈 때 사유 (모서리 스탬프)
       if (fit.status === "no") {
@@ -954,6 +1076,120 @@
 
     out.push("</svg>");
     return out.join("");
+  }
+
+  /**
+   * 위에서 보기 배경 일러스트 — 뒤에서 보기(rearIllustration)와 같은 디자인 언어
+   *   body     : 좌우 펜더·측면 라인 · 트렁크 상단(2열 등받이 뒤판) 실루엣
+   *   trim     : 뒷범퍼 곡선 · 테일램프 코너
+   *   interior : 2열(3열) 시트 등받이 두께 · 6:4 분할 · 헤드레스트 윗면 · 카고 매트 리브 · 내장재 곡선
+   * cx 의 좌표는 renderPlanSVG 가 만든 픽셀값을 그대로 받아 쓰기만 한다(적재 좌표와 무관).
+   */
+  function planIllustration(trunk, cx) {
+    var bx = cx.bx, by = cx.by, fw = cx.fw, fd = cx.fd, entranceY = cx.entranceY;
+    var s = cx.s, aw = cx.aw, bandW = cx.bandW, compact = !!cx.compact, st = cx.st;
+    var out = { body: "", trim: "", interior: "" };
+    var sp = st.side * s;          // 측면(펜더) 두께 px
+    var topY = by, botY = entranceY;
+
+    /* ---------- ① 차체 외곽 — 좌우 펜더·측면 라인·뒷범퍼 곡선을 한 실루엣으로 ---------- */
+    var bh = Math.max(4, st.bumper * s * 0.85);   // 범퍼 띠 두께 px
+    var bt = botY + bh * 0.75;                    // 차체(범퍼) 아래 끝
+    var lx = bx - sp, rx = bx + fw + sp;          // 뒤쪽 최대 폭(펜더)
+    var w0 = sp * 0.16;                           // 상단은 살짝 좁게(2열 등받이 쪽으로)
+    var cr = Math.min(sp * 1.2, 11);              // 뒤 모서리 곡률
+    var shell = "M" + f(bx - w0) + " " + f(topY) +
+      "C" + f(bx - sp * 0.5) + " " + f(topY + fd * 0.18) + " " + f(lx) + " " + f(topY + fd * 0.44) + " " + f(lx) + " " + f(botY - fd * 0.12) +
+      "Q" + f(lx) + " " + f(bt) + " " + f(lx + cr) + " " + f(bt) +
+      "H" + f(rx - cr) +
+      "Q" + f(rx) + " " + f(bt) + " " + f(rx) + " " + f(botY - fd * 0.12) +
+      "C" + f(rx) + " " + f(topY + fd * 0.44) + " " + f(bx + fw + sp * 0.5) + " " + f(topY + fd * 0.18) + " " + f(bx + fw + w0) + " " + f(topY) +
+      "Z";
+    var bodyFill = cx.shellId ? 'url(#' + cx.shellId + ')' : "rgba(23,67,92,.55)";
+    out.body = '<g data-el="plan-body" data-body-type="' + cx.bodyType + '" opacity="0.24">' +
+      '<path d="' + shell + '" fill="' + bodyFill + '" stroke="rgba(170,216,238,.8)" stroke-width="0.9"/>' +
+      /* 옆면 곡면 하이라이트 — 뒤 모서리에서 펜더를 따라 */
+      '<path d="M' + f(bx - sp * 0.82) + " " + f(botY - fd * 0.34) + "Q" + f(bx - sp * 0.55) + " " + f(botY - fd * 0.1) + " " + f(bx - sp * 0.2) + " " + f(botY - 1) +
+        "M" + f(bx + fw + sp * 0.82) + " " + f(botY - fd * 0.34) + "Q" + f(bx + fw + sp * 0.55) + " " + f(botY - fd * 0.1) + " " + f(bx + fw + sp * 0.2) + " " + f(botY - 1) +
+        '" fill="none" stroke="rgba(224,246,255,.5)" stroke-width="1.1" stroke-linecap="round" data-el="plan-fender"/>' +
+      /* 상단 어깨선(2열 등받이 뒤 차체) */
+      '<path d="M' + f(bx - w0) + " " + f(topY) + "H" + f(bx + fw + w0) +
+        '" stroke="rgba(214,240,252,.45)" stroke-width="1" stroke-linecap="round"/>' +
+      "</g>";
+
+    /* ---------- ② 범퍼 띠 · 테일램프 코너 · 래치 노치 ---------- */
+    var bL = lx + cr * 0.55, bR = rx - cr * 0.55;
+    var bump = "M" + f(bL) + " " + f(botY) + "H" + f(bR) +
+      "V" + f(bt - cr * 0.5) + "Q" + f(bR) + " " + f(bt) + " " + f(bR - cr * 0.5) + " " + f(bt) +
+      "H" + f(bL + cr * 0.5) + "Q" + f(bL) + " " + f(bt) + " " + f(bL) + " " + f(bt - cr * 0.5) + "Z";
+    var lampH2 = Math.min(fd * 0.16, 11 * s);
+    var lampW2 = Math.max(2.6, sp * 0.6);
+    var lamp = function (dir) {
+      var x0 = dir < 0 ? bx - sp * 0.8 : bx + fw + sp * 0.2;
+      return '<rect x="' + f(x0) + '" y="' + f(botY - lampH2 - bh * 0.35) + '" width="' + f(lampW2) + '" height="' + f(lampH2) +
+        '" rx="' + f(lampW2 * 0.34) + '" fill="rgba(186,64,86,.75)" stroke="rgba(255,196,206,.6)" stroke-width="0.8" data-el="plan-tail-lamp"/>';
+    };
+    out.trim = '<g data-el="plan-trim" opacity="0.26">' +
+      '<path d="' + bump + '" fill="rgba(11,35,51,.9)" stroke="rgba(150,200,220,.4)" stroke-width="0.8" data-el="plan-bumper"/>' +
+      '<path d="M' + f(bL + 2) + " " + f(botY + bh * 0.42) + "H" + f(bR - 2) +
+        '" stroke="rgba(206,236,250,.32)" stroke-width="0.9" stroke-linecap="round"/>' +
+      lamp(-1) + lamp(1) +
+      "</g>";
+
+    /* ---------- ③ 실내 — 시트 등받이·헤드레스트·매트 리브 ---------- */
+    var a = [];
+    /* 시트 등받이 두께 — 트렁크 안쪽(상단)에 깊이 방향으로 */
+    var seatD = cx.three ? Math.min(26, Math.max(12, trunk.d * 0.36)) : Math.min(18, Math.max(9, trunk.d * 0.18));
+    var seatPx = seatD * s;
+    var inset = Math.min(2.4, trunk.w * 0.03) * s;
+    var topIn = Math.min((2.2 + trunk.w * 0.035) * s, fw * 0.1);
+    a.push('<path d="M' + f(bx + inset) + " " + f(by + seatPx + topIn * 0.25) +
+      "L" + f(bx + topIn + inset * 0.4) + " " + f(by + topIn * 0.1) +
+      "H" + f(bx + fw - topIn - inset * 0.4) +
+      "L" + f(bx + fw - inset) + " " + f(by + seatPx + topIn * 0.25) + "Z" +
+      '" fill="rgba(196,226,242,.62)" stroke="rgba(160,205,228,.55)" stroke-width="0.8" data-el="plan-seat" data-seat-rows="' + (cx.three ? 3 : 2) + '"/>');
+    /* 등받이 이음선 — 뒤에서 보기 seat-seam 과 같은 언어 */
+    a.push('<path d="M' + f(bx + inset + 1) + " " + f(by + seatPx * 0.62) + "H" + f(bx + fw - inset - 1) +
+      '" stroke="rgba(150,198,224,.35)" stroke-width="0.7" data-el="plan-seat-seam"/>');
+    /* 등받이 앞 모서리 하이라이트 */
+    a.push('<path d="M' + f(bx + inset) + " " + f(by + seatPx) + "H" + f(bx + fw - inset) +
+      '" stroke="rgba(224,246,255,.8)" stroke-width="1.2" stroke-linecap="round" data-el="plan-seat-edge"/>');
+    /* 6:4 분할선 */
+    var splitX2 = bx + inset + (fw - inset * 2) * 0.58;
+    a.push('<path d="M' + f(splitX2) + " " + f(by + seatPx * 0.16) + "V" + f(by + seatPx * 0.92) +
+      '" stroke="rgba(150,198,224,.62)" stroke-width="0.9" stroke-dasharray="2.6 2.2" data-el="plan-seat-split"/>');
+    /* 헤드레스트 윗면 — 시트 등받이 밴드 안쪽에 2~3개 */
+    var rows2 = cx.three ? 2 : (cx.bodyType === "kei" ? 2 : 3);
+    var seg2 = (fw - inset * 2) / rows2;
+    var hw2 = Math.min(seg2 * 0.56, 22 * s);
+    var hh2 = Math.max(3, seatPx * 0.52);
+    for (var r2 = 0; r2 < rows2; r2++) {
+      var hx2 = bx + inset + seg2 * (r2 + 0.5);
+      a.push('<rect x="' + f(hx2 - hw2 / 2) + '" y="' + f(by + seatPx * 0.2) + '" width="' + f(hw2) + '" height="' + f(hh2) +
+        '" rx="' + f(hh2 * 0.42) + '" fill="rgba(228,244,252,.55)" stroke="rgba(170,212,234,.55)" stroke-width="0.7" data-el="plan-headrest"/>');
+    }
+    /* 카고 매트 리브 — 입구에서 시트 등받이까지 세로줄 */
+    var ribs2 = compact ? 4 : 7;
+    var ribTop = by + seatPx + 1.5 * s;
+    for (var i2 = 1; i2 < ribs2; i2++) {
+      var t2 = i2 / ribs2;
+      var xb2 = bx + inset * 0.6 + (fw - inset * 1.2) * t2;
+      var xt2 = bx + topIn * 0.7 + (fw - topIn * 1.4) * t2;
+      a.push('<path d="M' + f(xb2) + " " + f(entranceY - 2.5 * s) + "L" + f(xt2) + " " + f(ribTop) +
+        '" stroke="rgba(150,198,224,.42)" stroke-width="0.8" data-el="plan-mat-rib"/>');
+    }
+    /* 휠하우스 내장재 곡선 — 벽 안쪽으로 사라지는 곡선 (뒤에서 보기 arch-trim 과 같은 언어) */
+    [-1, 1].forEach(function (side2) {
+      var xo = side2 < 0 ? bx : bx + fw;
+      var xi = side2 < 0 ? bx + aw * s : bx + fw - aw * s;
+      var k1 = side2 < 0 ? 1 : -1;
+      a.push('<path d="M' + f(xo) + " " + f(entranceY - fd * 0.14) +
+        "Q" + f(xo + k1 * aw * s * 0.55) + " " + f(topY + fd * 0.46) + " " + f(xi) + " " + f(topY + fd * 0.24) +
+        '" fill="none" stroke="rgba(170,214,236,.45)" stroke-width="1" data-el="plan-arch-trim"/>');
+    });
+    out.interior = '<g data-el="plan-interior" opacity="0.24">' + a.join("") + "</g>";
+    out.bumperPx = bt - botY;
+    return out;
   }
 
   function planLabel(trunk, perm, fit, carrier) {
@@ -976,17 +1212,19 @@
     var tone = DIAG_TONE[toneKey] || DIAG_TONE.roomy;
 
     var colW = compact ? 26 : 32;
-    var maxH = compact ? 92 : 112;
+    /* 고정 축척 — 뒤에서 보기·위에서 보기와 같은 원칙. 바닥선을 캔버스 하단 기준선에
+       맞추고 높이는 data.js 전 차종 최대 높이(worldRefs().maxHeight)로 잡아,
+       낮은 트렁크(아반떼 55cm)는 짧게, 높은 트렁크(카니발 108cm)는 길게 그립니다. */
+    var WF = worldRefs();
     var extH = Math.max(trunk.h, perm.h);
-    var s = maxH / extH;
-    var padL = 4, padT = 14, padB = 12;
-    var padR = compact ? 6 : 30;
-    var vw = padL + colW + padR;
-    var vh = padT + extH * s + padB;
-    var baseY = padT + extH * s;
+    var s = Math.min(WF.sideScale, (SIDE_MAXH - 2) / extH);
+    var vw = SIDE_PAD.l + colW + SIDE_PAD.r;
+    var vh = SIDE_PAD.t + WF.maxHeight * WF.sideScale + SIDE_PAD.b;
+    var baseY = vh - SIDE_PAD.b;
+    var padT = SIDE_PAD.t;
     var hPx = trunk.h * s;
     var phPx = perm.h * s;
-    var x = padL;
+    var x = SIDE_PAD.l;
     var gridId = nextId("hg");
 
     var out = [];
@@ -1030,8 +1268,8 @@
       }
     }
 
-    /* 개구부 높이 경고선 */
-    if (typeof trunk.openingH === "number") {
+    /* 개구부 높이 경고선 — 내부 높이보다 낮아 실제로 걸리는 차만 */
+    if (typeof trunk.openingH === "number" && trunk.openingH < trunk.h - 0.05) {
       var oy = baseY - trunk.openingH * s;
       out.push('<path d="M' + f(x - 5) + " " + f(oy) + "H" + f(x + colW + 3) + '" stroke="' + DIAG.opening +
         '" stroke-width="1" stroke-dasharray="4 2.5" />');
@@ -1044,7 +1282,7 @@
     }
 
     if (!compact) {
-      out.push('<text x="' + f(x + colW / 2) + '" y="' + f(padT - 3) + '" text-anchor="middle" font-size="8.5" fill="' +
+      out.push('<text x="' + f(x + colW / 2) + '" y="' + f(Math.max(padT - 3, baseY - hPx - 4)) + '" text-anchor="middle" font-size="8.5" fill="' +
         DIAG.dim + '">' + fmtNum(trunk.h) + "</text>");
       out.push('<text x="' + f(x + colW / 2) + '" y="' + f(baseY + 10) + '" text-anchor="middle" font-size="8" fill="' +
         DIAG.dim + '">높이</text>');
@@ -1542,22 +1780,32 @@
        적재 공간·유모차 박스·점선 버퍼·휠하우스·추가 짐의 비례는 변하지 않습니다. */
     var yTop = Math.max(topExt, h + topRim + bst.roof);
     var yBot = -(lip + bst.bumper);
-    var extW = Math.max(round1(drawW + bst.side * 2), round1(wallT + aw + perm.w + marginCm + 2)) + rightPad;
-    var extH = round1(yTop - yBot);
-    var maxW = compact ? 258 : 300;
-    var maxH = compact ? 156 : 204;
-    var s = Math.min(maxW / extW, maxH / extH);
-    var padL = (compact ? 5 : 13) + bst.side * s;
-    var padT = (compact ? 4 : 9) + Math.max(0, yTop - topExt) * s;
-    var padR = compact ? 4 : 7;
-    var padB = compact ? 6 : 2;
-    var bottomPx = compact ? 6 : 34;
-    var vw = padL + extW * s + padR;
-    var vh = padT + extH * s + bottomPx + padB;
-    var yFloor = topExt;
+    /* 차체 일러스트가 들어갈 자리 — 고정 축척(Fixed World Scale)
+       v3.15: 차종마다 배율을 맞추지 않고, data.js 전 차종 범위로 뽑은 하나의 cm→px 배율
+       (worldRefs().rearScale)과 고정 캔버스를 씁니다. 차체는 가로 중앙 + 바닥 기준선에
+       맞춰 놓이므로 아반떼(높이 55)·스파크는 아담하게, 팰리세이드·카니발(높이 80~108)은
+       높고 크게 그려집니다. 기준을 넘는 입력(직접 입력한 특대 차)만 배율을 줄입니다. */
+    var WF = worldRefs();
+    var contentL = -bst.side;
+    var contentR = Math.max(drawW + bst.side, wallT + aw + perm.w + marginCm + 2);
+    var contentW = round1(contentR - contentL);
+    var PADR = REAR_PAD;
+    var padTpx = compact ? 4 : PADR.t;
+    var padBpx = compact ? 8 : PADR.b;
+    var vw = PADR.l + PADR.r + WF.rearW * WF.rearScale;
+    var s = WF.rearScale;
+    var yBase = padTpx + (compact ? yTop : WF.rearTop) * WF.rearScale;
+    var vh = yBase + WF.rearBot * WF.rearScale + padBpx;
+    var availW = vw - PADR.l - PADR.r;
+    if (contentW * s > availW) s = availW / contentW;
+    if (yTop * s > yBase - padTpx) s = Math.min(s, (yBase - padTpx) / yTop);
+    if (-yBot * s > vh - padBpx - yBase) s = Math.min(s, (vh - padBpx - yBase) / -yBot);
+    var originX = PADR.l + (availW - contentW * s) / 2 - contentL * s;
+    var padB = 0;
+    var bottomPx = padBpx;
 
-    var X = function (cm) { return padL + cm * s; };
-    var fy = function (v) { return padT + (yFloor - v) * s; };
+    var X = function (cm) { return originX + cm * s; };
+    var fy = function (v) { return yBase - v * s; };
 
     var cavL = wallT, cavR = wallT + bodyW;
     var bandL = cavL + aw, bandR = bandL + w;
@@ -1753,7 +2001,7 @@
         a.push('<text x="' + f(x0 + wpx * 0.5) + '" y="' + f(bodyTop + bodyH * (bodyH > 30 ? 0.42 : 0.56)) +
           '" text-anchor="middle" font-size="' + f(nmSize) + '" font-weight="700" fill="' + col +
           '" data-el="cargo-label">' + escAttr(cargoName) + '</text>');
-        if (bodyH > 30) {
+        if (bodyH > 26) {
           a.push('<text x="' + f(x0 + wpx * 0.5) + '" y="' + f(bodyTop + bodyH * 0.72) +
             '" text-anchor="middle" font-size="' + f(Math.max(5.6, nmSize * 0.82)) + '" fill="' + DIAG.dim +
             '" data-el="cargo-spec">' + escAttr(cargo.spec || "") + '</text>');
@@ -4674,6 +4922,10 @@
     renderPlanSVG: renderPlanSVG,
     renderHeightSVG: renderHeightSVG,
     renderRearSVG: renderRearSVG,
+    worldRefs: worldRefs,
+    PLAN_PAD: PLAN_PAD,
+    REAR_PAD: REAR_PAD,
+    SIDE_MAXH: SIDE_MAXH,
     rearGeometry: rearGeometry,
     archWidth: archWidth,
     frameKindFor: frameKindFor,

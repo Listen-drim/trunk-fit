@@ -1816,7 +1816,212 @@ const exRoomFig = STF.figureHTML(exRoomT, exRoomS, exRoomF, {});
 check("여유 적재 카드는 chip--tight 없음", exRoomF.rating === "roomy" && !exRoomFig.includes("chip--tight"), exRoomF.rating);
 check("여유 적재 카드 요약 머리는 '여유'", /<b class="dsum__lead">여유<\/b>/.test(exRoomFig) && exRoomFig.includes("dsum--roomy"));
 
-/* ---------- 8. 전체 차종 요약 ---------- */
+/* ---------- 7-b. 고정 축척(Fixed World Scale) · 탑뷰 일러스트 (v3.15) ---------- */
+console.log("== 고정 축척(Fixed World Scale) · 탑뷰 일러스트 ==");
+const VB = (svg) => {
+  const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg || "");
+  return m ? { w: parseFloat(m[1]), h: parseFloat(m[2]) } : null;
+};
+function trunkOf(id, modeId) {
+  const c = car(id);
+  const m = modeId ? (c.seatModes || []).filter((x) => x.id === modeId)[0] : null;
+  const src = m || c;
+  return {
+    w: src.w, d: src.d, h: src.h, openingW: c.openingW, openingH: c.openingH, segment: c.segment,
+    seatMode: m ? { id: m.id, label: m.label } : undefined
+  };
+}
+function drawBoth(id, sid, modeId) {
+  const t = trunkOf(id, modeId), s2 = st(sid);
+  const f = STF.evaluateFit(t, s2);
+  const ca = STF.evaluateCarrier(t, f.perm);
+  const carrier = ca.status === "fit" ? ca : null;
+  return {
+    t, f, carrier,
+    rear: STF.renderRearSVG(t, s2, f, { carrier: carrier }),
+    plan: STF.renderPlanSVG(t, s2, f, { carrier: carrier }),
+    side: STF.renderHeightSVG(t, s2, f, {})
+  };
+}
+/* 뒤에서 보기: 캐비티 rect(=휠하우스 사이 실내) 픽셀 ↔ cm 배율 */
+function rearScaleOf(svg) {
+  const m = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="cavity" data-cm-w="([\d.]+)"/.exec(svg);
+  if (!m) return null;
+  return { s: parseFloat(m[3]) / parseFloat(m[5]), left: parseFloat(m[1]), top: parseFloat(m[2]),
+    w: parseFloat(m[3]), h: parseFloat(m[4]), floorY: parseFloat(m[2]) + parseFloat(m[4]) };
+}
+/* 탑뷰: 바닥 rect 픽셀 ↔ cm 배율, 입구(아래) 기준선 */
+function planScaleOf(svg) {
+  const m = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="3" fill="#0A2030"[^>]*data-el="floor" data-cm-w="([\d.]+)"/.exec(svg);
+  if (!m) return null;
+  return { s: parseFloat(m[3]) / parseFloat(m[5]), x: parseFloat(m[1]), y: parseFloat(m[2]),
+    w: parseFloat(m[3]), h: parseFloat(m[4]), entranceY: parseFloat(m[2]) + parseFloat(m[4]) };
+}
+function strollerBoxOf(svg, tag) {
+  const m = new RegExp('<rect x="([\\d.]+)" y="([\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"[^>]*data-box="' + tag + '"').exec(svg);
+  return m ? { x: parseFloat(m[1]), y: parseFloat(m[2]), w: parseFloat(m[3]), h: parseFloat(m[4]) } : null;
+}
+
+const WCAR_SMALL = drawBoth("morning", "bugaboo-fox5");
+const WCAR_SEDAN = drawBoth("avante", "bugaboo-fox5");
+const WCAR_SUV = drawBoth("sportage-nq5", "bugaboo-fox5");
+const WCAR_BIG = drawBoth("palisade", "bugaboo-fox5");
+const WCAR_VAN = drawBoth("carnival-ka4", "bugaboo-fox5");
+const WSET = [WCAR_SMALL, WCAR_SEDAN, WCAR_SUV, WCAR_BIG, WCAR_VAN];
+const REFS = STF.worldRefs();
+
+/* ① 기준 캔버스가 데이터에서 나온다 */
+check("기준 캔버스: 뒤에서 보기 배율·폭이 실측 데이터에서 계산됨",
+  REFS.rearScale > 0 && REFS.rearW > 150 && REFS.rearTop > 100 && REFS.rearBot > 5,
+  [REFS.rearScale.toFixed(3), REFS.rearW, REFS.rearTop, REFS.rearBot].join("/"));
+check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태 최대값 기준",
+  REFS.planScale > 0 && REFS.planD >= REFS.maxDefD && REFS.planD <= REFS.maxDefD + 12,
+  [REFS.planScale.toFixed(3), REFS.planD, REFS.maxDefD].join("/"));
+
+/* ② 뒤에서 보기 — 전 차종 같은 캔버스·같은 배율 */
+{
+  const vbs = WSET.map((x) => VB(x.rear));
+  check("고정 축척(뒤): viewBox 폭이 차종마다 같다", vbs.every((v) => v && Math.abs(v.w - vbs[0].w) < 0.05),
+    vbs.map((v) => v && v.w).join(","));
+  const sc = WSET.map((x) => rearScaleOf(x.rear));
+  check("고정 축척(뒤): cm→px 배율이 차종마다 같다", sc.every((v) => v && Math.abs(v.s - sc[0].s) < 0.01),
+    sc.map((v) => v && v.s.toFixed(3)).join(","));
+  check("고정 축척(뒤): 배율 = worldRefs().rearScale", Math.abs(sc[0].s - REFS.rearScale) < 0.01,
+    sc[0].s.toFixed(3) + " vs " + REFS.rearScale.toFixed(3));
+  /* 같은 유모차(폭스5)의 유모차 박스 픽셀 크기도 같은 배율로 그려진다 */
+  const boxes = WSET.map((x) => strollerBoxOf(x.rear, "stroller"));
+  const boxScale = WSET.map((x, i) => boxes[i] && x.f.perm ? boxes[i].w / x.f.perm.w : null);
+  check("고정 축척(뒤): 동일 유모차 픽셀 크기(폭)가 차종마다 같다",
+    boxScale.every((v) => v && Math.abs(v - boxScale[0]) < 0.005), boxScale.map((v) => v && v.toFixed(3)).join(","));
+  const heights = WSET.map((x) => {
+    const b = strollerBoxOf(x.rear, "stroller");
+    const capH = x.t.h + Math.max(8, x.t.h * 0.42);
+    return x.f.perm ? b.h / Math.min(x.f.perm.h, capH) : null;
+  });
+  check("고정 축척(뒤): 동일 유모차 픽셀 높이 비율도 같다",
+    heights.every((v) => v && Math.abs(v - heights[0]) < 0.005), heights.map((v) => v && v.toFixed(3)).join(","));
+  /* 차체 크기는 실제 차급 순서대로 커진다 (모닝 < 아반떼 < 스포티지 < 팰리세이드 < 카니발) */
+  const cavW = sc.map((v) => v.w);
+  /* 트렁크 폭(내측 최소폭) 순서대로 픽셀이 커진다: 모닝 95 < 스포티지 103 < 아반떼 105 < 팰리세이드 110 < 카니발 127 */
+  check("차급 차이: 차체(휠하우스 사이) 픽셀이 트렁크 폭 순서대로 커진다",
+    cavW[0] < cavW[2] && cavW[2] < cavW[1] && cavW[1] < cavW[3] && cavW[3] < cavW[4],
+    cavW.map((w) => w.toFixed(0)).join("/"));
+  check("차급 차이: 카니발 차체가 모닝보다 20% 이상 크다", cavW[4] > cavW[0] * 1.2,
+    (cavW[4] / cavW[0]).toFixed(2) + "배");
+  check("차급 차이: 카니발 캐비티 높이가 아반떼의 1.8배 이상", sc[4].h > sc[1].h * 1.8,
+    (sc[4].h / sc[1].h).toFixed(2) + "배");
+  check("고정 축척(뒤): 바닥 기준선(캐비티 아래)이 차종마다 같다",
+    sc.every((v) => Math.abs(v.floorY - sc[0].floorY) < 0.06), sc.map((v) => v.floorY.toFixed(1)).join(","));
+}
+
+/* ③ 위에서 보기 — 전 차종 같은 캔버스·같은 배율 + 입구 기준선 고정 */
+{
+  const vbs = WSET.map((x) => VB(x.plan));
+  check("고정 축척(탑): viewBox 폭이 차종마다 같다", vbs.every((v) => v && Math.abs(v.w - vbs[0].w) < 0.05),
+    vbs.map((v) => v && v.w).join(","));
+  const sc = WSET.map((x) => planScaleOf(x.plan));
+  check("고정 축척(탑): cm→px 배율이 차종마다 같다", sc.every((v) => v && Math.abs(v.s - sc[0].s) < 0.01),
+    sc.map((v) => v && v.s.toFixed(3)).join(","));
+  check("고정 축척(탑): 배율 = worldRefs().planScale", Math.abs(sc[0].s - REFS.planScale) < 0.01,
+    sc[0].s.toFixed(3) + " vs " + REFS.planScale.toFixed(3));
+  check("고정 축척(탑): 트렁크 입구(아래) 기준선이 차종마다 같다",
+    sc.every((v) => Math.abs(v.entranceY - sc[0].entranceY) < 0.06), sc.map((v) => v.entranceY.toFixed(1)).join(","));
+  /* 깊이 차이 = 픽셀 길이 차이 (아반떼 100 < 팰리세이드 121) */
+  check("탑뷰 깊이 차이: 팰리세이드(121cm) 바닥이 아반떼(100cm)보다 길다",
+    sc[3].h > sc[1].h * 1.15, (sc[3].h / sc[1].h).toFixed(2) + "배");
+  const shortIdx = drawBoth("santafe-mx5", "bugaboo-fox5", "row3-up");
+  const shortSc = planScaleOf(shortIdx.plan);
+  check("탑뷰 깊이 차이: 싼타페 3열 세움(37cm)은 짧게 그려진다",
+    shortSc && shortSc.h < sc[1].h * 0.45, shortSc && (shortSc.h / sc[1].h).toFixed(2));
+  /* 2열 폴딩 187cm — 배율은 그대로, 캔버스만 길어진다 */
+  const deep = drawBoth("palisade", "bugaboo-fox5", "row2-fold");
+  const deepSc = planScaleOf(deep.plan), deepVb = VB(deep.plan);
+  check("2열 폴딩(187cm): 배율은 그대로(축소 없음)", Math.abs(deepSc.s - sc[0].s) < 0.01,
+    deepSc.s.toFixed(3) + " vs " + sc[0].s.toFixed(3));
+  check("2열 폴딩(187cm): 캔버스만 위로 길어진다",
+    Math.abs(deepVb.w - vbs[0].w) < 0.05 && deepVb.h > vbs[0].h + 40,
+    deepVb.w + "×" + deepVb.h + " vs " + vbs[0].w + "×" + vbs[0].h);
+}
+
+/* ④ 높이 단면도도 같은 원칙 */
+{
+  const camH = (svg) => {
+    const m = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="2" fill="#0A2030"/.exec(svg);
+    return m ? { y: parseFloat(m[2]), h: parseFloat(m[4]), base: parseFloat(m[2]) + parseFloat(m[4]) } : null;
+  };
+  const a = camH(WCAR_SEDAN.side), b2 = camH(WCAR_VAN.side);
+  check("높이 단면: 트렁크 높이 55 vs 108cm가 픽셀 비율로 그려진다",
+    a && b2 && Math.abs(b2.h / a.h - 108 / 55) < 0.06, a && b2 ? (b2.h / a.h).toFixed(2) + " vs " + (108 / 55).toFixed(2) : "none");
+  check("높이 단면: 바닥 기준선이 차종마다 같다", a && b2 && Math.abs(a.base - b2.base) < 0.06,
+    a && b2 ? a.base.toFixed(1) + "/" + b2.base.toFixed(1) : "none");
+}
+
+/* ⑤ 위에서 보기 일러스트 — 뒤에서 보기와 같은 디자인 언어(저대비 배경) */
+{
+  const p = WCAR_SUV.plan;
+  ["plan-body", "plan-trim", "plan-interior", "plan-seat", "plan-seat-edge", "plan-seat-split",
+    "plan-mat-rib", "plan-arch-trim", "plan-bumper", "plan-arch", "plan-sill", "plan-latch"].forEach((el) => {
+    check("탑뷰 일러스트 요소: " + el, p.includes('data-el="' + el + '"'));
+  });
+  const ops = ["plan-body", "plan-trim", "plan-interior"].map((el) => {
+    const m = new RegExp('data-el="' + el + '"[^>]*opacity="([\\d.]+)"').exec(p) ||
+      new RegExp('opacity="([\\d.]+)"[^>]*data-el="' + el + '"').exec(p);
+    return m ? parseFloat(m[1]) : null;
+  });
+  check("탑뷰 저대비 레이어(0.14~0.28)", ops.every((v) => v != null && v >= 0.14 && v <= 0.28), ops.join("/"));
+  check("탑뷰 차체 외곽 실루엣은 한 덩어리(펜더·범퍼 포함)", p.includes('data-body-type="suvS"') &&
+    (p.match(/data-el="plan-body"/g) || []).length === 1);
+  check("탑뷰 테일램프 코너 2개", (p.match(/data-el="plan-tail-lamp"/g) || []).length === 2,
+    (p.match(/data-el="plan-tail-lamp"/g) || []).length);
+  check("탑뷰 휠하우스 돌출 2개(기존 유지)", (p.match(/data-el="plan-arch"/g) || []).length === 2);
+  check("탑뷰 매트 리브 4개 이상", (p.match(/data-el="plan-mat-rib"/g) || []).length >= 4,
+    (p.match(/data-el="plan-mat-rib"/g) || []).length);
+  check("탑뷰 헤드레스트 3개(일반 SUV)", (p.match(/data-el="plan-headrest"/g) || []).length === 3,
+    (p.match(/data-el="plan-headrest"/g) || []).length);
+  check("탑뷰 레이어 순서: 차체 → 바닥 → 실내(시트·매트) → 유모차",
+    p.indexOf('data-el="plan-body"') < p.indexOf('data-el="floor"') &&
+    p.indexOf('data-el="floor"') < p.indexOf('data-el="plan-interior"') &&
+    p.indexOf('data-el="plan-interior"') < p.indexOf('data-box="plan-stroller"'));
+  const kei = WCAR_SMALL.plan, van = WCAR_VAN.plan;
+  check("탑뷰 경차는 헤드레스트 2개", (kei.match(/data-el="plan-headrest"/g) || []).length === 2,
+    (kei.match(/data-el="plan-headrest"/g) || []).length);
+  check("탑뷰 차체 타입이 차급마다 다르게 그려진다",
+    kei.includes('data-body-type="kei"') && van.includes('data-body-type="van"') &&
+    WCAR_SEDAN.plan.includes('data-body-type="sedan"'));
+  function bodyPath(svg) { const m = /data-el="plan-body"[^>]*><path d="([^"]+)"/.exec(svg); return m ? m[1] : ""; }
+  check("탑뷰 차체 실루엣이 차급끼리 서로 다르다", bodyPath(kei) !== bodyPath(van) && bodyPath(WCAR_SEDAN.plan) !== bodyPath(van));
+  const three = drawBoth("santafe-mx5", "bugaboo-fox5", "row3-up").plan;
+  check("탑뷰 3열 세움은 헤드레스트 2개·시트 밴드가 가깝다",
+    (three.match(/data-el="plan-headrest"/g) || []).length === 2 &&
+    /data-el="plan-seat" data-seat-rows="3"/.test(three));
+  /* 내부 적재 좌표(판정)는 그대로 — 유모차 박스는 왼쪽 벽에서 margin/2 안쪽 */
+  const sc = planScaleOf(p);
+  const box = strollerBoxOf(p, "plan-stroller");
+  const aw = STF.archWidth(WCAR_SUV.t);
+  check("탑뷰 일러스트를 넣어도 적재 좌표는 그대로(margin/2)",
+    Math.abs((box.x - (sc.x + aw * sc.s)) / sc.s - WCAR_SUV.f.margin / 2) < 0.15,
+    ((box.x - (sc.x + aw * sc.s)) / sc.s).toFixed(2));
+  check("탑뷰 일러스트를 넣어도 유모차 박스 비례 유지",
+    Math.abs(box.w / box.h - WCAR_SUV.f.perm.w / WCAR_SUV.f.perm.d) < 0.03);
+}
+
+/* ⑥ 공유 카드(PNG)도 같은 도면을 쓴다 — 비율이 유지된 채 래스터화 */
+{
+  const raster = STF.svgForRaster(WCAR_SUV.rear, 900);
+  const vb = VB(WCAR_SUV.rear);
+  const wm = /width="(\d+)"/.exec(raster), hm = /height="(\d+)"/.exec(raster);
+  check("공유 카드 래스터: 같은 viewBox 비율 유지",
+    Math.abs((parseFloat(hm[1]) / parseFloat(wm[1])) - vb.h / vb.w) < 0.01,
+    (parseFloat(hm[1]) / parseFloat(wm[1])).toFixed(3) + " vs " + (vb.h / vb.w).toFixed(3));
+  const rasterPlan = STF.svgForRaster(WCAR_SUV.plan, 900);
+  check("공유 카드 래스터(탑뷰)도 일러스트 유지", rasterPlan.includes('data-el="plan-body"') &&
+    rasterPlan.includes('data-el="plan-seat"'));
+  /* 카드 영역에 넣을 때도 비율 유지 */
+  const fitCard = STF.cardImageFit(900, 900 * vb.h / vb.w, 500, 500);
+  check("공유 카드 영역 배치: 비율 유지", fitCard && Math.abs(fitCard.w / fitCard.h - vb.w / vb.h) < 0.01);
+}
+
+/* ---------- 9. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");
 const rows = [];
 DATA.cars.forEach((c2) => {
