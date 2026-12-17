@@ -1673,7 +1673,7 @@ body.sheet-open { overflow: hidden; }
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: 10px 16px 18px;
+  padding: 10px 16px calc(18px + var(--safe-b));
 }
 .sheet__foot {
   flex: 0 0 auto;

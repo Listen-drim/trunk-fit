@@ -29,6 +29,7 @@ v3의 핵심은 **트렁크 뒤에서 실제로 본 적재 모습(Rear View)** �
 | `og-image.png` | 공유 미리보기 카드 1200×630 (카톡·슬랙·X) |
 | `tools/og-diagrams.js` · `tools/make-og-image.py` | `og-image.png` 재생성 (app.js 도면 렌더러 → resvg) |
 | `tools/make-rear-shot.js` | 결과 카드의 "뒤에서 보기" 패널을 SVG로 뽑는 렌더러(스크린샷용) |
+| `tools/shot-v313.js` | v3.13 확인용 390×844 캡처(첫 화면·내 차 시트·유모차 필터 시트·추가 짐 시트·데스크탑) |
 | `shots/` | v3 도면 미리보기 PNG (`trunkfit_v3_rear.png` — 스포티지+폭스5, `trunkfit_v3_rear_sedan.png` — 모델3+익스플로리X, `trunkfit_v3_top*.png` — 같은 카드의 위에서 보기. headless Chromium 390px 실제 캡처) · `trunkfit_v3_share_card.png` — 실제 생성된 공유 카드 PNG(1080×1350) |
 
 열어보는 방법: `index.html`을 브라우저로 열면 바로 동작합니다(빌드 없음).
