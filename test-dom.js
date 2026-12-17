@@ -116,7 +116,8 @@ setTimeout(() => {
   check("광고 고지 아래에 첫 카드의 쿠팡 버튼", !!disc && !!disc.nextElementSibling &&
     !!disc.nextElementSibling.querySelector(".btn--coupang"));
   check("첫 화면은 상위 추천만(베스트 매치 1 + 추천 5)", qsa(".stroller--hero").length === 1 &&
-    qsa(".block--picks .stroller").length === 5 && cards.length === 7, cards.length + "개");
+    qsa(".block--picks .stroller").length === 5 &&
+    cards.length === 6 + qsa(".block--no .stroller").length, cards.length + "개");
   check("여유/딱맞음 카드는 문장을 쓰지 않음", qsa(".stroller--roomy .comment").length === 0,
     qsa(".stroller--roomy .comment").length + "개");
   check("불가 카드에만 주의 1줄", qsa(".stroller--no .comment").length === qsa(".stroller--no").length);
@@ -359,15 +360,15 @@ setTimeout(() => {
   const coupangBtns = qsa(".btn--coupang");
   const byId = new Map(DATA.strollers.map((s) => [s.id, s]));
   check("쿠팡 버튼이 앵커(href)", coupangBtns.every((b) => b.tagName === "A" && !!b.getAttribute("href")));
-  check("쿠팡 버튼 href = 딥링크", coupangBtns.every((b) => {
+  check("쿠팡 버튼 href = 딥링크 또는 검색 링크", coupangBtns.every((b) => {
     const s = byId.get(b.dataset.stroller);
-    return s && b.getAttribute("href") === s.coupangUrl;
+    return s && b.getAttribute("href") === (s.coupangUrl || s.coupangSearchUrl);
   }), coupangBtns[0] && coupangBtns[0].getAttribute("href"));
   check("쿠팡 버튼 새 탭 + noopener", coupangBtns.every((b) =>
     b.getAttribute("target") === "_blank" && /noopener/.test(b.getAttribute("rel") || "")));
   check("쿠팡 버튼 rel 은 noopener 만(리퍼러 유지)", coupangBtns.every((b) =>
     (b.getAttribute("rel") || "").trim() === "noopener"), coupangBtns[0] && coupangBtns[0].getAttribute("rel"));
-  check("렌더된 카드마다 딥링크", coupangBtns.length === qsa(".stroller").length, coupangBtns.length + "개");
+  check("렌더된 카드마다 구매 링크", coupangBtns.length === qsa(".stroller").length, coupangBtns.length + "개");
 
   /* ---------- 직접 입력 ---------- */
   click($("mode-custom"));
@@ -642,7 +643,7 @@ setTimeout(() => {
     check("비교 시트 쿠팡 버튼 = 선택한 모델", qsa("#compare-body .btn--coupang").length === 2 &&
       qsa("#compare-body .btn--coupang").every((a) => {
         const s = DATA.strollers.find((x) => x.id === a.dataset.stroller);
-        return a.tagName === "A" && s && a.getAttribute("href") === s.coupangUrl;
+        return a.tagName === "A" && s && a.getAttribute("href") === (s.coupangUrl || s.coupangSearchUrl);
       }), qsa("#compare-body .btn--coupang").map((a) => a.getAttribute("href")).join(","));
     check("비교 시트에 선택 모델 이름·크기·무게", cmpCols.every((c) => {
       const s = DATA.strollers.find((x) => x.id === c.dataset.stroller);
@@ -796,7 +797,7 @@ setTimeout(() => {
     check("Pretendard 지정", css.includes("Pretendard"));
     check("data-wide 유지", html.includes("data-wide"));
     check("브랜드가 링크가 아님(링크 경고 방지)", !/<a[^>]*class="brand"/.test(html));
-    check("쿠팡 버튼은 새 탭 앵커", qsa(".btn--coupang").every((b) => b.tagName === "A" && /^https:\/\/link\.coupang\.com\/a\//.test(b.getAttribute("href") || "")));
+    check("쿠팡 버튼은 새 탭 앵커", qsa(".btn--coupang").every((b) => b.tagName === "A" && /^https:\/\/(link\.coupang\.com\/a\/|www\.coupang\.com\/np\/search\?q=)/.test(b.getAttribute("href") || "")));
     check("대가성 문구 확정본", $("disclosure").textContent.includes("이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."));
 
     /* ---------- OG·공유 메타 ---------- */

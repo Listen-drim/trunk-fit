@@ -143,11 +143,11 @@ check("수입차 브랜드 7개 추가", IMPORT_BRANDS.every((b) => DATA.cars.so
 check("수입차 12종 이상", importCars.length >= 12, importCars.length + "종");
 check("수입차 모두 w·d·h 확보", importCars.every((c) => STF.hasDims(c)),
   importCars.filter((c) => !STF.hasDims(c)).map((c) => c.id).join(","));
-check("수입차 출처가 실측 기관", importCars.every((c) => /km77|RiDC|WillThisFitMyCar|ADAC|Ausfahrt|공식/.test(c.source.label + c.source.url)),
-  importCars.filter((c) => !/km77|RiDC|WillThisFitMyCar|ADAC|Ausfahrt|공식/.test(c.source.label + c.source.url)).map((c) => c.id).join(","));
+check("수입차 출처가 실측 기관·마이라이드", importCars.every((c) => /km77|RiDC|WillThisFitMyCar|ADAC|Ausfahrt|공식|마이라이드/.test(c.source.label + c.source.url)),
+  importCars.filter((c) => !/km77|RiDC|WillThisFitMyCar|ADAC|Ausfahrt|공식|마이라이드/.test(c.source.label + c.source.url)).map((c) => c.id).join(","));
 check("BMW 5시리즈 휠하우스 사이 폭 81cm", car("bmw-5-g30").w === 81, car("bmw-5-g30").w);
 check("볼보 XC60 천장 높이 76cm", car("volvo-xc60").h === 76, car("volvo-xc60").h);
-check("수입차 브랜드 칩이 순서대로 잡히는 데이터", DATA.cars.filter((c) => c.brand === "BMW").length === 5);
+check("BMW 차종 6종(기존 5 + X1 F48)", DATA.cars.filter((c) => c.brand === "BMW").length === 6, DATA.cars.filter((c) => c.brand === "BMW").length);
 r = STF.evaluateFit(car("volvo-xc60"), st("joolz-day5"));
 eq("XC60 + 줄즈 데이5 = 적재 가능", r.status, "fit");
 r = STF.evaluateFit(car("bmw-5-g30"), st("bugaboo-fox5"));
@@ -174,7 +174,7 @@ check("신규 차종 모두 w·d·h 확보", OLD_CARS.every((id) => STF.hasDims(
   OLD_CARS.filter((id) => !STF.hasDims(car(id))).join(","));
 check("신규 차종 출처는 마이라이드 줄자 실측", OLD_CARS.every((id) => /myride\.tistory\.com\/\d+/.test(car(id).source.url)),
   OLD_CARS.filter((id) => !/myride\.tistory\.com\/\d+/.test(car(id).source.url)).map((id) => car(id).source.url).join(","));
-check("차종 수 60종", DATA.cars.length === 60, DATA.cars.length + "종");
+check("차종 수 85종", DATA.cars.length === 85, DATA.cars.length + "종");
 eq("아반떼 AD 실측 107 × 99 × 56", [car("avante-ad").w, car("avante-ad").d, car("avante-ad").h].join("/"), "107/99/56");
 eq("아반떼 AD 개구부 115 × 43", [car("avante-ad").openingW, car("avante-ad").openingH].join("/"), "115/43");
 eq("그랜저 IG 실측 109 × 109 × 50", [car("grandeur-ig").w, car("grandeur-ig").d, car("grandeur-ig").h].join("/"), "109/109/50");
@@ -192,6 +192,45 @@ eq("스파크 + 폭스5 = 딱 맞음(경차 48cm 깊이)", r.rating, "tight");
 close("스파크 + 폭스5 최소 여유 3cm", r.clearance, 3);
 r = STF.evaluateFit(car("sorento-um"), st("stokke-xploryx"));
 eq("쏘렌토 UM + 익스플로리X = 적재 가능", r.status, "fit");
+
+/* ---------- 3-c2. 2차 확장: 구형·인기 차종 25종 + 유모차 22종 (2026-12-17) ---------- */
+console.log("== 2차 대규모 확장 ==");
+const CARS_2 = ["kona-1", "sonata-dn8", "korando-c", "beautiful-korando", "captur", "aveo-hatch",
+  "bmw-x1-f48", "audi-q2", "vw-golf8", "hyundai-ioniq", "hyundai-ix35", "kia-sportage-sl",
+  "hyundai-santafe-dm", "kia-k5-jf", "hyundai-i30-gd", "kia-stinger", "benz-c-w205",
+  "vw-tiguan-mk2", "volvo-v60-1", "volvo-xc90-2", "toyota-camry-xv70", "honda-crv-4",
+  "porsche-macan", "vw-jetta-mk7", "mini-clubman"];
+check("2차 차종 25종 모두 있음", CARS_2.every((id) => !!car(id)), CARS_2.filter((id) => !car(id)).join(","));
+check("2차 차종 모두 w·d·h 확보", CARS_2.every((id) => STF.hasDims(car(id))),
+  CARS_2.filter((id) => !STF.hasDims(car(id))).join(","));
+check("2차 차종 출처는 마이라이드·km77 실측", CARS_2.every((id) => /^https:\/\/(myride\.tistory\.com\/\d+|www\.km77\.com\/coches\/.+\/mediciones-propias\/detalle)$/.test(car(id).source.url)),
+  CARS_2.filter((id) => !/^https:\/\/(myride\.tistory\.com\/\d+|www\.km77\.com\/coches\/.+\/mediciones-propias\/detalle)$/.test(car(id).source.url)).map((id) => id + ":" + car(id).source.url).join(","));
+eq("코나 1세대 실측 101 × 70 × 70", [car("kona-1").w, car("kona-1").d, car("kona-1").h].join("/"), "101/70/70");
+eq("투싼 ix(ix35) 개구부 98 × 74.5", [car("hyundai-ix35").openingW, car("hyundai-ix35").openingH].join("/"), "98/74.5");
+eq("스포티지 R 실측 107 × 89 × 52", [car("kia-sportage-sl").w, car("kia-sportage-sl").d, car("kia-sportage-sl").h].join("/"), "107/89/52");
+eq("싼타페 DM 실측 112 × 100 × 41", [car("hyundai-santafe-dm").w, car("hyundai-santafe-dm").d, car("hyundai-santafe-dm").h].join("/"), "112/100/41");
+eq("K5 2세대 실측 109 × 113 × 54", [car("kia-k5-jf").w, car("kia-k5-jf").d, car("kia-k5-jf").h].join("/"), "109/113/54");
+eq("티구안 2세대 개구부 95 × 85", [car("vw-tiguan-mk2").openingW, car("vw-tiguan-mk2").openingH].join("/"), "95/85");
+eq("XC90 2세대 시트 모드 2개", STF.seatModesOf(car("volvo-xc90-2")).length, 2);
+eq("XC90 3열 폴딩 깊이 127", STF.seatModesOf(car("volvo-xc90-2"))[0].d, 127);
+eq("XC90 3열 세움 깊이 58", STF.seatModesOf(car("volvo-xc90-2"))[1].d, 58);
+check("아이오닉 1세대 개구부 91 × 85", car("hyundai-ioniq").openingW === 91 && car("hyundai-ioniq").openingH === 85);
+
+const STROLLERS_2 = ["oyster3", "bugaboo-fox3", "bugaboo-bee5", "bugaboo-cameleon3", "stokke-xplory-v6",
+  "stokke-scoot2", "cybex-balios-slux", "inglesina-trilogy", "joolz-hubplus", "joolz-dayplus",
+  "ryan-spinroyal", "fedora-l5", "silvercross-wayfarer", "silvercross-surf", "oyster-mini-plus",
+  "babyzen-yoyo2", "bugaboo-ant", "inglesina-quid2", "cybex-eezy-s-twist", "hamilton-r1", "joie-pact", "nuna-triv-next"];
+check("2차 유모차 22종 모두 있음", STROLLERS_2.every((id) => !!st(id)), STROLLERS_2.filter((id) => !st(id)).join(","));
+check("2차 유모차 모두 w·d·h 확보", STROLLERS_2.every((id) => STF.hasDims(st(id))),
+  STROLLERS_2.filter((id) => !STF.hasDims(st(id))).join(","));
+check("오이스터3 있음·접이 57×37×70·9.5kg", !!st("oyster3") &&
+  st("oyster3").w === 57 && st("oyster3").d === 37 && st("oyster3").h === 70 && st("oyster3").weight === 9.5);
+check("오이스터3는 단종 표기", STF.purchaseState(st("oyster3")) === "discontinued");
+check("2차 유모차 22종 모두 검색 링크 보유", STROLLERS_2.every((id) => /^https:\/\/www\.coupang\.com\/np\/search\?q=/.test(st(id).coupangSearchUrl || "")));
+check("2차 유모차 중 단종 19종 표기", STROLLERS_2.filter((id) => STF.purchaseState(st(id)) === "discontinued").length === 19,
+  STROLLERS_2.filter((id) => STF.purchaseState(st(id)) === "discontinued").length + "종");
+check("판매 중 신규 2종(조이 팩트·누나 트리브 넥스트)", STF.isBuyable(st("joie-pact")) && STF.isBuyable(st("nuna-triv-next")));
+check("유모차 수 51종", DATA.strollers.length === 51, DATA.strollers.length + "종");
 
 /* ---------- 3-d. 시트 상태(3열 폴딩↔세움) 전환 ---------- */
 console.log("== 시트 상태 전환 ==");
@@ -264,9 +303,9 @@ eq("싼타페 3열 폴딩 + 폭스5 = 여유 적재", STF.evaluateFit(mx5Fold, s
 eq("싼타페 3열 세움 + 폭스5 = 적재 불가", STF.evaluateFit(mx5Up, st("bugaboo-fox5")).rating, "no");
 close("싼타페 3열 세움 + 폭스5 부족분 8cm", STF.evaluateFit(mx5Up, st("bugaboo-fox5")).deficit, 8);
 const fitsOf = (t) => { const r2 = STF.buildResults(t, DATA.strollers, {}); return r2.roomy.length + r2.tight.length; };
-eq("싼타페 3열 폴딩 적재 종류 29", fitsOf(mx5Fold), 29);
-eq("싼타페 3열 세움 적재 종류 21", fitsOf(mx5Up), 21);
-eq("싼타페 2열 폴딩 적재 종류 29", fitsOf(mx5Deep), 29);
+eq("싼타페 3열 폴딩 적재 종류 51", fitsOf(mx5Fold), 51);
+eq("싼타페 3열 세움 적재 종류 38", fitsOf(mx5Up), 38);
+eq("싼타페 2열 폴딩 적재 종류 51", fitsOf(mx5Deep), 51);
 check("기본(3열 폴딩)이 3열 세움보다 더 많이 들어간다", fitsOf(mx5Fold) > fitsOf(mx5Up));
 const tmUp = STF.trunkForSeatMode(car("santafe-tm"), STF.seatModeById(car("santafe-tm"), "row3-up"));
 eq("싼타페 TM 3열 세움 + 폭스5 = 불가", STF.evaluateFit(tmUp, st("bugaboo-fox5")).rating, "no");
@@ -328,7 +367,7 @@ eq("해밀턴 X1 플러스 = 판매처 품절", STF.purchaseState(st("hamilton-x
 eq("판매 중 모델", STF.purchaseState(st("bugaboo-fox5")), "on");
 check("가격 라벨로도 판매 상태 판정", STF.purchaseState({ priceLabel: "국내 단종" }) === "discontinued" &&
   STF.purchaseState({ priceLabel: "판매처 품절" }) === "soldout" && STF.purchaseState({}) === "on");
-check("데이터에 단종·품절 표기가 실제 모델에만", DATA.strollers.filter((s) => !STF.isBuyable(s)).length === 2,
+check("데이터에 단종·품절 표기가 실제 모델에만(21종)", DATA.strollers.filter((s) => !STF.isBuyable(s)).length === 21,
   DATA.strollers.filter((s) => !STF.isBuyable(s)).map((s) => s.id).join(","));
 
 let heroBad = 0, orderBad = 0, heroCars = 0;
@@ -352,8 +391,12 @@ eq("베스트 매치가 단종·품절 모델이 된 차종 없음", heroBad, 0)
 check("베스트 매치 검사 차종 수", heroCars >= 40, heroCars);
 eq("단종·품절 모델이 판매 중 모델보다 앞서는 목록 없음", orderBad, 0);
 check("스포티지 베스트 매치는 살 수 있는 모델", STF.isBuyable(STF.pickHero(all).stroller), STF.pickHero(all).stroller.id);
-check("단종 제트가 여유 목록 맨 뒤로", all.roomy.slice(-2).some((x) => x.stroller.id === "silvercross-jet"),
-  all.roomy.slice(-2).map((x) => x.stroller.id).join(","));
+check("단종 모델은 여유 목록에서 판매 중 모델 뒤에", (() => {
+  const flags = all.roomy.map((x) => STF.isBuyable(x.stroller));
+  const lastOn = flags.lastIndexOf(true), firstOff = flags.indexOf(false);
+  return firstOff === -1 || lastOn < firstOff;
+})(), all.roomy.map((x) => (STF.isBuyable(x.stroller) ? "O" : "X")).join(""));
+check("단종 실버크로스 제트는 여유 목록에 있고 구매 불가", all.roomy.some((x) => x.stroller.id === "silvercross-jet") && !STF.isBuyable(st("silvercross-jet")));
 
 /* CTA·배지는 판매 상태에 맞게 */
 check("단종 CTA는 '최저가'라고 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("silvercross-jet"))), STF.coupangButtonHTML(st("silvercross-jet")));
@@ -1013,17 +1056,35 @@ check("카드가 앵커 링크로 렌더", typeof STF.strollerCardHTML === "func
 /* ---------- 7.5. 쿠팡 파트너스 딥링크 ---------- */
 console.log("\n== 쿠팡 파트너스 링크 ==");
 const COUPANG_RE = /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/;
-const couponUrls = [];
+const COUPANG_SEARCH_RE = /^https:\/\/www\.coupang\.com\/np\/search\?q=[^\s]+$/;
+const couponUrls = [], searchUrls = [];
 DATA.strollers.forEach((s) => {
-  check("쿠팡 링크 있음: " + s.id, typeof s.coupangUrl === "string" && s.coupangUrl.length > 0, String(s.coupangUrl));
-  check("쿠팡 링크 형식: " + s.id, COUPANG_RE.test(s.coupangUrl || ""), s.coupangUrl);
+  if (s.coupangUrl) {
+    check("쿠팡 링크 형식(딥링크): " + s.id, COUPANG_RE.test(s.coupangUrl || ""), s.coupangUrl);
+    couponUrls.push(s.coupangUrl);
+  } else {
+    check("쿠팡 링크 형식(검색 URL): " + s.id, COUPANG_SEARCH_RE.test(s.coupangSearchUrl || ""), s.coupangSearchUrl);
+  }
   check("쿠팡 검색어 있음: " + s.id, typeof s.keyword === "string" && s.keyword.trim().length > 0);
-  if (s.coupangUrl) couponUrls.push(s.coupangUrl);
 });
-check("쿠팡 링크 29종 전부", couponUrls.length === DATA.strollers.length && DATA.strollers.length === 29,
-  couponUrls.length + "/" + DATA.strollers.length);
-check("쿠팡 링크 중복 없음", new Set(couponUrls).size === couponUrls.length,
-  couponUrls.length + "개 중 고유 " + new Set(couponUrls).size + "개");
+const newSearchStrollers = DATA.strollers.filter((s) => !s.coupangUrl);
+newSearchStrollers.forEach((s) => {
+  check("검색 링크 형식: " + s.id, COUPANG_SEARCH_RE.test(s.coupangSearchUrl || ""), s.coupangSearchUrl);
+  if (s.coupangSearchUrl) searchUrls.push(s.coupangSearchUrl);
+});
+check("쿠팡 파트너스 딥링크 29종 유지", couponUrls.length === 29, couponUrls.length + "개");
+check("딥링크 없는 신규 22종은 검색 링크 보유", searchUrls.length === 22 && newSearchStrollers.length === 22,
+  searchUrls.length + "/" + newSearchStrollers.length);
+check("구매 버튼 링크 51종 전부", couponUrls.length + searchUrls.length === DATA.strollers.length && DATA.strollers.length === 51,
+  (couponUrls.length + searchUrls.length) + "/" + DATA.strollers.length);
+check("쿠팡 링크 중복 없음", new Set(couponUrls.concat(searchUrls)).size === couponUrls.length + searchUrls.length,
+  (couponUrls.length + searchUrls.length) + "개 중 고유 " + new Set(couponUrls.concat(searchUrls)).size + "개");
+check("검색 링크 없는 모델은 버튼(검색어 안내)으로 대체", (() => {
+  const html = STF.coupangButtonHTML({ id: "x", keyword: "테스트 유모차", model: "x", brand: "x" });
+  return /<button[^>]*class="btn--coupang"/.test(html) && html.includes("data-keyword=\"테스트 유모차\"");
+})());
+check("검색 링크 모델은 앵커로 렌더", /^<a class="btn--coupang[^"]*" href="https:\/\/www\.coupang\.com\/np\/search\?q=/.test(STF.coupangButtonHTML(st("oyster3"))));
+check("단종 모델 검색 링크 CTA는 '최저가'를 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("oyster3"))) && /국내 단종 · 오픈마켓 검색/.test(STF.coupangButtonHTML(st("oyster3"))));
 
 /* ---------- 7.8. 도면 PNG 저장·공유 카드 ---------- */
 console.log("== 도면 PNG 저장 카드 ==");

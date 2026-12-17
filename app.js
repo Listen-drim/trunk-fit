@@ -2795,14 +2795,22 @@
    * 단종·품절 모델은 "최저가"라고 말하지 않습니다(존재하지 않는 가격을 약속하지 않기 위해).
    * rel 은 noopener 만 둡니다 — noreferrer 로 리퍼러까지 지우면 데스크탑 첫 접속이 봇 요청처럼 보입니다.
    */
+  /** 구매 버튼 링크 — 파트너스 딥링크(coupangUrl)가 없으면 검색 링크(coupangSearchUrl)로 대체합니다. */
+  function coupangHref(s) {
+    if (s && typeof s.coupangUrl === "string" && s.coupangUrl) return s.coupangUrl;
+    if (s && typeof s.coupangSearchUrl === "string" && s.coupangSearchUrl) return s.coupangSearchUrl;
+    return "";
+  }
+
   function coupangButtonHTML(s) {
     var st = purchaseState(s);
     var label = st === "discontinued" ? "국내 단종 · 오픈마켓 검색"
       : st === "soldout" ? "판매처 품절 · 검색해보기"
       : "쿠팡 최저가 보기";
     var cls = "btn--coupang" + (st === "on" ? "" : " btn--coupang--off");
-    if (s.coupangUrl) {
-      return '<a class="' + cls + '" href="' + escapeHtml(s.coupangUrl) +
+    var href = coupangHref(s);
+    if (href) {
+      return '<a class="' + cls + '" href="' + escapeHtml(href) +
         '" target="_blank" rel="noopener" data-keyword="' + escapeHtml(s.keyword) +
         '" data-stroller="' + s.id + '" data-avail="' + st + '">' + label + ' <span aria-hidden="true">↗</span></a>';
     }
@@ -3861,6 +3869,7 @@
     saveShareImage: saveShareImage,
     saveImageButtonHTML: saveImageButtonHTML,
     shareOrDownloadCard: shareOrDownloadCard,
+    coupangHref: coupangHref,
     coupangButtonHTML: coupangButtonHTML,
     availabilityBadgeHTML: availabilityBadgeHTML,
     strollerCardHTML: strollerCardHTML
