@@ -1185,7 +1185,7 @@
     };
   }
 
-  /** 접힌 유모차 실루엣 (바퀴·X자 프레임·패브릭·손잡이) */
+  /** 접힌 유모차 실루엣 (바퀴·X자 프레임·패브릭·바구니·손잡이) */
   function foldedStrollerSVG(bx0, bx1, bTop, bBot, tone, compact) {
     var wpx = bx1 - bx0, hpx = bBot - bTop;
     if (wpx < 8 || hpx < 10) return "";
@@ -1196,15 +1196,27 @@
     var r = Math.max(1.6, Math.min(wpx * 0.085, hpx * 0.07));
     var hub = bBot - r * 0.95;
 
+    /* 바닥 접지 그림자 */
+    out.push('<ellipse cx="' + f((bx0 + bx1) / 2) + '" cy="' + f(bBot) + '" rx="' + f(wpx * 0.44) +
+      '" ry="' + f(Math.max(1.1, hpx * 0.016)) + '" fill="rgba(3,12,20,.55)"/>');
     /* 섀시(바퀴 → 접힌 몸체) */
     out.push('<path d="M' + f(P(0.2)) + " " + f(hub - r * 0.5) + "L" + f(P(0.33)) + " " + f(U(0.36)) +
       "M" + f(P(0.8)) + " " + f(hub - r * 0.5) + "L" + f(P(0.67)) + " " + f(U(0.36)) +
       '" fill="none" stroke="' + line + '" stroke-width="1.6" stroke-linecap="round" opacity=".95"/>');
-    /* 바퀴 */
+    /* 바퀴 — 타이어 + 림 */
     out.push('<circle cx="' + f(P(0.2)) + '" cy="' + f(hub) + '" r="' + f(r) +
-      '" fill="rgba(6,20,30,.6)" stroke="' + tone.stroke + '" stroke-width="1.4"/>');
+      '" fill="rgba(6,20,30,.65)" stroke="' + tone.stroke + '" stroke-width="1.4"/>');
     out.push('<circle cx="' + f(P(0.8)) + '" cy="' + f(hub) + '" r="' + f(r) +
-      '" fill="rgba(6,20,30,.6)" stroke="' + tone.stroke + '" stroke-width="1.4"/>');
+      '" fill="rgba(6,20,30,.65)" stroke="' + tone.stroke + '" stroke-width="1.4"/>');
+    if (!compact || wpx > 34) {
+      out.push('<circle cx="' + f(P(0.2)) + '" cy="' + f(hub) + '" r="' + f(r * 0.42) + '" fill="none" stroke="' + tone.stroke + '" stroke-width="0.8" opacity=".8"/>');
+      out.push('<circle cx="' + f(P(0.8)) + '" cy="' + f(hub) + '" r="' + f(r * 0.42) + '" fill="none" stroke="' + tone.stroke + '" stroke-width="0.8" opacity=".8"/>');
+    }
+    /* 언더 바구니 — 바퀴 사이 */
+    if (wpx > 26 && hpx > 26) {
+      out.push('<path d="M' + f(P(0.28)) + " " + f(hub - r * 0.2) + "Q" + f(P(0.5)) + " " + f(hub - r * 1.1) + " " +
+        f(P(0.72)) + " " + f(hub - r * 0.2) + '" fill="none" stroke="' + tone.stroke + '" stroke-width="1" opacity=".45"/>');
+    }
     /* 접힌 시트·패브릭 */
     var fabTop = U(0.64), fabH = hpx * 0.28;
     if (!compact || wpx > 40) {
@@ -1212,18 +1224,27 @@
         '" rx="' + f(Math.min(3.5, hpx * 0.03)) + '" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1"/>');
     }
     if (!compact && hpx > 40) {
+      /* 접힌 결 — 가로 이음선 + 세로 한 줄 */
       out.push('<path d="M' + f(P(0.27)) + " " + f(fabTop + fabH * 0.55) + "H" + f(P(0.73)) +
-        '" stroke="' + tone.stroke + '" stroke-width="0.8" opacity=".4"/>');
+        '" stroke="' + tone.stroke + '" stroke-width="0.8" opacity=".45"/>');
+      out.push('<path d="M' + f(P(0.5)) + " " + f(fabTop + fabH * 0.08) + "V" + f(fabTop + fabH * 0.9) +
+        '" stroke="' + tone.stroke + '" stroke-width="0.7" opacity=".35"/>');
     }
-    /* 핸들 기둥 + 그립 */
+    /* 핸들 기둥(2단) + 그립 */
     out.push('<path d="M' + f(P(0.5)) + " " + f(fabTop) + "V" + f(U(0.9)) +
       '" fill="none" stroke="' + line + '" stroke-width="1.7" stroke-linecap="round"/>');
+    if (!compact && hpx > 46) {
+      out.push('<path d="M' + f(P(0.452)) + " " + f(fabTop) + "V" + f(U(0.78)) + "M" + f(P(0.548)) + " " + f(fabTop) + "V" + f(U(0.78)) +
+        '" fill="none" stroke="' + tone.stroke + '" stroke-width="1.1" opacity=".55"/>');
+    }
     out.push('<path d="M' + f(P(0.34)) + " " + f(U(0.9)) + "H" + f(P(0.66)) +
       '" fill="none" stroke="' + line + '" stroke-width="2.6" stroke-linecap="round"/>');
     if (!compact && hpx > 58) {
       /* 캐노피 접힌 결 */
       out.push('<path d="M' + f(P(0.31)) + " " + f(U(0.7)) + "Q" + f(P(0.5)) + " " + f(U(0.78)) + " " + f(P(0.69)) + " " + f(U(0.7)) +
-        '" fill="none" stroke="' + tone.stroke + '" stroke-width="1" opacity=".4"/>');
+        '" fill="none" stroke="' + tone.stroke + '" stroke-width="1" opacity=".45"/>');
+      out.push('<path d="M' + f(P(0.33)) + " " + f(U(0.74)) + "Q" + f(P(0.5)) + " " + f(U(0.81)) + " " + f(P(0.67)) + " " + f(U(0.74)) +
+        '" fill="none" stroke="' + tone.stroke + '" stroke-width="0.8" opacity=".3"/>');
     }
     return out.join("");
   }
@@ -1709,13 +1730,22 @@
         '" data-h="' + f(hgt) + '" data-cm-x="' + f(round1(cmX)) +
         (cargo ? '" data-cargo-id="' + escAttr(cargo.cargoId || "") + '" data-cargo-name="' + escAttr(cargoName) +
           '" data-cargo-spec="' + escAttr(cargo.spec || "") : "") + '"/>');
-      /* 세로 리브 + 가로 이음선 */
+      /* 세로 리브 + 가로 이음선 + 지퍼 */
       if (wpx > 24 && bodyH > 22) {
         a.push('<path d="M' + f(x0 + wpx * 0.3) + " " + f(bodyTop + bodyH * 0.2) + "V" + f(bodyTop + bodyH * 0.82) +
           "M" + f(x1 - wpx * 0.3) + " " + f(bodyTop + bodyH * 0.2) + "V" + f(bodyTop + bodyH * 0.82) +
           '" stroke="' + col + '" stroke-width="0.9" opacity=".55"/>');
         a.push('<path d="M' + f(x0 + wpx * 0.09) + " " + f(bodyTop + bodyH * 0.44) + "H" + f(x1 - wpx * 0.09) +
           '" stroke="' + col + '" stroke-width="0.9" opacity=".5"/>');
+        a.push('<path d="M' + f(x0 + wpx * 0.5) + " " + f(bodyTop + bodyH * 0.06) + "V" + f(bodyTop + bodyH * 0.94) +
+          '" stroke="' + col + '" stroke-width="0.8" stroke-dasharray="1.6 1.6" opacity=".5"/>');
+      }
+      /* 모서리 가드 + 바퀴 4개 */
+      if (wpx > 20 && bodyH > 16) {
+        var g = Math.min(wpx, bodyH) * 0.1;
+        a.push('<path d="M' + f(x0 + wpx * 0.03) + " " + f(bodyTop + g) + "V" + f(bodyTop) + "H" + f(x0 + wpx * 0.03 + g) +
+          "M" + f(x1 - wpx * 0.03 - g) + " " + f(bodyTop) + "H" + f(x1 - wpx * 0.03) + "V" + f(bodyTop + g) +
+          '" fill="none" stroke="' + col + '" stroke-width="1.1" opacity=".6"/>');
       }
       /* 이름·치수 라벨 (콤팩트 도면은 글자를 뺀다) */
       if (!compact && cargo && wpx > 26 && bodyH > 18) {
