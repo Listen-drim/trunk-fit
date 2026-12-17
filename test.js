@@ -624,6 +624,14 @@ check("track 헬퍼는 gtag 함수일 때만 전송", /typeof window\.gtag === "
 check("select_car method 5종", ["select", "chip", "search", "manual", "deeplink"].every((m) => appSrc2.includes('"' + m + '"')));
 check("track 은 gtag 없이도 예외 없음", (() => { try { STF.track("select_car", { car_id: "x" }); return true; } catch (e) { return false; } })());
 
+/* ---------- 7.7. 제보 채널(Google 폼) ---------- */
+console.log("== 제보 채널 ==");
+const reportHref = (htmlSrc.match(/<a href="([^"]+)"[^>]*>제보하기<\/a>/) || [])[1] || "";
+check("제보하기 링크는 Google 폼", /^https:\/\/docs\.google\.com\/forms\/d\/e\/[A-Za-z0-9_-]+\/viewform$/.test(reportHref), reportHref || "링크 없음");
+check("제보하기 링크에 GitHub 이슈 URL 없음", !htmlSrc.includes("github.com/Listen-drim/trunk-fit/issues"),
+  "GitHub 이슈 링크가 남아 있음");
+check("제보하기 링크 새 탭 열기", /<a href="[^"]+" target="_blank" rel="noopener noreferrer">제보하기<\/a>/.test(htmlSrc));
+
 /* 카드 마크업이 딥링크를 그대로 쓰는지(앵커 href) */
 const sampleStroller = DATA.strollers[0];
 const sampleRow = {

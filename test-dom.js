@@ -80,8 +80,11 @@ setTimeout(() => {
   check("판정 기준은 접힌 details", !!doc.querySelector("details.method") && doc.querySelector("details.method").open === false);
   check("판정 기준 요약 문구", doc.querySelector("details.method summary").textContent.includes("상자 근사"),
     doc.querySelector("details.method summary").textContent);
-  check("푸터 제보하기 링크", /제보하기/.test(doc.querySelector("footer").textContent) &&
-    !!doc.querySelector('footer a[href*="github.com/Listen-drim/trunk-fit"]'));
+  const reportLink = doc.querySelector("footer a[href*=\"docs.google.com/forms\"]");
+  check("푸터 제보하기 링크는 Google 폼", /제보하기/.test(doc.querySelector("footer").textContent) &&
+    !!reportLink && /\/forms\/d\/e\/[A-Za-z0-9_-]+\/viewform/.test(reportLink.getAttribute("href")),
+    reportLink ? reportLink.getAttribute("href") : "링크 없음");
+  check("푸터에 GitHub 이슈 링크 없음", !doc.querySelector('footer a[href*="github.com/Listen-drim/trunk-fit/issues"]'));
 
   /* ---------- 차종 선택 ---------- */
   const sel = $("car-select");
