@@ -848,28 +848,69 @@ input[type="number"] { -moz-appearance: textfield; }
 .lg--buffer { background: rgba(234, 88, 12, .14); border: 1px dashed #ea580c; }
 .lg--carrier { background: rgba(233, 182, 60, .35); border: 1px dashed #b45309; }
 
+/* 위에서 보기 — 도면(위) + 높이 게이지(아래)를 같은 폭으로 세로로 쌓는다 (v3.18) */
 .diag-panel__body {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 2px;
+  width: 100%;
 }
 .diag-panel__plan {
   flex: 0 1 auto;
   min-width: 0;
+  width: 100%;
   display: flex;
   justify-content: center;
 }
-.diag-panel__side {
-  flex: 0 0 58px;
-  align-self: center;
+.diag-panel__gauge {
+  flex: 0 0 auto;
+  width: 100%;
   display: flex;
   justify-content: center;
-  opacity: .96;
+  margin-top: 2px;
 }
-.diag-panel--compact .diag-panel__side { flex: 0 0 44px; }
 .diag { width: 100%; height: auto; }
-.diag--side { width: 100%; }
+.diag--gauge { width: 100%; display: block; }
+
+/* 유모차 자세 칩 — 자동(최적) · 눕히기 · 세우기 */
+.posepick {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 2px 6px;
+  overflow: hidden;
+}
+.posepick__label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  margin-right: 1px;
+}
+.posechip {
+  flex: 0 0 auto;
+  border: 1px solid var(--studio-line);
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .14s ease, color .14s ease, border-color .14s ease;
+}
+.posechip.is-active {
+  background: var(--chip-on);
+  border-color: var(--chip-on);
+  color: var(--chip-on-ink);
+}
+.diag-panel--compact .posepick { display: none; }
 
 /* 도면 아래 한 줄 요약 — 가로 여유·세로 여유·높이 여유를 한 줄로 (v3.14) */
 .dchiprow {

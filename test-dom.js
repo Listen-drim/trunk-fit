@@ -68,6 +68,7 @@ setTimeout(() => {
 
   /* ---------- v3.12 선택 칩 대비 · 필터 다이어트 · 보조 링크 · 라이트 리디자인 ---------- */
   const cssSrc = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+  const cssDom = cssSrc;
   check("라이트 배경·카드·보더 토큰", /--bg:\s*#f4f6f8/i.test(cssSrc) && /--surface:\s*#ffffff/i.test(cssSrc) &&
     /--line:\s*#e5e8eb/i.test(cssSrc), (cssSrc.match(/--bg:[^;]*/) || [])[0]);
   check("본문·보조 텍스트 토큰(#191F28·#6B7684)", /--ink:\s*#191f28/i.test(cssSrc) && /--muted:\s*#6b7684/i.test(cssSrc));
@@ -311,7 +312,13 @@ setTimeout(() => {
   /* ---------- 도면 ---------- */
   check("카드마다 도면 패널", qsa(".diag-panel").length === cards.length, qsa(".diag-panel").length + "/" + cards.length);
   check("카드마다 평면 도면", qsa(".diag-panel__plan svg").length === cards.length);
-  check("카드마다 높이 단면", qsa(".diag-panel__side svg").length === cards.length);
+  check("카드마다 높이 게이지", qsa(".diag-panel__gauge svg").length === cards.length,
+    qsa(".diag-panel__gauge svg").length + "/" + cards.length);
+  check("높이 게이지는 도면과 같은 폭으로 나란히", qsa(".diag-panel__gauge svg").every((g) => {
+    const p2 = g.closest(".diag-panel").querySelector(".diag-panel__plan svg");
+    const vw = (el) => parseFloat(((el.getAttribute("viewBox") || "").split(" ")[2]) || 0);
+    return p2 && Math.abs(vw(g) - vw(p2)) < 0.6;
+  }));
   check("도면에 유모차 아이콘", qsa(".diag-panel__plan svg g path").length > 0);
   check("도면 수치 칩(여유/부족)", qsa(".dchip").length >= cards.length * 2, qsa(".dchip").length);
   check("도면에 치수 라벨", $("results").innerHTML.includes("바닥 폭 "));
@@ -336,17 +343,14 @@ setTimeout(() => {
   check("카드마다 탑뷰 도면", qsa('.diag-slide[data-slide="top"] .diag-panel__plan svg').length === cards.length);
   check("후면 뷰에 측정 개구부 기준선", qsa('.diag-slide[data-slide="rear"] [data-el="cavity"]').length === cards.length,
     qsa('.diag-slide[data-slide="rear"] [data-el="cavity"]').length);
-  check("탑뷰에 휠하우스 음영", qsa('[data-el="plan-arch"]').length === cards.length * 2, qsa('[data-el="plan-arch"]').length);
-  /* v3.15 — 고정 축척: 카드마다 같은 캔버스(폭) · 탑뷰 차체/시트 일러스트 */
-  check("카드마다 탑뷰 차체 실루엣 일러스트", qsa('[data-el="plan-body"]').length === cards.length,
-    qsa('[data-el="plan-body"]').length + "/" + cards.length);
-  check("카드마다 탑뷰 2열 경계선(헤드레스트 없음)", qsa('[data-el="plan-seat-line"]').length === cards.length &&
-    qsa('[data-el="plan-headrest"]').length === 0,
-    qsa('[data-el="plan-seat-line"]').length + "/" + qsa('[data-el="plan-headrest"]').length);
-  check("탑뷰 일러스트 레이어 스튜디오 라이트(0.9~1)", qsa('[data-el="plan-body"]').every((el) => {
-    const v = parseFloat(el.getAttribute("opacity"));
-    return v >= 0.9 && v <= 1;
-  }));
+  /* v3.18 — 탑뷰는 AI 스튜디오 사진(3단 슬라이스) + cm 오버레이 */
+  check("카드마다 탑뷰 AI 차체 사진", qsa('[data-el="plan-body-photo"]').length === cards.length,
+    qsa('[data-el="plan-body-photo"]').length + "/" + cards.length);
+  check("카드마다 사진 3단 슬라이스", qsa('[data-el="plan-band"]').length === cards.length * 3,
+    qsa('[data-el="plan-band"]').length + "/" + cards.length * 3);
+  check("탑뷰 사진은 assets/plan-trunk-*.webp", qsa('[data-el="plan-band"]').every((el) =>
+    /^assets\/plan-trunk-[a-z0-9]+\.webp$/.test(el.getAttribute("href"))),
+    (qsa('[data-el="plan-band"]')[0] || {}).getAttribute ? qsa('[data-el="plan-band"]')[0].getAttribute("href") : "none");
   const rearVbW = qsa('.diag-slide[data-slide="rear"] svg').map((s) => parseFloat((s.getAttribute("viewBox") || "").split(" ")[2]));
   check("고정 축척(화면): 후면 도면 viewBox 폭이 카드마다 같다",
     rearVbW.length > 0 && rearVbW.every((w) => Math.abs(w - rearVbW[0]) < 0.05), rearVbW.join(","));
@@ -443,6 +447,66 @@ setTimeout(() => {
   click(firstPanel.querySelectorAll(".diag-dot")[0]);
   check("점 클릭 → 뒤에서 보기", firstPanel.querySelector(".diag-slides").getAttribute("data-view") === "rear" &&
     firstPanel.querySelectorAll(".diag-dot")[0].classList.contains("is-active"));
+
+  /* ---------- v3.18 ① 탭을 오가도 카드 높이가 흔들리지 않는다(제로 레이아웃 시프트) ---------- */
+  {
+    const slides = firstPanel.querySelector(".diag-slides");
+    const innerOf = (view) => firstPanel.querySelector('.diag-slide[data-slide="' + view + '"]').firstElementChild;
+    const rect = (h) => ({ height: h, width: 300, top: 0, left: 0, right: 300, bottom: h, x: 0, y: 0 });
+    /* jsdom 은 레이아웃이 없어 높이가 0 — 실제 브라우저의 두 도면 높이를 흉내 낸다 */
+    innerOf("rear").getBoundingClientRect = () => rect(300);
+    innerOf("top").getBoundingClientRect = () => rect(420);
+    win.STF.syncPanelHeight(firstPanel);
+    const h0 = slides.style.height;
+    check("슬라이드 높이 = 두 도면 중 큰 값", h0 === "420px", h0);
+    click(qsa(".diag-tab")[1]);
+    const h1 = slides.style.height;
+    check("위에서 보기로 전환해도 카드 높이 불변", h1 === h0, h0 + " → " + h1);
+    click(qsa(".diag-tab")[0]);
+    const h2 = slides.style.height;
+    check("뒤에서 보기로 돌아와도 카드 높이 불변", h2 === h0, h0 + " → " + h2);
+    check("작은 도면은 세로 가운데 정렬(빈 공간이 아래로 몰리지 않음)",
+      /\.diag-slide\s*\{[^}]*align-items:\s*center/.test(cssDom));
+    /* 반대 순서(위가 더 작은 경우)도 큰 쪽으로 고정 */
+    innerOf("rear").getBoundingClientRect = () => rect(500);
+    innerOf("top").getBoundingClientRect = () => rect(240);
+    win.STF.syncPanelHeight(firstPanel);
+    check("위에서 보기가 더 작아도 큰 쪽(500px)으로 고정", slides.style.height === "500px", slides.style.height);
+    click(qsa(".diag-tab")[1]);
+    check("그 상태로 전환해도 높이 불변", slides.style.height === "500px", slides.style.height);
+    click(qsa(".diag-tab")[0]);
+    /* 원래대로 (jsdom 기본값 0) 되돌린다 */
+    delete innerOf("rear").getBoundingClientRect;
+    delete innerOf("top").getBoundingClientRect;
+  }
+
+  /* ---------- v3.18 ② 유모차 자세 칩(자동·눕히기·세우기) ---------- */
+  {
+    const chipRow = firstPanel.querySelector(".posepick");
+    check("도면 위에 유모차 자세 칩", !!chipRow);
+    const chips = chipRow ? Array.from(chipRow.querySelectorAll("[data-pose]")) : [];
+    check("자세 칩 3개(자동·눕히기·세우기)", chips.map((c) => c.getAttribute("data-pose")).join(",") === "auto,flat,upright",
+      chips.map((c) => c.getAttribute("data-pose")).join(","));
+    check("기본은 자동이 선택됨", chips[0] && chips[0].classList.contains("is-active") && chips[0].getAttribute("aria-checked") === "true");
+    const hero = qsa(".stroller--hero")[0];
+    const heroPermH0 = (() => {
+      const b = hero.querySelector('[data-box="plan-stroller"]');
+      return b ? parseFloat(b.getAttribute("height")) : null;
+    })();
+    click(chips[2]);
+    const heroPanel = qsa(".diag-panel")[0];
+    const chipsAfter = Array.from(heroPanel.querySelectorAll("[data-pose]"));
+    check("칩 클릭 → 세우기 활성", chipsAfter[2].classList.contains("is-active") &&
+      chipsAfter[2].getAttribute("aria-checked") === "true" && !chipsAfter[0].classList.contains("is-active"));
+    check("칩 클릭 → 목록이 그 자세로 다시 그려진다", (() => {
+      const b = qsa(".stroller--hero")[0].querySelector('[data-box="plan-stroller"]');
+      return b && parseFloat(b.getAttribute("height")) !== heroPermH0;
+    })(), heroPermH0);
+    check("칩 클릭 → 주소에 pose=upright", /pose=upright/.test(win.location.search), win.location.search);
+    click(chipsAfter[0]);
+    check("자동으로 되돌리면 pose 파라미터 제거", !/pose=/.test(win.location.search), win.location.search);
+  }
+
 
   /* ---------- 추가 짐 칩 선택(유모차만 · 20·24·28인치 · 기저귀 가방 · 접이식 웨건) ---------- */
   const cargoChips0 = qsa("#cargo-chips .cargo-chip");
