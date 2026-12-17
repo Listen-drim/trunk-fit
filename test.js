@@ -779,14 +779,14 @@ BT_SAMPLE.forEach(([id, want]) => {
   check("차체 타입 " + want + " 일러스트 4요소", layers.every((el) => svg.includes('data-el="' + el + '"')),
     layers.filter((el) => !svg.includes('data-el="' + el + '"')).join(","));
   check("차체 타입 " + want + " 테일램프 좌우 2개", (svg.match(/data-el="tail-lamp"/g) || []).length === 2);
-  /* 저대비 레이어링 — 차체·시트·매트 그룹은 0.14~0.28 */
+  /* v3.16 스튜디오 라이트 — 컬러 일러스트는 배경 위에 또렷하게(불투명) 그린다 */
   const ops = ["body-shell", "body-trim", "interior"].map((el) => {
     const m = new RegExp('data-el="' + el + '"[^>]*opacity="([\\d.]+)"').exec(svg) ||
       new RegExp('opacity="([\\d.]+)"[^>]*data-el="' + el + '"').exec(svg);
     return m ? parseFloat(m[1]) : null;
   });
-  check("차체 타입 " + want + " 저대비 레이어(0.14~0.28)",
-    ops.every((v) => v != null && v >= 0.14 && v <= 0.28), ops.join("/"));
+  check("차체 타입 " + want + " 스튜디오 라이트 불투명 레이어(0.9~1)",
+    ops.every((v) => v != null && v >= 0.9 && v <= 1), ops.join("/"));
   /* 레이어 순서: 차체 배경 → 차체 패널·트림 → 실내 → 유모차 */
   check("차체 타입 " + want + " 레이어 순서",
     svg.indexOf('data-el="body-shell"') < svg.indexOf('data-el="cavity"') &&
@@ -832,7 +832,7 @@ check("세단 램프는 가로로 길고, MPV 램프는 세로로 길다", (() =
   const svg3 = STF.renderRearSVG(t3, st("stokke-yoyo3"), f3, {});
   const fold = STF.renderRearSVG({ w: sf.w, d: sf.d, h: sf.h, segment: sf.segment, openingW: sf.openingW, openingH: sf.openingH },
     st("stokke-yoyo3"), STF.evaluateFit({ w: sf.w, d: sf.d, h: sf.h, segment: sf.segment }, st("stokke-yoyo3")), {});
-  const rowOf = (svg) => /<path d="([^"]+)" fill="rgba\(176,212,235[^>]*data-el="seat-row"/.exec(svg);
+  const rowOf = (svg) => /<path d="([^"]+)" fill="url\(#[^"]+\)"[^>]*data-el="seat-row"/.exec(svg);
   check("3열 세움 — 시트 2개·벤치가 더 가깝게",
     (svg3.match(/data-el="headrest"/g) || []).length === 2 && rowOf(svg3) && rowOf(fold) &&
     rowOf(svg3)[1] !== rowOf(fold)[1],
@@ -868,6 +868,48 @@ check("실측 비례 불변 — 픽셀→cm 배율이 모든 요소에서 일치
   });
   return n >= 6 && bad === 0;
 })());
+
+/* ---------- 14. v3.16 스튜디오 라이트 + 컬러 일러스트 ---------- */
+console.log("\n== 스튜디오 라이트 일러스트 ==");
+{
+  const appSrc = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  const CARC_SAGE = "#93A97C", CARC_GOLD = "#E9B63C";
+  check("스튜디오 라이트 토큰(#F8FAFC·#EEF2F6·#4E5968)",
+    /studioTop:\s*"#F8FAFC"/.test(appSrc) && /studioBot:\s*"#EEF2F6"/.test(appSrc) &&
+    /dim:\s*"#4E5968"/.test(appSrc));
+  check("판정색 고대비(여유 #047857·빠듯 #D97706·불가 #DC2626)",
+    /roomy:\s*\{[^}]*#047857/.test(appSrc) && /tight:\s*\{[^}]*#D97706/.test(appSrc) &&
+    /no:\s*\{[^}]*#DC2626/.test(appSrc));
+  check("뒤에서 보기: 스튜디오 배경 레이어", rear.includes('data-el="studio"') && rear.includes('data-el="ground-shadow"'));
+  check("뒤에서 보기: 열린 테일게이트 + 가스 쇼바·힌지",
+    rear.includes('data-el="tailgate"') && rear.includes('data-gate="open"') &&
+    rear.includes('data-el="gas-strut"') && rear.includes('data-el="hinge"'));
+  check("5가지 차체 타입 모두 열린 문을 그린다",
+    ["sedan", "suvS", "suvM", "van", "kei"].every((k) => btSvg[k].includes('data-el="tailgate"')));
+  check("뒤에서 보기: 리어 글래스 열선 4줄 이상", (rear.match(/data-el="heater-line"/g) || []).length >= 4,
+    (rear.match(/data-el="heater-line"/g) || []).length);
+  check("뒤에서 보기: 다크 차콜 고무 실링", rear.includes('data-el="opening-seal"'));
+  check("뒤에서 보기: 양쪽 뒷바퀴 + 트레드", (rear.match(/data-el="wheel"/g) || []).length === 2 &&
+    (rear.match(/data-el="tread"/g) || []).length >= 8);
+  check("뒤에서 보기: 실버 스키드플레이트·리플렉터 2개", rear.includes('data-el="skid-plate"') &&
+    (rear.match(/data-el="reflector"/g) || []).length === 2);
+  check("뒤에서 보기: 유모차는 세이지 패브릭·바퀴 일러스트", rear.includes(CARC_SAGE) && rear.includes('data-el="stroller-wheel"'));
+  check("뒤에서 보기: 캐리어 손잡이·바퀴 달린 하드캐리어", /data-el="carrier"[^>]*data-cargo-id="carry20"/.test(rear));
+  check("뒤에서 보기: 캐리어는 골드 하드캐리어", rear.includes(CARC_GOLD) && rear.includes('data-el="carrier"'));
+  check("위에서 보기: 스튜디오 배경 + 흰 차체 + 컬러 윗면",
+    plan.includes('data-el="studio"') && plan.includes('data-el="plan-stroller-canopy"') &&
+    plan.includes(CARC_GOLD));
+  check("위에서 보기: 붉은 테일램프 코너(#DC2626)", plan.includes('#DC2626'));
+  check("세단은 트렁크 리드가 따로 열린다(글래스는 차체)",
+    btSvg.sedan.includes('data-el="tailgate"') && btSvg.sedan.includes('data-el="rear-glass"'));
+  check("5타입 테일게이트 높이가 서로 다르다", (() => {
+    const hs = ["sedan", "suvS", "suvM", "van", "kei"].map((k) => {
+      const m = /data-gate-h="([\d.]+)"/.exec(btSvg[k]);
+      return m ? m[1] : null;
+    });
+    return hs.every((v) => v) && new Set(hs).size === 5;
+  })());
+}
 
 /* 개구부보다 높은 유모차 = 붉게 넘어감 */
 const rearM3 = STF.renderRearSVG(car("model-3"), st("stokke-xploryx"), STF.evaluateFit(car("model-3"), st("stokke-xploryx")), {});
@@ -1637,7 +1679,7 @@ const bPlan = RBUF.exec(bufPlan), bRear = RBUF.exec(bufRear);
 check("탑뷰 실사용 버퍼 rect", !!bPlan, (bufPlan.match(/data-el="real-buffer"[^>]*/) || [])[0]);
 check("후면 뷰 실사용 버퍼 rect", !!bRear, (bufRear.match(/data-el="real-buffer"[^>]*/) || [])[0]);
 check("버퍼는 점선 테두리", /stroke-dasharray="4 3"[^>]*data-el="real-buffer"/.test(bufPlan) && /stroke-dasharray="4 3"[^>]*data-el="real-buffer"/.test(bufRear));
-check("버퍼 색은 캐리어·남는 공간 점선과 구분(주황 #FB923C)", /stroke="#FB923C"[^>]*data-el="real-buffer"/.test(bufPlan) && /stroke="#FB923C"[^>]*data-el="real-buffer"/.test(bufRear));
+check("버퍼 색은 캐리어·남는 공간 점선과 구분(주황 #EA580C)", /stroke="#EA580C"[^>]*data-el="real-buffer"/.test(bufPlan) && /stroke="#EA580C"[^>]*data-el="real-buffer"/.test(bufRear));
 check("버퍼 margin 속성 5", bPlan && bPlan[5] === "5" && bRear && bRear[5] === "5", bPlan && bPlan[5]);
 
 function planScale(svg) {
@@ -1978,7 +2020,7 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
       new RegExp('opacity="([\\d.]+)"[^>]*data-el="' + el + '"').exec(p);
     return m ? parseFloat(m[1]) : null;
   });
-  check("탑뷰 저대비 레이어(0.14~0.28)", ops.every((v) => v != null && v >= 0.14 && v <= 0.28), ops.join("/"));
+  check("탑뷰 스튜디오 라이트 불투명 레이어(0.9~1)", ops.every((v) => v != null && v >= 0.9 && v <= 1), ops.join("/"));
   check("탑뷰 차체 외곽 실루엣은 한 덩어리(펜더·범퍼 포함)", p.includes('data-body-type="suvS"') &&
     (p.match(/data-el="plan-body"/g) || []).length === 1);
   check("탑뷰 테일램프 코너 2개", (p.match(/data-el="plan-tail-lamp"/g) || []).length === 2,

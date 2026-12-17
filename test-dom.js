@@ -101,11 +101,11 @@ setTimeout(() => {
   check("박스 안 박스 줄이기 — 차량 정보는 구분선만", /\.info\s*\{[^}]*border-top:\s*1px solid var\(--line\)/.test(cssSrc) &&
     !/\.info\s*\{[^}]*background:\s*var\(--surface-2\)/.test(cssSrc),
     (cssSrc.match(/\.info\s*\{[^}]*\}/) || [])[0]);
-  check("도면은 블루프린트 딥슬레이트 유지(#0F172A~#162235)", /--blueprint-1:\s*#0f172a/i.test(cssSrc) &&
-    /--blueprint-2:\s*#162235/i.test(cssSrc) && /\.diag-panel\s*\{[^}]*var\(--blueprint-1\)/.test(cssSrc),
+  check("도면은 스튜디오 라이트 배경(#F8FAFC~#F1F5F9)", /--studio-1:\s*#f8fafc/i.test(cssSrc) &&
+    /--studio-2:\s*#f1f5f9/i.test(cssSrc) && /\.diag-panel\s*\{[^}]*var\(--studio-1\)/.test(cssSrc),
     (cssSrc.match(/\.diag-panel\s*\{[^}]*\}/) || [])[0]);
-  check("PNG 요약 카드도 딥 네이비 팔레트 유지", /bg:\s*"#F2F4F1"/.test(fs.readFileSync(path.join(__dirname, "app.js"), "utf8")) &&
-    /panel:\s*"#0A2030"/.test(fs.readFileSync(path.join(__dirname, "app.js"), "utf8")));
+  check("PNG 요약 카드도 스튜디오 라이트 팔레트", /bg:\s*"#F2F4F1"/.test(fs.readFileSync(path.join(__dirname, "app.js"), "utf8")) &&
+    /panel:\s*"#F4F7FA"/.test(fs.readFileSync(path.join(__dirname, "app.js"), "utf8")));
 
   /* v3.13 — 필터는 상단 컨트롤 바 → 유모차 바텀시트 안에서 한 번에 보인다 */
   check("필터 입력은 유모차 시트(#sheet-filter) 안", ["stroller-search", "filter-type", "filter-weight", "filter-price", "filter-carrier"]
@@ -213,7 +213,7 @@ setTimeout(() => {
     qsa('.diag-slide[data-slide="top"] .diag-panel__plan [data-el="real-buffer"]').length + "/" + allCards.length);
   check("버퍼는 점선 테두리 + margin 속성(3 또는 5)", qsa('[data-el="real-buffer"]').every((r) =>
     r.getAttribute("stroke-dasharray") === "4 3" && ["3", "5"].includes(r.getAttribute("data-margin")) &&
-    (r.getAttribute("stroke") || "").toUpperCase() === "#FB923C"));
+    (r.getAttribute("stroke") || "").toUpperCase() === "#EA580C"));
   check("버퍼 마진이 카드 유형과 일치(휴대용 3·그 외 5)", allCards.every((c) => {
     const sd = DATA.strollers.find((x) => x.id === c.dataset.id);
     const want = sd.type === "휴대용" ? "3" : "5";
@@ -256,7 +256,7 @@ setTimeout(() => {
     tightCards.every((c) => c.querySelectorAll(".dchip.chip--tight").length >= 1));
   check("여유 적재 카드에는 chip--tight 없음",
     qsa(".stroller--roomy").length > 0 && qsa(".stroller--roomy").every((c) => !c.querySelector(".chip--tight")));
-  check("새 칩 테두리 스타일(.dchip.chip--tight) 정의", /\.dchip\.chip--tight\s*\{[^}]*#fdba74/.test(
+  check("새 칩 테두리 스타일(.dchip.chip--tight) 정의", /\.dchip\.chip--tight\s*\{[^}]*#b45309/.test(
     fs.readFileSync(path.join(__dirname, "styles.css"), "utf8")));
 
   /* ---------- v3.14 도면 하단 다이어트 + 차체 일러스트 ---------- */
@@ -292,12 +292,12 @@ setTimeout(() => {
     return types.length === 1 && types[0] === wantType0;
   }), (curCar0 && curCar0.name) + " → " + wantType0 + " / " + allCards.slice(0, 2).map((c) =>
     Array.from(c.querySelectorAll("[data-body-type]")).map((el) => el.getAttribute("data-body-type")).join(",")).join(" "));
-  check("저대비 일러스트(차체 0.28·트림 0.26·실내 0.24)", (() => {
+  check("스튜디오 라이트 컬러 일러스트(불투명 레이어)", (() => {
     const op = (el) => {
       const nodes = qsa('[data-el="' + el + '"]');
       return nodes.length > 0 && nodes.every((n) => {
         const v = parseFloat(n.getAttribute("opacity"));
-        return v >= 0.14 && v <= 0.28;
+        return v >= 0.9 && v <= 1;
       });
     };
     return op("body-shell") && op("body-trim") && op("interior");
@@ -348,9 +348,9 @@ setTimeout(() => {
   check("카드마다 탑뷰 시트 등받이·헤드레스트", qsa('[data-el="plan-seat"]').length === cards.length &&
     qsa('[data-el="plan-headrest"]').length >= cards.length * 2,
     qsa('[data-el="plan-seat"]').length + "/" + qsa('[data-el="plan-headrest"]').length);
-  check("탑뷰 일러스트 레이어 저대비(0.14~0.28)", qsa('[data-el="plan-body"]').every((el) => {
+  check("탑뷰 일러스트 레이어 스튜디오 라이트(0.9~1)", qsa('[data-el="plan-body"]').every((el) => {
     const v = parseFloat(el.getAttribute("opacity"));
-    return v >= 0.14 && v <= 0.28;
+    return v >= 0.9 && v <= 1;
   }));
   const rearVbW = qsa('.diag-slide[data-slide="rear"] svg').map((s) => parseFloat((s.getAttribute("viewBox") || "").split(" ")[2]));
   check("고정 축척(화면): 후면 도면 viewBox 폭이 카드마다 같다",
@@ -1164,10 +1164,17 @@ setTimeout(() => {
       (css.match(/\.diag-dot\s*\{[^}]*\}/) || [])[0]);
     check("탭 터치 영역 28px 이상", /\.diag-tab\s*\{[^}]*min-height:\s*(2[89]|3\d|4\d)px/.test(css),
       (css.match(/\.diag-tab\s*\{[^}]*\}/) || [])[0]);
-    check("작은 도면 글씨 대비 상향(legend 0.7 이상)", /\.diag__legend\s*\{[^}]*rgba\(216, 230, 238, \.(7|8|9)/.test(css),
+    check("작은 도면 글씨 대비 상향(밝은 배경 고대비 잉크)", /\.diag__legend\s*\{[^}]*color:\s*var\(--ink-2\)/.test(css),
       (css.match(/\.diag__legend\s*\{[^}]*\}/) || [])[0]);
-    check("실사용 버퍼 범례 스타일(주황 점선)", /\.lg--buffer\s*\{[^}]*dashed\s+#fb923c/i.test(css),
+    check("실사용 버퍼 범례 스타일(주황 점선)", /\.lg--buffer\s*\{[^}]*dashed\s+#ea580c/i.test(css),
       (css.match(/\.lg--buffer\s*\{[^}]*\}/) || [])[0]);
+    check("캐리어 범례는 골드 필+갈색 점선(주황 버퍼와 구분)",
+      /\.lg--carrier\s*\{[^}]*rgba\(233,\s*182,\s*60/i.test(css) && /\.lg--carrier\s*\{[^}]*dashed\s+#b45309/i.test(css),
+      (css.match(/\.lg--carrier\s*\{[^}]*\}/) || [])[0]);
+    check("한 줄 요약 축 라벨이 밝은 배경에서 선명(다크 테마 회색 아님)",
+      /\.dchip--sum\s*\{[^}]*color:\s*var\(--ink-2\)/.test(css) &&
+      !/\.dchip--sum\s*\{[^}]*rgba\(219,\s*232,\s*240/.test(css),
+      (css.match(/\.dchip--sum\s*\{[^}]*\}/) || [])[0]);
     check("빠듯함 간섭 라벨 스타일", /\.verdict-note\s*\{[^}]*font-size:\s*9\.5px/.test(css),
       (css.match(/\.verdict-note\s*\{[^}]*\}/) || [])[0]);
     check("바텀시트 CSS — 모바일 하단 정렬·둥근 상단", /\.sheet\s*\{[^}]*align-items:\s*flex-end/.test(css) &&

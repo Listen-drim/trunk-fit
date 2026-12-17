@@ -1,7 +1,8 @@
 /* ==========================================================================
    트렁크핏 v3.12 — 라이트 모드 · 한국형 소비자 앱 톤 (토스·당근·오늘의집 계열)
    흰 카드 + 얇은 보더 + 차분한 그레이, 선택 칩만 짙은 차콜로 채웁니다.
-   도면(SVG)과 PNG 요약 카드만 딥 슬레이트 블루프린트(#0F172A~#162235)를 유지합니다.
+   v3.16 — 도면(SVG)과 PNG 요약 카드도 밝은 스튜디오(#F8FAFC~#F1F5F9)로 바꾸고,
+   차체·유모차·캐리어를 실사 참고 이미지 톤의 컬러 입체 일러스트로 그립니다.
    ========================================================================== */
 
 :root {
@@ -43,8 +44,10 @@
   --chip-idle-line: #f2f4f6;
   --chip-idle-ink: #4e5968;
 
-  --blueprint-1: #0f172a;
-  --blueprint-2: #162235;
+  /* v3.16 — 도면은 스튜디오 라이트: 흰 카드 위 밝은 회색 캔버스 */
+  --studio-1: #f8fafc;
+  --studio-2: #f1f5f9;
+  --studio-line: #e5e8eb;
 
   --radius: 20px;
   --radius-sm: 14px;
@@ -683,14 +686,15 @@ input[type="number"] { -moz-appearance: textfield; }
 .stroller--no .comment { color: var(--rose); }
 .stroller--hero .comment { font-size: 13.5px; }
 
-/* ---------- 도면 패널 — 블루프린트 캔버스는 그대로 (흰 카드 위에서 도면처럼) ---------- */
+/* ---------- 도면 패널 — 스튜디오 라이트 캔버스 (흰 카드 위에 사진 스튜디오처럼) ---------- */
 
 .diag-panel {
   margin: 13px 0 0;
-  background: linear-gradient(180deg, var(--blueprint-1) 0%, var(--blueprint-2) 100%);
+  background: linear-gradient(180deg, var(--studio-1) 0%, var(--studio-2) 100%);
   border-radius: 16px;
   padding: 11px 11px 10px;
-  border: 1px solid rgba(148, 163, 184, .16);
+  border: 1px solid var(--studio-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(25, 31, 40, .04);
 }
 .diag-panel__head {
   display: flex;
@@ -704,12 +708,12 @@ input[type="number"] { -moz-appearance: textfield; }
   align-items: center;
   gap: 5px;
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: .02em;
-  color: rgba(203, 213, 225, .9);
+  color: var(--ink);
   white-space: nowrap;
 }
-.diag-panel__tag svg { color: rgba(203, 213, 225, .9); }
+.diag-panel__tag svg { color: var(--muted); }
 
 /* 보기 전환 탭 (뒤에서 / 위에서) — 터치 영역 32px 이상 */
 .diag-tabs {
@@ -717,13 +721,15 @@ input[type="number"] { -moz-appearance: textfield; }
   gap: 2px;
   padding: 2px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, .07);
+  background: #ffffff;
+  border: 1px solid var(--studio-line);
+  box-shadow: 0 1px 2px rgba(25, 31, 40, .04);
   flex: 0 0 auto;
 }
 .diag-tab {
   border: 0;
   background: transparent;
-  color: rgba(226, 235, 242, .82);
+  color: var(--muted);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: -.01em;
@@ -736,8 +742,8 @@ input[type="number"] { -moz-appearance: textfield; }
 }
 .diag-tab--sm { font-size: 10.5px; min-height: 28px; padding: 5px 9px; }
 .diag-tab.is-active {
-  background: rgba(20, 184, 166, .22);
-  color: #9beedd;
+  background: var(--chip-on);
+  color: #ffffff;
 }
 
 /* 좌우 스와이프 슬라이드 — 높이는 지금 보이는 도면에 맞춰 JS가 맞춤 */
@@ -794,10 +800,10 @@ input[type="number"] { -moz-appearance: textfield; }
   width: 14px;
   height: 3px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, .4);
+  background: rgba(25, 31, 40, .18);
   transition: width .16s ease, background .16s ease;
 }
-.diag-dot.is-active::after { width: 22px; background: #34d399; }
+.diag-dot.is-active::after { width: 22px; background: var(--emerald); }
 
 /* 개구부 주의 — 카드마다 반복하지 않고 결과 상단에서 한 번 */
 .openingnote {
@@ -818,7 +824,8 @@ input[type="number"] { -moz-appearance: textfield; }
   gap: 0 9px;
   font-size: 10px;
   line-height: 1.15;
-  color: rgba(216, 230, 238, .78);
+  color: var(--ink-2);
+  font-weight: 600;
   min-width: 0;
   overflow: hidden;
 }
@@ -837,9 +844,9 @@ input[type="number"] { -moz-appearance: textfield; }
   margin-left: 0;
   flex: 0 0 auto;
 }
-.lg--stroller { background: rgba(52, 211, 153, .35); border: 1px solid #34d399; }
-.lg--buffer { background: rgba(251, 146, 60, .18); border: 1px dashed #fb923c; }
-.lg--carrier { background: rgba(147, 197, 253, .2); border: 1px dashed #93c5fd; }
+.lg--stroller { background: rgba(4, 120, 87, .16); border: 1px solid #047857; }
+.lg--buffer { background: rgba(234, 88, 12, .14); border: 1px dashed #ea580c; }
+.lg--carrier { background: rgba(233, 182, 60, .35); border: 1px dashed #b45309; }
 
 .diag-panel__body {
   display: flex;
@@ -871,7 +878,7 @@ input[type="number"] { -moz-appearance: textfield; }
   gap: 5px;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, .09);
+  border-top: 1px solid var(--studio-line);
 }
 .dchiprow--sum {
   flex-wrap: nowrap;
@@ -888,24 +895,25 @@ input[type="number"] { -moz-appearance: textfield; }
   font-size: 11px;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
-  color: rgba(219, 232, 240, .82);
+  color: var(--ink-2);
+  font-weight: 600;
   white-space: nowrap;
 }
 .dsum__lead {
   font-weight: 800;
   letter-spacing: -.01em;
-  color: #a7f3d0;
+  color: #047857;
 }
-.dsum--tight .dsum__lead { color: #fdba74; }
-.dsum--no .dsum__lead { color: #fecdd3; }
-.dsum__sep { color: rgba(216, 230, 238, .4); }
-.dsum__unit { color: rgba(216, 230, 238, .6); }
-.dsum__note { color: rgba(216, 230, 238, .55); font-weight: 500; }
+.dsum--tight .dsum__lead { color: #b45309; }
+.dsum--no .dsum__lead { color: #dc2626; }
+.dsum__sep { color: var(--line-strong); }
+.dsum__unit { color: var(--muted); }
+.dsum__note { color: var(--muted); font-weight: 500; }
 .dchip {
   font-size: 11px;
   font-weight: 600;
-  color: rgba(219, 232, 240, .8);
-  background: rgba(255, 255, 255, .07);
+  color: var(--ink-2);
+  background: rgba(25, 31, 40, .05);
   border-radius: 7px;
   padding: 3px 7px;
   font-variant-numeric: tabular-nums;
@@ -916,24 +924,26 @@ input[type="number"] { -moz-appearance: textfield; }
   background: none;
   border-radius: 0;
   padding: 0;
-  color: rgba(219, 232, 240, .8);
+  /* 스튜디오 라이트 배경(#F1F5F9)에서도 선명하게 — 다크 테마용 회색 잔재 제거 */
+  color: var(--ink-2);
+  font-weight: 700;
 }
-.dchip b { font-weight: 700; color: #a7f3d0; margin-left: 1px; }
-.dchip--no b { color: #fecdd3; }
-.dchip--cargo b { font-weight: 700; color: #bfdbfe; }
+.dchip b { font-weight: 800; color: #047857; margin-left: 1px; }
+.dchip--no b { color: #dc2626; }
+.dchip--cargo b { font-weight: 700; color: #b45309; }
 .dchip.chip--tight {
-  color: #fdba74;
-  background: rgba(251, 146, 60, .14);
-  box-shadow: inset 0 0 0 1px rgba(251, 146, 60, .48);
+  color: #b45309;
+  background: rgba(217, 119, 6, .12);
+  box-shadow: inset 0 0 0 1px rgba(217, 119, 6, .35);
 }
-.dchip.chip--tight b { color: #fdba74; }
+.dchip.chip--tight b { color: #b45309; }
 /* 빠듯한 변은 배경 없이 주황 글씨만 (한 줄 요약) */
 .dchip--sum.chip--tight {
   background: none;
   box-shadow: none;
-  color: #fdba74;
+  color: #b45309;
 }
-.dchip--sum.chip--no { color: #fecdd3; }
+.dchip--sum.chip--no { color: #dc2626; }
 
 /* ---------- 캐리어 배지 ---------- */
 
