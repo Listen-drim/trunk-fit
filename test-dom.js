@@ -343,6 +343,34 @@ setTimeout(() => {
     click($("share-close"));
     check("공유 박스 닫기", $("share-fallback").hidden);
 
+    /* ---------- GA4 이벤트 ---------- */
+    const dl = Array.from(win.dataLayer || []);
+    const gaEvents = dl.filter((a) => a[0] === "event").map((a) => ({ name: a[1], params: a[2] || {} }));
+    const names = gaEvents.map((e) => e.name);
+    check("gtag 초기화(js·config)", dl.some((a) => a[0] === "js") &&
+      dl.some((a) => a[0] === "config" && a[1] === "G-80RTWSRES4"), JSON.stringify(dl[1]));
+    check("select_car 이벤트 전송", names.includes("select_car"), names.join(","));
+    const selEv = gaEvents.filter((e) => e.name === "select_car");
+    check("select_car 파라미터(car_id·car_name·method)", selEv.length > 0 &&
+      selEv.every((e) => !!e.params.car_id && !!e.params.car_name && !!e.params.method),
+      JSON.stringify(selEv[0] && selEv[0].params));
+    check("select_car method 구분(select·search 등)", new Set(selEv.map((e) => e.params.method)).size >= 2,
+      selEv.map((e) => e.params.method).join(","));
+    check("toggle_carrier 이벤트 + enabled", gaEvents.some((e) => e.name === "toggle_carrier" &&
+      typeof e.params.enabled === "boolean"));
+    check("share_result 이벤트(method)", gaEvents.some((e) => e.name === "share_result" &&
+      ["native", "clipboard", "manual"].includes(e.params.method)),
+      JSON.stringify(gaEvents.filter((e) => e.name === "share_result").map((e) => e.params)));
+
+    const buyLink = qsa(".btn--coupang")[0];
+    click(buyLink);
+    const clickEv = Array.from(win.dataLayer || [])
+      .filter((a) => a[0] === "event" && a[1] === "click_coupang")
+      .map((a) => ({ name: a[1], params: a[2] || {} }));
+    check("click_coupang 이벤트(stroller_id·car_id)", clickEv.length > 0 &&
+      !!clickEv[0].params.stroller_id && !!clickEv[0].params.stroller_name && !!clickEv[0].params.car_id,
+      JSON.stringify(clickEv[0] && clickEv[0].params));
+
     /* ---------- 차종 검색 ↔ 선택칸 동기화 ---------- */
     const search = $("car-search");
     const typeSearch = (v) => {

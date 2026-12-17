@@ -1324,6 +1324,25 @@
   var els = {};
   var BRAND_ORDER = [];
 
+  /* ---------------- 계측 (GA4) ---------------- */
+
+  /**
+   * GA4 이벤트 전송 — gtag 스크립트가 없거나(미니앱·file://) 차단되면 조용히 무시합니다.
+   * select_car · toggle_carrier · click_coupang · share_result
+   */
+  function track(name, params) {
+    try {
+      if (typeof window !== "undefined" && typeof window.gtag === "function") {
+        window.gtag("event", name, params || {});
+      }
+    } catch (e) { /* 계측 실패가 화면을 막지 않게 */ }
+  }
+
+  function strollerName(id) {
+    var s = DATA.strollers.filter(function (x) { return x.id === id; })[0];
+    return s ? s.brand + " " + s.model : "";
+  }
+
   function $(id) { return document.getElementById(id); }
 
   function buildBrandList() {
@@ -1386,7 +1405,7 @@
       var full = matches.filter(function (c) { return !(c.quality === "partial" && !hasDims(c)); });
       var first = full[0] || matches[0];
       els.carSelect.value = first.id;
-      selectCar(first.id, { scroll: false, auto: true });
+      selectCar(first.id, { scroll: false, auto: true, method: opts.source || "search" });
       return;
     }
 
@@ -1465,6 +1484,11 @@
     state.trunkSource = car;
     state.expanded = false;
     syncUrl();
+    track("select_car", {
+      car_id: car.id,
+      car_name: car.brand + " " + car.name,
+      method: opts.method || "select"
+    });
     state.trunk = {
       w: car.w, d: car.d, h: car.h,
       segment: car.segment,
@@ -1898,6 +1922,7 @@
     state.trunkLabel = "내 차 직접 입력";
     state.trunkSource = null;
     state.expanded = false;
+    track("select_car", { car_id: "custom", car_name: "내 차 직접 입력", method: "manual" });
     els.carInfo.hidden = true;
     renderResults();
     scrollToResults();
@@ -1936,6 +1961,7 @@
   /* 공유는 항상 "선택 가능한 텍스트"로 연다 — 인앱 웹뷰에는 클립보드가 없다 */
   function openShareBox(text) {
     if (!els.shareBox) return;
+    track("share_result", { method: "manual", car_id: state.carId || "custom" });
     var copied = tryLegacyCopy(text);
     els.shareText.value = text;
     els.shareBox.hidden = false;
@@ -1974,6 +2000,7 @@
   /** 클립보드가 안 되면 선택 박스(인앱 웹뷰 대비) */
   function fallbackShare(text) {
     copyToClipboard(text).then(function () {
+      track("share_result", { method: "clipboard", car_id: state.carId || "custom" });
       showToast("결과 링크를 복사했습니다. 붙여넣기 해 주세요.");
     }).catch(function () {
       openShareBox(text);
@@ -1998,6 +2025,7 @@
       try {
         navigator.share(payload).then(function () {
           done = true;
+          track("share_result", { method: "native", car_id: state.carId || "custom" });
         }).catch(function (err) {
           if (err && (err.name === "AbortError" || /abort/i.test(String(err.name || "")))) return;
           fallbackShare(text);
@@ -2116,7 +2144,7 @@
       var btn = e.target.closest(".chip");
       if (!btn) return;
       setActive(els.brandChips, btn);
-      renderCarOptions();
+      renderCarOptions({ source: "chip" });
     });
     els.carSelect.addEventListener("change", function () {
       if (els.carSelect.value) selectCar(els.carSelect.value);
@@ -2176,9 +2204,19 @@
       var toggle = e.target.closest("#carrier-toggle");
       if (toggle) {
         state.carrier = !state.carrier;
+        track("toggle_carrier", { enabled: state.carrier, car_id: state.carId || "custom" });
         renderResults();
         showToast(state.carrier ? "기내 캐리어까지 함께 판정합니다." : "기내 캐리어 판정을 껐습니다.");
         return;
+      }
+      var buy = e.target.closest(".btn--coupang");
+      if (buy) {
+        track("click_coupang", {
+          stroller_id: buy.dataset.stroller || "",
+          stroller_name: strollerName(buy.dataset.stroller),
+          car_id: state.carId || "custom",
+          availability: buy.dataset.avail || "on"
+        });
       }
       var placeholder = e.target.closest("button.btn--coupang");
       if (placeholder) {
@@ -2251,7 +2289,7 @@
     var linked = carIdFromUrl();
     if (linked && carById(linked)) {
       els.carSelect.value = linked;
-      selectCar(linked, { scroll: false });
+      selectCar(linked, { scroll: false, method: "deeplink" });
     }
 
     if (els.dataBadge) {
@@ -2299,6 +2337,7 @@
     openingNoteHTML: openingNoteHTML,
     fmtNum: fmtNum,
     fmtPrice: fmtPrice,
+    track: track,
     coupangButtonHTML: coupangButtonHTML,
     availabilityBadgeHTML: availabilityBadgeHTML,
     strollerCardHTML: strollerCardHTML

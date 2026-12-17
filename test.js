@@ -4,6 +4,8 @@
  */
 const DATA = require("./data.js");
 const STF = require("./app.js");
+const fs = require("fs");
+const path = require("path");
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -603,6 +605,24 @@ const priceFmt = STF.fmtPrice(2340000);
 eq("가격 표기", priceFmt, "234만원");
 eq("가격 소수 만원 표기", STF.fmtPrice(902500), "90.3만원");
 eq("가격 미확인 표기", STF.fmtPrice(null), "가격 미확인");
+
+/* ---------- 7.6. 계측(GA4) ---------- */
+console.log("== 계측(GA4) ==");
+const htmlSrc = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const appSrc2 = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+check("GA4 측정 ID 태그", htmlSrc.includes("G-80RTWSRES4"));
+check("gtag 스크립트 URL", htmlSrc.includes("https://www.googletagmanager.com/gtag/js?id=G-80RTWSRES4"));
+check("gtag config 호출", htmlSrc.includes("gtag('config', 'G-80RTWSRES4')"));
+check("미니앱(pickle://)·file:// 에서는 계측 스크립트 제외", /\^https\?:\$/.test(htmlSrc) && htmlSrc.includes("location.protocol"));
+check("track 헬퍼는 gtag 함수일 때만 전송", /typeof window\.gtag === "function"/.test(appSrc2));
+["select_car", "toggle_carrier", "click_coupang", "share_result"].forEach((ev) => {
+  check("이벤트 이름 포함: " + ev, appSrc2.includes('"' + ev + '"'));
+});
+["car_id", "car_name", "stroller_id", "method"].forEach((p) => {
+  check("이벤트 파라미터 포함: " + p, appSrc2.includes(p + ":"));
+});
+check("select_car method 5종", ["select", "chip", "search", "manual", "deeplink"].every((m) => appSrc2.includes('"' + m + '"')));
+check("track 은 gtag 없이도 예외 없음", (() => { try { STF.track("select_car", { car_id: "x" }); return true; } catch (e) { return false; } })());
 
 /* 카드 마크업이 딥링크를 그대로 쓰는지(앵커 href) */
 const sampleStroller = DATA.strollers[0];
