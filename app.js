@@ -1665,6 +1665,7 @@
   /**
    * 쿠팡 버튼 — 파트너스 딥링크(coupangUrl)가 있으면 새 탭 링크, 없으면 검색어만 알려 주는 버튼.
    * 단종·품절 모델은 "최저가"라고 말하지 않습니다(존재하지 않는 가격을 약속하지 않기 위해).
+   * rel 은 noopener 만 둡니다 — noreferrer 로 리퍼러까지 지우면 데스크탑 첫 접속이 봇 요청처럼 보입니다.
    */
   function coupangButtonHTML(s) {
     var st = purchaseState(s);
@@ -1674,7 +1675,7 @@
     var cls = "btn--coupang" + (st === "on" ? "" : " btn--coupang--off");
     if (s.coupangUrl) {
       return '<a class="' + cls + '" href="' + escapeHtml(s.coupangUrl) +
-        '" target="_blank" rel="noopener noreferrer" data-keyword="' + escapeHtml(s.keyword) +
+        '" target="_blank" rel="noopener" data-keyword="' + escapeHtml(s.keyword) +
         '" data-stroller="' + s.id + '" data-avail="' + st + '">' + label + ' <span aria-hidden="true">↗</span></a>';
     }
     return '<button type="button" class="' + cls + '" data-keyword="' + escapeHtml(s.keyword) +

@@ -1067,6 +1067,7 @@ input:focus, select:focus { border-color: var(--teal); }
 
 .stroller__actions {
   display: flex;
+  flex-wrap: wrap;          /* '상세·출처'가 열리면 쿠팡 버튼 아래 줄로 내려가도록 */
   align-items: center;
   gap: 8px;
   margin-top: 12px;
@@ -1114,12 +1115,20 @@ input:focus, select:focus { border-color: var(--teal); }
 .note[open] {
   flex: 1 1 100%;
   order: 3;
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-strong);
+}
+.note[open] summary {
+  padding: 0 2px 2px;
+  color: var(--ink-2);
 }
 .note p {
   font-size: 11.5px;
   color: var(--muted);
   line-height: 1.55;
-  margin-top: 6px;
+  margin-top: 4px;
+  padding: 0 2px;
 }
 .note a { color: var(--teal); }
 

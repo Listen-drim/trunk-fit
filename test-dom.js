@@ -282,6 +282,8 @@ setTimeout(() => {
   }), coupangBtns[0] && coupangBtns[0].getAttribute("href"));
   check("쿠팡 버튼 새 탭 + noopener", coupangBtns.every((b) =>
     b.getAttribute("target") === "_blank" && /noopener/.test(b.getAttribute("rel") || "")));
+  check("쿠팡 버튼 rel 은 noopener 만(리퍼러 유지)", coupangBtns.every((b) =>
+    (b.getAttribute("rel") || "").trim() === "noopener"), coupangBtns[0] && coupangBtns[0].getAttribute("rel"));
   check("렌더된 카드마다 딥링크", coupangBtns.length === qsa(".stroller").length, coupangBtns.length + "개");
 
   /* ---------- 직접 입력 ---------- */
@@ -420,6 +422,11 @@ setTimeout(() => {
     check("CSS 중괄호 균형", open === close, open + "/" + close);
     check("슬라이드 CSS: 좌우 스와이프 스냅", css.includes("scroll-snap-type: x mandatory"));
     check("슬라이드 CSS: 가로 스크롤 영역", /\.diag-slides\s*\{[^}]*overflow-x:\s*auto/.test(css));
+    check("카드 액션 줄은 줄바꿈 허용(flex-wrap)", /\.stroller__actions\s*\{[^}]*flex-wrap:\s*wrap/.test(css),
+      (css.match(/\.stroller__actions\s*\{[^}]*\}/) || [])[0]);
+    check("열린 상세·출처는 한 줄 전체를 차지", /\.note\[open\]\s*\{[^}]*flex:\s*1 1 100%/.test(css),
+      (css.match(/\.note\[open\]\s*\{[^}]*\}/) || [])[0]);
+    check("열린 상세·출처는 버튼 뒤 순서", /\.note\[open\]\s*\{[^}]*order:\s*[3-9]/.test(css));
     check("[hidden] 은 항상 숨김", /\[hidden\]\s*\{\s*display:\s*none\s*!important/.test(css));
     check("자동 스크롤이 헤더에 안 가리도록 scroll-margin-top", /#results\s*\{[^}]*scroll-margin-top/.test(css),
       (css.match(/#results\s*\{[^}]*\}/) || [])[0]);
