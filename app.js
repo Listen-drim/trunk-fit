@@ -2372,9 +2372,9 @@
   }
 
   function renderBrandChips() {
-    var html = ['<button type="button" class="chip chip--ghost is-active" data-brand="전체">전체</button>'];
+    var html = ['<button type="button" class="chip is-active" data-brand="전체">전체</button>'];
     BRAND_ORDER.forEach(function (b) {
-      html.push('<button type="button" class="chip chip--ghost" data-brand="' + escapeHtml(b) + '">' + escapeHtml(b) + "</button>");
+      html.push('<button type="button" class="chip" data-brand="' + escapeHtml(b) + '">' + escapeHtml(b) + "</button>");
     });
     els.brandChips.innerHTML = html.join("");
   }
@@ -2672,9 +2672,8 @@
 
     els.carInfo.innerHTML =
       '<div class="info__title"><span>' + escapeHtml(car.brand + " " + car.name) + "</span>" + qualityPill + "</div>" +
-      '<div class="info__dims">' +
-        dimBox("폭", dims.w) + dimBox("깊이", dims.d) + dimBox("높이", dims.h) +
-      "</div>" +
+      '<div class="info__dims">트렁크 <b>' + dimText(dims.w) + "</b> × <b>" + dimText(dims.d) + "</b> × <b>" +
+        dimText(dims.h) + "</b> cm</div>" +
       seatModeHTML(car, mode) +
       sedanNote +
       '<div class="info__src"><span>출처: <a href="' + car.source.url + '" target="_blank" rel="noopener noreferrer">' +
@@ -2738,9 +2737,34 @@
     renderResults();
   }
 
-  function dimBox(label, v) {
-    return '<div class="info__dim"><span>' + label + "</span><strong>" +
-      (typeof v === "number" ? fmtNum(v) : "미확인") + "</strong></div>";
+  function dimText(v) {
+    return typeof v === "number" ? fmtNum(v) : "미확인";
+  }
+
+  /* 상세 필터(무게·가격·기내캐리어) 중 기본값이 아닌 조건 개수 */
+  function detailFilterCount() {
+    var f = state.filters;
+    var n = 0;
+    if (typeof f.maxWeight === "number") n++;
+    if (typeof f.maxPrice === "number") n++;
+    if (f.carrierOnly && currentCargo()) n++;
+    return n;
+  }
+
+  /* 접힌 상세 필터가 적용 중이면 요약줄에 개수 배지를 남긴다 */
+  function updateFilterMore() {
+    if (!els || !els.filterMore) return;
+    var n = detailFilterCount();
+    if (els.filterMoreBadge) {
+      els.filterMoreBadge.textContent = String(n);
+      els.filterMoreBadge.hidden = n === 0;
+    }
+    els.filterMore.classList.toggle("is-on", n > 0);
+    var sum = els.filterMore.querySelector("summary");
+    if (sum) {
+      sum.setAttribute("aria-label", "상세 필터(무게·가격·기내캐리어)" +
+        (n > 0 ? " — " + n + "개 적용 중" : " — 펼치기"));
+    }
   }
 
   function renderFilterChips() {
@@ -2791,6 +2815,7 @@
     if (els.filterHint) {
       els.filterHint.textContent = "";
     }
+    updateFilterMore();
   }
 
   function verdictMeta(rating) {
@@ -3609,6 +3634,7 @@
       if (!btn) return;
       setActive(els.filterWeight, btn);
       state.filters.maxWeight = btn.dataset.weight ? parseFloat(btn.dataset.weight) : null;
+      updateFilterMore();
       syncUrl();
       renderResults();
     });
@@ -3617,6 +3643,7 @@
       if (!btn) return;
       setActive(els.filterPrice, btn);
       state.filters.maxPrice = btn.dataset.price ? parseFloat(btn.dataset.price) : null;
+      updateFilterMore();
       syncUrl();
       renderResults();
     });
@@ -3813,6 +3840,8 @@
     if (q.compare.length) state.compare = q.compare.slice(0, COMPARE_MAX);
     renderFilterChips();
     renderSearchHint();
+    /* 링크로 들어온 화면에 상세 필터가 걸려 있으면 왜 결과가 좁은지 보이도록 펼쳐 둔다 */
+    if (els.filterMore && detailFilterCount() > 0) els.filterMore.open = true;
 
     if (q.carId) {
       els.carSelect.value = q.carId;
@@ -3855,6 +3884,8 @@
       filterWeight: $("filter-weight"),
       filterPrice: $("filter-price"),
       filterCarrier: $("filter-carrier"),
+      filterMore: $("filter-more"),
+      filterMoreBadge: $("filter-more-badge"),
       filterHint: $("filter-hint"),
       results: $("results"),
       resultTitle: $("result-title"),

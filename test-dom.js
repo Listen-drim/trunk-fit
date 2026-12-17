@@ -65,6 +65,78 @@ setTimeout(() => {
   check("브랜드 칩 렌더", qsa("#brand-chips .chip").length >= 6);
   check("유형 칩에 아이콘", qsa("#filter-type .chip__ico svg").length >= 3);
   check("캐리어 필터 칩 존재", qsa("#filter-carrier .chip").length === 1);
+
+  /* ---------- v3.12 선택 칩 대비 · 필터 다이어트 · 보조 링크 · 라이트 리디자인 ---------- */
+  const cssSrc = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+  check("라이트 배경·카드·보더 토큰", /--bg:\s*#f4f6f8/i.test(cssSrc) && /--surface:\s*#ffffff/i.test(cssSrc) &&
+    /--line:\s*#e5e8eb/i.test(cssSrc), (cssSrc.match(/--bg:[^;]*/) || [])[0]);
+  check("본문·보조 텍스트 토큰(#191F28·#6B7684)", /--ink:\s*#191f28/i.test(cssSrc) && /--muted:\s*#6b7684/i.test(cssSrc));
+  check("다크 모드 자동 전환 제거(라이트 고정)", !/prefers-color-scheme:\s*dark/.test(cssSrc));
+  check("선택 칩 토큰 = 짙은 차콜 채우기 #191F28", /:root\s*\{[^}]*--chip-on:\s*#191f28/i.test(cssSrc),
+    (cssSrc.match(/--chip-on:[^;]*/) || [])[0]);
+  check("선택 칩 글씨 = 흰색 + 굵게(800)", /--chip-on-ink:\s*#ffffff/i.test(cssSrc) &&
+    /\.chip\.is-active\s*\{[^}]*background:\s*var\(--chip-on\)[^}]*color:\s*var\(--chip-on-ink\)[^}]*font-weight:\s*800/i.test(cssSrc),
+    (cssSrc.match(/\.chip\.is-active\s*\{[^}]*\}/) || [])[0]);
+  check("미선택 칩 = 연회색 바탕 + 차분한 회색 글씨", /--chip-idle-bg:\s*#f2f4f6/i.test(cssSrc) &&
+    /--chip-idle-ink:\s*#4e5968/i.test(cssSrc) &&
+    /\.chip\s*\{[^}]*border:\s*1px solid var\(--chip-idle-line\)[^}]*color:\s*var\(--chip-idle-ink\)/.test(cssSrc),
+    (cssSrc.match(/\.chip\s*\{[^}]*\}/) || [])[0]);
+  check("미선택 칩 테두리 최소화(바탕과 같은 색)", /--chip-idle-line:\s*#f2f4f6/i.test(cssSrc));
+  check("브랜드 칩에서 민트 강조(chip--ghost) 제거",
+    qsa("#brand-chips .chip").length >= 6 && qsa("#brand-chips .chip").every((c) => !c.classList.contains("chip--ghost")) &&
+    !/\.chip--ghost\s*\{/.test(cssSrc), qsa("#brand-chips .chip").map((c) => c.className).slice(0, 3).join(" | "));
+  check("브랜드 칩도 공통 .chip 스타일(미선택 회색)", qsa("#brand-chips .chip").every((c) => c.classList.contains("chip")));
+  check("브랜드 '전체'만 선택(차콜) 상태", qsa("#brand-chips .chip.is-active").length === 1 &&
+    qsa("#brand-chips .chip.is-active")[0].dataset.brand === "전체");
+  check("유형 칩 선택 상태도 같은 규칙", qsa("#filter-type .chip.is-active").length === 1 &&
+    qsa("#filter-type .chip.is-active")[0].dataset.type === "전체");
+
+  /* AI 장식 제거 — 숫자 원 배지 · 3칸 치수 박스 · 헤더 pill */
+  check("섹션 제목 앞 숫자 원 배지 제거", !doc.querySelector(".stepnum") && !/\.stepnum\s*\{/.test(cssSrc));
+  check("차량 치수는 3칸 박스 대신 한 줄", !doc.querySelector(".info__dim") && !/\.info__dim\s*\{/.test(cssSrc) &&
+    !/\.info__dims\s*\{[^}]*display:\s*flex/.test(cssSrc));
+  check("헤더 pill 대신 잔잔한 부제 텍스트", !!$("data-badge") && /topbar__meta/.test($("data-badge").className) &&
+    !doc.querySelector(".topbar__badge") && !/\.topbar__badge\s*\{/.test(cssSrc),
+    $("data-badge").className + " / " + $("data-badge").textContent);
+  check("박스 안 박스 줄이기 — 차량 정보는 구분선만", /\.info\s*\{[^}]*border-top:\s*1px solid var\(--line\)/.test(cssSrc) &&
+    !/\.info\s*\{[^}]*background:\s*var\(--surface-2\)/.test(cssSrc),
+    (cssSrc.match(/\.info\s*\{[^}]*\}/) || [])[0]);
+  check("도면은 블루프린트 딥슬레이트 유지(#0F172A~#162235)", /--blueprint-1:\s*#0f172a/i.test(cssSrc) &&
+    /--blueprint-2:\s*#162235/i.test(cssSrc) && /\.diag-panel\s*\{[^}]*var\(--blueprint-1\)/.test(cssSrc),
+    (cssSrc.match(/\.diag-panel\s*\{[^}]*\}/) || [])[0]);
+  check("PNG 요약 카드도 딥 네이비 팔레트 유지", /bg:\s*"#F2F4F1"/.test(fs.readFileSync(path.join(__dirname, "app.js"), "utf8")) &&
+    /panel:\s*"#0A2030"/.test(fs.readFileSync(path.join(__dirname, "app.js"), "utf8")));
+
+  /* 2 원하는 유모차 — 기본은 검색창 + 유형 칩 한 줄, 나머지는 접힌 상세 필터 */
+  const moreBox = $("filter-more");
+  const moreSum = moreBox && moreBox.querySelector("summary");
+  check("상세 필터는 기본 접힌 details", !!moreBox && moreBox.tagName === "DETAILS" && moreBox.open === false);
+  check("상세 필터 요약 문구(무게·가격·기내캐리어)", !!moreSum && /상세 필터/.test(moreSum.textContent) &&
+    /무게·가격·기내캐리어/.test(moreSum.textContent), moreSum && moreSum.textContent.replace(/\s+/g, " "));
+  check("검색창·유형 칩은 접힌 밖에 노출", !$("stroller-search").closest("details") && !$("filter-type").closest("details") &&
+    !!$("stroller-search").closest("#filter-step") && !!$("filter-type").closest("#filter-step"));
+  check("무게·가격·기내캐리어 칩은 상세 필터 안", ["filter-weight", "filter-price", "filter-carrier"]
+    .every((id) => $(id) && $(id).closest("#filter-more")), ["filter-weight", "filter-price", "filter-carrier"]
+    .map((id) => $(id) && !!$(id).closest("#filter-more")).join(","));
+  check("기본 상태에서는 적용 배지 숨김", $("filter-more-badge").hidden === true &&
+    !moreBox.classList.contains("is-on"));
+  check("상세 필터 요약은 터치 가능한 요약줄(tap target)", !!moreSum &&
+    /\.filter-more\s*>\s*summary\s*\{[^}]*cursor:\s*pointer/.test(cssSrc) &&
+    /\.filter-more\s*>\s*summary\s*\{[^}]*border-radius:\s*999px/.test(cssSrc),
+    (cssSrc.match(/\.filter-more\s*>\s*summary\s*\{[^}]*\}/) || [])[0]);
+
+  /* 1 내 차 트렁크 — '내 차가 없어요'는 카드 헤더의 조용한 텍스트 링크 */
+  const toCustom = $("to-custom");
+  check("'내 차가 없어요'가 1번 카드 헤더 안", !!toCustom && !!toCustom.closest("#car-step .card__head"),
+    toCustom && toCustom.parentElement && toCustom.parentElement.className);
+  check("'내 차가 없어요'는 칩이 아닌 보조 링크", !!toCustom && toCustom.classList.contains("link-sub") &&
+    !toCustom.classList.contains("chip"), toCustom && toCustom.className);
+  check("보조 링크 스타일(배경·테두리 없음, 12px 이하)", /\.link-sub\s*\{[^}]*background:\s*none/.test(cssSrc) &&
+    /\.link-sub\s*\{[^}]*border:\s*0/.test(cssSrc) &&
+    /\.link-sub\s*\{[^}]*font-size:\s*(1[01]|12|1[01]\.5)px/.test(cssSrc),
+    (cssSrc.match(/\.link-sub\s*\{[^}]*\}/) || [])[0]);
+  check("브랜드 칩 줄에서 보조 칩 제거(한 줄 정돈)", !doc.querySelector(".brandrow") &&
+    !doc.querySelector(".chip--aside") && !/\.brandrow\s*\{/.test(cssSrc) && !/\.chip--aside\s*\{/.test(cssSrc));
   check("광고 고지는 첫 결과 전(쿠팡 링크 없을 때)에는 없음", !$("disclosure"));
 
   /* ---------- 첫 화면 (차종 선택 전) ---------- */
@@ -407,11 +479,40 @@ setTimeout(() => {
   const carrierChip = qsa("#filter-carrier .chip")[0];
   click(carrierChip);
   check("캐리어 필터 aria-pressed", qsa("#filter-carrier .chip")[0].getAttribute("aria-pressed") === "true");
+  check("캐리어 필터 적용 → 접힌 상세 필터에 배지 1", !$("filter-more-badge").hidden &&
+    $("filter-more-badge").textContent === "1" && $("filter-more").classList.contains("is-on"),
+    $("filter-more-badge").textContent + " / " + $("filter-more-badge").hidden);
   check("캐리어 필터: 모두 캐리어 적재 가능", qsa(".cbadge--no").length === 0);
   check("캐리어 필터: 결과가 전부 캐리어 동시 적재", qsa(".cbadge--fit").length === qsa(".stroller--roomy, .stroller--tight").length &&
     qsa(".cbadge--fit").length > 0, qsa(".cbadge--fit").length + "개");
   click(qsa("#filter-carrier .chip")[0]);
   check("캐리어 필터 해제", qsa("#filter-carrier .chip")[0].getAttribute("aria-pressed") === "false");
+  check("캐리어 필터 해제 → 배지 숨김", $("filter-more-badge").hidden === true &&
+    !$("filter-more").classList.contains("is-on"));
+
+  /* ---------- v3.12 상세 필터 적용 표시(접힌 채로도 개수 배지) ---------- */
+  const weightChip = (v) => qsa("#filter-weight .chip").find((c) => c.dataset.weight === String(v));
+  const priceChip = (v) => qsa("#filter-price .chip").find((c) => c.dataset.price === String(v));
+  check("무게·가격 칩에도 '전체' 기본값", !!weightChip("") && !!priceChip("") &&
+    weightChip("").classList.contains("is-active") && priceChip("").classList.contains("is-active"));
+  click(weightChip(9));
+  check("무게 ~9kg 선택 → 배지 1", $("filter-more-badge").textContent === "1" &&
+    !$("filter-more-badge").hidden && $("filter-more").classList.contains("is-on"), $("filter-more-badge").textContent);
+  check("무게 ~9kg 선택 → 결과도 9kg 이하", qsa(".stroller").length > 0 && qsa(".stroller").every((c) => {
+    const s = DATA.strollers.find((x) => x.id === c.dataset.id);
+    return !s || s.weight <= 9;
+  }), qsa(".stroller").length + "개");
+  click(priceChip(1000000));
+  check("가격 ~100만까지 선택 → 배지 2", $("filter-more-badge").textContent === "2" &&
+    $("filter-more").classList.contains("is-on"));
+  click(weightChip(""));
+  check("무게 해제 → 배지 1", $("filter-more-badge").textContent === "1" &&
+    !$("filter-more-badge").hidden);
+  click(priceChip(""));
+  check("모두 해제 → 배지 숨김·is-on 해제", $("filter-more-badge").hidden === true &&
+    $("filter-more-badge").textContent === "0" && !$("filter-more").classList.contains("is-on"));
+  check("해제 후 추천 5개 복귀", qsa(".block--picks .stroller").length === 5, qsa(".stroller").length + "개");
+  check("상세 필터 접힘 상태는 사용자가 만진 그대로(기본 닫힘)", $("filter-more").open === false);
 
   /* ---------- 유형 필터 ---------- */
   const compactChip = qsa("#filter-type .chip").find((c) => c.dataset.type === "휴대용");
@@ -544,7 +645,7 @@ setTimeout(() => {
     /* ---------- 시트 상태(3열 폴딩↔세움) UI ---------- */
     sel.value = "santafe-mx5";
     sel.dispatchEvent(new win.Event("change", { bubbles: true }));
-    const dimVals = () => qsa("#car-info .info__dim strong").map((e) => e.textContent).join("/");
+    const dimVals = () => qsa("#car-info .info__dims b").map((e) => e.textContent).join("/");
     const subTxt = () => (doc.querySelector("#results .summary__sub") || {}).textContent || "";
     const seatChips = qsa("#car-info .chip--seat");
     check("싼타페 MX5 시트 상태 칩 3개", seatChips.length === 3, seatChips.length + "개");
@@ -756,8 +857,8 @@ setTimeout(() => {
       const seatAct = d3.querySelectorAll("#car-info .chip--seat.is-active");
       check("URL 복원: 시트 상태(3열 세움)", seatAct.length === 1 && seatAct[0].dataset.seatMode === "row3-up",
         seatAct[0] && seatAct[0].textContent);
-      check("URL 복원: 차량 치수 107/37/81", Array.from(d3.querySelectorAll("#car-info .info__dim strong")).map((e) => e.textContent).join("/") === "107/37/81",
-        Array.from(d3.querySelectorAll("#car-info .info__dim strong")).map((e) => e.textContent).join("/"));
+      check("URL 복원: 차량 치수 107/37/81", Array.from(d3.querySelectorAll("#car-info .info__dims b")).map((e) => e.textContent).join("/") === "107/37/81",
+        Array.from(d3.querySelectorAll("#car-info .info__dims b")).map((e) => e.textContent).join("/"));
       const cargoAct = d3.querySelectorAll("#cargo-chips .cargo-chip.is-active");
       check("URL 복원: 추가 짐 24인치", cargoAct.length === 1 && cargoAct[0].dataset.cargoId === "carry24");
       check("URL 복원: 유형 필터", (d3.querySelector("#filter-type .chip.is-active") || {}).dataset?.type === "휴대용");
