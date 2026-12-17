@@ -1467,7 +1467,7 @@
       '" stroke="rgba(150,198,224,.4)" stroke-width="0.8" data-el="seat-seam"/>');
     /* 헤드레스트 — 등받이 위 모서리에 기둥으로 이어 붙인다 */
     var headSeg = (bodyW - topIn * 2) / rows;
-    var headW = Math.min(headSeg * 0.56, 15);
+    var headW = Math.min(headSeg * 0.6, 20);
     for (var r = 0; r < rows; r++) {
       var cxh = cavL + topIn + headSeg * (r + 0.5);
       var hy = seatTop + headH * 0.46;
