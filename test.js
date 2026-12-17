@@ -1085,6 +1085,7 @@ check("검색 링크 없는 모델은 버튼(검색어 안내)으로 대체", ((
 })());
 check("검색 링크 모델은 앵커로 렌더", /^<a class="btn--coupang[^"]*" href="https:\/\/www\.coupang\.com\/np\/search\?q=/.test(STF.coupangButtonHTML(st("oyster3"))));
 check("단종 모델 검색 링크 CTA는 '최저가'를 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("oyster3"))) && /국내 단종 · 오픈마켓 검색/.test(STF.coupangButtonHTML(st("oyster3"))));
+check("판매 중 검색 링크 CTA는 '쿠팡에서 검색하기'", /쿠팡에서 검색하기/.test(STF.coupangButtonHTML(st("nuna-triv-next"))) && !/최저가/.test(STF.coupangButtonHTML(st("nuna-triv-next"))));
 
 /* ---------- 7.8. 도면 PNG 저장·공유 카드 ---------- */
 console.log("== 도면 PNG 저장 카드 ==");

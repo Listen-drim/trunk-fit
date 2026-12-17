@@ -2806,7 +2806,7 @@
     var st = purchaseState(s);
     var label = st === "discontinued" ? "국내 단종 · 오픈마켓 검색"
       : st === "soldout" ? "판매처 품절 · 검색해보기"
-      : "쿠팡 최저가 보기";
+      : (s.coupangUrl ? "쿠팡 최저가 보기" : "쿠팡에서 검색하기");
     var cls = "btn--coupang" + (st === "on" ? "" : " btn--coupang--off");
     var href = coupangHref(s);
     if (href) {
