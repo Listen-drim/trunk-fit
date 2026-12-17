@@ -300,6 +300,128 @@ check("캐리어 배치 좌표가 트렁크 안", place && place.x >= -0.01 && p
   place.x + place.w <= 103.01 && place.y + place.d <= 100.01, JSON.stringify(place));
 eq("유모차가 안 들어가면 배치 좌표 없음", STF.carrierPlace(trunk(100, 100, 60), null, c), null);
 
+/* ---------- 5-b. 추가 짐 프리셋 확장(20·24·28인치 · 기저귀 가방 · 접이식 웨건) ---------- */
+console.log("== 추가 짐 프리셋 ==");
+const CARGO_EXPECT = [
+  ["none", "유모차만", null, null, null],
+  ["carry20", "20인치 기내", 55, 40, 23],
+  ["carry24", "24인치 중형", 67, 45, 27],
+  ["carry28", "28인치 대형", 77, 52, 30],
+  ["diaper-bag", "기저귀 가방", 42, 22, 32],
+  ["wagon", "접이식 웨건", 54, 20, 76]
+];
+eq("추가 짐 프리셋 6개", STF.CARGO_PRESETS.length, CARGO_EXPECT.length);
+CARGO_EXPECT.forEach(([id, name, w, d, h]) => {
+  const p = STF.cargoById(id);
+  check("추가 짐 프리셋 존재: " + id, !!p && p.name === name, p && p.name);
+  if (w === null) {
+    check("유모차만은 치수 없음", p.w === null && p.d === null && p.h === null);
+  } else {
+    check("추가 짐 치수 " + id + " = " + w + "×" + d + "×" + h,
+      p.w === w && p.d === d && p.h === h, [p.w, p.d, p.h].join("×"));
+    check("추가 짐 규격 문구 " + id, p.spec === w + " × " + d + " × " + h + "cm", p.spec);
+  }
+});
+eq("기본 추가 짐은 20인치 기내", STF.DEFAULT_CARGO_ID, "carry20");
+check("none 은 활성 추가 짐 아님", STF.activeCargoById("none") === null);
+check("resolveCargoOpt 기본값은 20인치", STF.resolveCargoOpt({}) === STF.CARRIER &&
+  STF.resolveCargoOpt({}) === STF.cargoById("carry20"));
+check("resolveCargoOpt cargoId none → null", STF.resolveCargoOpt({ cargoId: "none" }) === null);
+check("resolveCargoOpt carrier false → null", STF.resolveCargoOpt({ carrier: false }) === null);
+check("resolveCargoOpt cargoId carry28", STF.resolveCargoOpt({ cargoId: "carry28" }) === STF.cargoById("carry28"));
+
+/* 6방향 회전 — 바닥면 3가지 × 가로/세로 교차 = 서로 다른 6방향 */
+["carry20", "carry24", "carry28", "diaper-bag", "wagon"].forEach((id) => {
+  const box = STF.cargoById(id);
+  const faces = STF.carrierOrientations(box);
+  const dirs = new Set();
+  faces.forEach((o) => {
+    dirs.add([o.fw, o.fd, o.h].join("x"));
+    dirs.add([o.fd, o.fw, o.h].join("x"));
+  });
+  const vols = faces.map((o) => [o.fw, o.fd, o.h].sort((a, b) => a - b).join("×"));
+  check("추가 짐 " + id + " 6방향 회전", dirs.size === 6, dirs.size + "방향");
+  check("추가 짐 " + id + " 회전해도 세 변 보존", vols.every((v) =>
+    v === [box.w, box.d, box.h].sort((a, b) => a - b).join("×")), vols[0]);
+});
+
+/* 가로·세로를 맞바꾸는 회전에서만 들어가는 경우를 정확히 잡는다 */
+const rotTrunk = trunk(65, 100, 45);
+const rotPerm = perm(20, 90, 20);
+const rotBox = { w: 50, d: 20, h: 40 };
+const rotRes = STF.evaluateCarrier(rotTrunk, rotPerm, rotBox);
+check("맞바꿈 회전으로만 들어가는 추가 짐 판정", rotRes.status === "fit" && rotRes.strip === "side" &&
+  rotRes.footprint.w === 40 && rotRes.footprint.d === 50 && rotRes.footprint.h === 20,
+  JSON.stringify(rotRes.footprint) + " " + rotRes.status);
+
+/* 24·28인치는 20인치보다 큰 치수 → 적재 가능 조합이 늘어날 수 없다 */
+function cargoFitCount(cid) {
+  let n = 0;
+  DATA.cars.forEach((c2) => {
+    if (!STF.hasDims(c2)) return;
+    DATA.strollers.forEach((s2) => {
+      const f2 = STF.evaluateFit(c2, s2);
+      if (f2.status === "fit" && STF.evaluateCarrier(c2, f2.perm, STF.cargoById(cid)).status === "fit") n++;
+    });
+  });
+  return n;
+}
+const fit20 = cargoFitCount("carry20"), fit24 = cargoFitCount("carry24"), fit28 = cargoFitCount("carry28");
+check("24인치 적재 가능 ≤ 20인치", fit24 <= fit20 && fit20 > 0, fit20 + " → " + fit24);
+check("28인치 적재 가능 ≤ 24인치", fit28 <= fit24 && fit24 > 0, fit24 + " → " + fit28);
+check("기저귀 가방 적재 가능 > 24인치", cargoFitCount("diaper-bag") > fit24, cargoFitCount("diaper-bag") + " vs " + fit24);
+
+/* 실제 차종 예시 — 스포티지(103×100×78) + 폭스5(90×60×45) */
+const svT = { w: 103, d: 100, h: 78, openingW: null, openingH: null, segment: "준중형 SUV" };
+const svS = st("bugaboo-fox5");
+const svF = STF.evaluateFit(svT, svS);
+const sv20 = STF.evaluateCarrier(svT, svF.perm, STF.cargoById("carry20"));
+const sv24 = STF.evaluateCarrier(svT, svF.perm, STF.cargoById("carry24"));
+const sv28 = STF.evaluateCarrier(svT, svF.perm, STF.cargoById("carry28"));
+const svBag = STF.evaluateCarrier(svT, svF.perm, STF.cargoById("diaper-bag"));
+const svWagon = STF.evaluateCarrier(svT, svF.perm, STF.cargoById("wagon"));
+check("스포티지+폭스5: 5가지 추가 짐 모두 판정", [sv20, sv24, sv28, svBag, svWagon]
+  .every((r) => r.status === "fit" || r.status === "no"), [sv20, sv24, sv28, svBag, svWagon].map((r) => r.status).join(","));
+check("스포티지+폭스5: 24인치 중형 동시 적재", sv24.status === "fit" && sv24.cargoId === "carry24" && sv24.spec === "67 × 45 × 27cm",
+  sv24.status + " " + sv24.spec);
+["carry20", "carry24", "carry28", "diaper-bag", "wagon"].forEach((id) => {
+  const box = STF.cargoById(id);
+  const r = STF.evaluateCarrier(svT, svF.perm, box);
+  if (r.status !== "fit") return;
+  const fp = r.footprint;
+  const sorted = [fp.w, fp.d, fp.h].sort((a, b) => a - b);
+  check("판정 배치 치수는 프리셋 세 변의 순열: " + id,
+    sorted.join("×") === [box.w, box.d, box.h].sort((a, b) => a - b).join("×"), sorted.join("×"));
+});
+
+/* 기아 모닝(99×46×69) + 폭스5: 5가지 모두 함께는 어려움 */
+const moT = { w: 99, d: 46, h: 69, openingW: null, openingH: null, segment: "경차" };
+const moF = STF.evaluateFit(moT, svS);
+const mo24 = STF.evaluateCarrier(moT, moF.perm, STF.cargoById("carry24"));
+const moBag = STF.evaluateCarrier(moT, moF.perm, STF.cargoById("diaper-bag"));
+check("모닝+폭스5: 24인치 중형 함께는 어려움", mo24.status === "no" && mo24.deficit > 0 &&
+  ["w", "d", "h"].includes(mo24.deficitAxis), JSON.stringify({ s: mo24.status, d: mo24.deficit, a: mo24.deficitAxis }));
+check("모닝+폭스5: 기저귀 가방도 함께는 어려움", moBag.status === "no" && moBag.deficit > 0,
+  moBag.status + " " + moBag.deficit);
+
+/* buildResults — 선택한 추가 짐으로 모든 행을 다시 계산 */
+const res24 = STF.buildResults(car("sportage-nq5"), DATA.strollers, { cargoId: "carry24" });
+check("buildResults(cargoId=carry24) 행 캐리어에 cargoId", [...res24.roomy, ...res24.tight, ...res24.no]
+  .every((r) => r.carrier.cargoId === "carry24" && r.carrier.spec === "67 × 45 × 27cm"));
+const res20 = STF.buildResults(car("sportage-nq5"), DATA.strollers, {});
+check("buildResults 기본값은 20인치", [...res20.roomy, ...res20.tight, ...res20.no]
+  .every((r) => r.carrier.cargoId === "carry20"));
+const only24 = STF.buildResults(car("ev9"), DATA.strollers, { cargoId: "carry24", carrierOnly: true });
+check("24인치 필터: 전부 24인치 함께 적재 가능", [...only24.roomy, ...only24.tight].length > 0 &&
+  [...only24.roomy, ...only24.tight].every((r) => r.carrier.status === "fit" && r.carrier.cargoId === "carry24"));
+check("24인치 필터: 20인치보다 더 많이 걸러냄", only24.carrierBlocked > carrierOnly.carrierBlocked,
+  only24.carrierBlocked + " vs " + carrierOnly.carrierBlocked);
+const resNone = STF.buildResults(car("sportage-nq5"), DATA.strollers, { cargoId: "none", carrierOnly: true });
+const resPlain = STF.buildResults(car("sportage-nq5"), DATA.strollers, {});
+eq("유모차만: 추가 짐 필터가 아무것도 거르지 않음", resNone.total, resPlain.total);
+check("유모차만: 모든 행 carrier.status=na", [...resNone.roomy, ...resNone.tight, ...resNone.no]
+  .every((r) => r.carrier.status === "na" && r.carrier.cargoId === "none"));
+
 /* ---------- 6. 도면(SVG) ---------- */
 console.log("== 도면 SVG ==");
 const sportageCar = car("sportage-nq5");
@@ -570,6 +692,96 @@ check("앞 공간 케이스: 두 뷰 캐리어 X 동일", frCar.status === "fit"
   !!frRC && !!frPC && frRC[3] === frPC[2],
   frCar.status + "/" + frCar.strip + " " + (frRC && frPC ? frRC[3] + " vs " + frPC[2] : "none"));
 
+/* ---------- 6-e. 추가 짐 프리셋 도면 반영 ---------- */
+console.log("== 추가 짐 도면 ==");
+const CARGO_IDS = ["carry20", "carry24", "carry28", "diaper-bag", "wagon"];
+CARGO_IDS.forEach((id) => {
+  const box = STF.cargoById(id);
+  const cr = STF.evaluateCarrier(svT, svF.perm, box);
+  const rear = STF.renderRearSVG(svT, svS, svF, { carrier: cr });
+  const plan = STF.renderPlanSVG(svT, svS, svF, { carrier: cr });
+  const nm = box.card;
+  check("도면 추가 짐 " + id + ": 후면 data-cargo-id", rear.includes('data-el="carrier"') && rear.includes('data-cargo-id="' + id + '"'),
+    (rear.match(/data-cargo-id="[^"]*"/) || [])[0]);
+  check("도면 추가 짐 " + id + ": 탑뷰 data-cargo-id", plan.includes('data-el="carrier"') && plan.includes('data-cargo-id="' + id + '"'));
+  check("도면 추가 짐 " + id + ": 이름 data 속성", rear.includes('data-cargo-name="' + nm + '"') && plan.includes('data-cargo-name="' + nm + '"'));
+  check("도면 추가 짐 " + id + ": 치수 data 속성", rear.includes('data-cargo-spec="' + box.spec + '"') && plan.includes('data-cargo-spec="' + box.spec + '"'));
+  check("도면 추가 짐 " + id + ": 도면 안에 이름·치수 글자", rear.includes(">" + nm + "</text>") && plan.includes(">" + nm + "</text>") &&
+    rear.includes(">" + box.spec + "</text>") && plan.includes(">" + box.spec + "</text>"),
+    (rear.match(/data-el="cargo-label"[^>]*>[^<]*/) || [])[0]);
+  check("도면 추가 짐 " + id + ": 접근성 라벨에 이름", rear.includes(nm + " 함께 적재") && plan.includes(nm + " 함께 적재"));
+  const compactRear = STF.renderRearSVG(svT, svS, svF, { compact: true, carrier: cr });
+  check("도면 추가 짐 " + id + ": 콤팩트 후면은 글자 없이 data 유지", compactRear.includes('data-cargo-id="' + id + '"') &&
+    !compactRear.includes("<text "));
+});
+
+/* figureHTML — 범례·도면 칩에도 선택한 추가 짐 */
+const fig24 = STF.figureHTML(svT, svS, svF, { carrier: sv24 });
+check("figureHTML 24인치 범례 이름", fig24.includes('lg--carrier"></i>24인치 중형'));
+check("figureHTML 24인치 도면 칩(이름·치수)", fig24.includes('data-cargo-chip="carry24"') &&
+  fig24.includes("24인치 중형") && fig24.includes("67 × 45 × 27cm"));
+const figNoCargo = STF.figureHTML(svT, svS, svF, {});
+check("추가 짐 없으면 figureHTML 에 추가 짐 칩·범례 없음", !figNoCargo.includes("dchip--cargo") && !figNoCargo.includes("lg--carrier"));
+
+/* 래스터 변환(SVG → PNG 카드)에도 추가 짐 이름·치수가 남는다 */
+const raster24Rear = STF.svgForRaster(STF.renderRearSVG(svT, svS, svF, { carrier: sv24 }), 900);
+const raster24Plan = STF.svgForRaster(STF.renderPlanSVG(svT, svS, svF, { carrier: sv24 }), 900);
+check("래스터 SVG 에도 추가 짐 이름·치수", raster24Rear.includes('data-cargo-name="24인치 중형"') &&
+  raster24Rear.includes('data-cargo-spec="67 × 45 × 27cm"') && raster24Plan.includes('data-cargo-name="24인치 중형"'));
+
+/* 전 차종×유모차×5종 판정 유효성 */
+let cargoBad = 0, cargoCount = 0;
+DATA.cars.forEach((c2) => {
+  if (!STF.hasDims(c2)) return;
+  DATA.strollers.forEach((s2) => {
+    const t2 = { w: c2.w, d: c2.d, h: c2.h, openingW: c2.openingW, openingH: c2.openingH, segment: c2.segment };
+    const f2 = STF.evaluateFit(t2, s2);
+    CARGO_IDS.forEach((id) => {
+      const r = STF.evaluateCarrier(t2, f2.perm, STF.cargoById(id));
+      cargoCount++;
+      if (!r || r.cargoId !== id) cargoBad++;
+      if (r.status === "fit") {
+        const fp = r.footprint;
+        if (!fp || ![fp.w, fp.d, fp.h].every((v) => typeof v === "number" && isFinite(v) && v > 0)) cargoBad++;
+        if (r.strip === "side" && fp.w > t2.w - f2.perm.w + 0.11) cargoBad++;
+        if (r.strip === "front" && fp.d > t2.d - f2.perm.d + 0.11) cargoBad++;
+        if (fp.h > t2.h + 0.11) cargoBad++;
+      } else if (r.status === "no") {
+        if (!(r.deficit > 0) || !["w", "d", "h"].includes(r.deficitAxis)) cargoBad++;
+      } else if (f2.status === "fit") {
+        cargoBad++;
+      }
+    });
+  });
+});
+eq("전 차종×유모차×5종 추가 짐 판정 유효", cargoBad, 0);
+check("추가 짐 판정 조합 수", cargoCount > 6000, cargoCount);
+
+/* 전 차종×대표 유모차×5종 도면 NaN 없음·data 반영 */
+let cargoDiaBad = 0, cargoDiaCount = 0;
+const DIA_STROLLERS = ["bugaboo-fox5", "stokke-yoyo3", "joolz-day5", "cybex-melio-carbon", "ryan-nest-compact"];
+DATA.cars.forEach((c3) => {
+  if (!STF.hasDims(c3)) return;
+  DIA_STROLLERS.forEach((sid) => {
+    const s3 = st(sid);
+    const t3 = { w: c3.w, d: c3.d, h: c3.h, openingW: c3.openingW, openingH: c3.openingH, segment: c3.segment };
+    const f3 = STF.evaluateFit(t3, s3);
+    CARGO_IDS.forEach((id) => {
+      const r3 = STF.evaluateCarrier(t3, f3.perm, STF.cargoById(id));
+      const carrierArg = r3.status === "fit" ? r3 : null;
+      const rr = STF.renderRearSVG(t3, s3, f3, { carrier: carrierArg });
+      const pp = STF.renderPlanSVG(t3, s3, f3, { carrier: carrierArg });
+      const cc = STF.renderPlanSVG(t3, s3, f3, { carrier: carrierArg, compact: true });
+      cargoDiaCount += 3;
+      if ([rr, pp, cc].some((x) => /NaN|undefined|null/.test(x))) cargoDiaBad++;
+      if (f3.status === "fit" && (!rr || !pp)) cargoDiaBad++;
+      if (carrierArg && (!rr.includes('data-cargo-id="' + id + '"') || !pp.includes('data-cargo-id="' + id + '"'))) cargoDiaBad++;
+    });
+  });
+});
+eq("전 차종×대표 유모차×5종 도면 NaN 없음·data 반영", cargoDiaBad, 0);
+check("추가 짐 도면 조합 수", cargoDiaCount > 2000, cargoDiaCount);
+
 /* ---------- 7. 코멘트·공유 텍스트 ---------- */
 console.log("== 코멘트·공유 ==");
 const rowSportage = sportage.roomy[0];
@@ -615,12 +827,14 @@ check("gtag 스크립트 URL", htmlSrc.includes("https://www.googletagmanager.co
 check("gtag config 호출", htmlSrc.includes("gtag('config', 'G-80RTWSRES4')"));
 check("미니앱(pickle://)·file:// 에서는 계측 스크립트 제외", /\^https\?:\$/.test(htmlSrc) && htmlSrc.includes("location.protocol"));
 check("track 헬퍼는 gtag 함수일 때만 전송", /typeof window\.gtag === "function"/.test(appSrc2));
-["select_car", "toggle_carrier", "click_coupang", "share_result"].forEach((ev) => {
+["select_car", "select_cargo", "toggle_carrier", "click_coupang", "share_result"].forEach((ev) => {
   check("이벤트 이름 포함: " + ev, appSrc2.includes('"' + ev + '"'));
 });
-["car_id", "car_name", "stroller_id", "method"].forEach((p) => {
+["car_id", "car_name", "stroller_id", "method", "cargo_id"].forEach((p) => {
   check("이벤트 파라미터 포함: " + p, appSrc2.includes(p + ":"));
 });
+check("select_cargo 는 gtag 있을 때만 전송", /track\("select_cargo", \{[\s\S]*?cargo_id:/.test(appSrc2));
+check("select_cargo + 기존 toggle_carrier 호환 전송", appSrc2.includes('track("toggle_carrier", { enabled: cargoOn, cargo_id: cid'));
 check("select_car method 5종", ["select", "chip", "search", "manual", "deeplink"].every((m) => appSrc2.includes('"' + m + '"')));
 check("track 은 gtag 없이도 예외 없음", (() => { try { STF.track("select_car", { car_id: "x" }); return true; } catch (e) { return false; } })());
 
@@ -730,6 +944,54 @@ const tightMetaCard = STF.shareCardMeta(tightRowCard, car("morning"), "기아 �
 eq("딱 맞음 카드 배지", tightMetaCard.verdict, "딱 맞음");
 eq("딱 맞음 카드 색상 키", tightMetaCard.verdictKey, "tight");
 
+/* 추가 짐 프리셋별 PNG 카드 — 이름·치수·배지 */
+check("20인치 카드 cargo 줄(이름·치수)", avMeta.cargo && avMeta.cargo.id === "carry20" &&
+  avMeta.cargo.label === "기내 캐리어" && avMeta.cargo.spec === "55 × 40 × 23cm" &&
+  avMeta.cargo.line === "함께 실을 짐 · 기내 캐리어 55 × 40 × 23cm", JSON.stringify(avMeta.cargo));
+const svRow24 = { stroller: svS, fit: svF, carrier: sv24, carrierAlt: false };
+const metaSv24 = STF.shareCardMeta(svRow24, svT, "기아 스포티지 (NQ5)", { carId: "sportage-nq5", cargoId: "carry24" });
+check("카드 24인치 동시 적재 가능 배지", metaSv24.carrier && metaSv24.carrier.tone === "fit" &&
+  metaSv24.carrier.text === "24인치 중형 동시 적재 가능", JSON.stringify(metaSv24.carrier));
+check("카드 24인치 cargo 이름·치수", metaSv24.cargo && metaSv24.cargo.id === "carry24" &&
+  metaSv24.cargo.name === "24인치 중형" && metaSv24.cargo.label === "24인치 중형" &&
+  metaSv24.cargo.spec === "67 × 45 × 27cm" && metaSv24.cargo.status === "fit", JSON.stringify(metaSv24.cargo));
+check("카드 24인치 헤더 줄", metaSv24.cargo && metaSv24.cargo.line === "함께 실을 짐 · 24인치 중형 67 × 45 × 27cm", metaSv24.cargo && metaSv24.cargo.line);
+const moRow24 = { stroller: svS, fit: moF, carrier: mo24,
+  carrierAlt: STF.carrierFitsOtherOrientation(moT, svS, moF.perm, STF.cargoById("carry24")) };
+const metaMo24 = STF.shareCardMeta(moRow24, moT, "기아 모닝 어반", { cargoId: "carry24" });
+check("카드 24인치 함께는 어려움 배지", metaMo24.carrier && metaMo24.carrier.tone === "no" &&
+  /^24인치 중형 함께는 어려움 · .+ \d+(\.\d+)?cm 부족$/.test(metaMo24.carrier.text), JSON.stringify(metaMo24.carrier));
+check("카드 24인치 불가여도 이름·치수는 남김", metaMo24.cargo && metaMo24.cargo.status === "no" &&
+  metaMo24.cargo.spec === "67 × 45 × 27cm" && metaMo24.cargo.line.includes("24인치 중형 67 × 45 × 27cm"),
+  JSON.stringify(metaMo24.cargo));
+check("cargoId none → 카드 추가 짐 배지·정보 없음", (() => {
+  const m = STF.shareCardMeta(svRow24, svT, "x", { cargoId: "none" });
+  return m.carrier === null && m.cargo === null;
+})());
+check("cargoId diaper-bag → 카드 이름·치수", (() => {
+  const crDb = STF.evaluateCarrier(svT, svF.perm, STF.cargoById("diaper-bag"));
+  const m = STF.shareCardMeta({ stroller: svS, fit: svF, carrier: crDb, carrierAlt: false }, svT, "x", { cargoId: "diaper-bag" });
+  return m.carrier && m.carrier.text === "기저귀 가방 동시 적재 가능" && m.cargo &&
+    m.cargo.spec === "42 × 22 × 32cm" && m.cargo.line.includes("기저귀 가방 42 × 22 × 32cm");
+})());
+check("cargoId wagon → 카드 이름·치수", (() => {
+  const crWg = STF.evaluateCarrier(svT, svF.perm, STF.cargoById("wagon"));
+  const m = STF.shareCardMeta({ stroller: svS, fit: svF, carrier: crWg, carrierAlt: false }, svT, "x", { cargoId: "wagon" });
+  return m.cargo && m.cargo.spec === "54 × 20 × 76cm" && /접이식 웨건 (동시 적재 가능|함께는 어려움)/.test(m.carrier.text);
+})());
+check("행의 carrier 가 다른 추가 짐이면 선택값으로 다시 계산", (() => {
+  const rowDefault = { stroller: svS, fit: svF, carrier: sv20, carrierAlt: false };
+  const m = STF.shareCardMeta(rowDefault, svT, "x", { cargoId: "carry24" });
+  return m.carrier && m.carrier.text === "24인치 중형 동시 적재 가능" && m.cargo.id === "carry24";
+})());
+["carry20", "carry24", "carry28", "diaper-bag", "wagon"].forEach((id) => {
+  const box = STF.cargoById(id);
+  const cr = STF.evaluateCarrier(svT, svF.perm, box);
+  const m = STF.shareCardMeta({ stroller: svS, fit: svF, carrier: cr, carrierAlt: false }, svT, "기아 스포티지", { cargoId: id });
+  check("카드 추가 짐 " + id + ": 이름·치수 줄", m.cargo && m.cargo.line.includes(box.card) && m.cargo.line.includes(box.spec) &&
+    !/NaN|undefined|null/.test(m.cargo.line + m.carrier.text), JSON.stringify(m.cargo));
+});
+
 /* 전 조합: 카드 문구에 NaN·undefined 가 없고 파일명이 규칙을 지킨다 */
 let cardBad = 0, cardCount = 0;
 DATA.cars.forEach((c5) => {
@@ -740,7 +1002,7 @@ DATA.cars.forEach((c5) => {
     const row5 = { stroller: s5, fit: f5, carrier: STF.evaluateCarrier(t5, f5.perm), carrierAlt: false };
     const m5 = STF.shareCardMeta(row5, t5, c5.brand + " " + c5.name, { carId: c5.id });
     const text = [m5.carName, m5.trunkSpec, m5.brand, m5.model, m5.verdict, m5.url, m5.note]
-      .concat(m5.chipsLine1, m5.chipsLine2, m5.carrier ? [m5.carrier.text] : []).join(" | ");
+      .concat(m5.chipsLine1, m5.chipsLine2, m5.carrier ? [m5.carrier.text] : [], m5.cargo ? [m5.cargo.line] : []).join(" | ");
     cardCount++;
     if (/NaN|undefined|null|Infinity/.test(text)) cardBad++;
     if (!/^trunkfit-[a-z0-9-]+-[a-z0-9-]+\.png$/.test(m5.fileName)) cardBad++;

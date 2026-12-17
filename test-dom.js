@@ -231,23 +231,86 @@ setTimeout(() => {
   check("점 클릭 → 뒤에서 보기", firstPanel.querySelector(".diag-slides").getAttribute("data-view") === "rear" &&
     firstPanel.querySelectorAll(".diag-dot")[0].classList.contains("is-active"));
 
-  /* ---------- 캐리어 토글 ---------- */
-  const toggle = $("carrier-toggle");
-  check("캐리어 토글 기본 켜짐", toggle && toggle.getAttribute("aria-checked") === "true");
+  /* ---------- 추가 짐 칩 선택(유모차만 · 20·24·28인치 · 기저귀 가방 · 접이식 웨건) ---------- */
+  const cargoChips0 = qsa("#cargo-chips .cargo-chip");
+  check("추가 짐 칩 6개(유모차만 + 5종)", cargoChips0.length === 6, cargoChips0.length + "개");
+  check("추가 짐 칩 라벨", cargoChips0.map((c) => c.textContent.trim()).join(",") ===
+    "유모차만,20인치 기내,24인치 중형,28인치 대형,기저귀 가방,접이식 웨건",
+    cargoChips0.map((c) => c.textContent.trim()).join(","));
+  check("추가 짐 칩은 radiogroup/radio", $("cargo-chips").getAttribute("role") === "radiogroup" &&
+    cargoChips0.every((c) => c.getAttribute("role") === "radio"));
+  const activeChip0 = qsa("#cargo-chips .cargo-chip.is-active");
+  check("기본 선택은 20인치 기내", activeChip0.length === 1 && activeChip0[0].dataset.cargoId === "carry20" &&
+    activeChip0[0].getAttribute("aria-checked") === "true", activeChip0.map((c) => c.dataset.cargoId).join(","));
+  check("추가 짐 컨테이너 is-on", $("cargo-box").classList.contains("is-on"));
   const badgeCount = qsa(".cbadge").length;
   check("캐리어 배지 표시", badgeCount > 0, badgeCount + "개");
-  check("도면 범례에 캐리어", $("results").innerHTML.includes("기내 캐리어"));
+  check("기본 배지 문구(20인치 기내 캐리어)", qsa(".cbadge").every((b) =>
+    /20인치 기내 캐리어/.test(b.textContent) && /동시 적재 가능|함께는 어려움/.test(b.textContent)),
+    qsa(".cbadge")[0] && qsa(".cbadge")[0].textContent);
+  check("도면 범례에 기내 캐리어", $("results").innerHTML.includes("기내 캐리어"));
+  const carriers20 = qsa('[data-el="carrier"]');
+  check("기본 도면 박스 data-cargo-id=carry20", carriers20.length > 0 &&
+    carriers20.every((el) => el.getAttribute("data-cargo-id") === "carry20"), carriers20.length + "개");
 
-  click($("carrier-toggle"));
-  const toggle2 = $("carrier-toggle");
-  check("토글 끄면 aria-checked=false", toggle2.getAttribute("aria-checked") === "false");
-  check("토글 끄면 캐리어 배지 사라짐", qsa(".cbadge").length === 0);
-  check("토글 끄면 카드·도면에 캐리어 없음", !qsa(".stroller").some((c) => c.textContent.includes("기내 캐리어")));
-  check("토글 끄면 후면 뷰에서도 캐리어 없음", qsa('.diag-slide[data-slide="rear"] [data-el="carrier"]').length === 0,
+  /* 24인치 중형으로 바꾸면 판정·배지·도면·PNG 카드 데이터가 모두 따라온다 */
+  const gaBefore24 = Array.from(win.dataLayer || []).filter((a) => a[0] === "event").length;
+  click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry24"));
+  check("24인치 칩 활성", qsa("#cargo-chips .cargo-chip.is-active")[0].dataset.cargoId === "carry24" &&
+    qsa("#cargo-chips .cargo-chip.is-active")[0].getAttribute("aria-checked") === "true");
+  check("24인치 배지 문구", qsa(".cbadge").length > 0 && qsa(".cbadge").every((b) =>
+    /24인치 중형/.test(b.textContent)), qsa(".cbadge")[0] && qsa(".cbadge")[0].textContent);
+  check("24인치 동시 적재 가능 배지 존재", qsa(".cbadge--fit").some((b) =>
+    /24인치 중형\s*동시 적재 가능/.test(b.textContent)) || qsa(".cbadge--fit").length === 0,
+    qsa(".cbadge--fit")[0] && qsa(".cbadge--fit")[0].textContent);
+  const carriers24 = qsa('[data-el="carrier"]');
+  check("24인치 도면 박스 data-cargo-id/name/spec", carriers24.length > 0 &&
+    carriers24.every((el) => el.getAttribute("data-cargo-id") === "carry24" &&
+      el.getAttribute("data-cargo-name") === "24인치 중형" &&
+      el.getAttribute("data-cargo-spec") === "67 × 45 × 27cm"), carriers24.length + "개");
+  const html24 = $("results").innerHTML;
+  check("24인치 도면에 이름·치수 라벨", html24.includes("24인치 중형") && html24.includes("67 × 45 × 27cm"));
+  check("도면 칩에 추가 짐 이름·치수", qsa(".dchip--cargo").length > 0 &&
+    qsa(".dchip--cargo").every((c) => /24인치 중형/.test(c.textContent) && /67 × 45 × 27cm/.test(c.textContent)),
+    qsa(".dchip--cargo")[0] && qsa(".dchip--cargo")[0].textContent);
+  const gaAfter24 = Array.from(win.dataLayer || []).slice();
+  const selCargoEv = gaAfter24.filter((a) => a[0] === "event" && a[1] === "select_cargo");
+  check("select_cargo 이벤트(cargo_id=carry24)", selCargoEv.length > 0 &&
+    selCargoEv[selCargoEv.length - 1][2].cargo_id === "carry24",
+    JSON.stringify(selCargoEv[selCargoEv.length - 1] && selCargoEv[selCargoEv.length - 1][2]));
+  check("24인치 선택 시 toggle_carrier 호환 이벤트", gaAfter24.some((a) => a[0] === "event" &&
+    a[1] === "toggle_carrier" && a[2] && a[2].enabled === true && a[2].cargo_id === "carry24"));
+  check("24인치 선택 토스트", /24인치 중형 캐리어 동시 적재/.test($("toast").textContent), $("toast").textContent);
+
+  /* 기저귀 가방 — 필터 문구도 선택한 추가 짐을 따라간다 */
+  click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "diaper-bag"));
+  check("기저귀 가방 배지", qsa(".cbadge").length > 0 && qsa(".cbadge").every((b) => /기저귀 가방/.test(b.textContent)));
+  check("기저귀 가방 필터 문구", (qsa("#filter-carrier .chip")[0] || {}).textContent?.includes("기저귀 가방까지 되는 모델만"),
+    qsa("#filter-carrier .chip")[0] && qsa("#filter-carrier .chip")[0].textContent);
+  check("기저귀 가방 도면 data", qsa('[data-el="carrier"]').every((el) =>
+    el.getAttribute("data-cargo-id") === "diaper-bag" && el.getAttribute("data-cargo-name") === "기저귀 가방"));
+
+  /* 유모차만 — 추가 짐 판정·도면·필터를 모두 끈다 */
+  click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "none"));
+  check("유모차만 칩 활성", qsa("#cargo-chips .cargo-chip.is-active")[0].dataset.cargoId === "none" &&
+    qsa("#cargo-chips .cargo-chip.is-active")[0].getAttribute("aria-checked") === "true");
+  check("유모차만이면 컨테이너 is-on 해제", !$("cargo-box").classList.contains("is-on"));
+  check("유모차만이면 추가 짐 배지 사라짐", qsa(".cbadge").length === 0);
+  check("유모차만이면 카드·도면에 추가 짐 없음", !qsa(".stroller").some((c) =>
+    /기내 캐리어|24인치 중형|기저귀 가방|접이식 웨건/.test(c.textContent)) && qsa('[data-el="carrier"]').length === 0,
+    qsa('[data-el="carrier"]').length + "개");
+  check("유모차만이면 후면 뷰에도 없음", qsa('.diag-slide[data-slide="rear"] [data-el="carrier"]').length === 0,
     qsa('.diag-slide[data-slide="rear"] [data-el="carrier"]').length);
+  check("유모차만이면 추가 짐 필터 숨김", !qsa("#filter-carrier .chip").length &&
+    !!doc.querySelector(".filter--carrier") && doc.querySelector(".filter--carrier").hidden === true);
+  check("유모차만 선택 토스트", /유모차만 적재/.test($("toast").textContent), $("toast").textContent);
 
-  click($("carrier-toggle"));
-  check("다시 켜면 배지 복귀", qsa(".cbadge").length === badgeCount);
+  /* 20인치 기본값으로 되돌리기 */
+  click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry20"));
+  check("20인치로 되돌리면 배지 복귀", qsa(".cbadge").length === badgeCount &&
+    qsa(".cbadge").every((b) => /20인치 기내 캐리어/.test(b.textContent)));
+  check("20인치로 되돌리면 필터 복귀", qsa("#filter-carrier .chip").length === 1 &&
+    qsa("#filter-carrier .chip")[0].textContent.includes("기내 캐리어까지 되는 모델만"));
 
   /* ---------- 캐리어 필터 ---------- */
   const carrierChip = qsa("#filter-carrier .chip")[0];
@@ -511,11 +574,13 @@ setTimeout(() => {
 
       /* jsdom 에는 canvas 구현이 없어 2D 컨텍스트·toBlob·Image·URL 을 스텁한다 */
       let drawCount = 0;
+      const fillTexts = [];
       const fakeCtx = new Proxy({}, {
         get(_t, key) {
           if (key === "measureText") return (text) => ({ width: String(text).length * 9 });
           if (key === "createLinearGradient") return () => ({ addColorStop() {} });
           if (key === "drawImage") return () => { drawCount++; };
+          if (key === "fillText") return (text) => { fillTexts.push(String(text)); };
           return () => {};
         },
         set() { return true; }
@@ -585,6 +650,22 @@ setTimeout(() => {
       await new Promise((r) => setTimeout(r, 500));
       check("공유 취소는 다운로드도 하지 않음", downloads.length === dlCancel);
       check("공유 취소는 오류 토스트도 없음", !/만들지 못했습니다/.test($("toast").textContent), $("toast").textContent);
+
+      /* 선택한 추가 짐(24인치 중형)이 PNG 요약 카드에도 이름·치수로 그려진다 */
+      Object.defineProperty(win.navigator, "canShare", { value: () => false, configurable: true });
+      delete win.navigator.share;
+      click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry24"));
+      fillTexts.length = 0;
+      const dl24Before = downloads.length;
+      click(doc.querySelector(".stroller--hero .btn--saveimg"));
+      await new Promise((r) => setTimeout(r, 500));
+      const cardText = fillTexts.join(" | ");
+      check("24인치 카드 PNG 생성", downloads.length === dl24Before + 1, downloads.length + "회");
+      check("PNG 카드에 24인치 중형 이름", /24인치 중형 동시 적재 가능|24인치 중형 함께는 어려움/.test(cardText),
+        cardText.slice(0, 240));
+      check("PNG 카드에 24인치 치수(67 × 45 × 27cm)", cardText.includes("67 × 45 × 27cm"), cardText.slice(0, 240));
+      check("PNG 카드 헤더에 추가 짐 줄", /함께 실을 짐 · 24인치 중형 67 × 45 × 27cm/.test(cardText), cardText.slice(0, 240));
+      click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry20"));
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
