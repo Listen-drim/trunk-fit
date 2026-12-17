@@ -690,12 +690,8 @@ const planBad = STF.renderPlanSVG(car("ray"), st("bugaboo-fox5"), noFit, {});
 check("불가 도면 생성", /^<svg /.test(planBad));
 check("불가 도면에 부족 cm", planBad.includes("부족"));
 
-/* 높이 단면 */
-const side = STF.renderHeightSVG(svgTrunk, st("bugaboo-fox5"), svgFit, {});
-check("높이 단면 SVG 생성", /^<svg /.test(side) && /<\/svg>$/.test(side));
-check("높이 단면에 트렁크 높이 표기", side.includes(String(svgTrunk.h)));
-const sideM3 = STF.renderHeightSVG(car("model-3"), st("stokke-xploryx"), STF.evaluateFit(car("model-3"), st("stokke-xploryx")), {});
-check("개구부 있는 차는 단면에 입구 표기", sideM3.includes("입구 39"));
+/* v3.21 — 세로 높이 게이지(renderHeightSVG) 제거 */
+check("v3.21 — 높이 게이지 렌더러 제거(renderHeightSVG 없음)", typeof STF.renderHeightSVG === "undefined" && !("SIDE_MAXH" in STF));
 
 /* 모든 조합에서 도면이 깨지지 않는다 */
 let svgBad = 0, svgCount = 0;
@@ -705,11 +701,10 @@ DATA.cars.forEach((c2) => {
     const fit2 = STF.evaluateFit(t, s2);
     const car2 = STF.evaluateCarrier(t, fit2.perm);
     const p = STF.renderPlanSVG(t, s2, fit2, { carrier: car2.status === "fit" ? car2 : null });
-    const sd = STF.renderHeightSVG(t, s2, fit2, {});
-    svgCount += 2;
-    if (/NaN|undefined|null/.test(p) || /NaN|undefined|null/.test(sd)) svgBad++;
-    if (fit2.status !== "unknown" && (!p || !sd)) svgBad++;
-    if (fit2.status === "unknown" && (p || sd)) svgBad++;
+    svgCount += 1;
+    if (/NaN|undefined|null/.test(p)) svgBad++;
+    if (fit2.status !== "unknown" && !p) svgBad++;
+    if (fit2.status === "unknown" && p) svgBad++;
   });
 });
 eq("모든 차×유모차 조합 도면에 NaN/undefined 없음", svgBad, 0);
@@ -1906,8 +1901,7 @@ function drawBoth(id, sid, modeId) {
   return {
     t, f, carrier,
     rear: STF.renderRearSVG(t, s2, f, { carrier: carrier }),
-    plan: STF.renderPlanSVG(t, s2, f, { carrier: carrier }),
-    side: STF.renderHeightSVG(t, s2, f, {})
+    plan: STF.renderPlanSVG(t, s2, f, { carrier: carrier })
   };
 }
 /* 뒤에서 보기: 캐비티 rect(=휠하우스 사이 실내) 픽셀 ↔ cm 배율 */
@@ -2027,57 +2021,40 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
     deepVb.w + "×" + deepVb.h + " vs 3열 폴딩 " + VB(WCAR_BIG.plan).w + "×" + VB(WCAR_BIG.plan).h);
 }
 
-/* ④ 높이 게이지 — 위에서 보기 오른쪽 세로 막대 (v3.20) */
+/* ④ v3.21 — 탑뷰 높이 게이지 제거 · 도면 전체 폭 복구 */
 {
-  const trackOf = (svg) => {
-    const m = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="#E9EFF5"[^>]*data-el="gauge-track"/.exec(svg);
-    return m ? { x: parseFloat(m[1]), y: parseFloat(m[2]), w: parseFloat(m[3]), h: parseFloat(m[4]) } : null;
-  };
-  const a = trackOf(WCAR_SEDAN.side), b2 = trackOf(WCAR_VAN.side);
-  check("높이 게이지: 트렁크 높이 55 vs 108cm가 막대 길이 비율로 그려진다",
-    a && b2 && Math.abs(b2.h / a.h - 108 / 55) < 0.03, a && b2 ? (b2.h / a.h).toFixed(3) + " vs " + (108 / 55).toFixed(3) : "none");
-  check("높이 게이지: 유모차 막대는 트렁크 바닥에서 시작한다", (() => {
-    const st0 = /<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"[^>]*data-el="gauge-stroller"/.exec(WCAR_SEDAN.side);
-    return a && st0 && Math.abs((parseFloat(st0[1]) + parseFloat(st0[2])) - (a.y + a.h)) < 0.06;
+  check("v3.21 — 높이 게이지 렌더러·축척 상수 제거", typeof STF.renderHeightSVG === "undefined" && !("SIDE_MAXH" in STF));
+  check("v3.21 — worldRefs 에 게이지 축척(sideScale·maxHeight) 없음",
+    !("sideScale" in REFS) && !("maxHeight" in REFS), Object.keys(REFS).join(","));
+  const figTop = STF.figureHTML(WCAR_SUV.t, st("bugaboo-fox5"), WCAR_SUV.f, { carrier: WCAR_SUV.carrier, pose: "auto" });
+  const figCompact = STF.figureHTML(WCAR_SUV.t, st("bugaboo-fox5"), WCAR_SUV.f, { carrier: WCAR_SUV.carrier, pose: "auto", compact: true });
+  check("v3.21 — figureHTML 위에서 보기에 높이 게이지 없음",
+    !/diag-panel__gauge|diag--gauge|data-view="gauge"|data-gauge="vertical"|data-el="gauge-/.test(figTop) &&
+    !/diag-panel__gauge|diag--gauge|data-view="gauge"/.test(figCompact));
+  check("v3.21 — 위에서 보기 body 는 도면 칸 하나만(좌우 칼럼 분할 없음)", (() => {
+    const body = /<div class="diag-panel__body">([\s\S]*?)<\/div>\s*<\/div>\s*<\/div>/.exec(figTop);
+    if (!body) return false;
+    const inner = body[1];
+    return /class="diag-panel__plan"/.test(inner) && !/diag-panel__gauge/.test(inner) &&
+      (inner.match(/class="diag-panel__/g) || []).length === 1;
   })());
-  check("높이 게이지: 남는 높이 띠는 트렁크 천장부터", (() => {
-    const rm = /<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="[\d.]+"[^>]*data-el="gauge-room-bar"/.exec(WCAR_SEDAN.side);
-    return a && rm && Math.abs(parseFloat(rm[1]) - a.y) < 0.06;
+  check("v3.21 — 탑뷰 도면은 가로 100% · max-width=자기 캔버스 폭", (() => {
+    const m = /<svg class="diag diag--plan" viewBox="0 0 ([\d.]+) [\d.]+" width="100%" style="max-width:([\d.]+)px"/.exec(WCAR_SUV.plan);
+    return !!(m && Math.abs(parseFloat(m[1]) - parseFloat(m[2])) < 0.01);
+  })(), (WCAR_SUV.plan.match(/<svg[^>]*>/) || [])[0]);
+  check("v3.21 — 탑뷰 고정 축척은 게이지 제거와 무관하게 유지", (() => {
+    const sc = planScaleOf(WCAR_SUV.plan);
+    return sc && Math.abs(sc.s - REFS.planScale) < 0.01;
   })());
-  check("높이 게이지: 막대가 차종마다 같은 자리에서 시작(왼쪽 x)", a && b2 && Math.abs(a.x - b2.x) < 0.06, a && b2 ? a.x + "/" + b2.x : "none");
-  check("높이 게이지: 막대 두께가 충분히 굵다(가로 13px 이상)", a && a.w >= 13, a && a.w);
-  check("높이 게이지는 세로형(data-gauge=vertical)", /data-gauge="vertical"/.test(WCAR_SUV.side));
-  check("높이 게이지 칼럼은 74~84px", (() => {
-    const w = parseFloat((/class="diag diag--gauge"[^>]*viewBox="0 0 ([\d.]+)/.exec(WCAR_SUV.side) || [])[1]);
-    return w >= 74 && w <= 84;
-  })(), (WCAR_SUV.side.match(/class="diag diag--gauge"[^>]*viewBox="0 0 ([\d.]+)/) || [])[1]);
-  const g = WCAR_SUV.side;
-  check("높이 게이지: 총 높이 큰 숫자", /data-el="gauge-total"[^>]*>\s*78/.test(g) || /data-el="gauge-total">78/.test(g), (g.match(/data-el="gauge-total">[^<]*/) || [])[0]);
-  check("높이 게이지: 트렁크 라벨", /data-el="gauge-total"[\s\S]{0,160}트렁크/.test(g));
-  const gH = WCAR_SUV.f.perm.h, gM = STF.fitMargin(st("bugaboo-fox5"), WCAR_SUV.f);
-  const gRoom = Math.round((WCAR_SUV.t.h - gH - gM) * 10) / 10;
-  check("높이 게이지: 유모차 높이 막대", g.includes('data-el="gauge-stroller"') &&
-    new RegExp('data-el="gauge-stroller-num">' + gH).test(g), (g.match(/data-el="gauge-stroller-num">[^<]*/) || [])[0]);
-  check("높이 게이지: 주황 여유 띠", g.includes('data-el="gauge-buffer"') &&
-    (g.match(/data-el="gauge-buffer-num">\+[\d.]+/) || [])[0] === 'data-el="gauge-buffer-num">+' + gM,
-    (g.match(/data-el="gauge-buffer-num">\+[\d.]+/) || [])[0]);
-  check("높이 게이지: 남는 높이(+" + gRoom + ")", (g.match(/data-el="gauge-room">\+[\d.]+/) || [])[0] ===
-    'data-el="gauge-room">+' + gRoom,
-    (g.match(/data-el="gauge-room">[^<]*/) || [])[0]);
-  check("높이 게이지: 아래에서 위로 유모차 → 여유 → 남음 순서", (() => {
-    const yStroller = parseFloat((/data-el="gauge-stroller"/.test(g) && /<rect x="[\d.]+" y="([\d.]+)"[^>]*data-el="gauge-stroller"/.exec(g)[1]) || "0");
-    const yRoom = parseFloat((/<rect x="[\d.]+" y="([\d.]+)"[^>]*data-el="gauge-room-bar"/.exec(g) || [])[1]);
-    return yStroller > yRoom;
+  check("v3.21 — 탑뷰 SVG 안에 게이지 요소(gauge-*) 없음",
+    !/data-el="gauge-|data-gauge=/.test(WCAR_SUV.plan));
+  check("v3.21 — 공유 카드(renderShareCard·paintShareCard)는 탑뷰 renderPlanSVG 만 쓴다(게이지 없음)", (() => {
+    const src = String(STF.renderShareCard) + String(STF.paintShareCard);
+    return src.includes("renderPlanSVG") && !src.includes("renderHeightSVG") && !src.includes("diag--gauge");
   })());
-  check("높이 게이지는 도면 오른쪽 칸에 놓인다(같은 body 안)", (() => {
-    const fig = STF.figureHTML(WCAR_SUV.t, st("bugaboo-fox5"), WCAR_SUV.f, { carrier: WCAR_SUV.carrier, pose: "auto" });
-    const body = /<div class="diag-panel__body">([\s\S]*?)<\/div><\/div><\/div>/.exec(fig);
-    return !!(body && /diag-panel__plan/.test(body[1]) && /diag-panel__gauge/.test(body[1]) &&
-      body[1].indexOf("diag-panel__gauge") > body[1].indexOf("diag-panel__plan"));
-  })());
-  check("개구부 있는 차는 게이지에 입구 표기", WCAR_SEDAN.side.includes("입구") ||
-    STF.renderHeightSVG({ w: 80.5, d: 106.5, h: 51.5, openingH: 39, segment: "세단" }, st("bugaboo-fox5"),
-      STF.evaluateFit({ w: 80.5, d: 106.5, h: 51.5, openingH: 39, segment: "세단" }, st("bugaboo-fox5")), {}).includes("입구 39"));
+  check("v3.21 — 공유 카드 도면 2장(뒤·위) 모두 게이지 없이 그대로 생성",
+    /diag--rear/.test(WCAR_SUV.rear) && /diag--plan/.test(WCAR_SUV.plan) &&
+    !/gauge|diag--gauge/.test(WCAR_SUV.rear + WCAR_SUV.plan));
 }
 
 /* ⑤ 위에서 보기 = AI 스튜디오 탑뷰 사진 + cm 좌표 오버레이 (v3.18) */
@@ -2383,8 +2360,8 @@ console.log("\n== v3.18~3.20 자세·회전 · 탑뷰 AI 에셋 ==");
       STF.evaluateFit({ w: 127, d: 115, h: 108, segment: "MPV" }, st("oyster4")), {});
     check("도면 하단 범례 줄에 점 인디케이터 없음(v3.20)", !/diag-dots|diag-dot\b/.test(figAll));
     check("범례는 오른쪽 정렬 점 없이 범례만", /<div class="diag-foot"><span class="diag__legend">/.test(figAll));
-    check("세로 게이지는 가로 막대(barY) 구조가 아니다", !/data-el="gauge-track"[^>]*height="22"/.test(WCAR_SUV.side) &&
-      /data-gauge="vertical"/.test(WCAR_SUV.side));
+    check("v3.21 — 탑뷰에 높이 게이지 없음(게이지 없이 도면만)", !/diag-panel__gauge|diag--gauge|gauge-track|data-gauge=/.test(figAll) &&
+      !/diag--gauge|data-gauge=|data-el="gauge-/.test(WCAR_SUV.plan));
   }
 
   /* ⑦ 콤팩트 카드도 자세·사진 도면을 그린다(글자만 생략) */

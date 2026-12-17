@@ -312,21 +312,19 @@ setTimeout(() => {
   /* ---------- 도면 ---------- */
   check("카드마다 도면 패널", qsa(".diag-panel").length === cards.length, qsa(".diag-panel").length + "/" + cards.length);
   check("카드마다 평면 도면", qsa(".diag-panel__plan svg").length === cards.length);
-  check("카드마다 높이 게이지", qsa(".diag-panel__gauge svg").length === cards.length,
-    qsa(".diag-panel__gauge svg").length + "/" + cards.length);
-  /* v3.20 — 게이지는 도면 오른쪽 세로 칼럼(74~84px)으로 옮겼다 */
-  check("높이 게이지는 도면 오른쪽 칼럼으로 나란히", qsa(".diag-panel__gauge svg").every((g) => {
-    const panel = g.closest(".diag-panel");
-    const body = g.closest(".diag-panel__body");
-    const plan = panel && panel.querySelector(".diag-panel__plan svg");
-    const vw = parseFloat(((g.getAttribute("viewBox") || "").split(" ")[2]) || 0);
-    return !!(body && plan && body.contains(plan) && body.contains(g) && vw >= 74 && vw <= 84) &&
-      body.firstElementChild === plan.closest(".diag-panel__plan");
-  }), (qsa(".diag-panel__gauge svg")[0] || {}).getAttribute ? qsa(".diag-panel__gauge svg")[0].getAttribute("viewBox") : "none");
-  check("게이지는 세로 막대(높이 > 폭)", qsa(".diag-panel__gauge svg").every((g) => {
-    const vb = (g.getAttribute("viewBox") || "").split(" ").map(Number);
-    return vb[3] > vb[2];
-  }));
+  /* v3.21 — 탑뷰 오른쪽 세로 높이 게이지를 없애고 도면이 카드 가로폭을 그대로 쓴다 */
+  check("v3.21 — 탑뷰에 높이 게이지 없음(카드 전체에 gauge 요소 0)",
+    qsa(".diag-panel__gauge, .diag--gauge, [data-view='gauge'], [data-gauge]").length === 0,
+    qsa(".diag-panel__gauge").length + "개");
+  check("v3.21 — 위에서 보기 body 는 도면 칸 하나만(좌우 칼럼 분할 없음)", qsa(".diag-panel__body").length === cards.length &&
+    qsa(".diag-panel__body").every((b) => b.children.length === 1 &&
+      b.firstElementChild.classList.contains("diag-panel__plan") &&
+      !!b.querySelector("svg.diag--plan") && !b.querySelector(".diag-panel__gauge")),
+    qsa(".diag-panel__body")[0] && qsa(".diag-panel__body")[0].children.length);
+  check("v3.21 — 탑뷰 도면은 가로 100% 로 카드 가로폭을 따른다",
+    qsa('.diag-slide[data-slide="top"] .diag-panel__plan svg').length === cards.length &&
+    qsa('.diag-slide[data-slide="top"] .diag-panel__plan svg').every((s) => s.getAttribute("width") === "100%" &&
+      /max-width:[\d.]+px/.test(s.getAttribute("style") || "")));
   check("도면에 유모차 아이콘", qsa(".diag-panel__plan svg g path").length > 0);
   check("도면 수치 칩(여유/부족)", qsa(".dchip").length >= cards.length * 2, qsa(".dchip").length);
   check("도면에 치수 라벨", $("results").innerHTML.includes("바닥 폭 "));
@@ -1348,9 +1346,12 @@ setTimeout(() => {
       (css.match(/#results\s*\{[^}]*\}/) || [])[0]);
     check("v3.20 — 점 인디케이터 CSS 제거", !/\.diag-dot\s*\{[^}]*height/.test(css) && /\.diag-dots\s*\{\s*display:\s*none/.test(css),
       (css.match(/\.diag-dots\s*\{[^}]*\}/) || [])[0]);
-    check("v3.20 — 위에서 보기는 도면 + 세로 게이지 가로 배치", /\.diag-panel__body\s*\{[^}]*flex-direction:\s*row/.test(css) &&
-      /\.diag-panel__gauge\s*\{[^}]*width:\s*84px/.test(css) && /\.diag-panel--compact \.diag-panel__gauge\s*\{[^}]*width:\s*74px/.test(css),
-      (css.match(/\.diag-panel__gauge\s*\{[^}]*\}/) || [])[0]);
+    check("v3.21 — 탑뷰 높이 게이지 CSS 제거 · 도면이 가로폭 전체", !/diag-panel__gauge/.test(css) && !/diag--gauge/.test(css) &&
+      /\.diag-panel__body\s*\{[^}]*display:\s*block[^}]*\.?[^}]*width:\s*100%/.test(css) &&
+      !/\.diag-panel__body\s*\{[^}]*flex-direction:\s*row/.test(css) &&
+      /\.diag-panel__plan\s*\{[^}]*width:\s*100%/.test(css) &&
+      /\.diag-panel__plan svg\s*\{[^}]*width:\s*100%/.test(css),
+      (css.match(/\.diag-panel__body\s*\{[^}]*\}/) || [])[0]);
     check("v3.20 — 상단 고정 바는 불투명 배경(비침 없음)", (() => {
       const m = css.match(/\.ctrlbar\s*\{[^}]*\}/);
       return !!m && /background:\s*var\(--bg\)/.test(m[0]) && !/rgba\(/.test(m[0]) && !/linear-gradient/.test(m[0]);

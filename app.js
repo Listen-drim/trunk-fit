@@ -2,7 +2,7 @@
  * 트렁크핏 v3 — 판정 로직 + 트렁크 도면(SVG: 뒤에서 보기·위에서 보기) + 화면
  * ------------------------------------------------------------
  * 순수 로직(evaluateFit / evaluateCarrier / buildResults)과 도면 생성기
- * (renderRearSVG / renderPlanSVG / renderHeightSVG)는 Node 테스트에서 그대로 씁니다.
+ * (renderRearSVG / renderPlanSVG)는 Node 테스트에서 그대로 씁니다.
  */
 (function (root, factory) {
   var api = factory(root);
@@ -860,8 +860,6 @@
   var PLAN_MAXW = 360, PLAN_MAXH = 360;
   var REAR_PAD = { l: 16, r: 24, t: 9, b: 34 };
   var REAR_MAXW = 340, REAR_MAXH = 560;
-  var SIDE_PAD = { l: 4, r: 40, t: 14, b: 12 };
-  var SIDE_MAXH = 118;
 
   var WORLD = null;
   function worldRefs() {
@@ -932,11 +930,9 @@
       (REAR_MAXW - REAR_PAD.l - REAR_PAD.r) / rearW,
       (REAR_MAXH - REAR_PAD.t - REAR_PAD.b) / round1(rearTop + rearBot)
     );
-    var sideScale = SIDE_MAXH / Math.max(maxTop, round1(maxStrollerH));
     WORLD = {
       planW: planW, planD: planD, planScale: planScale,
       rearW: rearW, rearTop: rearTop, rearBot: rearBot, rearScale: rearScale,
-      maxHeight: Math.max(maxTop, round1(maxStrollerH)), sideScale: sideScale,
       maxDefD: maxDefD, maxAnyD: maxAnyD
     };
     return WORLD;
@@ -1441,157 +1437,6 @@
     if (fit.status === "no") return base + ", " + AXIS_KO[fit.missAxis] + " " + fmtNum(fit.deficit) + "cm 부족";
     if (carrier) return base + ", " + cargoCardName(carrier) + " 함께 적재";
     return base;
-  }
-
-  /**
-   * 높이 게이지 — 위에서 보기 도면 **오른쪽 옆의 세로 막대** (v3.20)
-   *  아래에서 위로 차오르는 막대 하나로 읽는다:
-   *    바닥 → 유모차 높이(굵은 컬러) → 시트·바퀴 여유(+margin, 주황 빗금) → 남는 높이(연초록)
-   *    맨 위에 트렁크 높이 눈금, 문이 낮은 차는 개구부 입구 높이선(붉은 점선)
-   *  cm→px 배율은 위에서 보기 도면(고정 축척 worldRefs().planScale)과 같아서
-   *  카드끼리 막대 길이를 그대로 비교할 수 있다.
-   * opts: { compact, tone, scale(도면 배율 — 없으면 고정 축척) }
-   */
-  function renderHeightSVG(trunk, item, fit, opts) {
-    opts = opts || {};
-    if (!hasDims(trunk) || !fit) return "";
-    var perm = fit.perm || fit.missPerm;
-    if (!perm) return "";
-
-    var compact = !!opts.compact;
-    var toneKey = opts.tone || (fit.status === "no" ? "no" : fit.rating);
-    var tone = DIAG_TONE[toneKey] || DIAG_TONE.roomy;
-
-    var WF = worldRefs();
-    var sg = (opts.scale && isFinite(opts.scale) && opts.scale > 0) ? opts.scale : WF.planScale;
-    var marginCm = round1(fitMargin(item, fit));
-    var openingH = typeof trunk.openingH === "number" && trunk.openingH > 0 ? trunk.openingH : 0;
-
-    /* 세로 칼럼 — 390px 화면에서 숫자·라벨이 또렷하게 읽히는 폭(74~84px) */
-    var W = compact ? 74 : 84;
-    var padT = compact ? 15 : 19;      // 트렁크 높이 숫자 자리
-    var padB = compact ? 13 : 15;      // 바닥 눈금 자리
-    var x0 = compact ? 7 : 9;          // 막대 왼쪽
-    var bw = compact ? 13 : 16;        // 막대 두께
-    var tx = x0 + bw + 4;              // 숫자·라벨 시작 x
-
-    /* 막대가 그려지는 cm 상한 — 트렁크 높이, (유모차+여유), 입구 높이 중 가장 큰 값 */
-    var topCm = Math.max(trunk.h, round1(perm.h + marginCm), openingH);
-    var baseY = padT + topCm * sg;     // 바닥(0cm)
-    var H = f(baseY + padB);
-    var Y = function (cm) { return baseY - cm * sg; };
-
-    var room = round1(trunk.h - perm.h - marginCm);   // 여유를 뺀 '실제로 남는' 높이
-    var over = round1(perm.h - trunk.h);
-    var strollerTop = Math.min(perm.h, trunk.h);
-    var bufferTop = Math.min(perm.h + marginCm, trunk.h);
-
-    var idHatch = nextId("gh");
-    var idClip = nextId("gc");
-    var out = [];
-
-    out.push('<svg class="diag diag--gauge" viewBox="0 0 ' + W + " " + H + '" width="100%" style="max-width:' + W +
-      'px" preserveAspectRatio="xMidYMax meet" role="img" data-view="gauge" data-gauge="vertical" aria-label="높이 게이지 — 트렁크 ' +
-      fmtNum(trunk.h) + 'cm 중 유모차 ' + fmtNum(perm.h) + "cm" +
-      (room > 0.05 ? ", 남는 높이 " + fmtNum(room) + "cm" : "") + '">');
-
-    out.push("<defs>");
-    out.push('<pattern id="' + idHatch + '" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
-      '<path d="M0 0V5" stroke="#F97316" stroke-width="1.6" opacity=".55"/></pattern>');
-    out.push('<clipPath id="' + idClip + '"><rect x="' + x0 + '" y="' + f(Y(trunk.h)) + '" width="' + bw + '" height="' +
-      f(trunk.h * sg) + '" rx="' + f(bw / 2) + '"/></clipPath>');
-    out.push("</defs>");
-
-    /* 축(빈 트렁크 높이) — 아래에서 위로 */
-    out.push('<rect x="' + x0 + '" y="' + f(Y(trunk.h)) + '" width="' + bw + '" height="' + f(trunk.h * sg) +
-      '" rx="' + f(bw / 2) + '" fill="#E9EFF5" stroke="#D7E0E9" stroke-width="1" data-el="gauge-track"/>');
-    out.push('<g clip-path="url(#' + idClip + ')">');
-
-    /* 남는 높이 — 맨 위 연초록 (여유를 뺀 나머지) */
-    if (room > 0.05) {
-      out.push('<rect x="' + x0 + '" y="' + f(Y(trunk.h)) + '" width="' + bw + '" height="' + f(room * sg) +
-        '" fill="rgba(4,120,87,.16)" data-el="gauge-room-bar"/>');
-    }
-
-    /* 시트·바퀴 여유(주황 빗금) */
-    if (bufferTop - perm.h > 0.05) {
-      out.push('<rect x="' + x0 + '" y="' + f(Y(bufferTop)) + '" width="' + bw + '" height="' + f((bufferTop - perm.h) * sg) +
-        '" fill="url(#' + idHatch + ')" stroke="#F97316" stroke-width="1" data-el="gauge-buffer"/>');
-    }
-
-    /* 유모차 높이 — 바닥에서 차오르는 굵은 컬러 막대 */
-    out.push('<rect x="' + x0 + '" y="' + f(Y(strollerTop)) + '" width="' + bw + '" height="' + f(Math.max(2, strollerTop * sg)) +
-      '" fill="' + tone.stroke + '" data-el="gauge-stroller"/>');
-    out.push("</g>");
-
-    /* 트렁크보다 높은 유모차 — 눈금 위로 넘치는 만큼 빗금 */
-    if (over > 0.05) {
-      out.push('<rect x="' + x0 + '" y="' + f(Y(perm.h)) + '" width="' + bw + '" height="' + f(Math.max(3, over * sg)) +
-        '" rx="' + f(bw / 2) + '" fill="url(#' + idHatch + ')" stroke="#DC2626" stroke-width="1" data-el="gauge-over"/>');
-    }
-
-    /* 바닥 기준선 */
-    out.push('<path d="M' + f(x0 - 2) + " " + f(baseY) + "H" + f(x0 + bw + 2) + '" stroke="#94A3B8" stroke-width="1.1"/>');
-
-    /* 트렁크 높이 눈금 — 막대 위쪽 가로선 + 큰 숫자 */
-    out.push('<path d="M' + f(x0 - 3) + " " + f(Y(trunk.h)) + "H" + f(x0 + bw + 3) + '" stroke="#94A3B8" stroke-width="1.3"/>');
-    out.push('<text x="' + f(tx) + '" y="' + f(Y(trunk.h) + 3.6) + '" font-size="' + (compact ? 10 : 11) + '" font-weight="800" fill="' +
-      DIAG.ink + '" data-el="gauge-total">' + fmtNum(trunk.h) + '<tspan font-size="' + (compact ? 7.5 : 8.5) +
-      '" font-weight="700" dx="1">cm</tspan></text>');
-    out.push('<text x="' + f(tx) + '" y="' + f(Y(trunk.h) + 12) + '" font-size="' + (compact ? 6.4 : 7) +
-      '" font-weight="700" fill="#64748B">트렁크</text>');
-
-    /* 유모차 높이 — 막대 안 흰 숫자 (자리가 좁으면 막대 오른쪽) */
-    if (strollerTop * sg >= (compact ? 13 : 18)) {
-      out.push('<text x="' + f(x0 + bw / 2) + '" y="' + f(Y(strollerTop / 2) + (compact ? 2.8 : 3.4)) + '" text-anchor="middle" font-size="' +
-        (compact ? 7.4 : 9.5) + '" font-weight="800" fill="#FFFFFF" data-el="gauge-stroller-num">' +
-        fmtNum(perm.h) + '</text>');
-    } else if (!compact) {
-      out.push('<text x="' + f(tx) + '" y="' + f(Y(strollerTop / 2) + 3) + '" font-size="9" font-weight="800" fill="' + tone.ink +
-        '" data-el="gauge-stroller-num">' + fmtNum(perm.h) + '</text>');
-    }
-
-    if (!compact) {
-      /* 시트·바퀴 여유 — 주황 띠 오른쪽에 +margin */
-      if (bufferTop - perm.h > 0.05) {
-        out.push('<text x="' + f(tx) + '" y="' + f(Y((perm.h + bufferTop) / 2) + 2.6) + '" font-size="8" font-weight="800" fill="#C2410C" data-el="gauge-buffer-num">+' +
-          fmtNum(marginCm) + '</text>');
-      }
-      /* 남는 높이 — 띠 가운데 숫자, 띠가 좁으면 눈금 아래로 */
-      if (room > 0.05) {
-        var roomMid = Y((bufferTop + trunk.h) / 2) + 2.8;
-        if (room * sg >= 22) {
-          out.push('<text x="' + f(tx) + '" y="' + f(roomMid) + '" font-size="8.5" font-weight="800" fill="#047857" data-el="gauge-room">+' +
-            fmtNum(room) + '<tspan font-size="6.6" font-weight="700" dx="1.6">남음</tspan></text>');
-        } else if (room * sg >= 9) {
-          out.push('<text x="' + f(tx) + '" y="' + f(roomMid) + '" font-size="8" font-weight="800" fill="#047857" data-el="gauge-room">+' +
-            fmtNum(room) + '</text>');
-        } else {
-          out.push('<text x="' + f(tx) + '" y="' + f(Y(trunk.h) + 20) + '" font-size="7.4" font-weight="800" fill="#047857" data-el="gauge-room">+' +
-            fmtNum(room) + '</text>');
-        }
-      }
-      /* 넘침 — 눈금 위 −N */
-      if (over > 0.05) {
-        out.push('<text x="' + f(tx) + '" y="' + f(Y(perm.h) + 9) + '" font-size="8" font-weight="800" fill="#DC2626" data-el="gauge-over-num">−' +
-          fmtNum(over) + 'cm</text>');
-      }
-      /* 바닥 라벨 */
-      out.push('<text x="' + f(tx) + '" y="' + f(baseY + 8) + '" font-size="6.6" font-weight="700" fill="#94A3B8">바닥</text>');
-    }
-
-    /* 개구부(문) 높이 — 내부 높이보다 낮아 실제로 걸리는 차만 */
-    if (openingH && openingH < trunk.h - 0.05) {
-      out.push('<path d="M' + f(x0 - 3) + " " + f(Y(openingH)) + "H" + f(x0 + bw + 3) + '" stroke="' + DIAG.opening +
-        '" stroke-width="1.2" stroke-dasharray="4 2.5" data-el="gauge-opening"/>');
-      if (!compact) {
-        out.push('<text x="' + f(tx) + '" y="' + f(Y(openingH) + 9) + '" font-size="7" font-weight="800" fill="' +
-          DIAG.opening + '">입구 ' + fmtNum(openingH) + '</text>');
-      }
-    }
-
-    out.push("</svg>");
-    return out.join("");
   }
 
   /* ---------------- 후면 뷰(Rear View — 트렁크 뒤에서 본 실제 모습) ---------------- */
@@ -2558,6 +2403,7 @@
   /**
    * 도면 패널 (뒤에서 보기 ↔ 위에서 보기 슬라이드 + 수치 칩)
    * v3.20 — 보기 탭은 전역 state.view 를 따르므로 자세·회전·추가 짐으로 다시 그려도 보던 탭이 유지된다.
+   * v3.21 — 위에서 보기 오른쪽 세로 높이 게이지를 없애고, 도면이 카드 가로폭을 그대로 채운다.
    */
 
   function figureHTML(trunk, item, fit, opts) {
@@ -2570,8 +2416,6 @@
 
     var rear = renderRearSVG(trunk, item, fit, { compact: compact, carrier: carrier, tone: toneKey });
     var plan = renderPlanSVG(trunk, item, fit, { compact: compact, carrier: carrier, tone: toneKey });
-    /* 높이 게이지는 위에서 보기 도면 오른쪽 세로 칸(v3.20) */
-    var side = renderHeightSVG(trunk, item, fit, { compact: compact, tone: toneKey });
     if (!plan) return "";
 
     /* 도면 아래 한 줄 요약 — 예전의 알약 칩 3개를 한 줄로 합칩니다.
@@ -2640,7 +2484,6 @@
       '<div class="diag-slide" data-slide="top" role="tabpanel" aria-label="위에서 보기">' +
         '<div class="diag-panel__body">' +
           '<div class="diag-panel__plan">' + plan + "</div>" +
-          '<div class="diag-panel__gauge">' + side + "</div>" +
         "</div>" +
       "</div>" +
       "</div>";
@@ -5530,12 +5373,10 @@
     setPose: setPose,
     setRotated: setRotated,
     setView: setView,
-    renderHeightSVG: renderHeightSVG,
     renderRearSVG: renderRearSVG,
     worldRefs: worldRefs,
     PLAN_PAD: PLAN_PAD,
     REAR_PAD: REAR_PAD,
-    SIDE_MAXH: SIDE_MAXH,
     rearGeometry: rearGeometry,
     archWidth: archWidth,
     frameKindFor: frameKindFor,

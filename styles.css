@@ -825,32 +825,19 @@ input[type="number"] { -moz-appearance: textfield; }
 .lg--buffer { background: rgba(234, 88, 12, .14); border: 1px dashed #ea580c; }
 .lg--carrier { background: rgba(233, 182, 60, .35); border: 1px dashed #b45309; }
 
-/* 위에서 보기 — 도면(왼쪽) + 세로 높이 게이지(오른쪽 74~84px 칸) (v3.20) */
+/* 위에서 보기 — 도면이 카드 가로폭을 그대로 채운다 (v3.21 — 세로 높이 게이지 제거) */
 .diag-panel__body {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
+  display: block;
   width: 100%;
 }
 .diag-panel__plan {
-  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  width: 100%;
   min-width: 0;
-  display: flex;
-  justify-content: center;
 }
-.diag-panel__gauge {
-  flex: 0 0 auto;
-  width: 84px;
-  align-self: center;
-  display: flex;
-  justify-content: center;
-}
-.diag-panel__gauge svg { width: 100%; height: auto; }
-.diag-panel--compact .diag-panel__gauge { width: 74px; }
+.diag-panel__plan svg { width: 100%; }
 .diag { width: 100%; height: auto; }
-.diag--gauge { width: 100%; display: block; }
 
 /* 유모차 자세 칩 — 자동(최적) · 눕히기 · 세우기 + 🔄 90° 회전 (v3.20) */
 .posepick {
