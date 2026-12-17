@@ -2271,12 +2271,16 @@
       (toneKey === "no" ? ' stroke-dasharray="5 3"' : "") + ' data-box="stroller" data-cm-x="' + f(round1(boxL - bandL)) + '"/>');
     out.push('<g clip-path="url(#' + idClipBox + ')">' +
       '<image href="' + ITEM_PHOTO.stroller + '" x="' + f(X(boxL)) + '" y="' + f(fy(shownH)) + '" width="' + f(perm.w * s) +
-      '" height="' + f(shownH * s) + '" preserveAspectRatio="xMidYMax meet" opacity="' + (toneKey === "no" ? "0.72" : "1") +
+      '" height="' + f(shownH * s) + '" preserveAspectRatio="none" opacity="' + (toneKey === "no" ? "0.72" : "1") +
       '" data-el="stroller-photo"/></g>');
     if (!compact && perm.w * s > 44 && shownH * s > 30) {
-      out.push('<text x="' + f(X(boxL) + 2.5) + '" y="' + f(fy(shownH) + 9) + '" font-size="7.5" font-weight="700" fill="' +
-        tone.ink + '" opacity=".95" stroke="#FFFFFF" stroke-width="2.4" paint-order="stroke" data-el="stroller-label">' +
-        fmtNum(perm.w) + " × " + fmtNum(perm.h) + "</text>");
+      /* 흰 캡션 칩 위에 치수를 적어 사진 위에서도 읽히게 */
+      var stTxt = fmtNum(perm.w) + " × " + fmtNum(perm.h);
+      var stW = stTxt.length * 4.6 + 7, stH = 10.4;
+      out.push('<rect x="' + f(X(boxL) + 2.2) + '" y="' + f(fy(shownH) + 2.2) + '" width="' + f(stW) + '" height="' + f(stH) +
+        '" rx="' + f(2.6) + '" fill="rgba(255,255,255,.90)" stroke="rgba(148,163,184,.45)" stroke-width="0.6"/>');
+      out.push('<text x="' + f(X(boxL) + 5.6) + '" y="' + f(fy(shownH) + 10) + '" font-size="7.5" font-weight="700" fill="' +
+        tone.ink + '" data-el="stroller-label">' + stTxt + "</text>");
     }
 
     /* 추가 짐(캐리어·기저귀 가방·웨건) — 탑뷰와 같은 carrierPlace() 좌표에 실측 폭 × 높이로 앉힌다 */
@@ -2288,18 +2292,24 @@
         var cx0 = round1(bandL + carrierSpot.x);
         var cargoName = cargoCardName(carrier);
         out.push('<image href="' + ITEM_PHOTO[cargoPhotoKey(carrier)] + '" x="' + f(X(cx0)) + '" y="' + f(fy(cH)) +
-          '" width="' + f(cW * s) + '" height="' + f(cH * s) + '" preserveAspectRatio="xMidYMax meet" data-el="carrier" data-w="' + f(cW) +
+          '" width="' + f(cW * s) + '" height="' + f(cH * s) + '" preserveAspectRatio="none" data-el="carrier" data-w="' + f(cW) +
           '" data-h="' + f(cH) + '" data-cm-x="' + f(round1(carrierSpot.x)) + '" data-cargo-id="' + escAttr(carrier.cargoId || "") +
           '" data-cargo-name="' + escAttr(cargoName) + '" data-cargo-spec="' + escAttr(carrier.spec || "") + '"/>');
-        if (!compact && cW * s > 20) {
-          var nmSize = Math.min(8, Math.max(6.2, cH * s * 0.26));
-          var labelY = fy(0) - 5;
-          out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(labelY) + '" text-anchor="middle" font-size="' + f(nmSize) +
-            '" font-weight="700" fill="#1F2937" stroke="#FFFFFF" stroke-width="2.6" paint-order="stroke" data-el="cargo-label">' +
-            escAttr(cargoName) + '</text>');
-          out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(labelY - nmSize - 2.2) + '" text-anchor="middle" font-size="' +
-            f(Math.max(5.4, nmSize * 0.8)) + '" fill="#4B5563" stroke="#FFFFFF" stroke-width="2.2" paint-order="stroke" data-el="cargo-spec">' +
-            escAttr(carrier.spec || "") + '</text>');
+        if (!compact && cW * s > 18) {
+          var nmSize = Math.min(7.6, Math.max(6, cH * s * 0.28));
+          var specSize = Math.max(5.4, nmSize * 0.82);
+          var nmW = cargoName.length * nmSize * 0.92 + 7;
+          var spW = String(carrier.spec || "").length * specSize * 0.56 + 7;
+          var capW = Math.min(Math.max(nmW, spW), cW * s - 2);
+          var capH = nmSize + specSize + 4.4;
+          var capX = X(cx0 + cW / 2) - capW / 2;
+          var capY = fy(0) - capH - 1.6;
+          out.push('<rect x="' + f(capX) + '" y="' + f(capY) + '" width="' + f(capW) + '" height="' + f(capH) +
+            '" rx="' + f(2.4) + '" fill="rgba(255,255,255,.90)" stroke="rgba(180,83,9,.45)" stroke-width="0.6"/>');
+          out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(capY + nmSize + 1.6) + '" text-anchor="middle" font-size="' + f(nmSize) +
+            '" font-weight="700" fill="#1F2937" data-el="cargo-label">' + escAttr(cargoName) + '</text>');
+          out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(capY + nmSize + specSize + 3) + '" text-anchor="middle" font-size="' +
+            f(specSize) + '" fill="#4B5563" data-el="cargo-spec">' + escAttr(carrier.spec || "") + '</text>');
         }
       }
     }
