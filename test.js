@@ -426,6 +426,103 @@ eq("후면 뷰 전 조합(30×21) 생성·문법 이상 없음", rearBad, 0);
 eq("후면 뷰 전 조합 배치 비례 유지", rearPropBad, 0);
 eq("후면 뷰 조합 수", rearCount, DATA.cars.length * DATA.strollers.length);
 
+/* ---------- 6-d. 두 뷰 좌우 정렬 일관성 ---------- */
+console.log("== 두 뷰 좌우 정렬(*)");
+/* 후면 뷰: 내부 바닥 rect(data-el=cavity)로 스케일·유효 폭 시작점을 되짚어 픽셀을 cm으로 환산 */
+function rearBand(svg, t) {
+  const m = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="cavity" data-cm-w="([\d.]+)"/.exec(svg);
+  if (!m) return null;
+  const s = parseFloat(m[3]) / parseFloat(m[5]);
+  return { s, bandLeft: parseFloat(m[1]) + STF.archWidth(t) * s };
+}
+/* 탑뷰: 바닥 rect(data-el=floor)는 휠하우스 바깥 폭까지 그리므로 같은 방식으로 내측 시작점을 구함 */
+function planBand(svg, t) {
+  const m = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="3"[^>]*data-el="floor" data-cm-w="([\d.]+)"/.exec(svg);
+  if (!m) return null;
+  const s = parseFloat(m[3]) / parseFloat(m[5]);
+  return { s, bandLeft: parseFloat(m[1]) + STF.archWidth(t) * s };
+}
+const BOX_RE = (tag) => new RegExp('<rect x="([\\d.]+)" y="([\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"[^>]*data-box="' + tag + '" data-cm-x="([-\\d.]+)"');
+const REAR_BOX = BOX_RE("stroller");
+const PLAN_BOX = BOX_RE("plan-stroller");
+const REAR_CARRIER = /<rect x="([\d.]+)"[^>]*data-el="carrier"[^>]*data-w="([\d.]+)"[^>]*data-cm-x="([-\d.]+)"/;
+const PLAN_CARRIER = /<rect x="([\d.]+)"[^>]*data-el="carrier"[^>]*data-cm-x="([-\d.]+)"/;
+
+let alignBad = 0, alignCount = 0, sideCount = 0, frontCount = 0, centeredCount = 0;
+DATA.cars.forEach((c4) => {
+  DATA.strollers.forEach((s4) => {
+    const t4 = { w: c4.w, d: c4.d, h: c4.h, openingW: c4.openingW, openingH: c4.openingH, segment: c4.segment };
+    if (!STF.hasDims(t4)) return;
+    const f4 = STF.evaluateFit(t4, s4);
+    const perm4 = f4.perm || f4.missPerm;
+    const ca4 = STF.evaluateCarrier(t4, f4.perm);
+    const car4 = ca4.status === "fit" ? ca4 : null;
+    const r4 = STF.renderRearSVG(t4, s4, f4, { carrier: car4 });
+    const p4 = STF.renderPlanSVG(t4, s4, f4, { carrier: car4 });
+    if (!r4 || !p4 || !perm4) return;
+    alignCount++;
+    const rb = rearBand(r4, t4), pb = planBand(p4, t4);
+    const rBox = REAR_BOX.exec(r4), pBox = PLAN_BOX.exec(p4);
+    if (!rb || !pb || !rBox || !pBox) { alignBad++; return; }
+    // ① 유모차는 두 뷰 모두 왼쪽 벽(휠하우스 내측)에서 시작 — cm 환산 오차 0.3 이내
+    const rGap = (parseFloat(rBox[1]) - rb.bandLeft) / rb.s;
+    const pGap = (parseFloat(pBox[1]) - pb.bandLeft) / pb.s;
+    if (Math.abs(rGap) > 0.3 || Math.abs(pGap) > 0.3) alignBad++;
+    if (Math.abs(rGap - pGap) > 0.2) alignBad++;
+    if (parseFloat(rBox[5]) !== 0 || parseFloat(pBox[5]) !== 0) alignBad++;
+    // 가운데 정렬로 되돌아가면 (트렁크 폭 − 유모차 폭)/2 만큼 왼쪽이 벌어져 이 검사에서 걸림
+    if (perm4.w < t4.w - 1 && rGap > (t4.w - perm4.w) / 4) centeredCount++;
+    // ② 캐리어 X 위치가 두 뷰에서 같아야 함(옆 공간·앞 공간 둘 다)
+    if (car4) {
+      if (car4.strip === "side") sideCount++; else frontCount++;
+      const rC = REAR_CARRIER.exec(r4), pC = PLAN_CARRIER.exec(p4);
+      if (!rC || !pC) { alignBad++; return; }
+      if (parseFloat(rC[3]) !== parseFloat(pC[2])) alignBad++;                       // 모델 좌표
+      const rGeom = (parseFloat(rC[1]) - rb.bandLeft) / rb.s - 0.03 * parseFloat(rC[2]); // 그려진 픽셀 → cm
+      const pGeom = (parseFloat(pC[1]) - pb.bandLeft) / pb.s;
+      if (Math.abs(rGeom - parseFloat(pC[2])) > 0.6) alignBad++;
+      if (Math.abs(pGeom - parseFloat(pC[2])) > 0.2) alignBad++;
+      if (Math.abs((rGeom - pGeom)) > 0.6) alignBad++;
+      // 옆 공간이면 캐리어는 유모차 오른쪽, 앞 공간이면 폭 전체에 놓임
+      if (car4.strip === "side" && parseFloat(rC[3]) < perm4.w - 0.01) alignBad++;
+    }
+  });
+});
+eq("두 뷰 좌우 정렬: 전 조합 일치", alignBad, 0);
+check("두 뷰 정렬 검사 대상 조합 수", alignCount > 1000, alignCount);
+check("옆 공간 캐리어 케이스 포함", sideCount > 50, sideCount);
+check("앞 공간 캐리어 케이스 포함", frontCount > 50, frontCount);
+eq("가운데 정렬로 남은 케이스 없음", centeredCount, 0);
+
+/* 대표 예시 1: 스포티지 + 폭스5 — 유모차는 왼쪽, 캐리어는 오른쪽 */
+const alT = { w: 103, d: 100, h: 78, segment: "준중형 SUV" };
+const alS = st("bugaboo-fox5");
+const alFit = STF.evaluateFit(alT, alS);
+const alCar = STF.evaluateCarrier(alT, alFit.perm);
+const alRear = STF.renderRearSVG(alT, alS, alFit, { carrier: alCar.status === "fit" ? alCar : null });
+const alPlan = STF.renderPlanSVG(alT, alS, alFit, { carrier: alCar.status === "fit" ? alCar : null });
+const alRB = rearBand(alRear, alT), alPB = planBand(alPlan, alT);
+const alRBox = REAR_BOX.exec(alRear), alPBox = PLAN_BOX.exec(alPlan);
+close("후면 뷰 유모차는 왼쪽 벽에서 시작", (parseFloat(alRBox[1]) - alRB.bandLeft) / alRB.s, 0, 0.3);
+close("탑뷰 유모차는 왼쪽 벽에서 시작", (parseFloat(alPBox[1]) - alPB.bandLeft) / alPB.s, 0, 0.3);
+check("후면 뷰 남는 공간은 유모차 오른쪽", parseFloat(alRBox[1]) + parseFloat(alRBox[3]) <= alRB.bandLeft + alT.w * alRB.s + 0.5);
+check("탑뷰 남는 공간은 유모차 오른쪽", parseFloat(alPBox[1]) + parseFloat(alPBox[3]) <= alPB.bandLeft + alT.w * alPB.s + 0.5);
+const alRC = REAR_CARRIER.exec(alRear), alPC = PLAN_CARRIER.exec(alPlan);
+check("스포티지+폭스5: 두 뷰 캐리어 X 동일", !!alRC && !!alPC && alRC[3] === alPC[2],
+  alRC && alPC ? alRC[3] + " vs " + alPC[2] : "none");
+
+/* 대표 예시 2: 앞 공간 캐리어 — 좁고 긴 트렁크(모델 3 + 요요3) */
+const frT = { w: 80.5, d: 106.5, h: 51.5, openingW: 98, openingH: 39, segment: "세단" };
+const frS = st("stokke-yoyo3");
+const frFit = STF.evaluateFit(frT, frS);
+const frCar = STF.evaluateCarrier(frT, frFit.perm);
+const frRear = STF.renderRearSVG(frT, frS, frFit, { carrier: frCar.status === "fit" ? frCar : null });
+const frPlan = STF.renderPlanSVG(frT, frS, frFit, { carrier: frCar.status === "fit" ? frCar : null });
+const frRC = REAR_CARRIER.exec(frRear), frPC = PLAN_CARRIER.exec(frPlan);
+check("앞 공간 케이스: 두 뷰 캐리어 X 동일", frCar.status === "fit" && frCar.strip === "front" &&
+  !!frRC && !!frPC && frRC[3] === frPC[2],
+  frCar.status + "/" + frCar.strip + " " + (frRC && frPC ? frRC[3] + " vs " + frPC[2] : "none"));
+
 /* ---------- 7. 코멘트·공유 텍스트 ---------- */
 console.log("== 코멘트·공유 ==");
 const rowSportage = sportage.roomy[0];

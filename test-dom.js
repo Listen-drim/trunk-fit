@@ -126,6 +126,50 @@ setTimeout(() => {
   check("후면 뷰 SVG 문법 오류 없음", !rearParsed.querySelector("parsererror"),
     rearParsed.querySelector("parsererror")?.textContent);
 
+  /* ---------- 두 뷰 좌우 정렬 일관성 ---------- */
+  const rearBoxes = qsa('.diag-slide[data-slide="rear"] [data-box="stroller"]');
+  const planBoxes = qsa('.diag-slide[data-slide="top"] [data-box="plan-stroller"]');
+  check("후면 뷰 유모차 박스 수", rearBoxes.length === cards.length, rearBoxes.length + "/" + cards.length);
+  check("탑뷰 유모차 박스 수", planBoxes.length === cards.length, planBoxes.length + "/" + cards.length);
+  check("후면 뷰 유모차는 왼쪽 벽에 붙음(cx=0)",
+    rearBoxes.every((el) => el.getAttribute("data-cm-x") === "0"),
+    rearBoxes.map((el) => el.getAttribute("data-cm-x")).filter((v) => v !== "0").join(","));
+  check("탑뷰 유모차는 왼쪽 벽에 붙음(cx=0)",
+    planBoxes.every((el) => el.getAttribute("data-cm-x") === "0"),
+    planBoxes.map((el) => el.getAttribute("data-cm-x")).filter((v) => v !== "0").join(","));
+
+  /* 실제 그려진 픽셀을 cm 로 환산해 두 뷰의 왼쪽 여백이 같이 0 인지 확인 (카드 전부 같은 차종) */
+  const domTrunk = DATA.cars.find((c) => c.id === "sportage-nq5");
+  const bandOf = (svg, innerSel, tag) => {
+    const inner = svg.querySelector(innerSel);
+    const box = svg.querySelector(tag);
+    if (!inner || !box) return null;
+    const s = parseFloat(inner.getAttribute("width")) / parseFloat(inner.getAttribute("data-cm-w"));
+    const aw = win.STF.archWidth(domTrunk);
+    return {
+      gap: (parseFloat(box.getAttribute("x")) - (parseFloat(inner.getAttribute("x")) + aw * s)) / s,
+      right: parseFloat(box.getAttribute("x")) + parseFloat(box.getAttribute("width"))
+    };
+  };
+  const rearGaps = qsa('.diag-slide[data-slide="rear"] svg').map((svg) => bandOf(svg, '[data-el="cavity"]', '[data-box="stroller"]'));
+  const planGaps = qsa('.diag-slide[data-slide="top"] .diag-panel__plan svg').map((svg) => bandOf(svg, '[data-el="floor"]', '[data-box="plan-stroller"]'));
+  check("후면 뷰 그려진 위치도 왼쪽 벽", rearGaps.every((g) => g && Math.abs(g.gap) < 0.4),
+    rearGaps.map((g) => g && g.gap.toFixed(2)).join(","));
+  check("탑뷰 그려진 위치도 왼쪽 벽", planGaps.every((g) => g && Math.abs(g.gap) < 0.4),
+    planGaps.map((g) => g && g.gap.toFixed(2)).join(","));
+
+  /* 같은 카드의 후면/탑뷰 캐리어 가로 좌표가 같은지 */
+  let carrierPairs = 0, carrierMismatch = 0;
+  qsa(".diag-panel").forEach((panel) => {
+    const rc = panel.querySelector('.diag-slide[data-slide="rear"] [data-el="carrier"]');
+    const pc = panel.querySelector('.diag-slide[data-slide="top"] [data-el="carrier"]');
+    if (!rc || !pc) return;
+    carrierPairs++;
+    if (rc.getAttribute("data-cm-x") !== pc.getAttribute("data-cm-x")) carrierMismatch++;
+  });
+  check("두 뷰 캐리어 X 좌표 일치", carrierMismatch === 0, carrierMismatch + "건 불일치");
+  check("카드에 캐리어가 함께 그려진 경우", carrierPairs > 0, carrierPairs + "카드");
+
   /* 탭 클릭 → 위에서 보기 */
   const firstPanel = qsa(".diag-panel")[0];
   click(qsa(".diag-tab")[1]);
