@@ -658,6 +658,164 @@ check("쿠팡 링크 29종 전부", couponUrls.length === DATA.strollers.length 
 check("쿠팡 링크 중복 없음", new Set(couponUrls).size === couponUrls.length,
   couponUrls.length + "개 중 고유 " + new Set(couponUrls).size + "개");
 
+/* ---------- 7.8. 도면 PNG 저장·공유 카드 ---------- */
+console.log("== 도면 PNG 저장 카드 ==");
+check("카드 캔버스 1080 × 1350", STF.CARD_W === 1080 && STF.CARD_H === 1350, STF.CARD_W + "×" + STF.CARD_H);
+
+const avante = car("avante");
+const avTrunk = {
+  w: avante.w, d: avante.d, h: avante.h,
+  openingW: avante.openingW, openingH: avante.openingH, segment: avante.segment
+};
+const avRow = (() => {
+  const s = st("stokke-yoyo3");
+  const f = STF.evaluateFit(avTrunk, s);
+  return { stroller: s, fit: f, carrier: STF.evaluateCarrier(avTrunk, f.perm), carrierAlt: false };
+})();
+const avMeta = STF.shareCardMeta(avRow, avTrunk, "현대 아반테 (CN7)", { carId: "avante" });
+
+eq("저장 파일명", avMeta.fileName, "trunkfit-avante-stokke-yoyo3.png");
+eq("차종 없으면 custom 파일명", STF.shareCardFileName(null, "bugaboo-fox5"), "trunkfit-custom-bugaboo-fox5.png");
+eq("한글·공백은 custom 으로 바뀜", STF.shareCardFileName("내 차 직접 입력", "Bugaboo Fox5"),
+  "trunkfit-custom-bugaboo-fox5.png");
+check("파일명은 영문·숫자·하이픈만", /^trunkfit-[a-z0-9-]+-[a-z0-9-]+\.png$/.test(avMeta.fileName), avMeta.fileName);
+
+eq("카드 차량명", avMeta.carName, "현대 아반테 (CN7)");
+eq("카드 트렁크 규격", avMeta.trunkSpec, "트렁크 105 × 100 × 55cm");
+eq("카드 판정 배지", avMeta.verdict, "여유 적재");
+check("카드 판정 색상 키", ["roomy", "tight", "no"].includes(avMeta.verdictKey), avMeta.verdictKey);
+eq("카드 브랜드·유형", avMeta.brand, avRow.stroller.brand + " · " + avRow.stroller.type);
+eq("카드 모델명", avMeta.model, avRow.stroller.model);
+eq("접이 크기 칩", avMeta.chipsLine1[0], "접었을 때 44 × 18 × 52cm");
+eq("무게 칩", avMeta.chipsLine1[1], "6.2kg");
+eq("여유 cm 칩", avMeta.chipsLine2.join(","), "가로 +61,세로 +48,높이 +37");
+check("카드 기내 캐리어 동시 적재", avMeta.carrier && avMeta.carrier.tone === "fit" &&
+  avMeta.carrier.text === "기내 캐리어 동시 적재 가능", JSON.stringify(avMeta.carrier));
+check("캐리어 판정 끄면 카드에도 없음", STF.shareCardMeta(avRow, avTrunk, "x", { carrier: false }).carrier === null);
+eq("카드 출처 표기", avMeta.url, "listen-drim.github.io/trunk-fit");
+check("카드 한계 문구", /6방향/.test(avMeta.note) && /2~3cm/.test(avMeta.note), avMeta.note);
+
+/* 개구부가 낮은 세단은 규격 줄에 입구 높이까지 */
+const m3TrunkCard = { w: 80.5, d: 106.5, h: 51.5, openingW: 98, openingH: 39, segment: "세단" };
+const m3RowCard = {
+  stroller: st("stokke-yoyo3"),
+  fit: STF.evaluateFit(m3TrunkCard, st("stokke-yoyo3")),
+  carrier: { status: "no", deficit: 3, deficitAxis: "w", label: STF.CARRIER.label, spec: STF.CARRIER.spec },
+  carrierAlt: false
+};
+const m3MetaCard = STF.shareCardMeta(m3RowCard, m3TrunkCard, "테슬라 모델 3", {});
+eq("개구부 낮으면 규격에 입구 높이", m3MetaCard.trunkSpec, "트렁크 80.5 × 106.5 × 51.5cm · 입구 높이 39cm");
+check("캐리어 불가면 부족 cm 배지", m3MetaCard.carrier && m3MetaCard.carrier.tone === "no" &&
+  /기내 캐리어 함께는 어려움 · 폭 3cm 부족/.test(m3MetaCard.carrier.text), JSON.stringify(m3MetaCard.carrier));
+
+/* 불가 카드 */
+const rayRowCard = (() => {
+  const s = st("bugaboo-fox5");
+  const f = STF.evaluateFit(car("ray"), s);
+  return { stroller: s, fit: f, carrier: STF.evaluateCarrier(car("ray"), f.perm), carrierAlt: false };
+})();
+const rayMetaCard = STF.shareCardMeta(rayRowCard, car("ray"), "기아 레이 (더뉴레이)", {});
+eq("불가 카드 배지", rayMetaCard.verdict, "적재 불가");
+eq("불가 카드 부족 칩", rayMetaCard.chipsLine2[0], "깊이 −8cm");
+check("불가 카드 필요 치수 칩", /^필요 \d+(\.\d+)?×\d+(\.\d+)?×\d+(\.\d+)?$/.test(rayMetaCard.chipsLine2[1]), rayMetaCard.chipsLine2[1]);
+check("불가 카드에는 캐리어 배지 없음", rayMetaCard.carrier === null);
+
+/* 딱 맞음 카드 */
+const tightRowCard = (() => {
+  const s = st("bugaboo-fox5");
+  const f = STF.evaluateFit(car("morning"), s);
+  return { stroller: s, fit: f, carrier: STF.evaluateCarrier(car("morning"), f.perm), carrierAlt: false };
+})();
+const tightMetaCard = STF.shareCardMeta(tightRowCard, car("morning"), "기아 모닝 어반", {});
+eq("딱 맞음 카드 배지", tightMetaCard.verdict, "딱 맞음");
+eq("딱 맞음 카드 색상 키", tightMetaCard.verdictKey, "tight");
+
+/* 전 조합: 카드 문구에 NaN·undefined 가 없고 파일명이 규칙을 지킨다 */
+let cardBad = 0, cardCount = 0;
+DATA.cars.forEach((c5) => {
+  if (!STF.hasDims(c5)) return;
+  const t5 = { w: c5.w, d: c5.d, h: c5.h, openingW: c5.openingW, openingH: c5.openingH, segment: c5.segment };
+  DATA.strollers.forEach((s5) => {
+    const f5 = STF.evaluateFit(t5, s5);
+    const row5 = { stroller: s5, fit: f5, carrier: STF.evaluateCarrier(t5, f5.perm), carrierAlt: false };
+    const m5 = STF.shareCardMeta(row5, t5, c5.brand + " " + c5.name, { carId: c5.id });
+    const text = [m5.carName, m5.trunkSpec, m5.brand, m5.model, m5.verdict, m5.url, m5.note]
+      .concat(m5.chipsLine1, m5.chipsLine2, m5.carrier ? [m5.carrier.text] : []).join(" | ");
+    cardCount++;
+    if (/NaN|undefined|null|Infinity/.test(text)) cardBad++;
+    if (!/^trunkfit-[a-z0-9-]+-[a-z0-9-]+\.png$/.test(m5.fileName)) cardBad++;
+  });
+});
+eq("모든 차×유모차 카드 문구에 NaN/undefined 없음", cardBad, 0);
+check("카드 문구 검사 조합 수", cardCount > 1000, cardCount);
+
+/* SVG → <img> 변환 문자열 */
+const cardRearSrc = STF.renderRearSVG(avTrunk, avRow.stroller, avRow.fit, {});
+const cardPlanSrc = STF.renderPlanSVG(avTrunk, avRow.stroller, avRow.fit, {});
+const rasterRear = STF.svgForRaster(cardRearSrc, 900);
+const rasterPlan = STF.svgForRaster(cardPlanSrc, 900);
+check("래스터 SVG: xmlns 추가", rasterRear.indexOf('<svg xmlns="http://www.w3.org/2000/svg"') === 0, rasterRear.slice(0, 90));
+check("래스터 SVG: 픽셀 폭 900", /width="900"/.test(rasterRear), rasterRear.slice(0, 140));
+check("래스터 SVG: width=100% 제거", !/width="100%"/.test(rasterRear));
+check("래스터 SVG: class/style 제거", !/class=/.test(rasterRear) && !/style=/.test(rasterRear));
+check("래스터 SVG: viewBox 유지", /viewBox="0 0 [\d.]+ [\d.]+"/.test(rasterRear));
+check("래스터 SVG: 한글 폰트 명시", /font-family="[^"]*(Malgun Gothic|Noto Sans KR)[^"]*"/.test(rasterRear),
+  (rasterRear.match(/font-family="[^"]*"/) || [])[0]);
+check("래스터 SVG: 도면 내용 유지", rasterRear.indexOf('data-el="arch"') !== -1 && /<\/svg>$/.test(rasterRear));
+function rasterSize(svg) {
+  const m = /width="(\d+)" height="(\d+)"/.exec(svg);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+[["뒤에서 보기", rasterRear, cardRearSrc], ["위에서 보기", rasterPlan, cardPlanSrc]].forEach(([name, r, src]) => {
+  const vb = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(src);
+  const size = rasterSize(r);
+  check("래스터 SVG 비율 유지: " + name, !!size &&
+    Math.abs(size[0] / size[1] - parseFloat(vb[1]) / parseFloat(vb[2])) < 0.02,
+    size ? size.join("×") : "none");
+});
+eq("빈 SVG 는 빈 문자열", STF.svgForRaster("", 900), "");
+
+/* 캔버스에 넣을 그림 크기 */
+check("도면 그림 맞춤(가로 기준)", (() => {
+  const fitImg = STF.cardImageFit(1600, 1000, 438, 364);
+  return fitImg && Math.abs(fitImg.w - 438) < 0.01 && Math.abs(fitImg.h - 273.75) < 0.01;
+})(), JSON.stringify(STF.cardImageFit(1600, 1000, 438, 364)));
+check("도면 그림 맞춤(세로 기준)", (() => {
+  const fitImg = STF.cardImageFit(1000, 1000, 438, 364);
+  return fitImg && Math.abs(fitImg.h - 364) < 0.01 && Math.abs(fitImg.w - 364) < 0.01;
+})(), JSON.stringify(STF.cardImageFit(1000, 1000, 438, 364)));
+check("크기가 없으면 null", STF.cardImageFit(0, 0, 438, 364) === null);
+
+/* 카드 버튼·배치 */
+const saveBtnHtml = STF.saveImageButtonHTML(st("bugaboo-fox5"));
+check("이미지 저장 버튼 마크업", /<button[^>]*class="btn--saveimg"/.test(saveBtnHtml) &&
+  saveBtnHtml.indexOf('data-stroller="bugaboo-fox5"') !== -1, saveBtnHtml);
+check("이미지 저장 버튼 접근성 라벨", /aria-label="부가부 폭스 5 리뉴 적재 도면을 PNG 이미지로 저장"/.test(saveBtnHtml),
+  (saveBtnHtml.match(/aria-label="[^"]*"/) || [])[0]);
+const cardHTML = STF.strollerCardHTML(sportage.roomy[0], svgTrunk, {});
+check("결과 카드에 이미지 저장 버튼", cardHTML.indexOf("btn--saveimg") !== -1);
+const iCoupang = cardHTML.indexOf("btn--coupang");
+const iSave = cardHTML.indexOf("btn--saveimg");
+const iNote = cardHTML.indexOf("상세·출처");
+check("액션 순서: 쿠팡 → 이미지 저장 → 상세·출처", iCoupang > -1 && iSave > iCoupang && iNote > iSave,
+  [iCoupang, iSave, iNote].join(","));
+check("쿠팡 링크는 새 탭 + noopener 유지",
+  /class="btn--coupang" href="[^"]+" target="_blank" rel="noopener"/.test(cardHTML),
+  (cardHTML.match(/<a class="btn--coupang"[^>]*>/) || [])[0]);
+
+/* 구현 방식(소스) 검사 */
+check("PNG 생성은 canvas.toBlob", /toBlob\(function \(blob\)/.test(appSrc2) && appSrc2.indexOf('"image/png"') !== -1);
+check("모바일 공유 시트(canShare files) 우선", /canShare\(\{ files: \[file\] \}\)/.test(appSrc2));
+check("공유 취소(AbortError)는 무시", /AbortError/.test(appSrc2));
+check("미지원·실패 시 PNG 다운로드", /a\.download = filename/.test(appSrc2));
+check("GA4 save_image 이벤트", /track\("save_image"/.test(appSrc2) && /car_id: opts\.carId \|\| "custom"/.test(appSrc2));
+check("인라인 SVG → Blob URL → Image → drawImage",
+  /URL\.createObjectURL\(new Blob\(\[text\]/.test(appSrc2) && /ctx\.drawImage\(img/.test(appSrc2));
+check("이미지 저장 중 버튼 잠금", /saveBtn\.disabled = true/.test(appSrc2));
+check("웹뷰(미니앱)는 새 창으로 열어 저장", /function openBlobInNewWindow/.test(appSrc2) &&
+  /!\/\^https\?:\$\/\.test\(location\.protocol/.test(appSrc2));
+check("도면 글꼴 지정 상수", /FONT_STACK/.test(appSrc2) && /Malgun Gothic/.test(appSrc2));
+
 /* ---------- 8. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");
 const rows = [];

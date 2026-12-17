@@ -1230,6 +1230,575 @@
       "</figure>";
   }
 
+  /* ---------------- 도면 PNG 저장·공유 카드 ---------------- */
+
+  /*
+   * 외부 라이브러리 없이 Canvas 로 만드는 공유 카드(1080 × 1350).
+   * 글자는 Canvas 2D 로 또렷하게 그리고, 도면은 화면과 똑같은 renderRearSVG()/renderPlanSVG()
+   * 결과 SVG 를 Blob URL → Image → drawImage 로 넣는다(외부 이미지가 없어 canvas 가 오염되지 않는다).
+   * <img> 로 그린 SVG 는 페이지 웹폰트를 쓰지 못하므로, 루트 <svg> 에 font-family 를 박아
+   * 시스템 한글 폰트로 확실히 그려지게 한다(svgForRaster).
+   */
+
+  var FONT_STACK = "'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
+  var CARD_W = 1080;
+  var CARD_H = 1350;
+
+  var CARD_C = {
+    bg: "#F2F4F1",
+    card: "#FFFFFF",
+    navy: "#0B2338",
+    navy2: "#12384F",
+    ink: "#0A1F2C",
+    ink2: "#2C4049",
+    muted: "#5D6D76",
+    muted2: "#8494A0",
+    line: "#E0E6DF",
+    teal: "#14B8A6",
+    panel: "#0A2030",
+    roomy: { bg: "#E6F6EF", ink: "#046C4E", ring: "#9BD9C1" },
+    tight: { bg: "#FDF2E2", ink: "#8A4B06", ring: "#F0C68B" },
+    no: { bg: "#FDE8ED", ink: "#AF1338", ring: "#F0AFC0" }
+  };
+
+  /** 파일명: trunkfit-{carId}-{strollerId}.png (영문·숫자·하이픈만 남김) */
+  function shareCardFileName(carId, strollerId) {
+    function clean(v, fallback) {
+      var s = String(v == null ? "" : v).toLowerCase()
+        .replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+      return s || fallback;
+    }
+    return "trunkfit-" + clean(carId, "custom") + "-" + clean(strollerId, "stroller") + ".png";
+  }
+
+  /** 카드에 들어갈 문구 — DOM 없이도 검사할 수 있게 순수 함수로 둔다 */
+  function shareCardMeta(row, trunk, trunkLabel, opts) {
+    opts = opts || {};
+    var s = row.stroller;
+    var fit = row.fit;
+    var meta = verdictMeta(fit.rating);
+    var carrierOn = opts.carrier == null ? true : !!opts.carrier;
+    var c = row.carrier;
+    var carrier = null;
+    if (carrierOn && fit.status === "fit" && c) {
+      if (c.status === "fit") {
+        carrier = { tone: "fit", text: CARRIER.short + " 동시 적재 가능" };
+      } else if (c.status === "no") {
+        carrier = {
+          tone: "no",
+          text: CARRIER.short + " 함께는 어려움 · " + AXIS_KO[c.deficitAxis] + " " + fmtNum(c.deficit) + "cm 부족"
+        };
+      }
+    }
+
+    var line1 = [
+      "접었을 때 " + fmtNum(s.w) + " × " + fmtNum(s.d) + " × " + fmtNum(s.h) + "cm",
+      fmtNum(s.weight) + "kg"
+    ];
+    var line2 = fit.status === "no"
+      ? [AXIS_KO[fit.missAxis] + " −" + fmtNum(fit.deficit) + "cm",
+         "필요 " + fmtNum(fit.missPerm ? fit.missPerm.w : 0) + "×" +
+         fmtNum(fit.missPerm ? fit.missPerm.d : 0) + "×" + fmtNum(fit.missPerm ? fit.missPerm.h : 0)]
+      : ["가로 +" + fmtNum(fit.clear.w), "세로 +" + fmtNum(fit.clear.d), "높이 +" + fmtNum(fit.clear.h)];
+
+    var spec = "트렁크 " + fmtNum(trunk.w) + " × " + fmtNum(trunk.d) + " × " + fmtNum(trunk.h) + "cm";
+    if (typeof trunk.openingH === "number" && trunk.openingH < trunk.h - 0.05) {
+      spec += " · 입구 높이 " + fmtNum(trunk.openingH) + "cm";
+    }
+
+    return {
+      carName: trunkLabel,
+      trunkSpec: spec,
+      brand: s.brand + " · " + s.type,
+      model: s.model,
+      verdict: meta.text,
+      verdictKey: meta.cls,
+      carrier: carrier,
+      chipsLine1: line1,
+      chipsLine2: line2,
+      url: SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, ""),
+      note: "접은 유모차를 6방향으로 돌려 계산 · 실제 트렁크와 2~3cm 차이",
+      fileName: shareCardFileName(opts.carId, s.id)
+    };
+  }
+
+  /**
+   * 화면용 SVG 를 <img> 로 그릴 수 있는 형태로 바꾼다.
+   *  - width="100%"(픽셀 없음)는 이미지로 만들 때 0 이 될 수 있어 viewBox 비율로 픽셀 크기를 박는다
+   *  - class/style 은 문서 밖에서 의미가 없으니 지운다
+   *  - 한글 깨짐 방지: 루트 <svg> 에 font-family 를 명시
+   */
+  function svgForRaster(svg, targetW) {
+    if (!svg) return "";
+    var m = /^<svg([^>]*)>/.exec(svg);
+    if (!m) return svg;
+    var attrs = m[1];
+    var vb = /viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/.exec(attrs);
+    var vw = vb ? parseFloat(vb[3]) : 0;
+    var vh = vb ? parseFloat(vb[4]) : 0;
+    if (!(vw > 0 && vh > 0)) return svg;
+    var w = Math.round(targetW && targetW > 0 ? targetW : vw * 2);
+    var h = Math.max(1, Math.round(w * vh / vw));
+    var keep = attrs
+      .replace(/\s(?:class|style|width|height|role)="[^"]*"/g, "")
+      .replace(/\s+/g, " ")
+      .replace(/\s+$/, "");
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"' + keep +
+      ' font-family="' + escAttr(FONT_STACK) + '">' + svg.slice(m[0].length);
+  }
+
+  /** 카드 도면 비율 — 뒤에서 보기/위에서 보기 패널에 맞춰 그릴 크기 계산 */
+  function cardImageFit(imgW, imgH, areaW, areaH) {
+    if (!(imgW > 0 && imgH > 0) || !(areaW > 0 && areaH > 0)) return null;
+    var s = Math.min(areaW / imgW, areaH / imgH);
+    return { w: imgW * s, h: imgH * s };
+  }
+
+  function cardFont(weight, size) {
+    return weight + " " + size + "px " + FONT_STACK;
+  }
+
+  /** 넘치지 않게 글자 크기를 줄여 그린다(제목·모델명이 길 때 잘림 방지) */
+  function cardFitFont(ctx, text, maxW, weight, size, minSize) {
+    var s = size;
+    var min = minSize || 18;
+    ctx.font = cardFont(weight, s);
+    while (s > min && ctx.measureText(text).width > maxW) {
+      s -= 2;
+      ctx.font = cardFont(weight, s);
+    }
+    return s;
+  }
+
+  function cardRoundRect(ctx, x, y, w, h, r) {
+    var rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  /** 알약 모양 칩 한 줄(넘치면 다음 줄) — 그린 뒤 마지막 아래 y 반환 */
+  function drawCardChips(ctx, texts, x, y, maxW, opts) {
+    opts = opts || {};
+    var size = opts.size || 23;
+    var h = opts.h || 46;
+    var gap = opts.gap || 12;
+    var padX = opts.padX || 20;
+    var cx = x;
+    var cy = y;
+    ctx.textAlign = "left";
+    for (var i = 0; i < texts.length; i++) {
+      var label = texts[i];
+      ctx.font = cardFont(600, size);
+      var w = Math.ceil(ctx.measureText(label).width) + padX * 2;
+      if (cx > x && cx + w > x + maxW) { cx = x; cy += h + gap; }
+      cardRoundRect(ctx, cx, cy, w, h, h / 2);
+      ctx.fillStyle = opts.bg || "rgba(10,31,44,.05)";
+      ctx.fill();
+      ctx.strokeStyle = opts.line || "rgba(10,31,44,.10)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = opts.ink || CARD_C.ink2;
+      ctx.textBaseline = "middle";
+      ctx.font = cardFont(600, size);
+      ctx.fillText(label, cx + padX, cy + h / 2 + 1);
+      cx += w + gap;
+    }
+    ctx.textBaseline = "alphabetic";
+    return cy + h;
+  }
+
+  /** 브랜드 마크 — 앱 아이콘(네이비 사각형 + 틸 유모차)을 카드 헤더용으로 */
+  function drawCardLogo(ctx, x, y, s) {
+    var k = s / 24;
+    cardRoundRect(ctx, x, y, s, s, s * 0.26);
+    ctx.fillStyle = "rgba(20,184,166,.16)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(20,184,166,.55)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.strokeStyle = "#7DE3D4";
+    ctx.fillStyle = "#7DE3D4";
+    ctx.lineWidth = Math.max(1.6, 1.9 * k);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x + 4.6 * k, y + 13.4 * k);
+    ctx.lineTo(x + 19.4 * k, y + 13.4 * k);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + 19.4 * k, y + 13.4 * k);
+    ctx.lineTo(x + 19.4 * k, y + 9.2 * k);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + 4.6 * k, y + 13.4 * k);
+    ctx.lineTo(x + 4.6 * k, y + 8.4 * k);
+    ctx.lineTo(x + 9 * k, y + 8.4 * k);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + 8.4 * k, y + 17.2 * k, 2.3 * k, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x + 16.4 * k, y + 17.2 * k, 2.3 * k, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /** 유모차 종류 아이콘을 큰 원형 마크로 — 카드 오른쪽 빈 공간을 채우는 시각 중심 */
+  function drawCardMark(ctx, cx, cy, r, img, tone) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = tone.bg;
+    ctx.fill();
+    ctx.strokeStyle = tone.ring;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    if (img && img.width && img.height) {
+      var box = r * 1.05;
+      ctx.drawImage(img, cx - box / 2, cy - box / 2, box, box);
+    }
+  }
+
+  /** 도면 패널 한 장(제목 + SVG 이미지) */  function drawCardDiagPanel(ctx, x, y, w, h, title, tag, img) {
+    cardRoundRect(ctx, x, y, w, h, 26);
+    var g = ctx.createLinearGradient(x, y, x, y + h);
+    g.addColorStop(0, "#0C2537");
+    g.addColorStop(1, CARD_C.panel);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(47,106,126,.55)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "rgba(216,230,238,.6)";
+    ctx.font = cardFont(700, 23);
+    ctx.fillText(title, x + 26, y + 41);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(147,197,253,.5)";
+    ctx.font = cardFont(600, 18);
+    ctx.fillText(tag, x + w - 26, y + 41);
+
+    var areaX = x + 20, areaY = y + 60, areaW = w - 40, areaH = h - 84;
+    var fitted = img && img.width && img.height ? cardImageFit(img.width, img.height, areaW, areaH) : null;
+    if (fitted) {
+      ctx.drawImage(img, areaX + (areaW - fitted.w) / 2, areaY + (areaH - fitted.h) / 2, fitted.w, fitted.h);
+    }
+    ctx.textAlign = "left";
+  }
+
+  /** 카드 전체를 그린다 (이미지 2장은 이미 로드된 상태) */
+  function paintShareCard(ctx, meta, rearImg, planImg, markImg) {
+    var W = CARD_W, H = CARD_H;
+
+    ctx.fillStyle = CARD_C.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    /* 헤더 */
+    var hg = ctx.createLinearGradient(0, 0, W * 0.75, 330);
+    hg.addColorStop(0, CARD_C.navy);
+    hg.addColorStop(1, CARD_C.navy2);
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, 0, W, 330);
+
+    drawCardLogo(ctx, 58, 54, 60);
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = cardFont(800, 44);
+    ctx.fillText("트렁크핏", 136, 98);
+    ctx.fillStyle = "rgba(216,230,238,.6)";
+    ctx.font = cardFont(600, 21);
+    ctx.fillText("유모차 적재 도면", 138, 128);
+
+    ctx.fillStyle = "#FFFFFF";
+    cardFitFont(ctx, meta.carName, W - 116, 800, 58, 32);
+    ctx.fillText(meta.carName, 58, 226);
+
+    ctx.fillStyle = "#9FB6C4";
+    cardFitFont(ctx, meta.trunkSpec, W - 116, 600, 28, 20);
+    ctx.fillText(meta.trunkSpec, 60, 276);
+
+    /* 유모차 정보 카드 */
+    var px = 50, py = 358, pw = W - 100, ph = 354;
+    cardRoundRect(ctx, px, py, pw, ph, 30);
+    ctx.fillStyle = CARD_C.card;
+    ctx.fill();
+    ctx.strokeStyle = CARD_C.line;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    var ix = px + 36;
+    var tone = CARD_C[meta.verdictKey] || CARD_C.roomy;
+
+    /* 판정 배지 */
+    ctx.font = cardFont(800, 27);
+    var vw = Math.ceil(ctx.measureText(meta.verdict).width) + 52;
+    cardRoundRect(ctx, ix, py + 34, vw, 58, 29);
+    ctx.fillStyle = tone.bg;
+    ctx.fill();
+    ctx.strokeStyle = tone.ring;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = tone.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.font = cardFont(800, 27);
+    ctx.fillText(meta.verdict, ix + 26, py + 34 + 31);
+
+    /* 기내 캐리어 배지 — 켜 둔 경우에만 */
+    if (meta.carrier) {
+      var cx2 = ix + vw + 14;
+      var maxCW = px + pw - 36 - cx2;
+      var cSize = 22;
+      ctx.font = cardFont(700, cSize);
+      while (cSize > 16 && ctx.measureText(meta.carrier.text).width + 44 > maxCW) {
+        cSize -= 1;
+        ctx.font = cardFont(700, cSize);
+      }
+      var cw = Math.ceil(ctx.measureText(meta.carrier.text).width) + 44;
+      if (cw <= maxCW) {
+        cardRoundRect(ctx, cx2, py + 36, cw, 54, 27);
+        ctx.fillStyle = meta.carrier.tone === "fit" ? "#EAF3FB" : "#F1F3F4";
+        ctx.fill();
+        ctx.strokeStyle = meta.carrier.tone === "fit" ? "#B9D3EC" : "#DDE2E5";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = meta.carrier.tone === "fit" ? "#1F5C8B" : CARD_C.muted;
+        ctx.font = cardFont(700, cSize);
+        ctx.fillText(meta.carrier.text, cx2 + 22, py + 36 + 28);
+      }
+    }
+
+    /* 브랜드·모델 */
+    var markR = 86;
+    var markCx = px + pw - 44 - markR;
+    var markCy = py + 196;
+    drawCardMark(ctx, markCx, markCy, markR, markImg, tone);
+
+    var textMaxW = pw - 72 - (markR * 2 + 40);
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = CARD_C.muted2;
+    ctx.font = cardFont(600, 24);
+    cardFitFont(ctx, meta.brand, textMaxW, 600, 24, 18);
+    ctx.fillText(meta.brand, ix, py + 154);
+
+    ctx.fillStyle = CARD_C.ink;
+    cardFitFont(ctx, meta.model, textMaxW, 800, 50, 28);
+    ctx.fillText(meta.model, ix, py + 212);
+
+    /* 접이 크기·무게 / 여유 cm */
+    var chipsBottom = drawCardChips(ctx, meta.chipsLine1, ix, py + 238, textMaxW, {});
+    drawCardChips(ctx, meta.chipsLine2, ix, chipsBottom + 12, textMaxW, {});
+
+    /* 도면 2장 */
+    var dy = 740, dh = 440, gapP = 24;
+    var dpw = Math.floor((W - 100 - gapP) / 2);
+    drawCardDiagPanel(ctx, 50, dy, dpw, dh, "뒤에서 보기", "트렁크 뒤에서", rearImg);
+    drawCardDiagPanel(ctx, 50 + dpw + gapP, dy, dpw, dh, "위에서 보기", "바닥 배치", planImg);
+
+    /* 출처 */
+    ctx.strokeStyle = "rgba(10,31,44,.12)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(50, 1212);
+    ctx.lineTo(W - 50, 1212);
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = CARD_C.ink2;
+    ctx.font = cardFont(800, 30);
+    ctx.fillText(meta.url, W / 2, 1268);
+    ctx.fillStyle = CARD_C.muted2;
+    ctx.font = cardFont(600, 21);
+    ctx.fillText(meta.note, W / 2, 1308);
+    ctx.textAlign = "left";
+  }
+
+  /** SVG 문자열 → 로드된 Image (Blob URL: CORS 오염 없음) */
+  function svgToImage(svg, targetW) {
+    return new Promise(function (resolve, reject) {
+      var text = svgForRaster(svg, targetW);
+      if (!text || typeof Image === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) {
+        reject(new Error("svg-image-unsupported"));
+        return;
+      }
+      var url = URL.createObjectURL(new Blob([text], { type: "image/svg+xml;charset=utf-8" }));
+      var img = new Image();
+      img.onload = function () {
+        try { URL.revokeObjectURL(url); } catch (e) { /* 무시 */ }
+        resolve(img);
+      };
+      img.onerror = function () {
+        try { URL.revokeObjectURL(url); } catch (e) { /* 무시 */ }
+        reject(new Error("svg-image-load"));
+      };
+      img.src = url;
+    });
+  }
+
+  /** 카드 PNG 캔버스 만들기 (Promise<HTMLCanvasElement>) */
+  function renderShareCard(row, opts) {
+    opts = opts || {};
+    if (!row || !row.fit || !opts.trunk || !hasDims(opts.trunk)) {
+      return Promise.reject(new Error("no-fit"));
+    }
+    var trunk = opts.trunk;
+    var meta = shareCardMeta(row, trunk, opts.trunkLabel || "", opts);
+    var carrier = opts.carrier && row.carrier && row.carrier.status === "fit" ? row.carrier : null;
+    var rearSvg = renderRearSVG(trunk, row.stroller, row.fit, { carrier: carrier });
+    var planSvg = renderPlanSVG(trunk, row.stroller, row.fit, { carrier: carrier });
+
+    var canvas = document.createElement("canvas");
+    canvas.width = CARD_W;
+    canvas.height = CARD_H;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return Promise.reject(new Error("no-2d"));
+
+    var fonts = (typeof document !== "undefined" && document.fonts && document.fonts.ready)
+      ? document.fonts.ready : null;
+
+    return Promise.resolve(fonts).catch(function () { return null; }).then(function () {
+      return Promise.all([
+        svgToImage(rearSvg, 900),
+        svgToImage(planSvg, 900),
+        svgToImage(typeIcon(row.stroller.type).replace(/currentColor/g, "#0E7C74"), 240).catch(function () { return null; })
+      ]);
+    }).then(function (imgs) {
+      paintShareCard(ctx, meta, imgs[0], imgs[1], imgs[2]);
+      return canvas;
+    });
+  }
+
+  function cardBlob(canvas) {
+    return new Promise(function (resolve, reject) {
+      if (!canvas || typeof canvas.toBlob !== "function") { reject(new Error("no-toBlob")); return; }
+      try {
+        canvas.toBlob(function (blob) {
+          if (blob) resolve(blob);
+          else reject(new Error("empty-blob"));
+        }, "image/png");
+      } catch (e) { reject(e); }
+    });
+  }
+
+  function downloadBlobFile(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    try { a.click(); } catch (e) { /* 무시 */ }
+    setTimeout(function () {
+      try { document.body.removeChild(a); } catch (e) { /* 무시 */ }
+      try { URL.revokeObjectURL(url); } catch (e) { /* 무시 */ }
+    }, 5000);
+  }
+
+  /** 인앱 웹뷰(미니앱)용 — 새 창에 PNG 를 열어 길게 눌러 저장하게 한다 */
+  function openBlobInNewWindow(blob) {
+    try {
+      if (typeof window === "undefined" || typeof window.open !== "function") return false;
+      var url = URL.createObjectURL(blob);
+      var win = null;
+      try { win = window.open(url, "_blank"); } catch (e) { win = null; }
+      if (win) return true;
+      try { URL.revokeObjectURL(url); } catch (e2) { /* 무시 */ }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /** 공유 시트(모바일) 우선 → 미지원·실패면 다운로드. 사용자가 취소하면 아무것도 하지 않는다 */
+  function shareOrDownloadCard(blob, filename, meta) {
+    var nav = typeof navigator !== "undefined" ? navigator : null;
+    var file = null;
+    try {
+      if (typeof File === "function") file = new File([blob], filename, { type: "image/png" });
+    } catch (e) { file = null; }
+
+    var canFiles = false;
+    if (file && nav && typeof nav.share === "function" && typeof nav.canShare === "function") {
+      try { canFiles = !!nav.canShare({ files: [file] }); } catch (e) { canFiles = false; }
+    }
+    if (!canFiles) {
+      /* 미니앱·인앱 웹뷰(pickle:// 등)는 a[download] 가 막히므로 새 창에 이미지를 열어 준다.
+         로컬 파일(file://)과 웹(http/https)은 그대로 다운로드 */
+      var proto = typeof location !== "undefined" ? String(location.protocol || "") : "https:";
+      var inWebview = !/^https?:$/.test(proto) && proto !== "file:";
+      if (inWebview && openBlobInNewWindow(blob)) return Promise.resolve("window");
+      downloadBlobFile(blob, filename);
+      return Promise.resolve("download");
+    }
+
+    var payload = { files: [file] };
+    if (meta && meta.carName) payload.title = "트렁크핏 · " + meta.carName;
+    if (meta && meta.model) payload.text = meta.model + " 적재 도면";
+
+    return Promise.resolve()
+      .then(function () { return nav.share(payload); })
+      .then(function () { return "share"; })
+      .catch(function (err) {
+        if (err && (err.name === "AbortError" || /abort|cancel/i.test(String(err.name || "") + " " + String(err.message || "")))) {
+          return "cancel";
+        }
+        downloadBlobFile(blob, filename);
+        return "download";
+      });
+  }
+
+  /** 카드 한 장을 PNG 로 만들어 저장/공유한다 */
+  function saveShareImage(row, opts) {
+    opts = opts || {};
+    if (!row || !row.fit || row.fit.status === "unknown") {
+      showToast("이 모델은 판정할 수 없어 이미지를 만들 수 없습니다.");
+      return Promise.resolve(false);
+    }
+    var meta = shareCardMeta(row, opts.trunk, opts.trunkLabel || "", opts);
+    track("save_image", {
+      car_id: opts.carId || "custom",
+      stroller_id: row.stroller.id
+    });
+
+    return renderShareCard(row, opts)
+      .then(cardBlob)
+      .then(function (blob) {
+        return shareOrDownloadCard(blob, meta.fileName, meta).then(function (method) {
+          if (method === "download") showToast("이미지를 저장했습니다 · " + meta.fileName);
+          else if (method === "share") showToast("이미지를 공유했습니다.");
+          else if (method === "window") showToast("이미지를 새 창에 열었습니다. 길게 눌러 저장해 주세요.");
+          return method !== "cancel";
+        });
+      })
+      .catch(function () {
+        showToast("이미지를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        return false;
+      });
+  }
+
+  /** 카드 액션 줄의 이미지 저장 버튼 */
+  function saveImageButtonHTML(s) {
+    return '<button type="button" class="btn--saveimg" data-saveimg="' + s.id + '" data-stroller="' + s.id +
+      '" aria-label="' + escAttr(s.brand + " " + s.model + " 적재 도면을 PNG 이미지로 저장") + '">' +
+      '<span class="btn--saveimg__ico" aria-hidden="true">' + imageIcon() + '</span>이미지 저장</button>';
+  }
+
   /* ---------------- 공유 텍스트 ---------------- */
 
   var SITE_URL = "https://listen-drim.github.io/trunk-fit/";
@@ -1295,6 +1864,15 @@
       '<path d="M3.6 15.2v-5h5.2a5.6 5.6 0 0 1 5.6 5" />' +
       '<circle cx="7.4" cy="18.4" r="2.5" />' +
       '<circle cx="14.2" cy="18.4" r="2.5" />' +
+      "</svg>";
+  }
+
+  function imageIcon() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="3.2" y="4.8" width="17.6" height="14.4" rx="2.8" />' +
+      '<circle cx="8.6" cy="9.9" r="1.7" />' +
+      '<path d="M4.2 16.6l4.6-4.2 3.4 3 3.1-2.6 4.7 4.1" />' +
       "</svg>";
   }
 
@@ -1737,6 +2315,7 @@
       "</div>" +
       '<div class="stroller__actions">' +
         coupangButtonHTML(s) +
+        saveImageButtonHTML(s) +
         '<details class="note"><summary>상세·출처</summary>' +
           "<p>" + escapeHtml(s.note) + "</p>" +
           '<p>출처: <a href="' + s.source.url + '" target="_blank" rel="noopener noreferrer">' +
@@ -1927,6 +2506,17 @@
     els.carInfo.hidden = true;
     renderResults();
     scrollToResults();
+  }
+
+  /** 화면에 그려진 결과에서 유모차 id 로 행을 찾는다(베스트 매치 포함) */
+  function findRow(strollerId) {
+    var res = state.results;
+    if (!res || !strollerId) return null;
+    var all = res.roomy.concat(res.tight, res.no, res.unknown);
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].stroller && all[i].stroller.id === strollerId) return all[i];
+    }
+    return null;
   }
 
   function shareText() {
@@ -2191,6 +2781,23 @@
     });
 
     els.results.addEventListener("click", function (e) {
+      var saveBtn = e.target.closest(".btn--saveimg");
+      if (saveBtn) {
+        var saveRow = findRow(saveBtn.getAttribute("data-stroller"));
+        if (!saveRow) {
+          showToast("결과를 다시 불러온 뒤 시도해 주세요.");
+          return;
+        }
+        if (saveBtn.disabled) return;
+        saveBtn.disabled = true;
+        saveShareImage(saveRow, {
+          trunk: state.trunk,
+          trunkLabel: state.trunkLabel,
+          carId: state.carId,
+          carrier: state.carrier
+        }).then(function () { saveBtn.disabled = false; });
+        return;
+      }
       var moreBtn = e.target.closest(".btn--more");
       if (moreBtn) {
         state.expanded = true;
@@ -2339,6 +2946,18 @@
     fmtNum: fmtNum,
     fmtPrice: fmtPrice,
     track: track,
+    /* PNG 저장·공유 카드 */
+    CARD_W: CARD_W,
+    CARD_H: CARD_H,
+    FONT_STACK: FONT_STACK,
+    shareCardMeta: shareCardMeta,
+    shareCardFileName: shareCardFileName,
+    svgForRaster: svgForRaster,
+    cardImageFit: cardImageFit,
+    renderShareCard: renderShareCard,
+    saveShareImage: saveShareImage,
+    saveImageButtonHTML: saveImageButtonHTML,
+    shareOrDownloadCard: shareOrDownloadCard,
     coupangButtonHTML: coupangButtonHTML,
     availabilityBadgeHTML: availabilityBadgeHTML,
     strollerCardHTML: strollerCardHTML

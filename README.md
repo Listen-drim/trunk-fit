@@ -24,12 +24,12 @@ v3의 핵심은 **트렁크 뒤에서 실제로 본 적재 모습(Rear View)** �
 | `styles.css` | 디자인 시스템 (딥네이비·틸 + 오프화이트, 라이트/다크 대응) |
 | `app.js` | 판정 로직(6방향 회전·개구부·캐리어) + 도면 SVG 생성기 + UI |
 | `data.js` | 차종 45종 · 유모차 29종 데이터 + 출처 |
-| `test.js` | 데이터 무결성·판정·캐리어·도면·쿠팡 링크·공유 텍스트 자동 검사 (866개 체크) |
-| `test-dom.js` | 실제 화면 동작 검사 (jsdom, 163개 체크) |
+| `test.js` | 데이터 무결성·판정·캐리어·도면·쿠팡 링크·공유 텍스트·PNG 카드 자동 검사 (924개 체크) |
+| `test-dom.js` | 실제 화면 동작 검사 (jsdom, 186개 체크 — PNG 저장은 canvas 스텁으로 실제 경로 검증) |
 | `og-image.png` | 공유 미리보기 카드 1200×630 (카톡·슬랙·X) |
 | `tools/og-diagrams.js` · `tools/make-og-image.py` | `og-image.png` 재생성 (app.js 도면 렌더러 → resvg) |
 | `tools/make-rear-shot.js` | 결과 카드의 "뒤에서 보기" 패널을 SVG로 뽑는 렌더러(스크린샷용) |
-| `shots/` | v3 도면 미리보기 PNG (`trunkfit_v3_rear.png` — 스포티지+폭스5, `trunkfit_v3_rear_sedan.png` — 모델3+익스플로리X, `trunkfit_v3_top*.png` — 같은 카드의 위에서 보기. headless Chromium 390px 실제 캡처) |
+| `shots/` | v3 도면 미리보기 PNG (`trunkfit_v3_rear.png` — 스포티지+폭스5, `trunkfit_v3_rear_sedan.png` — 모델3+익스플로리X, `trunkfit_v3_top*.png` — 같은 카드의 위에서 보기. headless Chromium 390px 실제 캡처) · `trunkfit_v3_share_card.png` — 실제 생성된 공유 카드 PNG(1080×1350) |
 
 열어보는 방법: `index.html`을 브라우저로 열면 바로 동작합니다(빌드 없음).
 로컬 서버를 쓰려면 `python3 -m http.server 8000` 후 `http://localhost:8000`.
@@ -136,6 +136,20 @@ v3의 핵심은 **트렁크 뒤에서 실제로 본 적재 모습(Rear View)** �
 - **쿠팡 링크 `rel`**: `noopener noreferrer` → `noopener`. `noreferrer`는 리퍼러까지 지워 데스크탑에서 쿠팡 첫 접속이 봇 요청처럼 보일 수 있어, 새 탭 보안(`noopener`)만 남겼습니다. 카드의 출처 링크·차량 정보 출처 링크는 `noopener noreferrer` 유지.
 - **검증**: 라이브(데스크탑)에서 스포티지(NQ5) 선택 후 첫 카드의 `상세·출처`를 클릭 — `flex-wrap: wrap` 적용, 열린 상세가 버튼 아래(y 504px, 버튼 bottom 494px)에서 시작하고 폭 646px(액션 줄 전체), 카드 밖 잘림·가로 오버플로 없음. 스크린샷 `browser/trunkfit-detail-open.png`.
 - **테스트**: `test-dom.js` 4건 추가(쿠팡 버튼 `rel`이 정확히 `noopener`, `.stroller__actions`의 `flex-wrap: wrap`, `.note[open]`의 `flex: 1 1 100%`·`order`). 전체 `test.js` 869 · `test-dom.js` 168 통과.
+
+**⑦ v3.4 — 도면 PNG 이미지 저장·공유 카드 (2026-12-17)**
+
+- **각 결과 카드에 `이미지 저장` 버튼**(아이콘 + 짧은 글자): `.stroller__actions`에서 `쿠팡 최저가 보기` → `이미지 저장` → `상세·출처` 순으로 놓고, 390px에서도 한 줄(157+106+61px)로 들어갑니다. 좁은 화면에서는 `flex-wrap`으로 자연스럽게 다음 줄로 내려갑니다.
+- **외부 라이브러리 없이 Canvas 2D로 1080 × 1350 PNG 생성**(`renderShareCard()`):
+  - 상단: `트렁크핏` 로고·타이틀 + 차량명 + `트렁크 105 × 100 × 55cm`(개구부가 낮은 차는 `· 입구 높이 39cm`까지)
+  - 중단: 판정 배지(`여유 적재`/`딱 맞음`/`적재 불가`) + 기내 캐리어 동시 적재 배지(토글 켜져 있을 때) + 브랜드·모델 + 유형 아이콘 + `접었을 때 44 × 18 × 52cm`·`6.2kg`·가로/세로/높이 여유 칩
+  - 메인: 화면과 똑같은 `renderRearSVG()`(뒤에서 보기) · `renderPlanSVG()`(위에서 보기) 결과를 나란히. 인라인 SVG → Blob URL → `Image` → `ctx.drawImage`라 외부 이미지가 없어 **canvas가 오염되지 않고**, `svgForRaster()`가 `width="100%"`를 viewBox 비율의 픽셀 크기(900px)로 바꿔 선명하게 그립니다.
+  - 하단: `listen-drim.github.io/trunk-fit` + `6방향으로 돌려 계산 · 실제 트렁크와 2~3cm 차이`
+- **한글 깨짐 방지**: `<img>`로 그린 SVG는 페이지 웹폰트를 쓰지 못하므로 `svgForRaster()`가 루트 `<svg>`에 `font-family`(Pretendard → Apple SD Gothic Neo → Malgun Gothic → Noto Sans KR)를 박습니다. 글자는 Canvas 2D로 그려 길면 자동으로 크기를 줄입니다(`cardFitFont`).
+- **저장/공유**: `canvas.toBlob('image/png')` → `trunkfit-{carId}-{strollerId}.png` → ① `navigator.canShare({files})` 지원 기기는 **OS 공유 시트**(카카오톡·에어드롭, 취소하면 아무것도 하지 않음) ② 미지원·데스크탑은 **즉시 다운로드** ③ 미니앱 웹뷰(`pickle://` 등)는 `a[download]`가 막히므로 **새 창에 PNG를 열어** 길게 눌러 저장. 생성 중에는 버튼을 잠그고, 실패하면 안내 토스트.
+- **계측**: `save_image` 이벤트(`{ car_id, stroller_id }`) 전송(gtag가 있을 때만).
+- **검증**: 실제 페이지에서 버튼을 눌러 **내려받은 PNG를 눈으로 확인** — 차량명·판정·칩·도면 2장·출처가 겹침·잘림·한글 깨짐 없이 1080×1350(283KB)로 생성. 샘플 `shots/trunkfit_v3_share_card.png`(아반떼 CN7 + 요요3), 적재 불가(레이 + 폭스5)·딱 맞음(모닝 + 폭스5)·개구부 경고(모델 3)·긴 이름(스포티지 QL + 멜리오 카본 4.0) 카드도 같은 방식으로 확인.
+- **테스트**: `test.js` 55건 추가(카드 문구·파일명·불가/딱맞음/개구부 케이스·전 조합 1,247카드 NaN 0건·`svgForRaster` 비율·글꼴·`canvas.toBlob`·`canShare`·`AbortError`·버튼 마크업 순서) · `test-dom.js` 18건 추가(canvas를 스텁해 버튼 클릭 → `save_image` 이벤트·PNG 다운로드 파일명·공유 시트 전달·취소 무시까지 실제 경로 검증). 전체 `test.js` 924 · `test-dom.js` 186 통과.
 
 ---
 
@@ -276,11 +290,11 @@ v3의 핵심은 **트렁크 뒤에서 실제로 본 적재 모습(Rear View)** �
 
 ```
 $ node test.js
-통과 866 / 실패 0
+통과 924 / 실패 0
 모든 검사 통과 ✅
 
 $ NODE_PATH=<jsdom 경로> node test-dom.js
-DOM 테스트: 통과 163 / 실패 0
+DOM 테스트: 통과 186 / 실패 0
 DOM 동작 검증 통과 ✅
 ```
 
@@ -293,7 +307,8 @@ DOM 동작 검증 통과 ✅
   코멘트·공유 텍스트, **쿠팡 파트너스 딥링크**(29종 전부 `https://link.coupang.com/a/...` 형식·중복 없음·검색어 보유, 카드가 앵커 href로 렌더)
 - `test-dom.js` — 차종 선택 → 요약·도면 렌더, 도면 SVG 문법(jsdom 파서), **뒤/위 슬라이드·탭·점 전환**, 캐리어 토글 on/off,
   캐리어 필터, 유형 필터, 직접 입력, 범위 밖 입력 안내, 일부 치수 미확인 차종, 개구부 경고,
-  클립보드 차단 환경에서 공유 폴백 박스, **쿠팡 링크 앵커**(href=딥링크·`target=_blank`·`rel=noopener`), 대가성 문구 확정본, CSS 균형·스크롤 스냅·safe-area·Pretendard·`data-wide`
+  클립보드 차단 환경에서 공유 폴백 박스, **쿠팡 링크 앵커**(href=딥링크·`target=_blank`·`rel=noopener`), 대가성 문구 확정본, CSS 균형·스크롤 스냅·safe-area·Pretendard·`data-wide`,
+  **도면 PNG 저장**(카드마다 버튼·접근성 라벨·액션 순서, canvas 스텁으로 클릭 → `save_image` 이벤트·다운로드 파일명·공유 시트에 PNG 파일 전달·공유 취소는 조용히 무시)
 
 차종별 적재 가능 수(여유/딱 맞음/불가 · 캐리어 동시 적재 가능) 예시:
 

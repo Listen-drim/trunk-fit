@@ -1099,6 +1099,33 @@ input:focus, select:focus { border-color: var(--teal); }
 }
 .btn--coupang--off span { color: var(--muted-2); }
 
+/* 도면 PNG 저장 — 쿠팡 버튼 옆의 짧은 아이콘+글자 버튼 */
+.btn--saveimg {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--line-strong);
+  background: var(--teal-soft);
+  color: var(--teal-ink);
+  border-radius: 12px;
+  padding: 10px 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, opacity .15s ease;
+}
+.btn--saveimg:hover { background: #d6ebe7; border-color: var(--muted-2); }
+.btn--saveimg:focus-visible { outline: 2px solid var(--teal-bright); outline-offset: 2px; }
+.btn--saveimg:disabled { opacity: .55; cursor: default; }
+.btn--saveimg__ico { display: inline-flex; }
+.btn--saveimg__ico svg { width: 14px; height: 14px; display: block; }
+@media (max-width: 380px) {
+  .btn--saveimg { padding: 10px 9px; font-size: 12px; }
+}
+
 .note { flex: 0 0 auto; position: relative; }
 .note summary {
   list-style: none;

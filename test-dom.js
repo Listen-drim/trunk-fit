@@ -493,11 +493,106 @@ setTimeout(() => {
       dom2.window.close();
     }
 
-    console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
-    if (fail) {
-      failures.forEach((f) => console.log("  - " + f));
-      process.exit(1);
-    }
-    console.log("DOM 동작 검증 통과 ✅");
+    /* ---------- 도면 PNG 저장 (Canvas 스텁으로 실제 경로 실행) ---------- */
+    (async () => {
+      const saveButtons = qsa(".btn--saveimg");
+      check("카드마다 이미지 저장 버튼", saveButtons.length === qsa(".stroller").length,
+        saveButtons.length + "/" + qsa(".stroller").length);
+      check("이미지 저장 버튼 접근성 라벨", saveButtons.every((b) => /PNG 이미지로 저장/.test(b.getAttribute("aria-label") || "")));
+      check("이미지 저장 버튼 data-stroller", saveButtons.every((b) => !!b.dataset.stroller));
+      check("액션 줄 순서: 쿠팡 → 이미지 저장 → 상세·출처", (() => {
+        const acts = qsa(".stroller__actions")[0];
+        if (!acts || acts.children.length < 3) return false;
+        return /btn--coupang/.test(acts.children[0].className) &&
+          /btn--saveimg/.test(acts.children[1].className) &&
+          /note/.test(acts.children[2].className);
+      })(), qsa(".stroller__actions")[0] &&
+        Array.from(qsa(".stroller__actions")[0].children).map((c) => c.className).join(" | "));
+
+      /* jsdom 에는 canvas 구현이 없어 2D 컨텍스트·toBlob·Image·URL 을 스텁한다 */
+      let drawCount = 0;
+      const fakeCtx = new Proxy({}, {
+        get(_t, key) {
+          if (key === "measureText") return (text) => ({ width: String(text).length * 9 });
+          if (key === "createLinearGradient") return () => ({ addColorStop() {} });
+          if (key === "drawImage") return () => { drawCount++; };
+          return () => {};
+        },
+        set() { return true; }
+      });
+      const downloads = [];
+      win.HTMLCanvasElement.prototype.getContext = function () { return fakeCtx; };
+      win.HTMLCanvasElement.prototype.toBlob = function (cb) {
+        cb(new win.Blob(["png"], { type: "image/png" }));
+      };
+      win.HTMLAnchorElement.prototype.click = function () { downloads.push(this.download); };
+      win.URL.createObjectURL = () => "blob:mock";
+      win.URL.revokeObjectURL = () => {};
+      win.Image = class {
+        constructor() { this.width = 900; this.height = 520; }
+        set src(_v) { setTimeout(() => { if (this.onload) this.onload(); }, 0); }
+      };
+
+      const hero = doc.querySelector(".stroller--hero .btn--saveimg");
+      check("베스트 매치 카드에도 이미지 저장 버튼", !!hero);
+      const heroId = hero.dataset.stroller;
+      const gtagBefore = Array.from(win.dataLayer || [])
+        .filter((a) => a[0] === "event" && a[1] === "save_image").length;
+
+      click(hero);
+      check("저장 중에는 버튼이 잠긴다", hero.disabled === true);
+
+      await new Promise((r) => setTimeout(r, 500));
+
+      const saveEv = Array.from(win.dataLayer || [])
+        .filter((a) => a[0] === "event" && a[1] === "save_image")
+        .map((a) => a[2] || {});
+      check("save_image 이벤트 1회", saveEv.length === gtagBefore + 1, saveEv.length + "회");
+      check("save_image 파라미터(car_id·stroller_id)", saveEv.length > 0 &&
+        saveEv[saveEv.length - 1].car_id === "sportage-nq5" && saveEv[saveEv.length - 1].stroller_id === heroId,
+        JSON.stringify(saveEv[saveEv.length - 1]));
+      check("도면 2장을 캔버스에 그림", drawCount >= 2, drawCount + "장");
+      check("PNG 다운로드 파일명", /^trunkfit-sportage-nq5-[a-z0-9-]+\.png$/.test(downloads[0] || ""), downloads[0]);
+      check("저장 토스트", /이미지를 저장했습니다/.test($("toast").textContent), $("toast").textContent);
+      check("저장 후 버튼 다시 활성", hero.disabled === false);
+      check("오류 토스트 없음", !/만들지 못했습니다/.test($("toast").textContent), $("toast").textContent);
+
+      /* 공유 시트가 파일 공유를 지원하는 기기: 다운로드 대신 navigator.share */
+      let sharedPayload = null;
+      Object.defineProperty(win.navigator, "canShare", { value: () => true, configurable: true });
+      Object.defineProperty(win.navigator, "share", {
+        value: (payload) => { sharedPayload = payload; return Promise.resolve(); },
+        configurable: true
+      });
+      const dlBefore = downloads.length;
+      click(doc.querySelector(".stroller--hero .btn--saveimg"));
+      await new Promise((r) => setTimeout(r, 500));
+      check("공유 시트로 PNG 파일 전달", !!sharedPayload && Array.isArray(sharedPayload.files) &&
+        sharedPayload.files.length === 1 && /^trunkfit-sportage-nq5-/.test(sharedPayload.files[0].name) &&
+        sharedPayload.files[0].type === "image/png",
+        sharedPayload && sharedPayload.files ? sharedPayload.files[0].name : "none");
+      check("공유 성공 시 다운로드는 하지 않음", downloads.length === dlBefore, downloads.length + "회");
+      check("공유 성공 토스트", /이미지를 공유했습니다/.test($("toast").textContent), $("toast").textContent);
+
+      /* 공유 취소(AbortError)는 조용히 무시 — 다운로드도 오류 토스트도 없음 */
+      Object.defineProperty(win.navigator, "share", {
+        value: () => Promise.reject(Object.assign(new Error("cancelled"), { name: "AbortError" })),
+        configurable: true
+      });
+      const dlCancel = downloads.length;
+      $("toast").textContent = "";
+      click(doc.querySelector(".stroller--hero .btn--saveimg"));
+      await new Promise((r) => setTimeout(r, 500));
+      check("공유 취소는 다운로드도 하지 않음", downloads.length === dlCancel);
+      check("공유 취소는 오류 토스트도 없음", !/만들지 못했습니다/.test($("toast").textContent), $("toast").textContent);
+
+      console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
+      if (fail) {
+        failures.forEach((f) => console.log("  - " + f));
+        process.exit(1);
+      }
+      console.log("DOM 동작 검증 통과 ✅");
+      process.exit(0);
+    })();
   }, 80);
 }, 150);
