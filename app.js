@@ -996,7 +996,9 @@
     out.push('<linearGradient id="' + shellId + '" x1="0.1" y1="0" x2="0.6" y2="1">' +
       '<stop offset="0" stop-color="' + CARC.bodyHi + '"/><stop offset="0.5" stop-color="' + CARC.bodyMid + '"/>' +
       '<stop offset="1" stop-color="' + CARC.bodyLo + '"/></linearGradient>');
-    out.push('<linearGradient id="' + studioId + '" x1="0" y1="0" x2="0.3" y2="1">' +
+    /* 패널 CSS 그라디언트(--studio-1→--studio-2, 세로)와 같은 방향·같은 색으로 맞춰
+       도면 사각형 경계가 이음선처럼 보이지 않게 한다 (v3.16 마무리) */
+    out.push('<linearGradient id="' + studioId + '" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="' + DIAG.studioTop + '"/><stop offset="1" stop-color="' + DIAG.studioBot + '"/></linearGradient>');
     out.push('<linearGradient id="' + seatId + '" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="' + CARC.charcoalHi + '"/><stop offset="0.6" stop-color="' + CARC.charcoal + '"/>' +
@@ -1006,7 +1008,8 @@
     out.push("</defs>");
 
     /* 스튜디오 라이트 배경 — 흰 카드 위에 놓이는 밝은 도면 */
-    out.push('<rect x="0" y="0" width="' + f(vw) + '" height="' + f(vh) + '" fill="url(#' + studioId + ')" data-el="studio"/>');
+    /* 배경은 패널 CSS 그라디언트에 맡긴다 — 사각형을 칠하면 도면 경계에 이음선이 생긴다 */
+    out.push('<rect x="0" y="0" width="' + f(vw) + '" height="' + f(vh) + '" fill="none" data-el="studio"/>');
 
     /* 차체 외곽(펜더·측면 라인·뒷범퍼) — 바닥 rect 보다 뒤에 깔리는 배경 레이어 */
     var ill = planIllustration(trunk, {
@@ -2180,7 +2183,7 @@
 
     out.push("<defs>");
     /* 스튜디오 라이트 배경 — 흰 카드 위에 놓이는 밝은 도면 */
-    out.push('<linearGradient id="' + idStudio + '" x1="0" y1="0" x2="0.3" y2="1">' +
+    out.push('<linearGradient id="' + idStudio + '" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="' + DIAG.studioTop + '"/><stop offset="1" stop-color="' + DIAG.studioBot + '"/></linearGradient>');
     /* 펄화이트 차체 */
     out.push('<linearGradient id="' + idBody + '" x1="0.05" y1="0" x2="0.55" y2="1">' +
@@ -2236,7 +2239,7 @@
     out.push("</defs>");
 
     /* 스튜디오 바닥 — 밝은 배경 + 차체 아래 부드러운 그림자 */
-    out.push('<rect x="0" y="0" width="' + f(vw) + '" height="' + f(vh) + '" fill="url(#' + idStudio + ')" data-el="studio"/>');
+    out.push('<rect x="0" y="0" width="' + f(vw) + '" height="' + f(vh) + '" fill="none" data-el="studio"/>');
     var bodyL = -bst.side, bodyR = round1(drawW + bst.side);
     out.push('<ellipse cx="' + f(X((bodyL + bodyR) / 2)) + '" cy="' + f(fy(yBot) + 4) + '" rx="' + f((bodyR - bodyL) * 0.52 * s) +
       '" ry="' + f(Math.max(3, 5 * s)) + '" fill="rgba(15,23,42,.10)" data-el="ground-shadow"/>');
