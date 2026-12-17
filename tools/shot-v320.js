@@ -126,7 +126,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   report.viewKeptTop = await page.evaluate(() => document.querySelector(".stroller--hero .diag-slides").getAttribute("data-view"));
   report.rearShot = await shot("v320-05-rear-pose-auto.png");
 
-  /* 추가 9 — 목록 모든 카드의 자세·회전 줄(compact 포함) */
+  /* 추가 9 — 목록 모든 카드의 자세·회전 줄(compact 포함): 검색을 풀어 전체 목록에서 확인 */
+  await page.evaluate(() => {
+    const s = document.getElementById("stroller-search");
+    s.value = "";
+    s.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await wait(900);
   report.cards = await page.evaluate(() => Array.from(document.querySelectorAll(".diag-panel")).map((panel) => {
     const row = panel.querySelector(".posepick");
     const chips = row ? Array.from(row.querySelectorAll(".posechip")) : [];
@@ -139,15 +145,17 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     };
   }));
 
-  /* 목록 카드에서 바로 자세를 바꿔 본다 */
+  /* 목록(2번째) 카드에서 바로 자세를 바꿔 본다 */
   report.listPose = await page.evaluate(() => {
     const panel = document.querySelectorAll(".diag-panel")[1];
+    if (!panel) return false;
     panel.querySelector('[data-pose="upright"]').click();
     return true;
   });
   await wait(700);
   report.listPoseState = await page.evaluate(() => {
     const panel = document.querySelectorAll(".diag-panel")[1];
+    if (!panel) return null;
     const g = panel.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
     return {
       active: panel.querySelector('[data-pose="upright"]').classList.contains("is-active"),
@@ -163,8 +171,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   report.listShot = await shot("v320-06-list-pose-row.png");
 
   await page.evaluate(() => {
-    const tabs = document.querySelectorAll('.stroller--hero .diag-tab[data-view="top"]');
-    tabs.forEach((t) => t.click());
+    document.querySelectorAll('.diag-tab[data-view="top"]').forEach((t) => t.click());
   });
   await wait(700);
   await page.evaluate(() => {
@@ -174,7 +181,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(400);
   report.listTopShot = await shot("v320-07-list-top.png");
 
-  report.errors = errors;
+  report.errors = errors;  report.errors = errors;
   fs.writeFileSync(path.join(OUT, "v320-report.json"), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   await browser.close();
