@@ -812,35 +812,34 @@ input[type="number"] { -moz-appearance: textfield; }
 }
 .diag__legend {
   display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0 9px;
   font-size: 10px;
   line-height: 1.15;
   color: rgba(216, 230, 238, .78);
   min-width: 0;
+  overflow: hidden;
 }
-/* 범례는 390px 에서도 마지막 항목(휠하우스)만 홀로 떨어지지 않게 두 줄로 나눠 묶는다 */
-.lgrow {
+/* 범례는 핵심 3개만 한 줄로 — 줄바꿈 그룹(.lgrow) 없이 낱개 항목으로 놓는다 */
+.lg-item {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 3px;
+  gap: 3px;
+  white-space: nowrap;
   min-width: 0;
 }
 .lg {
   display: inline-block;
   width: 8px; height: 8px;
   border-radius: 2px;
-  margin-left: 4px;
+  margin-left: 0;
   flex: 0 0 auto;
 }
-.lgrow > .lg:first-child { margin-left: 0; }
 .lg--stroller { background: rgba(52, 211, 153, .35); border: 1px solid #34d399; }
 .lg--buffer { background: rgba(251, 146, 60, .18); border: 1px dashed #fb923c; }
-.lg--free { background: rgba(255, 255, 255, .05); border: 1px dashed rgba(126, 157, 173, .8); }
 .lg--carrier { background: rgba(147, 197, 253, .2); border: 1px dashed #93c5fd; }
-.lg--arch { background: rgba(44, 108, 136, .6); border: 1px solid rgba(147, 197, 253, .5); }
 
 .diag-panel__body {
   display: flex;
@@ -865,6 +864,7 @@ input[type="number"] { -moz-appearance: textfield; }
 .diag { width: 100%; height: auto; }
 .diag--side { width: 100%; }
 
+/* 도면 아래 한 줄 요약 — 가로 여유·세로 여유·높이 여유를 한 줄로 (v3.14) */
 .dchiprow {
   display: flex;
   flex-wrap: wrap;
@@ -873,6 +873,34 @@ input[type="number"] { -moz-appearance: textfield; }
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, .09);
 }
+.dchiprow--sum {
+  flex-wrap: nowrap;
+  margin-top: 6px;
+  padding-top: 6px;
+  overflow: hidden;
+}
+.dsum {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 0 5px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  color: rgba(219, 232, 240, .82);
+  white-space: nowrap;
+}
+.dsum__lead {
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: #a7f3d0;
+}
+.dsum--tight .dsum__lead { color: #fdba74; }
+.dsum--no .dsum__lead { color: #fecdd3; }
+.dsum__sep { color: rgba(216, 230, 238, .4); }
+.dsum__unit { color: rgba(216, 230, 238, .6); }
+.dsum__note { color: rgba(216, 230, 238, .55); font-weight: 500; }
 .dchip {
   font-size: 11px;
   font-weight: 600;
@@ -883,6 +911,13 @@ input[type="number"] { -moz-appearance: textfield; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* 한 줄 요약 안의 항목은 알약 배경 없이 글자만 */
+.dchip--sum {
+  background: none;
+  border-radius: 0;
+  padding: 0;
+  color: rgba(219, 232, 240, .8);
+}
 .dchip b { font-weight: 700; color: #a7f3d0; margin-left: 1px; }
 .dchip--no b { color: #fecdd3; }
 .dchip--cargo b { font-weight: 700; color: #bfdbfe; }
@@ -892,6 +927,13 @@ input[type="number"] { -moz-appearance: textfield; }
   box-shadow: inset 0 0 0 1px rgba(251, 146, 60, .48);
 }
 .dchip.chip--tight b { color: #fdba74; }
+/* 빠듯한 변은 배경 없이 주황 글씨만 (한 줄 요약) */
+.dchip--sum.chip--tight {
+  background: none;
+  box-shadow: none;
+  color: #fdba74;
+}
+.dchip--sum.chip--no { color: #fecdd3; }
 
 /* ---------- 캐리어 배지 ---------- */
 

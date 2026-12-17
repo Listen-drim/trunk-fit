@@ -793,6 +793,13 @@
     out.push('<rect x="' + f(bx) + '" y="' + f(by) + '" width="' + f(fw) + '" height="' + f(fd) +
       '" rx="3" fill="url(#' + gridId + ')" />');
 
+    /* 트렁크 입구 실(문턱) 트림 + 래치 힌트 — 뒤에서 보기와 같은 톤의 일러스트 디테일 */
+    var sillH = Math.min(5.5, fd * 0.1);
+    out.push('<rect x="' + f(bx) + '" y="' + f(by + fd - sillH) + '" width="' + f(fw) + '" height="' + f(sillH) +
+      '" rx="2" fill="rgba(6,18,26,.5)" stroke="rgba(147,197,253,.16)" stroke-width="0.7" data-el="plan-sill"/>');
+    out.push('<rect x="' + f(bx + fw / 2 - 5) + '" y="' + f(by + fd - sillH * 0.62) + '" width="10" height="' + f(Math.max(2, sillH * 0.34)) +
+      '" rx="1.2" fill="rgba(206,236,250,.22)" data-el="plan-latch"/>');
+
     /* 휠하우스 돌출 음영 — 바닥 좌우 가장자리를 따라 */
     if (aw > 0) {
       [true, false].forEach(function (isLeft) {
@@ -1056,6 +1063,86 @@
     kei: { ko: "경차", label: "해치", radius: 2.6 }
   };
 
+  /*
+   * 차체 타입 5종 — 실제 차의 뒷모습은 차급마다 다릅니다.
+   *   세단(해치백·왜건 포함) / 소형 SUV / 중형·대형 SUV / MPV / 경차
+   * data.js 의 차급(segment)을 먼저 쓰고, 차급이 없는 직접 입력 차량은 트렁크 높이(h)로 추정합니다.
+   * 여기 값들은 모두 배경 일러스트용 비율·cm 이며, 실측 적재 좌표(캐비티·유모차 박스·점선 버퍼)와는
+   * 무관합니다. 적재 판정·치수는 data.js 실측값만 씁니다.
+   */
+  var REAR_BODY_STYLE = {
+    /* 세단 — 낮은 트렁크 리드, 완만한 리어 글래스, 가로로 긴 테일램프, 크롬 범퍼 라인 */
+    sedan: {
+      ko: "세단", label: "트렁크 리드",
+      side: 12, roof: 9, bumper: 7,
+      roofInset: 8, topR: 11, botR: 4, shoulderY: 0.54,
+      glass: { inset: 3, topInset: 15 },
+      lamp: { kind: "wide", h: 9.5, y: 0.24 },
+      seat: { rows: 3, top: 0.76, head: 0.10, split: 0.6, matFar: 0.40 },
+      bumperKind: "chrome"
+    },
+    /* 소형 SUV — 볼륨감 있는 테일게이트, 세로형 램프, 검은 클래딩 범퍼 */
+    suvS: {
+      ko: "소형 SUV", label: "테일게이트",
+      side: 11, roof: 9.5, bumper: 8,
+      roofInset: 5, topR: 7.5, botR: 5, shoulderY: 0.5,
+      glass: { inset: 1, topInset: 8 },
+      lamp: { kind: "tall", h: 0.30, y: 0.34 },
+      seat: { rows: 3, top: 0.78, head: 0.11, split: 0.6, matFar: 0.36 },
+      bumperKind: "clad"
+    },
+    /* 중형·대형 SUV — 넓고 각진 테일게이트, 큰 세로 램프, 높은 범퍼 */
+    suvM: {
+      ko: "중형 SUV", label: "테일게이트",
+      side: 12, roof: 10, bumper: 9,
+      roofInset: 4, topR: 6, botR: 6, shoulderY: 0.48,
+      glass: { inset: 1, topInset: 6 },
+      lamp: { kind: "tall", h: 0.34, y: 0.30 },
+      seat: { rows: 3, top: 0.80, head: 0.11, split: 0.6, matFar: 0.34 },
+      bumperKind: "clad"
+    },
+    /* MPV — 박스형 차체, 거의 수직인 리어 글래스, 세로 바로 긴 램프, 낮은 적재 턱 */
+    van: {
+      ko: "MPV", label: "테일게이트",
+      side: 10, roof: 11, bumper: 7,
+      roofInset: 2.5, topR: 4, botR: 4.5, shoulderY: 0.46,
+      glass: { inset: 0.5, topInset: 3 },
+      lamp: { kind: "bar", h: 0.46, y: 0.26 },
+      seat: { rows: 3, top: 0.82, head: 0.11, split: 0.6, matFar: 0.30 },
+      bumperKind: "low"
+    },
+    /* 경차 — 짧고 둥근 해치, 작고 둥근 램프, 짧은 범퍼 */
+    kei: {
+      ko: "경차", label: "해치",
+      side: 9, roof: 8, bumper: 6.5,
+      roofInset: 3, topR: 6.5, botR: 5, shoulderY: 0.52,
+      glass: { inset: 0.5, topInset: 5 },
+      lamp: { kind: "round", h: 0.26, y: 0.36 },
+      seat: { rows: 2, top: 0.76, head: 0.11, split: 0.5, matFar: 0.40 },
+      bumperKind: "round"
+    }
+  };
+
+  /** 차급(segment) → 차체 타입 5종 */
+  function bodyTypeFor(trunk) {
+    trunk = trunk || {};
+    var seg = String(trunk.segment == null ? "" : trunk.segment);
+    if (seg.indexOf("경차") !== -1) return "kei";
+    if (seg.indexOf("MPV") !== -1 || seg.indexOf("미니밴") !== -1 || seg.indexOf("밴") !== -1) return "van";
+    if (seg.indexOf("SUV") !== -1 || seg.indexOf("RV") !== -1) {
+      return (seg.indexOf("소형") !== -1 || seg.indexOf("준중형") !== -1) ? "suvS" : "suvM";
+    }
+    if (seg) return "sedan";
+    /* 차급이 없는 직접 입력 차량 — 트렁크 높이로 추정 (세단 55cm 안팎 / SUV 70cm 이상) */
+    var h = trunk.h;
+    if (typeof h === "number" && isFinite(h) && h > 0) {
+      if (h >= 88) return "van";
+      if (h >= 64) return "suvM";
+      return "sedan";
+    }
+    return "suvM";
+  }
+
   /** 차종 구분(segment) → 후면 프레임 종류 */
   function frameKindFor(segment) {
     var s = String(segment == null ? "" : segment);
@@ -1163,6 +1250,238 @@
    *  - 개구부 높이가 내부 높이보다 낮으면 점선 + "입구 45cm" 표시
    *  - 넘칠 때는 휠하우스·천장을 붉게 넘어가는 모습 + 부족/초과 cm
    */
+  /**
+   * 뒤에서 본 차체 일러스트 레이어 — 배경 전용 (적재 공간·유모차·버퍼 좌표는 건드리지 않음)
+   *   back     : 차체 외곽 실루엣 · 루프 · 리어 글래스  (기존 차체 rect 뒤에 깔린다)
+   *   over     : 테일램프 · 범퍼 · 트렁크 래치        (기존 차체 rect 위, 캐비티 밖)
+   *   interior : 2열(3열 세움 시 그 시트) 등받이 · 헤드레스트 · 러기지 매트 리브 · 내장재
+   *              (캐비티 위, 개구부 클립 안)
+   * cx 의 X·fy·s 는 renderRearSVG 가 만든 cm→px 매핑을 그대로 받아 쓰기만 합니다.
+   */
+  function rearIllustration(trunk, cx) {
+    var X = cx.X, fy = cx.fy, s = cx.s, st = cx.st;
+    var cavL = cx.cavL, cavR = cx.cavR, bodyW = cx.bodyW, drawW = cx.drawW;
+    var w = cx.w, h = cx.h, hEff = cx.hEff, topRim = cx.topRim, lip = cx.lip;
+    var aw = cx.aw, archTop = cx.archTop, compact = !!cx.compact;
+    var L = -st.side, R = round1(drawW + st.side);
+    var T = cx.yTop, B = cx.yBot;
+    var shoulderY = h * st.shoulderY;
+    var wallT = cavL;
+    var out = { back: "", over: "", interior: "" };
+
+    /* ---------- ① 차체 외곽 실루엣 (루프·리어 글래스) ---------- */
+    var rB = st.botR, rT = st.topR, ins = st.roofInset;
+    var shell = "M" + f(X(L)) + " " + f(fy(B + rB)) +
+      "Q" + f(X(L)) + " " + f(fy(B)) + " " + f(X(L + rB)) + " " + f(fy(B)) +
+      "H" + f(X(R - rB)) +
+      "Q" + f(X(R)) + " " + f(fy(B)) + " " + f(X(R)) + " " + f(fy(B + rB)) +
+      "V" + f(fy(shoulderY)) +
+      "C" + f(X(R)) + " " + f(fy(shoulderY + (T - shoulderY) * 0.55)) + " " +
+        f(X(R - ins * 0.3)) + " " + f(fy(T - rT * 0.95)) + " " +
+        f(X(R - ins)) + " " + f(fy(T - rT * 0.45)) +
+      "Q" + f(X(R - ins - rT * 0.5)) + " " + f(fy(T)) + " " + f(X(R - ins - rT)) + " " + f(fy(T)) +
+      "H" + f(X(L + ins + rT)) +
+      "Q" + f(X(L + ins + rT * 0.5)) + " " + f(fy(T)) + " " + f(X(L + ins)) + " " + f(fy(T - rT * 0.45)) +
+      "C" + f(X(L + ins * 0.3)) + " " + f(fy(T - rT * 0.95)) + " " +
+        f(X(L)) + " " + f(fy(shoulderY + (T - shoulderY) * 0.55)) + " " +
+        f(X(L)) + " " + f(fy(shoulderY)) +
+      "Z";
+
+    var gTopInset = Math.min(st.glass.topInset, Math.max(1.5, wallT + st.side - ins - 1.5));
+    var gBot = h + topRim * 0.5;
+    var gTop = T - rT * 0.4;
+    var glass = "M" + f(X(cavL + st.glass.inset)) + " " + f(fy(gBot)) +
+      "H" + f(X(cavR - st.glass.inset)) +
+      "L" + f(X(cavR - gTopInset)) + " " + f(fy(gTop)) +
+      "H" + f(X(cavL + gTopInset)) + "Z";
+    /* 유리 반사 하이라이트 */
+    var refl = "M" + f(X(cavL + gTopInset + (cavR - cavL - gTopInset * 2) * 0.16)) + " " + f(fy(gTop + (gBot - gTop) * 0.12)) +
+      "L" + f(X(cavL + gTopInset + (cavR - cavL - gTopInset * 2) * 0.34)) + " " + f(fy(gBot - (gBot - gTop) * 0.1)) +
+      "L" + f(X(cavL + gTopInset + (cavR - cavL - gTopInset * 2) * 0.44)) + " " + f(fy(gBot - (gBot - gTop) * 0.1)) +
+      "L" + f(X(cavL + gTopInset + (cavR - cavL - gTopInset * 2) * 0.26)) + " " + f(fy(gTop + (gBot - gTop) * 0.12)) + "Z";
+
+    out.back = '<g data-el="body-shell" data-body-type="' + cx.bodyType + '" opacity="0.28">' +
+      '<path d="' + shell + '" fill="url(#' + cx.idShell + ')" stroke="rgba(170,216,238,.95)" stroke-width="1.1"/>' +
+      /* 루프 면 — 뒤에서 올려다본 지붕 띠 */
+      '<path d="M' + f(X(L + ins + rT * 0.7)) + " " + f(fy(T - 0.4)) + "H" + f(X(R - ins - rT * 0.7)) +
+        "L" + f(X(R - ins - rT * 1.3)) + " " + f(fy(T - st.roof * 0.34)) + "H" + f(X(L + ins + rT * 1.3)) + "Z" +
+        '" fill="rgba(198,235,250,.5)" stroke="none" data-el="roof-band"/>' +
+      '<path d="' + glass + '" fill="url(#' + cx.idGlass + ')" stroke="rgba(190,232,248,.85)" stroke-width="0.9" data-el="rear-glass"/>' +
+      '<path d="' + refl + '" fill="rgba(232,248,255,.6)" data-el="glass-gloss"/>' +
+      /* D 필러 — 루프에서 어깨선까지 옆 기둥 */
+      '<path d="M' + f(X(L + ins + rT * 0.5)) + " " + f(fy(T - 1)) + "L" + f(X(L + 1.6)) + " " + f(fy(shoulderY + 0.6)) +
+        "M" + f(X(R - ins - rT * 0.5)) + " " + f(fy(T - 1)) + "L" + f(X(R - 1.6)) + " " + f(fy(shoulderY + 0.6)) +
+        '" stroke="rgba(190,232,248,.32)" stroke-width="1" stroke-linecap="round" data-el="pillar"/>' +
+      /* 루프 엣지 하이라이트 */
+      '<path d="M' + f(X(L + ins + rT)) + " " + f(fy(T)) + "H" + f(X(R - ins - rT)) +
+        '" stroke="rgba(224,246,255,.95)" stroke-width="1.6" stroke-linecap="round" data-el="roof-line"/>' +
+      /* 어깨선(허리 라인) */
+      '<path d="M' + f(X(L)) + " " + f(fy(shoulderY)) + "H" + f(X(L + rB * 0.6)) +
+        "M" + f(X(R - rB * 0.6)) + " " + f(fy(shoulderY)) + "H" + f(X(R)) +
+        '" stroke="rgba(212,240,252,.7)" stroke-width="1" stroke-linecap="round" data-el="shoulder"/>' +
+      /* 차체 모서리 하이라이트 — 옆면 곡면 반사 */
+      '<path d="M' + f(X(L + 1.1)) + " " + f(fy(B + rB * 1.6)) + "V" + f(fy(shoulderY + 1)) +
+        "M" + f(X(R - 1.1)) + " " + f(fy(B + rB * 1.6)) + "V" + f(fy(shoulderY + 1)) +
+        '" stroke="rgba(230,247,255,.7)" stroke-width="2" stroke-linecap="round" data-el="body-edge"/>' +
+      (st.label !== "트렁크 리드"
+        ? /* SUV·MPV·경차 — 루프 스포일러 힌트 */
+          '<path d="M' + f(X(cavL + (cavR - cavL) * 0.22)) + " " + f(fy(T)) +
+          "Q" + f(X((cavL + cavR) / 2)) + " " + f(fy(T - st.roof * 0.16)) + " " +
+          f(X(cavR - (cavR - cavL) * 0.22)) + " " + f(fy(T)) +
+          '" fill="rgba(8,22,32,.55)" stroke="rgba(190,225,240,.4)" stroke-width="0.8" data-el="spoiler"/>'
+        : "") +
+      "</g>";
+
+    /* ---------- ② 테일램프 · 범퍼 · 래치 (차체 rect 위) ---------- */
+    var lampY = h * st.lamp.y;
+    var lampH = st.lamp.h > 1 ? st.lamp.h : h * st.lamp.h;
+    var lampGap = 1.6;
+    var lampWide = Math.max(4, Math.min(Math.abs(cavL - L) - lampGap - 1.2, st.lamp.kind === "bar" ? 5.5 : 16));
+    function lampSVG(side) {
+      var x0 = side < 0 ? L + 2.2 : cavR + lampGap;
+      var wid = side < 0 ? (cavL - lampGap) - (L + 2.2) : (R - 2.2) - (cavR + lampGap);
+      wid = Math.max(3, Math.min(wid, lampWide + 4));
+      var cx0 = X(x0), cy0 = fy(lampY + lampH), cw = wid * s, ch = lampH * s;
+      if (cw < 2 || ch < 2) return "";
+      var ro = Math.min(cw, ch) * (st.lamp.kind === "round" ? 0.45 : st.lamp.kind === "bar" ? 0.3 : 0.3);
+      var ri = Math.min(cw, ch) * 0.12;
+      /* 바깥쪽(차 모서리)은 크게, 개구부 쪽은 살짝 둥근 테일램프 */
+      var d;
+      if (side < 0) {
+        d = "M" + f(cx0) + " " + f(cy0 + ro) + "Q" + f(cx0) + " " + f(cy0) + " " + f(cx0 + ro) + " " + f(cy0) +
+          "H" + f(cx0 + cw - ri) + "Q" + f(cx0 + cw) + " " + f(cy0) + " " + f(cx0 + cw) + " " + f(cy0 + ri) +
+          "V" + f(cy0 + ch - ri) + "Q" + f(cx0 + cw) + " " + f(cy0 + ch) + " " + f(cx0 + cw - ri) + " " + f(cy0 + ch) +
+          "H" + f(cx0 + ro) + "Q" + f(cx0) + " " + f(cy0 + ch) + " " + f(cx0) + " " + f(cy0 + ch - ro) + "Z";
+      } else {
+        d = "M" + f(cx0 + cw) + " " + f(cy0 + ro) + "Q" + f(cx0 + cw) + " " + f(cy0) + " " + f(cx0 + cw - ro) + " " + f(cy0) +
+          "H" + f(cx0 + ri) + "Q" + f(cx0) + " " + f(cy0) + " " + f(cx0) + " " + f(cy0 + ri) +
+          "V" + f(cy0 + ch - ri) + "Q" + f(cx0) + " " + f(cy0 + ch) + " " + f(cx0 + ri) + " " + f(cy0 + ch) +
+          "H" + f(cx0 + cw - ro) + "Q" + f(cx0 + cw) + " " + f(cy0 + ch) + " " + f(cx0 + cw) + " " + f(cy0 + ch - ro) + "Z";
+      }
+      var a = [];
+      a.push('<path d="' + d + '" fill="rgba(186,64,86,.85)" stroke="rgba(255,196,206,.8)" stroke-width="0.9" data-el="tail-lamp"/>');
+      if (st.lamp.kind === "wide") {
+        a.push('<rect x="' + f(cx0 + cw * 0.1) + '" y="' + f(cy0 + ch * 0.22) + '" width="' + f(cw * 0.8) +
+          '" height="' + f(ch * 0.24) + '" rx="' + f(ch * 0.1) + '" fill="rgba(255,225,228,.75)"/>');
+        a.push('<rect x="' + f(cx0 + cw * 0.1) + '" y="' + f(cy0 + ch * 0.6) + '" width="' + f(cw * 0.46) +
+          '" height="' + f(ch * 0.22) + '" rx="' + f(ch * 0.08) + '" fill="rgba(255,255,255,.3)"/>');
+      } else if (st.lamp.kind === "tall") {
+        a.push('<rect x="' + f(cx0 + cw * 0.2) + '" y="' + f(cy0 + ch * 0.08) + '" width="' + f(cw * 0.24) +
+          '" height="' + f(ch * 0.74) + '" rx="' + f(cw * 0.1) + '" fill="rgba(255,226,230,.7)"/>');
+        a.push('<rect x="' + f(cx0 + cw * 0.56) + '" y="' + f(cy0 + ch * 0.68) + '" width="' + f(cw * 0.28) +
+          '" height="' + f(ch * 0.2) + '" rx="' + f(cw * 0.08) + '" fill="rgba(255,255,255,.3)"/>');
+      } else if (st.lamp.kind === "bar") {
+        a.push('<rect x="' + f(cx0 + cw * 0.32) + '" y="' + f(cy0 + ch * 0.05) + '" width="' + f(cw * 0.36) +
+          '" height="' + f(ch * 0.9) + '" rx="' + f(cw * 0.16) + '" fill="rgba(255,228,232,.55)"/>');
+      } else {
+        a.push('<circle cx="' + f(cx0 + cw / 2) + '" cy="' + f(cy0 + ch / 2) + '" r="' + f(Math.min(cw, ch) * 0.26) +
+          '" fill="rgba(255,229,232,.7)"/>');
+      }
+      return a.join("");
+    }
+
+    var bump = "M" + f(X(L)) + " " + f(fy(-lip)) + "H" + f(X(R)) +
+      "V" + f(fy(B + rB * 0.8)) +
+      "Q" + f(X(R)) + " " + f(fy(B)) + " " + f(X(R - rB * 0.8)) + " " + f(fy(B)) +
+      "H" + f(X(L + rB * 0.8)) +
+      "Q" + f(X(L)) + " " + f(fy(B)) + " " + f(X(L)) + " " + f(fy(B + rB * 0.8)) + "Z";
+    var bumpInner = "";
+    if (st.bumperKind === "chrome") {
+      bumpInner = '<path d="M' + f(X(L + 1.4)) + " " + f(fy(-lip - st.bumper * 0.52)) + "H" + f(X(R - 1.4)) +
+        '" stroke="rgba(214,240,252,.7)" stroke-width="1.4" stroke-linecap="round"/>';
+    } else if (st.bumperKind === "clad") {
+      bumpInner = '<rect x="' + f(X(L + 2)) + '" y="' + f(fy(-lip - st.bumper * 0.28)) + '" width="' + f((R - L - 4) * s) +
+        '" height="' + f(st.bumper * 0.16 * s) + '" rx="' + f(st.bumper * 0.08 * s) + '" fill="rgba(150,200,220,.3)"/>' +
+        '<rect x="' + f(X((L + R) / 2 - (R - L) * 0.16)) + '" y="' + f(fy(-lip - st.bumper * 0.72)) + '" width="' + f((R - L) * 0.32 * s) +
+        '" height="' + f(st.bumper * 0.24 * s) + '" rx="' + f(1.2 * s) + '" fill="none" stroke="rgba(190,226,240,.45)" stroke-width="0.9"/>';
+    } else if (st.bumperKind === "low") {
+      bumpInner = '<path d="M' + f(X(L + 1.6)) + " " + f(fy(-lip - 0.6)) + "H" + f(X(R - 1.6)) +
+        '" stroke="rgba(214,240,252,.55)" stroke-width="2" stroke-linecap="round"/>';
+    } else {
+      bumpInner = '<path d="M' + f(X(L + 1.6)) + " " + f(fy(-lip - st.bumper * 0.4)) + "H" + f(X(R - 1.6)) +
+        '" stroke="rgba(200,230,245,.35)" stroke-width="1" stroke-linecap="round"/>';
+    }
+    /* 트렁크 래치(잠금장치) — 범퍼 위 가운데 */
+    var latchW = Math.min(11, (R - L) * 0.1), latchH = Math.min(2.6, st.bumper * 0.42);
+    var latch = '<rect x="' + f(X((L + R) / 2 - latchW / 2)) + '" y="' + f(fy(-lip - 0.3)) + '" width="' + f(latchW * s) +
+      '" height="' + f(latchH * s) + '" rx="' + f(latchH * 0.3 * s) + '" fill="rgba(8,22,32,.7)" stroke="rgba(206,236,250,.55)" stroke-width="0.9" data-el="latch"/>' +
+      '<path d="M' + f(X((L + R) / 2 - latchW * 0.28)) + " " + f(fy(-lip - 0.3 - latchH * 0.5)) + "H" + f(X((L + R) / 2 + latchW * 0.28)) +
+      '" stroke="rgba(206,236,250,.5)" stroke-width="1" stroke-linecap="round"/>';
+
+    out.over = '<g data-el="body-trim" opacity="0.26">' +
+      '<path d="' + bump + '" fill="url(#' + cx.idBump + ')" stroke="rgba(140,190,214,.4)" stroke-width="0.9" data-el="bumper"/>' +
+      bumpInner + latch + lampSVG(-1) + lampSVG(1) +
+      "</g>";
+
+    /* ---------- ③ 실내: 매트 리브 · 내장재 · 2열(3열) 시트 ---------- */
+    var a = [];
+    var far = hEff * st.seat.matFar;
+    var bIn = 1.2, tIn = w * 0.14;
+    a.push('<path d="M' + f(X(cavL + bIn)) + " " + f(fy(0.4)) + "H" + f(X(cavR - bIn)) +
+      "L" + f(X(cavR - tIn)) + " " + f(fy(far)) + "H" + f(X(cavL + tIn)) + "Z" +
+      '" fill="rgba(196,226,242,.5)" stroke="rgba(160,205,228,.45)" stroke-width="0.7" data-el="cargo-mat"/>');
+    var ribs = compact ? 4 : 7;
+    for (var i = 1; i < ribs; i++) {
+      var t = i / ribs;
+      a.push('<path d="M' + f(X(cavL + bIn + (w - bIn * 2) * t)) + " " + f(fy(0.9)) + "L" +
+        f(X(cavL + tIn + (w - tIn * 2) * t)) + " " + f(fy(far - 0.6)) +
+        '" stroke="rgba(150,198,224,.55)" stroke-width="0.8" data-el="mat-rib"/>');
+    }
+    /* 좌우 내장재(휠하우스 안쪽) — 벽에서 안쪽으로 사라지는 그라데이션 */
+    a.push('<rect x="' + f(X(cavL)) + '" y="' + f(fy(hEff)) + '" width="' + f((aw + 3) * s) + '" height="' + f(hEff * s) +
+      '" fill="url(#' + cx.idPanel + ')" data-el="trim-left"/>');
+    a.push('<rect x="' + f(X(cavR - aw - 3)) + '" y="' + f(fy(hEff)) + '" width="' + f((aw + 3) * s) + '" height="' + f(hEff * s) +
+      '" fill="url(#' + cx.idPanel + ')" data-el="trim-right"/>');
+    /* 아치 위쪽 내장재 곡선 */
+    [-1, 1].forEach(function (side) {
+      var xo = side < 0 ? cavL : cavR;
+      var xi = side < 0 ? cavL + aw : cavR - aw;
+      a.push('<path d="M' + f(X(xo)) + " " + f(fy(archTop * 1.08)) + "Q" + f(X(xi)) + " " + f(fy(archTop * 1.02)) + " " +
+        f(X(xi)) + " " + f(fy(archTop * 0.55)) + '" fill="none" stroke="rgba(170,214,236,.5)" stroke-width="1" data-el="arch-trim"/>');
+    });
+
+    /* 시트 등받이 — 3열 세움 상태면 그 시트(더 가깝고 큼)를, 아니면 2열을 그린다 */
+    var rows = st.seat.rows;
+    var seatTop = hEff * st.seat.top, seatBot = hEff * st.seat.matFar * 0.92;
+    var headH = hEff * st.seat.head;
+    if (cx.three) {
+      rows = 2;
+      seatTop = hEff * 0.46;
+      seatBot = hEff * 0.02;
+      headH = hEff * 0.13;
+    }
+    var topIn = 2.2 + bodyW * 0.035;
+    a.push('<path d="M' + f(X(cavL + 2.2)) + " " + f(fy(seatBot)) + "H" + f(X(cavR - 2.2)) +
+      "L" + f(X(cavR - topIn)) + " " + f(fy(seatTop)) + "H" + f(X(cavL + topIn)) + "Z" +
+      '" fill="rgba(176,212,235,.55)" stroke="rgba(152,198,222,.55)" stroke-width="0.8" data-el="seat-row" data-seat-rows="' + rows + '"/>');
+    /* 등받이 위쪽 모서리 하이라이트 + 아래 그늘 */
+    a.push('<path d="M' + f(X(cavL + topIn)) + " " + f(fy(seatTop)) + "H" + f(X(cavR - topIn)) +
+      '" stroke="rgba(214,240,252,.85)" stroke-width="1.3" stroke-linecap="round" data-el="seat-edge"/>');
+    a.push('<path d="M' + f(X(cavL + 2.6)) + " " + f(fy(seatBot + (seatTop - seatBot) * 0.16)) + "H" + f(X(cavR - 2.6)) +
+      '" stroke="rgba(108,158,186,.45)" stroke-width="1.1" data-el="seat-shadow"/>');
+    /* 6:4 분할선 + 등판 이음선 */
+    var splitX = cavL + 2.2 + (bodyW - 4.4) * st.seat.split;
+    a.push('<path d="M' + f(X(splitX)) + " " + f(fy(seatBot + (seatTop - seatBot) * 0.06)) + "V" + f(fy(seatTop - (seatTop - seatBot) * 0.04)) +
+      '" stroke="rgba(150,198,224,.7)" stroke-width="1" stroke-dasharray="3 2.4" data-el="seat-split"/>');
+    a.push('<path d="M' + f(X(cavL + topIn * 0.6)) + " " + f(fy(seatBot + (seatTop - seatBot) * 0.42)) + "H" + f(X(cavR - topIn * 0.6)) +
+      '" stroke="rgba(150,198,224,.4)" stroke-width="0.8" data-el="seat-seam"/>');
+    /* 헤드레스트 — 등받이 위 모서리에 기둥으로 이어 붙인다 */
+    var headSeg = (bodyW - topIn * 2) / rows;
+    var headW = Math.min(headSeg * 0.56, 15);
+    for (var r = 0; r < rows; r++) {
+      var cxh = cavL + topIn + headSeg * (r + 0.5);
+      var hy = seatTop + headH * 0.46;
+      a.push('<path d="M' + f(X(cxh - headW * 0.3)) + " " + f(fy(seatTop)) + "V" + f(fy(hy)) +
+        "M" + f(X(cxh + headW * 0.3)) + " " + f(fy(seatTop)) + "V" + f(fy(hy)) +
+        '" stroke="rgba(160,205,228,.7)" stroke-width="1.3" stroke-linecap="round" data-el="headrest-post"/>');
+      a.push('<rect x="' + f(X(cxh - headW / 2)) + '" y="' + f(fy(hy + headH * 0.86)) + '" width="' + f(headW * s) +
+        '" height="' + f(headH * 0.86 * s) + '" rx="' + f(headH * 0.34 * s) + '" fill="rgba(228,244,252,.62)" stroke="rgba(170,212,234,.6)" stroke-width="0.7" data-el="headrest"/>');
+    }
+    out.interior = '<g data-el="interior" opacity="0.24" clip-path="url(#' + cx.idClipOpen + ')">' + a.join("") + "</g>";
+
+    return out;
+  }
+
   function renderRearSVG(trunk, item, fit, opts) {
     opts = opts || {};
     if (!hasDims(trunk) || !fit) return "";
@@ -1179,6 +1498,13 @@
       segment: trunk.segment || opts.segment
     }, perm);
     var seg = REAR_SEGMENTS[g.frameKind] || REAR_SEGMENTS.suv;
+    /* 차체 타입 5종 — 배경 일러스트 전용(판정·실측 좌표는그대로) */
+    var bodyType = bodyTypeFor({
+      segment: trunk.segment || opts.segment, w: trunk.w, h: trunk.h, d: trunk.d
+    });
+    var bst = REAR_BODY_STYLE[bodyType] || REAR_BODY_STYLE.suvM;
+    /* 해치백·왜건은 세단 실루엣을 그대로 쓰되 글래스가 더 서 있다 */
+    var hatch = bodyType === "sedan" && /해치|왜건/.test(String(trunk.segment || opts.segment || ""));
 
     var w = trunk.w, h = trunk.h;
     var aw = g.archW, archTop = g.archTop;
@@ -1190,13 +1516,18 @@
     var shownH = Math.min(perm.h, capH);
     var topExt = Math.max(h + topRim, shownH + marginCm + 1.8);
     var rightPad = compact ? 2 : 9;
-    var extW = Math.max(drawW, round1(wallT + aw + perm.w + marginCm + 2)) + rightPad;
-    var extH = topExt + lip;
+    /* 차체 일러스트가 들어갈 자리 — 캔버스만 넓히고 cm→px 비율(s)은 그대로 계산합니다.
+       좌표는 X(cm)=padL+cm·s · fy(v)=padT+(topExt−v)·s 의 순수 평행이동이라
+       적재 공간·유모차 박스·점선 버퍼·휠하우스·추가 짐의 비례는 변하지 않습니다. */
+    var yTop = Math.max(topExt, h + topRim + bst.roof);
+    var yBot = -(lip + bst.bumper);
+    var extW = Math.max(round1(drawW + bst.side * 2), round1(wallT + aw + perm.w + marginCm + 2)) + rightPad;
+    var extH = round1(yTop - yBot);
     var maxW = compact ? 258 : 300;
     var maxH = compact ? 156 : 204;
     var s = Math.min(maxW / extW, maxH / extH);
-    var padL = compact ? 5 : 13;
-    var padT = compact ? 4 : 9;
+    var padL = (compact ? 5 : 13) + bst.side * s;
+    var padT = (compact ? 4 : 9) + Math.max(0, yTop - topExt) * s;
     var padR = compact ? 4 : 7;
     var padB = compact ? 6 : 2;
     var bottomPx = compact ? 6 : 34;
@@ -1222,6 +1553,12 @@
     var idGrid = nextId("rg");
     var idDepth = nextId("rd");
     var idClipBox = nextId("rx");
+    var idShell = nextId("rs");
+    var idGlass = nextId("rl");
+    var idBump = nextId("rp");
+    var idPanel = nextId("rn");
+    var idClipOpen = nextId("rc");
+    var hEff = g.apertureH != null ? Math.min(h, g.apertureH) : h;
 
     var out = [];
     out.push('<svg class="diag diag--rear" viewBox="0 0 ' + f(vw) + " " + f(vh) + '" width="100%" style="max-width:' + f(vw) +
@@ -1241,9 +1578,32 @@
       '<path d="M9 0H0V9" fill="none" stroke="' + DIAG.grid + '" stroke-width="0.6"/></pattern>');
     out.push('<linearGradient id="' + idDepth + '" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="#02090f" stop-opacity="0.6"/><stop offset="0.5" stop-color="#02090f" stop-opacity="0"/></linearGradient>');
+    /* 차체 일러스트용 그라데이션 — 배경 레이어에서만 쓴다 */
+    out.push('<linearGradient id="' + idShell + '" x1="0.1" y1="0" x2="0.5" y2="1">' +
+      '<stop offset="0" stop-color="#2B6180"/><stop offset="0.42" stop-color="#17435C"/><stop offset="1" stop-color="#0A1E2B"/></linearGradient>');
+    out.push('<linearGradient id="' + idGlass + '" x1="0" y1="0" x2="0.2" y2="1">' +
+      '<stop offset="0" stop-color="#9FD3E8"/><stop offset="0.55" stop-color="#4F86A3"/><stop offset="1" stop-color="#21506A"/></linearGradient>');
+    out.push('<linearGradient id="' + idBump + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#16405A"/><stop offset="0.45" stop-color="#0B2333"/><stop offset="1" stop-color="#050F17"/></linearGradient>');
+    out.push('<linearGradient id="' + idPanel + '" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#040F17" stop-opacity="0.85"/><stop offset="1" stop-color="#040F17" stop-opacity="0"/></linearGradient>');
+    out.push('<clipPath id="' + idClipOpen + '"><rect x="' + f(X(cavL)) + '" y="' + f(fy(hEff)) + '" width="' + f(bodyW * s) +
+      '" height="' + f(Math.max(0, hEff) * s) + '"/></clipPath>');
     out.push('<clipPath id="' + idClipBox + '"><rect x="' + f(X(boxL)) + '" y="' + f(fy(shownH)) + '" width="' + f(perm.w * s) +
       '" height="' + f(shownH * s) + '" rx="' + f(2.2 * s) + '"/></clipPath>');
     out.push("</defs>");
+
+    /* 차체 배경 일러스트 — 뒤에서 본 실제 트렁크 모습 (루프·리어 글래스·차체 실루엣) */
+    var ill = rearIllustration(trunk, {
+      X: X, fy: fy, s: s, f: f,
+      cavL: cavL, cavR: cavR, bodyW: bodyW, drawW: drawW,
+      w: w, h: h, hEff: hEff, topRim: topRim, lip: lip,
+      aw: aw, archTop: archTop, compact: compact, st: bst, bodyType: bodyType,
+      three: !!(trunk.seatMode && /세움/.test(String(trunk.seatMode.label || ""))),
+      yTop: yTop, yBot: yBot,
+      idShell: idShell, idGlass: idGlass, idBump: idBump, idPanel: idPanel, idClipOpen: idClipOpen
+    });
+    out.push(ill.back);
 
     /* 차체(뒤에서 본 패널 + 범퍼 턱) */
     out.push('<rect x="' + f(X(0)) + '" y="' + f(fy(h + topRim)) + '" width="' + f(drawW * s) + '" height="' + f((h + topRim + lip) * s) +
@@ -1255,6 +1615,8 @@
       '" rx="' + f(1.8 * s) + '" fill="#0C2333" stroke="rgba(127,190,210,.24)" stroke-width="0.8"/>');
     out.push('<path d="M' + f(X(wallT - 1.4)) + " " + f(fy(0)) + "H" + f(X(drawW - wallT + 1.4)) +
       '" stroke="rgba(200,228,240,.34)" stroke-width="1.1" stroke-linecap="round"/>');
+    /* 테일램프 · 범퍼 · 트렁크 래치 — 차체 패널 위에 얹는 일러스트 레이어 */
+    out.push(ill.over);
 
     /* 트렁크 내부(바닥 + 천장) */
     out.push('<rect x="' + f(X(cavL)) + '" y="' + f(fy(h)) + '" width="' + f(bodyW * s) + '" height="' + f(h * s) +
@@ -1316,6 +1678,9 @@
       out.push('<text x="' + f(ax) + '" y="' + f(ay) + '" text-anchor="middle" font-size="7" fill="rgba(216,230,238,.5)" transform="rotate(-90 ' +
         f(ax) + " " + f(ay) + ')">휠하우스</text>');
     }
+
+    /* 실내 일러스트 — 러기지 매트 리브 · 내장재 · 2열(3열) 시트 (유모차·버퍼보다 뒤) */
+    out.push(ill.interior);
 
     /* 추가 짐(캐리어·기저귀 가방·웨건) — 선택한 프리셋의 실측 폭 × 높이로 그린다 */
     function suitcase(x, hgt, wd, halo, cmX, cargo) {
@@ -1440,7 +1805,8 @@
 
     /* 치수·캡션 */
     if (!compact) {
-      var dLineY = fy(-lip) + 7;
+      /* 폭 치수선은 범퍼 일러스트 아래로 내려서 차체와 겹치지 않게 한다 */
+      var dLineY = fy(yBot) + 8;
       var dTextY = dLineY + 8.5;
       var footY = dTextY + 10;
       out.push('<path d="M' + f(X(bandL)) + " " + f(dLineY) + "H" + f(X(bandR)) +
@@ -1449,7 +1815,7 @@
         'v4" stroke="' + DIAG.dim + '" stroke-width="0.7"/>');
       out.push('<text x="' + f(X((bandL + bandR) / 2)) + '" y="' + f(dTextY) + '" text-anchor="middle" font-size="8" fill="' +
         DIAG.dim + '">휠하우스 사이 ' + fmtNum(w) + 'cm</text>');
-      var hxPx = X(drawW) + 4;
+      var hxPx = X(drawW + bst.side) + 4;
       out.push('<path d="M' + f(hxPx) + " " + f(fy(0)) + "V" + f(fy(h)) + '" stroke="' + DIAG.dim +
         '" stroke-width="0.7"/>');
       out.push('<path d="M' + f(hxPx - 2) + " " + f(fy(0)) + "h4M" + f(hxPx - 2) + " " + f(fy(h)) +
@@ -1457,7 +1823,7 @@
       out.push('<text x="' + f(hxPx + 9) + '" y="' + f(fy(h / 2)) + '" text-anchor="middle" font-size="7.5" fill="' + DIAG.dim +
         '" transform="rotate(-90 ' + f(hxPx + 9) + " " + f(fy(h / 2)) + ')">높이 ' + fmtNum(h) + "cm</text>");
       out.push('<text x="' + f(X(0)) + '" y="' + f(footY) + '" font-size="7.5" fill="rgba(216,230,238,.45)">' +
-        escAttr(seg.ko) + " · " + escAttr(seg.label) + " 뒤에서</text>");
+        escAttr(hatch ? "해치백" : bst.ko) + " · " + escAttr(hatch ? "해치" : bst.label) + " 뒤에서</text>");
       if (reasonTxt) {
         out.push('<text x="' + f(X(drawW)) + '" y="' + f(footY) + '" text-anchor="end" font-size="7.5" font-weight="700" fill="#FECDD3" data-el="reason">' +
           escAttr(reasonTxt) + '</text>');
@@ -1482,29 +1848,40 @@
     var side = renderHeightSVG(trunk, item, fit, { compact: compact, tone: toneKey });
     if (!plan) return "";
 
-    var chips = [];
+    /* 도면 아래 한 줄 요약 — 예전의 알약 칩 3개를 한 줄로 합칩니다.
+       빠듯한 변(0 ≤ 여유 < margin)은 주황, 불가는 빨강으로 강조합니다.
+       추가 짐 정보는 바로 아래 동시 적재 배지가 이미 보여 주므로 여기서는 뺍니다. */
+    var sumLead, sumItems = [], sumNote = "";
     if (fit.status === "no") {
-      chips.push('<span class="dchip dchip--no">' + AXIS_KO[fit.missAxis] + " <b>−" + fmtNum(fit.deficit) + "</b></span>");
-      chips.push('<span class="dchip">필요 ' + fmtNum(fit.missPerm ? fit.missPerm.w : 0) + "×" +
-        fmtNum(fit.missPerm ? fit.missPerm.d : 0) + "×" + fmtNum(fit.missPerm ? fit.missPerm.h : 0) + "cm</span>");
+      sumLead = { text: "부족", cls: "no" };
+      sumItems.push({ axis: fit.missAxis, cls: "no",
+        text: AXIS_KO[fit.missAxis] + " <b>−" + fmtNum(fit.deficit) + "</b>" });
+      sumNote = "필요 " + fmtNum(fit.missPerm ? fit.missPerm.w : 0) + "×" +
+        fmtNum(fit.missPerm ? fit.missPerm.d : 0) + "×" + fmtNum(fit.missPerm ? fit.missPerm.h : 0) + "cm";
     } else {
       var mClear = fitMargin(item, fit);
-      var tightCls = function (v) { return v < mClear - 1e-9 ? " chip--tight" : ""; };
-      chips.push('<span class="dchip' + tightCls(fit.clear.w) + '">가로 여유 <b>+' + fmtNum(fit.clear.w) + "</b></span>");
-      chips.push('<span class="dchip' + tightCls(fit.clear.d) + '">세로 여유 <b>+' + fmtNum(fit.clear.d) + "</b></span>");
-      chips.push('<span class="dchip' + tightCls(fit.clear.h) + '">높이 여유 <b>+' + fmtNum(fit.clear.h) + "</b></span>");
+      sumLead = { text: fit.rating === "tight" ? "빠듯" : "여유", cls: fit.rating === "tight" ? "tight" : "roomy" };
+      [["w", "가로"], ["d", "세로"], ["h", "높이"]].forEach(function (ax) {
+        var v = fit.clear[ax[0]];
+        sumItems.push({ axis: ax[0], cls: v < mClear - 1e-9 ? "tight" : "",
+          text: ax[1] + " <b>+" + fmtNum(v) + "</b>" });
+      });
     }
-    if (carrier) {
-      chips.push('<span class="dchip dchip--cargo" data-cargo-chip="' + escAttr(carrier.cargoId || "") + '">추가 짐 ' +
-        escapeHtml(cargoCardName(carrier)) + " <b>" + escapeHtml(carrier.spec || "") + "</b></span>");
-    }
+    var sumHTML = '<span class="dsum dsum--' + sumLead.cls + '" data-sum="' + sumLead.text + '">' +
+      '<b class="dsum__lead">' + sumLead.text + "</b>" +
+      sumItems.map(function (it) {
+        return '<span class="dsum__sep" aria-hidden="true">·</span>' +
+          '<span class="dchip dchip--sum' + (it.cls ? " chip--" + it.cls : "") + '" data-axis="' + it.axis + '">' + it.text + "</span>";
+      }).join("") +
+      '<span class="dsum__unit">cm</span>' +
+      (sumNote ? '<span class="dsum__sep" aria-hidden="true">·</span><span class="dsum__note">' + sumNote + "</span>" : "") +
+      "</span>";
 
+    /* 범례 — 핵심 3개만 한 줄로 */
     var legend = '<span class="diag__legend">' +
-      '<span class="lgrow"><i class="lg lg--stroller"></i>유모차' +
-      '<i class="lg lg--buffer"></i>시트·바퀴 여유(+' + fmtNum(round1(fitMargin(item, fit))) + 'cm)</span>' +
-      '<span class="lgrow"><i class="lg lg--free"></i>남는 공간' +
-      (carrier ? '<i class="lg lg--carrier"></i>' + escapeHtml(cargoCardName(carrier)) : "") +
-      '<i class="lg lg--arch"></i>휠하우스</span>' +
+      '<span class="lg-item"><i class="lg lg--stroller"></i>유모차</span>' +
+      '<span class="lg-item"><i class="lg lg--buffer"></i>시트·바퀴 여유(+' + fmtNum(round1(fitMargin(item, fit))) + 'cm)</span>' +
+      (carrier ? '<span class="lg-item"><i class="lg lg--carrier"></i>' + escapeHtml(cargoCardName(carrier)) + "</span>" : "") +
       "</span>";
 
     var tabCls = compact ? " diag-tab--sm" : "";
@@ -1536,7 +1913,7 @@
         "트렁크 도면</span>" + tabs + "</div>" +
       slides +
       '<div class="diag-foot">' + legend + dots + "</div>" +
-      '<div class="dchiprow">' + chips.join("") + "</div>" +
+      '<div class="dchiprow dchiprow--sum">' + sumHTML + "</div>" +
       "</figure>";
   }
 
@@ -4270,6 +4647,8 @@
     rearGeometry: rearGeometry,
     archWidth: archWidth,
     frameKindFor: frameKindFor,
+    bodyTypeFor: bodyTypeFor,
+    REAR_BODY_STYLE: REAR_BODY_STYLE,
     figureHTML: figureHTML,
     openingNoteHTML: openingNoteHTML,
     fmtNum: fmtNum,

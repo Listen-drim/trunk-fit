@@ -236,13 +236,13 @@ setTimeout(() => {
     .every((c) => !c.querySelector(".verdict-note")));
   check("빠듯함 카드에도 도면 버퍼 2장", tightCards.every((c) => c.querySelectorAll('[data-el="real-buffer"]').length === 2));
 
-  /* 빠듯한 변 칩 강조 — 0 <= 여유 < margin 인 변에만 chip--tight */
+  /* 하단 한 줄 요약 — 0 <= 여유 < margin 인 변에만 강조 */
   let tightChipBad = 0, tightChipN = 0, tightChipHit = 0;
   allCards.forEach((c) => {
     const sd = DATA.strollers.find((x) => x.id === c.dataset.id);
     const mm = sd.type === "휴대용" ? 3 : 5;
-    c.querySelectorAll(".dchip").forEach((el) => {
-      const mt = /(가로|세로|높이) 여유 \+([\d.]+)/.exec(el.textContent);
+    c.querySelectorAll(".dchip--sum").forEach((el) => {
+      const mt = /(가로|세로|높이) \+([\d.]+)/.exec(el.textContent);
       if (!mt) return;
       tightChipN++;
       const isTight = parseFloat(mt[2]) < mm - 1e-9;
@@ -250,7 +250,7 @@ setTimeout(() => {
       if (el.classList.contains("chip--tight") !== isTight) tightChipBad++;
     });
   });
-  check("빠듯한 변 칩 강조 = 여유 < margin 인 변에만", tightChipBad === 0 && tightChipN > 0 && tightChipHit > 0,
+  check("빠듯한 변 강조 = 여유 < margin 인 변에만", tightChipBad === 0 && tightChipN > 0 && tightChipHit > 0,
     tightChipBad + "건 불일치 / 칩 " + tightChipN + "개 · 강조 " + tightChipHit);
   check("빠듯함 카드는 최소 한 변 chip--tight", tightCards.length > 0 &&
     tightCards.every((c) => c.querySelectorAll(".dchip.chip--tight").length >= 1));
@@ -258,6 +258,50 @@ setTimeout(() => {
     qsa(".stroller--roomy").length > 0 && qsa(".stroller--roomy").every((c) => !c.querySelector(".chip--tight")));
   check("새 칩 테두리 스타일(.dchip.chip--tight) 정의", /\.dchip\.chip--tight\s*\{[^}]*#fdba74/.test(
     fs.readFileSync(path.join(__dirname, "styles.css"), "utf8")));
+
+  /* ---------- v3.14 도면 하단 다이어트 + 차체 일러스트 ---------- */
+  const cssNow = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+  check("카드마다 하단 한 줄 요약 1개", qsa(".dchiprow--sum").length === allCards.length &&
+    qsa(".dsum").length === allCards.length, qsa(".dchiprow--sum").length + "/" + allCards.length);
+  check("요약 = 머리(여유/빠듯/부족) + 가로·세로·높이 항목", qsa(".dsum").every((el) => {
+    const lead = el.querySelector(".dsum__lead");
+    const axes = Array.from(el.querySelectorAll(".dchip--sum")).map((c) => c.getAttribute("data-axis"));
+    return lead && /여유|빠듯|부족/.test(lead.textContent) &&
+      (lead.textContent === "부족" ? axes.length === 1 : axes.join(",") === "w,d,h");
+  }), qsa(".dsum")[0] && qsa(".dsum")[0].textContent);
+  check("요약 항목은 알약 배경 없이 한 줄", /\.dchip--sum\s*\{[^}]*background:\s*none/.test(cssNow) &&
+    /\.dchiprow--sum\s*\{[^}]*flex-wrap:\s*nowrap/.test(cssNow) &&
+    /\.dsum\s*\{[^}]*white-space:\s*nowrap/.test(cssNow));
+  check("카드마다 범례는 한 줄(두 줄 그룹 없음)", qsa(".diag__legend").length === allCards.length &&
+    !doc.querySelector(".lgrow") && !/\.lgrow\s*\{/.test(cssNow) &&
+    qsa(".diag__legend").every((l) => l.querySelectorAll(".lg-item").length >= 2),
+    qsa(".diag__legend")[0] && qsa(".diag__legend")[0].textContent);
+  check("범례에서 남는 공간·휠하우스 항목 제거", !qsa(".lg--free").length && !qsa(".lg--arch").length &&
+    !/\.lg--free\s*\{/.test(cssNow) && !/\.lg--arch\s*\{/.test(cssNow));
+  check("후면 뷰마다 차체 일러스트(실루엣·램프·범퍼·시트)",
+    qsa('.diag-slide[data-slide="rear"] [data-el="body-shell"]').length === allCards.length &&
+    qsa('.diag-slide[data-slide="rear"] [data-el="tail-lamp"]').length === allCards.length * 2 &&
+    qsa('.diag-slide[data-slide="rear"] [data-el="bumper"]').length === allCards.length &&
+    qsa('.diag-slide[data-slide="rear"] [data-el="seat-row"]').length === allCards.length &&
+    qsa('.diag-slide[data-slide="rear"] [data-el="cargo-mat"]').length === allCards.length,
+    qsa('.diag-slide[data-slide="rear"] [data-el="tail-lamp"]').length + "/" + allCards.length * 2);
+  const curCar0 = DATA.cars.find((x) => x.id === doc.getElementById("car-select").value);
+  const wantType0 = curCar0 ? win.STF.bodyTypeFor({ segment: curCar0.segment, w: curCar0.w, h: curCar0.h }) : null;
+  check("차체 타입이 차급에 따라 정해진다", !!wantType0 && allCards.every((c) => {
+    const types = Array.from(c.querySelectorAll('.diag-slide[data-slide="rear"] [data-body-type]')).map((el) => el.getAttribute("data-body-type"));
+    return types.length === 1 && types[0] === wantType0;
+  }), (curCar0 && curCar0.name) + " → " + wantType0 + " / " + allCards.slice(0, 2).map((c) =>
+    Array.from(c.querySelectorAll("[data-body-type]")).map((el) => el.getAttribute("data-body-type")).join(",")).join(" "));
+  check("저대비 일러스트(차체 0.28·트림 0.26·실내 0.24)", (() => {
+    const op = (el) => {
+      const nodes = qsa('[data-el="' + el + '"]');
+      return nodes.length > 0 && nodes.every((n) => {
+        const v = parseFloat(n.getAttribute("opacity"));
+        return v >= 0.14 && v <= 0.28;
+      });
+    };
+    return op("body-shell") && op("body-trim") && op("interior");
+  })());
 
   sel.value = "sportage-nq5";
   sel.dispatchEvent(new win.Event("change", { bubbles: true }));
@@ -434,9 +478,14 @@ setTimeout(() => {
       el.getAttribute("data-cargo-spec") === "67 × 45 × 27cm"), carriers24.length + "개");
   const html24 = $("results").innerHTML;
   check("24인치 도면에 이름·치수 라벨", html24.includes("24인치 중형") && html24.includes("67 × 45 × 27cm"));
-  check("도면 칩에 추가 짐 이름·치수", qsa(".dchip--cargo").length > 0 &&
-    qsa(".dchip--cargo").every((c) => /24인치 중형/.test(c.textContent) && /67 × 45 × 27cm/.test(c.textContent)),
-    qsa(".dchip--cargo")[0] && qsa(".dchip--cargo")[0].textContent);
+  /* 하단은 한 줄 요약이라 추가 짐 칩을 뺐다 — 이름·치수는 범례와 배지·도면이 보여 준다 */
+  check("도면 하단에 추가 짐 칩 없음(중복 제거)", qsa(".dchip--cargo").length === 0 && qsa("[data-cargo-chip]").length === 0,
+    qsa(".dchip--cargo").length + "개");
+  check("범례에 추가 짐 이름(실을 수 있는 카드)", qsa(".diag__legend").some((l) => /24인치 중형/.test(l.textContent)) &&
+    qsa(".diag__legend").every((l) => [2, 3].includes(l.querySelectorAll(".lg-item").length)),
+    qsa(".diag__legend")[0] && qsa(".diag__legend")[0].textContent);
+  check("동시 적재 배지가 치수를 보여 준다(중복 칩 대신)", qsa(".cbadge").some((b) => /67 × 45 × 27cm/.test(b.textContent)),
+    qsa(".cbadge")[0] && qsa(".cbadge")[0].textContent);
   const gaAfter24 = Array.from(win.dataLayer || []).slice();
   const selCargoEv = gaAfter24.filter((a) => a[0] === "event" && a[1] === "select_cargo");
   check("select_cargo 이벤트(cargo_id=carry24)", selCargoEv.length > 0 &&

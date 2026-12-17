@@ -746,6 +746,129 @@ check("MPV 프레임 캡션", rearCarnival.includes("MPV · 테일게이트"), r
 check("프레임 종류 판정", STF.frameKindFor("경차 SUV") === "kei" && STF.frameKindFor("중형 세단 (EV)") === "sedan" &&
   STF.frameKindFor("MPV") === "van" && STF.frameKindFor("대형 SUV") === "suv" && STF.frameKindFor(null) === "suv");
 
+/* ---------- 6-c-2. 차체 타입 5종 배경 일러스트 ---------- */
+console.log("== 차체 타입 일러스트 ==");
+check("차급 → 차체 타입 5종 분류",
+  STF.bodyTypeFor({ segment: "준중형 SUV" }) === "suvS" &&
+  STF.bodyTypeFor({ segment: "소형 SUV" }) === "suvS" &&
+  STF.bodyTypeFor({ segment: "중형 SUV" }) === "suvM" &&
+  STF.bodyTypeFor({ segment: "대형 SUV (EV)" }) === "suvM" &&
+  STF.bodyTypeFor({ segment: "MPV" }) === "van" &&
+  STF.bodyTypeFor({ segment: "경차" }) === "kei" &&
+  STF.bodyTypeFor({ segment: "경차 SUV" }) === "kei" &&
+  STF.bodyTypeFor({ segment: "중형 세단 (EV)" }) === "sedan" &&
+  STF.bodyTypeFor({ segment: "준중형 해치백" }) === "sedan",
+  ["준중형 SUV", "MPV", "경차", "중형 세단 (EV)"].map((x) => STF.bodyTypeFor({ segment: x })).join(","));
+check("차급이 없으면 트렁크 높이로 추정",
+  STF.bodyTypeFor({ w: 100, h: 52 }) === "sedan" && STF.bodyTypeFor({ w: 100, h: 78 }) === "suvM" &&
+  STF.bodyTypeFor({ w: 120, h: 108 }) === "van" && STF.bodyTypeFor({}) === "suvM");
+const BT_SAMPLE = [
+  ["avante", "sedan"], ["seltos", "suvS"], ["santafe-mx5", "suvM"],
+  ["carnival-ka4", "van"], ["morning", "kei"]
+];
+const btSvg = {};
+BT_SAMPLE.forEach(([id, want]) => {
+  const c = car(id);
+  const t = { w: c.w, d: c.d, h: c.h, openingW: c.openingW, openingH: c.openingH, segment: c.segment };
+  const f = STF.evaluateFit(t, st("stokke-yoyo3"));
+  const svg = STF.renderRearSVG(t, st("stokke-yoyo3"), f, {});
+  btSvg[want] = svg;
+  check("차체 타입 " + want + " → data-body-type", svg.includes('data-body-type="' + want + '"'),
+    (svg.match(/data-body-type="[^"]*"/) || [])[0]);
+  const layers = ["body-shell", "rear-glass", "tail-lamp", "bumper", "latch", "seat-row", "cargo-mat", "mat-rib", "headrest", "arch-trim"];
+  check("차체 타입 " + want + " 일러스트 4요소", layers.every((el) => svg.includes('data-el="' + el + '"')),
+    layers.filter((el) => !svg.includes('data-el="' + el + '"')).join(","));
+  check("차체 타입 " + want + " 테일램프 좌우 2개", (svg.match(/data-el="tail-lamp"/g) || []).length === 2);
+  /* 저대비 레이어링 — 차체·시트·매트 그룹은 0.14~0.28 */
+  const ops = ["body-shell", "body-trim", "interior"].map((el) => {
+    const m = new RegExp('data-el="' + el + '"[^>]*opacity="([\\d.]+)"').exec(svg) ||
+      new RegExp('opacity="([\\d.]+)"[^>]*data-el="' + el + '"').exec(svg);
+    return m ? parseFloat(m[1]) : null;
+  });
+  check("차체 타입 " + want + " 저대비 레이어(0.14~0.28)",
+    ops.every((v) => v != null && v >= 0.14 && v <= 0.28), ops.join("/"));
+  /* 레이어 순서: 차체 배경 → 차체 패널·트림 → 실내 → 유모차 */
+  check("차체 타입 " + want + " 레이어 순서",
+    svg.indexOf('data-el="body-shell"') < svg.indexOf('data-el="cavity"') &&
+    svg.indexOf('data-el="body-trim"') < svg.indexOf('data-el="interior"') &&
+    svg.indexOf('data-el="cavity"') < svg.indexOf('data-el="interior"') &&
+    svg.indexOf('data-el="interior"') < svg.indexOf('data-box="stroller"'));
+});
+/* 타입끼리 실제로 다르게 그려지는지 — 루프·글래스·램프·헤드레스트 개수 */
+function shellPath(svg) { const m = /data-el="body-shell"[^>]*><path d="([^"]+)"/.exec(svg); return m ? m[1] : ""; }
+function lampPath(svg) { const m = /<path d="([^"]+)" fill="rgba\(186,64,86[^>]*data-el="tail-lamp"/.exec(svg); return m ? m[1] : ""; }
+const btKeys = BT_SAMPLE.map((x) => x[1]);
+let btDup = 0;
+for (let i = 0; i < btKeys.length; i++) {
+  for (let j = i + 1; j < btKeys.length; j++) {
+    if (shellPath(btSvg[btKeys[i]]) === shellPath(btSvg[btKeys[j]])) btDup++;
+    if (lampPath(btSvg[btKeys[i]]) === lampPath(btSvg[btKeys[j]])) btDup++;
+  }
+}
+eq("5가지 차체 타입의 실루엣·테일램프가 서로 다름", btDup, 0);
+check("경차는 헤드레스트 2개, 나머지는 3개",
+  (btSvg.kei.match(/data-el="headrest"/g) || []).length === 2 &&
+  ["sedan", "suvS", "suvM", "van"].every((k) => (btSvg[k].match(/data-el="headrest"/g) || []).length === 3),
+  btKeys.map((k) => k + ":" + (btSvg[k].match(/data-el="headrest"/g) || []).length).join(" "));
+check("SUV·MPV 는 루프 스포일러, 세단은 없음",
+  btSvg.suvM.includes('data-el="spoiler"') && btSvg.van.includes('data-el="spoiler"') &&
+  !btSvg.sedan.includes('data-el="spoiler"'));
+check("세단 램프는 가로로 길고, MPV 램프는 세로로 길다", (() => {
+  const size = (svg) => {
+    const p = lampPath(svg);
+    const m = /^M([\d.]+) ([\d.]+)Q[^H]+H([\d.]+)[^V]+V([\d.]+)/.exec(p);
+    return m ? { w: parseFloat(m[3]) - parseFloat(m[1]), h: parseFloat(m[4]) - parseFloat(m[2]) } : null;
+  };
+  const sed = size(btSvg.sedan), van = size(btSvg.van), suv = size(btSvg.suvM);
+  return sed && van && suv && sed.w > sed.h && van.w * 2 < van.h && suv.h > suv.w;
+})());
+{
+  /* 3열 세움 상태면 그 시트(2개·더 가까이)를 그린다 */
+  const sf = car("santafe-mx5");
+  const mode = sf.seatModes.filter((m) => /세움/.test(m.label))[0];
+  const t3 = { w: mode.w, d: mode.d, h: mode.h, openingW: sf.openingW, openingH: sf.openingH,
+    segment: sf.segment, seatMode: { id: mode.id, label: mode.label } };
+  const f3 = STF.evaluateFit(t3, st("stokke-yoyo3"));
+  const svg3 = STF.renderRearSVG(t3, st("stokke-yoyo3"), f3, {});
+  const fold = STF.renderRearSVG({ w: sf.w, d: sf.d, h: sf.h, segment: sf.segment, openingW: sf.openingW, openingH: sf.openingH },
+    st("stokke-yoyo3"), STF.evaluateFit({ w: sf.w, d: sf.d, h: sf.h, segment: sf.segment }, st("stokke-yoyo3")), {});
+  const rowOf = (svg) => /<path d="([^"]+)" fill="rgba\(176,212,235[^>]*data-el="seat-row"/.exec(svg);
+  check("3열 세움 — 시트 2개·벤치가 더 가깝게",
+    (svg3.match(/data-el="headrest"/g) || []).length === 2 && rowOf(svg3) && rowOf(fold) &&
+    rowOf(svg3)[1] !== rowOf(fold)[1],
+    (svg3.match(/data-seat-rows="\d"/) || [])[0]);
+}
+check("콤팩트 후면 뷰도 일러스트 포함·글자 없음", (() => {
+  const c = car("sportage-nq5");
+  const t = { w: c.w, d: c.d, h: c.h, openingW: c.openingW, openingH: c.openingH, segment: c.segment };
+  const svg = STF.renderRearSVG(t, st("stokke-yoyo3"), STF.evaluateFit(t, st("stokke-yoyo3")), { compact: true });
+  return svg.includes('data-el="body-shell"') && svg.includes('data-el="interior"') && svg.includes('data-el="tail-lamp"') &&
+    !svg.includes("<text ") && !/NaN|undefined/.test(svg);
+})());
+check("실측 비례 불변 — 픽셀→cm 배율이 모든 요소에서 일치", (() => {
+  let bad = 0, n = 0;
+  [["sportage-nq5", "stokke-yoyo3"], ["avante", "bugaboo-fox5"], ["morning", "inglesina-aptica"],
+    ["carnival-ka4", "stokke-yoyo3"], ["seltos", "bugaboo-fox5"], ["model-3", "stokke-xploryx"]].forEach(([cid, sid]) => {
+    const c = car(cid), s2 = st(sid);
+    const t = { w: c.w, d: c.d, h: c.h, openingW: c.openingW, openingH: c.openingH, segment: c.segment };
+    const f = STF.evaluateFit(t, s2);
+    if (!f.perm) return;
+    const svg = STF.renderRearSVG(t, s2, f, {});
+    const cav = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="cavity" data-cm-w="([\d.]+)"/.exec(svg);
+    const box = /<rect x="([\d.]+)"[^>]*width="([\d.]+)"[^>]*height="([\d.]+)"[^>]*data-box="stroller"/.exec(svg);
+    const buf = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="real-buffer"[^>]*data-margin="([\d.]+)"/.exec(svg);
+    const shell = /data-el="body-shell"[^>]*><path d="M([\d.]+)/.exec(svg);
+    if (!cav || !box || !buf || !shell) { bad++; return; }
+    const sA = parseFloat(cav[3]) / parseFloat(cav[5]);
+    const sB = parseFloat(box[2]) / f.perm.w;
+    const sC = (parseFloat(buf[3]) - parseFloat(box[2])) / parseFloat(buf[5]);
+    const sD = (parseFloat(cav[1]) - parseFloat(shell[1])) / (5.4 + STF.REAR_BODY_STYLE[STF.bodyTypeFor(t)].side);
+    n++;
+    if (Math.max(sA, sB, sC, sD) - Math.min(sA, sB, sC, sD) > 0.02) bad++;
+  });
+  return n >= 6 && bad === 0;
+})());
+
 /* 개구부보다 높은 유모차 = 붉게 넘어감 */
 const rearM3 = STF.renderRearSVG(car("model-3"), st("stokke-xploryx"), STF.evaluateFit(car("model-3"), st("stokke-xploryx")), {});
 check("개구부를 넘으면 붉은 해치", rearM3.includes('data-el="over-opening"'));
@@ -915,13 +1038,21 @@ CARGO_IDS.forEach((id) => {
     !compactRear.includes("<text "));
 });
 
-/* figureHTML — 범례·도면 칩에도 선택한 추가 짐 */
+/* figureHTML — 범례에는 선택한 추가 짐 이름이 남고, 하단 요약 줄에서는 추가 짐 칩을 뺐다 */
 const fig24 = STF.figureHTML(svT, svS, svF, { carrier: sv24 });
 check("figureHTML 24인치 범례 이름", fig24.includes('lg--carrier"></i>24인치 중형'));
-check("figureHTML 24인치 도면 칩(이름·치수)", fig24.includes('data-cargo-chip="carry24"') &&
-  fig24.includes("24인치 중형") && fig24.includes("67 × 45 × 27cm"));
+check("figureHTML 하단은 한 줄 요약(중복 추가 짐 칩 없음)", fig24.includes("dchiprow--sum") && !fig24.includes("dchip--cargo") &&
+  !fig24.includes("data-cargo-chip"), (fig24.match(/<div class="dchiprow[^>]*>/) || [])[0]);
+check("하단 요약에 가로·세로·높이 여유가 한 줄로", /여유<\/b><span class="dsum__sep"[^>]*>·<\/span><span class="dchip dchip--sum" data-axis="w">가로 <b>\+[\d.]+<\/b><\/span>/.test(fig24) &&
+  /가로 <b>\+[\d.]+<\/b><\/span><span class="dsum__sep"[^>]*>·<\/span><span class="dchip dchip--sum" data-axis="d">세로 <b>\+[\d.]+/.test(fig24) &&
+  /세로 <b>\+[\d.]+<\/b><\/span><span class="dsum__sep"[^>]*>·<\/span><span class="dchip dchip--sum" data-axis="h">높이 <b>\+[\d.]+<\/b><\/span><span class="dsum__unit">cm<\/span>/.test(fig24),
+  (fig24.match(/<span class="dsum[\s\S]{0,320}/) || [])[0]);
 const figNoCargo = STF.figureHTML(svT, svS, svF, {});
-check("추가 짐 없으면 figureHTML 에 추가 짐 칩·범례 없음", !figNoCargo.includes("dchip--cargo") && !figNoCargo.includes("lg--carrier"));
+check("추가 짐 없으면 figureHTML 범례에 추가 짐 없음", !figNoCargo.includes("dchip--cargo") && !figNoCargo.includes("lg--carrier"));
+check("범례는 핵심 3개 한 줄(남는 공간·휠하우스·두 줄 그룹 제거)",
+  !fig24.includes("lgrow") && !fig24.includes("lg--free") && !fig24.includes("lg--arch") &&
+  (fig24.match(/class="lg-item"/g) || []).length === 3 && (figNoCargo.match(/class="lg-item"/g) || []).length === 2 &&
+  !fig24.includes("남는 공간") && !/diag__legend">[\s\S]*휠하우스/.test(fig24), (fig24.match(/<span class="diag__legend">[\s\S]*?<\/span><\/span>/) || [])[0]);
 
 /* 래스터 변환(SVG → PNG 카드)에도 추가 짐 이름·치수가 남는다 */
 const raster24Rear = STF.svgForRaster(STF.renderRearSVG(svT, svS, svF, { carrier: sv24 }), 900);
@@ -1671,16 +1802,19 @@ const exP = STF.renderPlanSVG(exT, exS, exF, {}), exR = STF.renderRearSVG(exT, e
 
 /* 빠듯한 변 칩 강조 — 0 <= 여유 < margin 인 변에만 chip--tight */
 const exFig = STF.figureHTML(exT, exS, exF, {});
-check("빠듯한 변(세로) 칩에만 chip--tight", (/세로 여유 <b>\+4<\/b>/.test(exFig) && exFig.includes("chip--tight") &&
+check("빠듯한 변(세로)에만 chip--tight", (/세로 <b>\+4<\/b>/.test(exFig) && exFig.includes("chip--tight") &&
   (exFig.match(/chip--tight/g) || []).length === 1), (exFig.match(/<span class="dchip[^"]*"[^>]*>[^<]*<b>[^<]*<\/b><\/span>/g) || []).join(" | "));
-check("빠듯한 변 칩: 가로·높이 칩에는 강조 없음",
-  !/<span class="dchip chip--tight">가로 여유/.test(exFig) && !/<span class="dchip chip--tight">높이 여유/.test(exFig));
-check("빠듯한 변 칩: 세로 여유 칩이 chip--tight", /<span class="dchip chip--tight">세로 여유/.test(exFig));
+check("빠듯한 변: 가로·높이 항목에는 강조 없음",
+  !/data-axis="w"[^>]*class=["'][^"']*chip--tight/.test(exFig) && !/data-axis="h"[^>]*class=["'][^"']*chip--tight/.test(exFig) &&
+  !/<span class="dchip[^"]*chip--tight" data-axis="(w|h)"/.test(exFig));
+check("빠듯한 변: 세로 항목이 chip--tight", /<span class="dchip dchip--sum chip--tight" data-axis="d">세로 /.test(exFig));
+check("빠듯함 카드 요약 머리는 '빠듯'", /<b class="dsum__lead">빠듯<\/b>/.test(exFig) && exFig.includes("dsum--tight"));
 const exRoomT = { w: 103, d: 100, h: 78, openingW: null, openingH: null, segment: "준중형 SUV" };
 const exRoomS = st("bugaboo-fox5");
 const exRoomF = STF.evaluateFit(exRoomT, exRoomS);
 const exRoomFig = STF.figureHTML(exRoomT, exRoomS, exRoomF, {});
 check("여유 적재 카드는 chip--tight 없음", exRoomF.rating === "roomy" && !exRoomFig.includes("chip--tight"), exRoomF.rating);
+check("여유 적재 카드 요약 머리는 '여유'", /<b class="dsum__lead">여유<\/b>/.test(exRoomFig) && exRoomFig.includes("dsum--roomy"));
 
 /* ---------- 8. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");
