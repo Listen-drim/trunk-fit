@@ -987,8 +987,9 @@
     var dims = [item.w, item.d, item.h];
     var lo = Math.min(dims[0], dims[1], dims[2]);
     var hi = Math.max(dims[0], dims[1], dims[2]);
-    if (Math.abs(perm.h - hi) < 1e-6) return "upright";
+    /* 세 변이 같은 정육면체형은 눕힌 모습(flat)으로 그린다 */
     if (Math.abs(perm.h - lo) < 1e-6) return "flat";
+    if (Math.abs(perm.h - hi) < 1e-6) return "upright";
     return "mid";
   }
 
