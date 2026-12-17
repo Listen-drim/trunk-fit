@@ -206,6 +206,13 @@ SEAT_CARS.forEach((id) => {
   check("시트 모드 w·d·h 양수: " + id, modes.every((m) =>
     [m.w, m.d, m.h].every((v) => typeof v === "number" && v > 10)));
   check("시트 모드 라벨 있음: " + id, modes.every((m) => !!m.label && m.label.length >= 3));
+  /* v3.7 — 칩 라벨은 390px 한 줄용으로 짧게(띄어쓰기 포함 6자 이내, 괄호·인승 설명 없음) */
+  check("시트 모드 라벨이 짧다(칩 한 줄): " + id, modes.every((m) => m.label.length <= 6),
+    modes.map((m) => m.label + "(" + m.label.length + ")").join(","));
+  check("시트 모드 라벨에 괄호 설명·'기본' 없음: " + id, modes.every((m) =>
+    !/[(（]/.test(m.label) && !/기본/.test(m.label)), modes.map((m) => m.label).join(","));
+  check("시트 모드 라벨이 note 없이도 뜻이 통함: " + id, modes.every((m) => /폴딩|세움|전진/.test(m.label)),
+    modes.map((m) => m.label).join(","));
   const def = STF.defaultSeatMode(c);
   check("기본 모드는 3열·4열 폴딩: " + id, !!def && /폴딩/.test(def.label), def && def.label);
   check("기본 모드가 최상위 치수와 같음: " + id, def.w === c.w && def.d === c.d && def.h === c.h,
@@ -234,6 +241,15 @@ eq("팰리세이드 3열 폴딩 121", car("palisade").d, 121);
 eq("팰리세이드 2열 폴딩 187", modeD("palisade", "row2-fold"), 187);
 eq("카니발 7인승 3열 폴딩 115", car("carnival-ka4").d, 115);
 eq("카니발 9인승 4열 세움 67", modeD("carnival-ka4", "row4-up"), 67);
+/* v3.7 문구 다이어트 — 칩 라벨은 차종별로 짧고 일관되게 */
+eq("싼타페 MX5 칩 라벨", STF.seatModesOf(car("santafe-mx5")).map((m) => m.label).join("|"),
+  "3열 폴딩|3열 세움|2열 폴딩");
+eq("카니발 KA4 칩 라벨", STF.seatModesOf(car("carnival-ka4")).map((m) => m.label).join("|"),
+  "7인승 폴딩|9인승 세움|2열 전진");
+check("라벨 글자수 합이 390px 한 줄(칩 3개 ≤ 16자): 싼타페",
+  STF.seatModesOf(car("santafe-mx5")).reduce((n, m) => n + m.label.length, 0) <= 16);
+check("라벨 글자수 합이 390px 한 줄(칩 3개 ≤ 18자): 카니발",
+  STF.seatModesOf(car("carnival-ka4")).reduce((n, m) => n + m.label.length, 0) <= 18);
 eq("EV9 3열 폴딩 117", car("ev9").d, 117);
 eq("EV9 3열 세움 53", modeD("ev9", "row3-up"), 53);
 eq("EV9 2열 폴딩 187", modeD("ev9", "row2-fold"), 187);
@@ -266,13 +282,13 @@ const mx5Res = STF.buildResults(mx5Fold, DATA.strollers, {});
 const mx5Plan = STF.renderPlanSVG(mx5Fold, st("bugaboo-fox5"), STF.evaluateFit(mx5Fold, st("bugaboo-fox5")), {});
 check("3열 폴딩 도면이 105cm 깊이로 그려짐", mx5Plan.includes("105") && !/NaN|undefined/.test(mx5Plan));
 const mx5Text = STF.buildShareText("현대 싼타페 (MX5)", mx5Fold, mx5Res, { carId: "santafe-mx5" });
-check("공유 텍스트에 시트 상태 줄", mx5Text.includes("시트 상태: 3열 폴딩 (2열 기준)"), mx5Text.split("\n")[2]);
+check("공유 텍스트에 시트 상태 줄", mx5Text.includes("시트 상태: 3열 폴딩"), mx5Text.split("\n")[2]);
 const mx5UpText = STF.buildShareText("현대 싼타페 (MX5)", mx5Up, STF.buildResults(mx5Up, DATA.strollers, {}), {});
-check("3열 세움 공유 텍스트도 라벨이 바뀜", mx5UpText.includes("시트 상태: 3열 세움 (7인승)"));
+check("3열 세움 공유 텍스트도 라벨이 바뀜", mx5UpText.includes("시트 상태: 3열 세움"));
 const mx5Row = { stroller: st("bugaboo-fox5"), fit: STF.evaluateFit(mx5Fold, st("bugaboo-fox5")),
   carrier: STF.evaluateCarrier(mx5Fold, STF.evaluateFit(mx5Fold, st("bugaboo-fox5")).perm), carrierAlt: false };
 const mx5Meta = STF.shareCardMeta(mx5Row, mx5Fold, "현대 싼타페 (MX5)", { carId: "santafe-mx5" });
-eq("PNG 카드 규격에 시트 상태 라벨", mx5Meta.trunkSpec, "트렁크 107 × 105 × 81cm · 3열 폴딩 (2열 기준)");
+eq("PNG 카드 규격에 시트 상태 라벨", mx5Meta.trunkSpec, "트렁크 107 × 105 × 81cm · 3열 폴딩");
 check("PNG 카드 meta.seatMode", mx5Meta.seatMode && mx5Meta.seatMode.id === "row3-fold");
 check("시트 모드 없는 카드는 라벨 없음", avMetaLbl(STF.shareCardMeta({ stroller: st("bugaboo-fox5"),
   fit: STF.evaluateFit(car("avante"), st("bugaboo-fox5")),

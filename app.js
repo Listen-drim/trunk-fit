@@ -2314,12 +2314,16 @@
     var qualityPill = car.quality === "partial"
       ? '<span class="pill pill--warn">일부 치수 미확인</span>'
       : '<span class="pill pill--calm">실측 확인</span>';
+    /* 세단은 입구 높이가 낮다는 사실이 판정에 직접 영향을 주므로 한 줄만 남깁니다 */
     var sedanNote = (String(car.segment).indexOf("세단") !== -1 && typeof car.openingH !== "number")
-      ? '<div class="info__note info__note--warn">세단은 트렁크 개구부 높이가 낮아, 본체가 들어가도 문으로 넣을 때 걸릴 수 있습니다.</div>'
+      ? '<p class="info__warn">세단은 개구부가 낮아 문으로 넣을 때 걸릴 수 있어요.</p>'
       : "";
     var modes = seatModesOf(car);
     var mode = modes.length ? (seatModeById(car, state.seatModeId) || defaultSeatMode(car)) : null;
     var dims = mode || car;
+    /* 시트 상태를 바꿔 다시 그려도 펼쳐 둔 `상세`는 그대로 펼쳐 둡니다 */
+    var openDetail = els.carInfo.querySelector(".info__more");
+    var detailOpen = !!(openDetail && openDetail.open);
 
     els.carInfo.innerHTML =
       '<div class="info__title"><span>' + escapeHtml(car.brand + " " + car.name) + "</span>" + qualityPill + "</div>" +
@@ -2327,30 +2331,42 @@
         dimBox("폭", dims.w) + dimBox("깊이", dims.d) + dimBox("높이", dims.h) +
       "</div>" +
       seatModeHTML(car, mode) +
-      (car.volumeL ? '<div class="info__note">공식 적재 용량 ' + car.volumeL + "L</div>" : "") +
-      '<div class="info__note">' + escapeHtml(car.note) + "</div>" +
-      (mode && mode.note ? '<div class="info__note info__note--seat">' + escapeHtml(mode.note) + "</div>" : "") +
       sedanNote +
-      '<div class="info__src">출처: <a href="' + car.source.url + '" target="_blank" rel="noopener noreferrer">' +
-        escapeHtml(car.source.label) + "</a></div>";
+      '<div class="info__src"><span>출처: <a href="' + car.source.url + '" target="_blank" rel="noopener noreferrer">' +
+        escapeHtml(car.source.label) + "</a></span>" +
+        carDetailHTML(car, mode, detailOpen) + "</div>";
     els.carInfo.hidden = false;
   }
 
   /**
+   * 출처 옆 `상세 ▾` 토글 — 차량·시트 상태 실측 설명과 적재 용량을 접어 둡니다.
+   * 기본 화면에서는 치수·시트 칩·출처 한 줄만 보이게 하고, 장황한 note 는 여기로 모읍니다.
+   */
+  function carDetailHTML(car, mode, open) {
+    var rows = [];
+    if (mode && mode.note) rows.push(escapeHtml(mode.note));
+    if (car.note) rows.push(escapeHtml(car.note));
+    if (car.volumeL) rows.push("공식 적재 용량 " + car.volumeL + "L");
+    if (!rows.length) return "";
+    return '<details class="info__more"' + (open ? " open" : "") + ">" +
+      '<summary>상세 <span class="info__caret" aria-hidden="true">▾</span></summary>' +
+      '<div class="info__morebody">' + rows.map(function (t) { return "<p>" + t + "</p>"; }).join("") + "</div>" +
+      "</details>";
+  }
+
+  /**
    * 시트 상태 칩 — 3열·다인승 차량만. 누르면 트렁크 치수·판정·도면·공유 카드가 모두 그 상태로 갱신됩니다.
-   * 기본(3열 폴딩) 모드에는 `기본` 꼬리표를 답니다.
+   * 활성 칩이 색으로 강조되므로 `기본` 꼬리표는 두지 않고, 깊이는 접근성 라벨에 담습니다.
    */
   function seatModeHTML(car, current) {
     var modes = seatModesOf(car);
     if (modes.length < 2) return "";
-    var def = defaultSeatMode(car);
     var chips = modes.map(function (m) {
       var on = !!current && m.id === current.id;
       return '<button type="button" class="chip chip--seat' + (on ? " is-active" : "") + '"' +
         ' role="radio" aria-checked="' + (on ? "true" : "false") + '" data-seat-mode="' + escAttr(m.id) + '"' +
         ' aria-label="' + escAttr(m.label + ": 트렁크 깊이 " + fmtNum(m.d) + "cm") + '">' +
-        escapeHtml(m.label) +
-        (def && m.id === def.id ? '<em class="chip__tag">기본</em>' : "") + "</button>";
+        escapeHtml(m.label) + "</button>";
     }).join("");
     return '<div class="seatmode">' +
       '<span class="seatmode__label" id="seatmode-label">시트 상태</span>' +
@@ -2618,12 +2634,6 @@
       }).join("") + "</div></section>";
   }
 
-  /* 도면 공통 주의 1회 안내 (전에는 카드 29장마다 반복) */
-  function fitNoteHTML() {
-    return '<p class="fitnote"><span class="fitnote__ico" aria-hidden="true">ⓘ</span>' +
-      "도면은 휠하우스 내측 최소폭 기준 · 2열 등받이 경사로로 상단 깊이는 몇 cm 줄어들 수 있어요</p>";
-  }
-
   /* 개구부(문) 높이가 내부 높이보다 낮은 차종 — 카드마다 반복하지 않고 상단에 한 번 */
   function openingNoteHTML(trunk) {
     if (!trunk || typeof trunk.openingH !== "number" || trunk.openingH >= trunk.h - 0.05) return "";
@@ -2667,7 +2677,7 @@
       "종 · 불가 " + res.no.length + "종" + (res.filteredOut ? " (필터로 " + res.filteredOut + "종 제외)" : "");
 
     var best = pickHero(res);
-    var html = summaryHTML(res) + fitNoteHTML() + openingNoteHTML(trunk);
+    var html = summaryHTML(res) + openingNoteHTML(trunk);
 
     if (best) {
       html += '<section class="herofit">' + strollerCardHTML(best, trunk, { hero: true }) + "</section>";
@@ -3261,7 +3271,6 @@
     archWidth: archWidth,
     frameKindFor: frameKindFor,
     figureHTML: figureHTML,
-    fitNoteHTML: fitNoteHTML,
     openingNoteHTML: openingNoteHTML,
     fmtNum: fmtNum,
     fmtPrice: fmtPrice,

@@ -154,8 +154,8 @@ setTimeout(() => {
   check("탑뷰에 휠하우스 음영", qsa('[data-el="plan-arch"]').length === cards.length * 2, qsa('[data-el="plan-arch"]').length);
   check("탑뷰에 2열 등받이/입구 라벨", $("results").innerHTML.includes("2열 등받이") &&
     $("results").innerHTML.includes("트렁크 입구 (뒤)"));
-  check("도면 공통 주의는 결과 상단 1회", qsa(".fitnote").length === 1 &&
-    qsa(".fitnote")[0].textContent.includes("휠하우스 내측 최소폭 기준"), qsa(".fitnote").length + "개");
+  check("도면 위 2줄 안내 문구 제거(v3.7)", qsa(".fitnote").length === 0 &&
+    !/휠하우스 내측 최소폭 기준/.test($("results").textContent), qsa(".fitnote").length + "개");
   check("카드마다 반복하던 도면 주석 제거", qsa(".diag__note").length === 0);
   check("점 인디케이터 2개씩", qsa(".diag-dot").length === cards.length * 2);
   check("기본 활성 탭은 뒤에서", qsa(".diag-tab.is-active").length === cards.length &&
@@ -390,6 +390,17 @@ setTimeout(() => {
   sel.value = "model-3";
   sel.dispatchEvent(new win.Event("change", { bubbles: true }));
 
+  /* ---------- 세단 경고는 차량 정보 박스에 한 줄만 (v3.7) ---------- */
+  sel.value = "sm6";
+  sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+  const sedanWarn = qsa("#car-info .info__warn");
+  check("세단은 개구부 경고 한 줄", sedanWarn.length === 1 && sedanWarn[0].textContent.trim().length <= 40,
+    sedanWarn[0] && sedanWarn[0].textContent);
+  check("세단 경고 외 장문 note 는 '상세' 안에만", !!doc.querySelector("#car-info .info__more") &&
+    qsa("#car-info p").every((p) => p.closest(".info__morebody") || p.classList.contains("info__warn")));
+  sel.value = "model-3";
+  sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+
   /* ---------- 공유 (navigator.share → 클립보드 → 선택 박스) ---------- */
   const appSrc = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
   check("공유는 navigator.share 를 지원하면 먼저 사용", /typeof navigator\.share === "function"/.test(appSrc) &&
@@ -446,9 +457,12 @@ setTimeout(() => {
     const subTxt = () => (doc.querySelector("#results .summary__sub") || {}).textContent || "";
     const seatChips = qsa("#car-info .chip--seat");
     check("싼타페 MX5 시트 상태 칩 3개", seatChips.length === 3, seatChips.length + "개");
-    check("기본 칩은 3열 폴딩 + 기본 꼬리표", !!seatChips[0] && seatChips[0].textContent.includes("3열 폴딩") &&
-      !!seatChips[0].querySelector(".chip__tag") && seatChips[0].getAttribute("aria-checked") === "true",
-      seatChips[0] && seatChips[0].textContent);
+    check("기본 칩은 3열 폴딩(짧은 라벨, 꼬리표 없음)", !!seatChips[0] &&
+      seatChips[0].textContent.trim() === "3열 폴딩" && !seatChips[0].querySelector(".chip__tag") &&
+      seatChips[0].getAttribute("aria-checked") === "true", seatChips[0] && seatChips[0].textContent);
+    check("칩 3개 라벨이 짧은 이름", seatChips.map((c) => c.textContent.trim()).join("|") ===
+      "3열 폴딩|3열 세움|2열 폴딩", seatChips.map((c) => c.textContent.trim()).join("|"));
+    check("'기본' 글자가 칩에 없음", !qsa("#car-info .chip--seat").some((c) => /기본/.test(c.textContent)));
     check("칩 접근성 라벨에 깊이", !!seatChips[0] && /깊이 105cm/.test(seatChips[0].getAttribute("aria-label")),
       seatChips[0] && seatChips[0].getAttribute("aria-label"));
     check("칩은 radiogroup 안에", qsa('#car-info [role="radiogroup"] .chip--seat').length === 3);
@@ -456,9 +470,27 @@ setTimeout(() => {
     check("결과 제목에 시트 상태", $("result-title").textContent.includes("3열 폴딩"), $("result-title").textContent);
     check("요약에 시트 상태", subTxt().includes("시트 3열 폴딩"), subTxt());
 
+    /* v3.7 문구 다이어트 — 장문 note 는 출처 옆 `상세 ▾` 로 접힘 */
+    const infoBox = $("car-info");
+    const moreEl = () => doc.querySelector("#car-info .info__more");
+    check("출처 옆 '상세' 토글(details) 있고 기본은 접힘", !!moreEl() && moreEl().tagName === "DETAILS" &&
+      moreEl().open === false && /상세/.test(moreEl().querySelector("summary").textContent),
+      moreEl() && moreEl().querySelector("summary").textContent);
+    check("'상세' 토글이 출처 줄 안에", !!moreEl() && !!moreEl().closest(".info__src"));
+    check("기본 화면에 note 문단이 펼쳐지지 않음",
+      qsa("#car-info p").filter((p) => !p.closest(".info__morebody")).length === 0,
+      qsa("#car-info p").filter((p) => !p.closest(".info__morebody")).map((p) => p.textContent).join(" | "));
+    check("차량 정보 박스는 제목·치수·시트·출처 4줄", infoBox.children.length === 4, infoBox.children.length + "줄");
+    check("'상세' 안에 차량 실측 설명", /7인승 실측/.test(moreEl().textContent), moreEl().textContent.slice(0, 50));
+    check("'상세' 안에 선택한 시트 상태 설명", /2열 등받이까지 105cm/.test(moreEl().textContent),
+      moreEl().textContent.slice(0, 80));
+    moreEl().open = true;
+
     check("두 번째 칩은 3열 세움", seatChips[1] && seatChips[1].textContent.includes("3열 세움"),
       seatChips[1] && seatChips[1].textContent);
     click(seatChips[1]);
+    check("시트 상태를 바꿔도 '상세' 펼친 상태 유지", moreEl() && moreEl().open === true);
+    moreEl().open = false;
     check("칩 클릭 → 치수 갱신 107/37/81", dimVals() === "107/37/81", dimVals());
     check("칩 클릭 → 선택 상태 이동", qsa("#car-info .chip--seat")[1].classList.contains("is-active") &&
       qsa("#car-info .chip--seat")[1].getAttribute("aria-checked") === "true" &&
@@ -467,9 +499,9 @@ setTimeout(() => {
       $("result-title").textContent.includes("37"), $("result-title").textContent);
     check("칩 클릭 → 요약 갱신", subTxt().includes("시트 3열 세움"), subTxt());
     check("칩 클릭 → 도면도 37cm 로 다시 그림", /37/.test($("results").innerHTML));
-    check("칩 클릭 → 다른 시트 상태 안내 문구", (doc.querySelector("#car-info .info__note--seat") || {}).textContent &&
-      /37cm/.test(doc.querySelector("#car-info .info__note--seat").textContent),
-      (doc.querySelector("#car-info .info__note--seat") || {}).textContent);
+    check("칩 클릭 → 다른 시트 상태 안내가 '상세' 안에", (doc.querySelector("#car-info .info__morebody") || {}).textContent &&
+      /37cm/.test(doc.querySelector("#car-info .info__morebody").textContent),
+      (doc.querySelector("#car-info .info__morebody") || {}).textContent);
     const seatEvents = Array.from(win.dataLayer || []).filter((a) => a[0] === "event" && a[1] === "select_seat_mode");
     check("select_seat_mode 이벤트(car_id·seat_mode)", seatEvents.length === 1 &&
       seatEvents[0][2].car_id === "santafe-mx5" && seatEvents[0][2].seat_mode === "row3-up" &&

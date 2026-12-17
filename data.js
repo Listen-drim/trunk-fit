@@ -8,6 +8,8 @@
  * availability: "discontinued" = 국내 단종, "soldout" = 판매처 품절. 없으면 판매 중.
  *          구매 불가 모델은 정렬에서 판매 중 모델 뒤로 가고 CTA 버튼도 상태에 맞게 표시합니다.
  * seatModes: 3열·다인승 차량의 시트 상태별 실측값 [{ id, label, w, d, h, note? }].
+ *          label 은 390px 모바일에서 칩 3개가 한 줄에 들어가는 짧은 이름(예: "3열 폴딩", "2열 전진"),
+ *          자세한 설명은 note 에 둡니다(화면에서는 출처 옆 `상세` 토글 안).
  *          배열의 첫 번째가 기본값이며, 한국 부모들이 유모차를 실제로 싣는 3열 폴딩(2열 기준) 상태를 둡니다.
  *          최상위 w·d·h 는 기본 모드와 같은 값입니다. 실측 출처에 있는 상태만 넣고, 없는 상태는 만들지 않습니다.
  * 수집일: 2026-12-17 (출처 확인일 기준)
@@ -205,9 +207,9 @@ const CARS = [
     quality: "measured",
     note: "6인승(2열 캡틴시트) 실측. 3열 세움 38cm / 3열 폴딩 107cm / 2열까지 폴딩 175cm. 적재 용량은 5인승 705L 기준으로 알려져 있어 3열 세움 상태와는 다름.",
     seatModes: [
-      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 108, d: 107, h: 76, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 107cm." },
-      { id: "row3-up", label: "3열 세움 (6·7인승)", w: 108, d: 38, h: 76, note: "3열에 사람이 타는 상태. 깊이가 38cm로 줄어듭니다." },
-      { id: "row2-fold", label: "2열까지 폴딩", w: 108, d: 175, h: 76, note: "2열 시트까지 접은 풀플랫 상태. 175cm." }
+      { id: "row3-fold", label: "3열 폴딩", w: 108, d: 107, h: 76, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 107cm." },
+      { id: "row3-up", label: "3열 세움", w: 108, d: 38, h: 76, note: "3열에 사람이 타는 상태. 깊이가 38cm로 줄어듭니다." },
+      { id: "row2-fold", label: "2열 폴딩", w: 108, d: 175, h: 76, note: "2열 시트까지 접은 풀플랫 상태. 175cm." }
     ],
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/838" }
   },
@@ -222,9 +224,9 @@ const CARS = [
     quality: "measured",
     note: "7인승 실측. 3열 세움 37cm / 3열 폴딩 105cm / 2열까지 폴딩 179cm. 적재함 내측 천장은 83cm, 개구부 외측 121×84cm. 634L는 5인승 적재 용량으로 알려져 있음.",
     seatModes: [
-      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 107, d: 105, h: 81, note: "7인승 3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 105cm." },
-      { id: "row3-up", label: "3열 세움 (7인승)", w: 107, d: 37, h: 81, note: "3열에 사람이 타는 상태. 깊이가 37cm로 줄어듭니다." },
-      { id: "row2-fold", label: "2열까지 폴딩", w: 107, d: 179, h: 81, note: "2열 시트까지 접은 풀플랫 상태. 179cm." }
+      { id: "row3-fold", label: "3열 폴딩", w: 107, d: 105, h: 81, note: "7인승 3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 105cm." },
+      { id: "row3-up", label: "3열 세움", w: 107, d: 37, h: 81, note: "3열에 사람이 타는 상태. 깊이가 37cm로 줄어듭니다." },
+      { id: "row2-fold", label: "2열 폴딩", w: 107, d: 179, h: 81, note: "2열 시트까지 접은 풀플랫 상태. 179cm." }
     ],
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/2067" }
   },
@@ -239,8 +241,8 @@ const CARS = [
     quality: "measured",
     note: "3열 시트를 접은 상태 실측(깊이 121cm), 2열까지 폴딩하면 187cm. 3열 세움 상태의 깊이는 공개된 실측이 없어 시트 모드에 넣지 않았습니다.",
     seatModes: [
-      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 110, d: 121, h: 80, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 121cm." },
-      { id: "row2-fold", label: "2열까지 폴딩", w: 110, d: 187, h: 80, note: "2열 시트까지 접은 풀플랫 상태. 187cm." }
+      { id: "row3-fold", label: "3열 폴딩", w: 110, d: 121, h: 80, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 121cm." },
+      { id: "row2-fold", label: "2열 폴딩", w: 110, d: 187, h: 80, note: "2열 시트까지 접은 풀플랫 상태. 187cm." }
     ],
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/602" }
   },
@@ -255,9 +257,9 @@ const CARS = [
     quality: "measured",
     note: "7인승 3열 폴딩 115cm(2열 레일 기본) / 9인승 4열 세움 67cm(가로 126~128·높이 108) / 2열을 레일 끝까지 밀면 155~160cm. 적재 용량은 7인승 3열 세움 506L·3열 폴딩 1,307L(기아 제원).",
     seatModes: [
-      { id: "row3-fold", label: "7인승 3열 폴딩", w: 127, d: 115, h: 108, note: "7인승 3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 시트백까지 115cm." },
-      { id: "row4-up", label: "9인승 4열 세움", w: 127, d: 67, h: 108, note: "9인승 4열 시트를 세운 상태. 깊이 67cm." },
-      { id: "row2-forward", label: "2열 최전진", w: 127, d: 155, h: 108, note: "2열을 레일 맨 앞까지 민 상태. 실측 범위 155~160cm 중 보수적으로 155cm를 썼습니다." }
+      { id: "row3-fold", label: "7인승 폴딩", w: 127, d: 115, h: 108, note: "7인승 3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 시트백까지 115cm." },
+      { id: "row4-up", label: "9인승 세움", w: 127, d: 67, h: 108, note: "9인승 4열 시트를 세운 상태. 깊이 67cm." },
+      { id: "row2-forward", label: "2열 전진", w: 127, d: 155, h: 108, note: "2열을 레일 맨 앞까지 민 상태. 실측 범위 155~160cm 중 보수적으로 155cm를 썼습니다." }
     ],
     source: { label: "Carstroty 실측", url: "https://carlist.tistory.com/entry/%EC%B9%B4%EB%8B%88%EB%B0%9C-9%EC%9D%B8%EC%8A%B9-3%EC%97%B4-%EB%B0%8F-%ED%8A%B8%EB%A0%81%ED%81%AC-%EC%8B%A4%EC%B8%A1%EA%B3%BC-7%EC%9D%B8%EC%8A%B9%EA%B3%BC-%EB%B9%84%EA%B5%90-%EB%A6%AC%EB%B7%B0" }
   },
@@ -284,9 +286,9 @@ const CARS = [
     quality: "measured",
     note: "3열 세움 41cm / 3열 폴딩 108cm / 2열까지 폴딩 171cm.",
     seatModes: [
-      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 105, d: 108, h: 74, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 108cm." },
+      { id: "row3-fold", label: "3열 폴딩", w: 105, d: 108, h: 74, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 108cm." },
       { id: "row3-up", label: "3열 세움", w: 105, d: 41, h: 74, note: "3열에 사람이 타는 상태. 깊이가 41cm로 줄어듭니다." },
-      { id: "row2-fold", label: "2열까지 폴딩", w: 105, d: 171, h: 74, note: "2열 시트까지 접은 풀플랫 상태. 171cm." }
+      { id: "row2-fold", label: "2열 폴딩", w: 105, d: 171, h: 74, note: "2열 시트까지 접은 풀플랫 상태. 171cm." }
     ],
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/779" }
   },
@@ -337,9 +339,9 @@ const CARS = [
     quality: "measured",
     note: "6인승(2열 캡틴시트) 실측. 3열 세움 53cm / 3열 폴딩 117cm / 2열까지 폴딩 187cm. 적재함 내측 천장은 83cm, 해치 입구 118×86cm.",
     seatModes: [
-      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 106, d: 117, h: 74, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 117cm." },
-      { id: "row3-up", label: "3열 세움 (6·7인승)", w: 106, d: 53, h: 74, note: "3열에 사람이 타는 상태. 깊이가 53cm로 줄어듭니다." },
-      { id: "row2-fold", label: "2열까지 폴딩", w: 106, d: 187, h: 74, note: "2열 시트까지 접은 풀플랫 상태. 187cm." }
+      { id: "row3-fold", label: "3열 폴딩", w: 106, d: 117, h: 74, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 117cm." },
+      { id: "row3-up", label: "3열 세움", w: 106, d: 53, h: 74, note: "3열에 사람이 타는 상태. 깊이가 53cm로 줄어듭니다." },
+      { id: "row2-fold", label: "2열 폴딩", w: 106, d: 187, h: 74, note: "2열 시트까지 접은 풀플랫 상태. 187cm." }
     ],
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/2004" }
   },
@@ -500,9 +502,9 @@ const CARS = [
     quality: "measured",
     note: "더뉴싼타페(TM, 2021) 7인승 실측. 3열 세움 40cm / 3열 폴딩 108cm / 2열까지 폴딩 175cm. 2열·3열 연결부에 턱이 있습니다.",
     seatModes: [
-      { id: "row3-fold", label: "3열 폴딩 (2열 기준)", w: 107, d: 108, h: 77, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 108cm." },
-      { id: "row3-up", label: "3열 세움 (7인승)", w: 107, d: 40, h: 77, note: "3열에 사람이 타는 상태. 깊이가 40cm로 줄어듭니다." },
-      { id: "row2-fold", label: "2열까지 폴딩", w: 107, d: 175, h: 77, note: "2열 시트까지 접은 풀플랫 상태. 175cm." }
+      { id: "row3-fold", label: "3열 폴딩", w: 107, d: 108, h: 77, note: "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 108cm." },
+      { id: "row3-up", label: "3열 세움", w: 107, d: 40, h: 77, note: "3열에 사람이 타는 상태. 깊이가 40cm로 줄어듭니다." },
+      { id: "row2-fold", label: "2열 폴딩", w: 107, d: 175, h: 77, note: "2열 시트까지 접은 풀플랫 상태. 175cm." }
     ],
     source: { label: "마이라이드 실측 · 더뉴싼타페TM", url: "https://myride.tistory.com/858" }
   },
