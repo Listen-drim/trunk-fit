@@ -94,5 +94,13 @@
     "ratio": 1.108,
     "kind": "wagon",
     "view": "top"
+  },
+  "cargo-suitcase-top-standing": {
+    "src": "assets/cargo-suitcase-top-standing.webp",
+    "w": 480,
+    "h": 274,
+    "ratio": 1.7518,
+    "kind": "suitcase",
+    "view": "topStanding"
   }
 }

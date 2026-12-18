@@ -2355,13 +2355,15 @@ setTimeout(() => {
             /^assets\/cargo-(suitcase|bag|wagon)-(front|side|flat)\.webp$/.test(e.getAttribute("href") || "") &&
             e.getAttribute("preserveAspectRatio") === "xMidYMax meet" && /^(front|side|flat)$/.test(e.getAttribute("data-cut") || "")),
           rearImg32.map((e) => e.getAttribute("href")).join(", "));
-        check("v3.32 화면: 위에서 보기 추가 짐 3개 모두 cargo-*-top 실사 컷 + 점선 박스·2단 뱃지 유지",
+        check("v3.32/v3.34 화면: 위에서 보기 추가 짐 3개 모두 cargo-*-top 실사 컷(세워진 캐리어는 topStanding) + 점선 박스·2단 뱃지 유지",
           planImg32.length === 3 && planImg32.every((e) =>
-            /^assets\/cargo-(suitcase|bag|wagon)-top\.webp$/.test(e.getAttribute("href") || "") &&
+            /^assets\/cargo-(suitcase|bag|wagon)-(top|top-standing)\.webp$/.test(e.getAttribute("href") || "") &&
+            /^(top|topStanding)$/.test(e.getAttribute("data-cut") || "") &&
+            (e.getAttribute("data-cut") === "topStanding") === /top-standing\.webp$/.test(e.getAttribute("href") || "") &&
             e.getAttribute("preserveAspectRatio") === "xMidYMid meet") &&
           qsa32('.diag-slide[data-slide="top"] [data-el="carrier"]', hero32).length === 3 &&
           !!hero32.querySelector('.diag-slide[data-slide="top"] [data-el="cargo-tier-badge"]'),
-          planImg32.map((e) => e.getAttribute("href")).join(", "));
+          planImg32.map((e) => e.getAttribute("href") + ":" + e.getAttribute("data-cut")).join(", "));
 
         /* svgWithInlineAssets — cargo-*.webp 12종이 모두 data URI 로 인라인 */
         const origFetch32 = w32.fetch;
@@ -2375,10 +2377,10 @@ setTimeout(() => {
           const inl32 = await w32.STF.svgWithInlineAssets(svg32);
           const left32 = (inl32.match(/href="assets\//g) || []).length;
           const data32 = (inl32.match(/href="data:/g) || []).length;
-          check("v3.32 공유 카드 인라인: cargo-*.webp 12종 모두 data URI 로 치환", allCuts.length === 12 && left32 === 0 && data32 === 12,
+          check("v3.32/v3.34 공유 카드 인라인: cargo-*.webp 13종(12종+세우기 탑뷰) 모두 data URI 로 치환", allCuts.length === 13 && left32 === 0 && data32 === 13,
             "남은 외부 " + left32 + " · data URI " + data32);
         } catch (e) {
-          check("v3.32 공유 카드 인라인: cargo-*.webp 12종 모두 data URI 로 치환", false, String(e && e.message || e));
+          check("v3.32/v3.34 공유 카드 인라인: cargo-*.webp 13종 모두 data URI 로 치환", false, String(e && e.message || e));
         } finally {
           if (origFetch32 === undefined) delete w32.fetch; else w32.fetch = origFetch32;
         }
@@ -2429,6 +2431,67 @@ setTimeout(() => {
           top33b.querySelector('[data-el="cargo-label"]').getAttribute("data-slim") === "1" &&
           !top33b.querySelector('[data-el="cargo-spec"]') && !!top33b.querySelector('[data-el="cargo-slim-bg"]'));
         w33b.close();
+      }
+
+      /* ---------- v3.34 캐리어 세우기 탑뷰 컷(topStanding) ---------- */
+      {
+        /* ① 레이 + 드래곤플라이 + 20인치 세워짐(40×23×55) → topStanding */
+        const dm34 = new JSDOM(html, { url: "https://example.com/?car=ray&cargo=carry20&q=" + encodeURIComponent("드래곤플라이"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w34 = dm34.window, d34 = w34.document;
+        const put34 = (src) => { const el = d34.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d34.body.appendChild(el); };
+        put34("data.js"); put34("app.js");
+        d34.dispatchEvent(new w34.Event("DOMContentLoaded", { bubbles: true }));
+        const qsa34 = (sel, root = d34) => Array.from(root.querySelectorAll(sel));
+        const hero34 = d34.querySelector(".stroller--hero") || d34.querySelector(".stroller");
+        const top34 = hero34 && hero34.querySelector('.diag-slide[data-slide="top"]');
+        const img34 = top34 && top34.querySelector('[data-el="cargo-photo"]');
+        check("v3.34 실화면 레이+드래곤플라이+20인치: 위에서 보기 cargo-suitcase-top-standing 실사 컷(topStanding)",
+          !!hero34 && hero34.dataset.id === "bugaboo-dragonfly" && !!img34 &&
+          img34.getAttribute("href") === "assets/cargo-suitcase-top-standing.webp" && img34.getAttribute("data-cut") === "topStanding" &&
+          img34.getAttribute("preserveAspectRatio") === "xMidYMid meet" &&
+          qsa34('[data-el="cargo-photo-wrap"][data-cut="topStanding"][data-cargo-kind="suitcase"][data-rot90="0"]', top34).length === 1 &&
+          qsa34('[data-el="carrier"]', top34).length === 1 && qsa34('[data-el="cargo-photo"]', top34).length === 1,
+          img34 && (img34.getAttribute("href") + " / " + img34.getAttribute("data-cut")));
+        w34.close();
+
+        /* ② 레이 + 드래곤플라이 + 20인치×2 + 기저귀 가방 → 바닥 가방(top) + 2단 캐리어(topStanding) */
+        const dm34b = new JSDOM(html, { url: "https://example.com/?car=ray&cargos=carry20:2,diaper-bag:1&q=" + encodeURIComponent("드래곤플라이"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w34b = dm34b.window, d34b = w34b.document;
+        const put34b = (src) => { const el = d34b.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d34b.body.appendChild(el); };
+        put34b("data.js"); put34b("app.js");
+        d34b.dispatchEvent(new w34b.Event("DOMContentLoaded", { bubbles: true }));
+        const qsa34b = (sel, root = d34b) => Array.from(root.querySelectorAll(sel));
+        const hero34b = d34b.querySelector(".stroller--hero") || d34b.querySelector(".stroller");
+        const top34b = hero34b && hero34b.querySelector('.diag-slide[data-slide="top"]');
+        const imgs34b = qsa34b('[data-el="cargo-photo"]', top34b);
+        check("v3.34 실화면 레이+드래곤플라이+20×2+가방: 위에서 보기 가방 top + 2단 캐리어 topStanding",
+          imgs34b.length === 2 &&
+          imgs34b.some((e) => e.getAttribute("data-cut") === "top" && e.getAttribute("href") === "assets/cargo-bag-top.webp") &&
+          imgs34b.some((e) => e.getAttribute("data-cut") === "topStanding" && e.getAttribute("href") === "assets/cargo-suitcase-top-standing.webp") &&
+          !!top34b.querySelector('[data-el="cargo-tier-badge"]'),
+          imgs34b.map((e) => e.getAttribute("data-cut")).join(","));
+        w34b.close();
+
+        /* ③ 스포티지+폭스5+20인치 눕힘(55×40×23) → 기존 top 유지 */
+        const dm34c = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&cargo=carry20&q=" + encodeURIComponent("폭스5"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w34c = dm34c.window, d34c = w34c.document;
+        const put34c = (src) => { const el = d34c.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d34c.body.appendChild(el); };
+        put34c("data.js"); put34c("app.js");
+        d34c.dispatchEvent(new w34c.Event("DOMContentLoaded", { bubbles: true }));
+        const qsa34c = (sel, root = d34c) => Array.from(root.querySelectorAll(sel));
+        const hero34c = d34c.querySelector(".stroller--hero") || d34c.querySelector(".stroller");
+        const top34c = hero34c && hero34c.querySelector('.diag-slide[data-slide="top"]');
+        const img34c = top34c && top34c.querySelector('[data-el="cargo-photo"]');
+        check("v3.34 실화면 스포티지+폭스5+20인치(눕힘): 위에서 보기 기존 cargo-suitcase-top 유지(rot90)",
+          !!hero34c && img34c && img34c.getAttribute("href") === "assets/cargo-suitcase-top.webp" &&
+          img34c.getAttribute("data-cut") === "top" &&
+          qsa34c('[data-el="cargo-photo-wrap"][data-rot90="1"]', top34c).length === 1 &&
+          !top34c.innerHTML.includes("top-standing"),
+          img34c && (img34c.getAttribute("href") + " / " + img34c.getAttribute("data-cut")));
+        w34c.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

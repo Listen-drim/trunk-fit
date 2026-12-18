@@ -2013,8 +2013,10 @@
         var cx = ux + px(place.x), cy = by + px(place.y);
         var cw = px(place.w), ch = px(place.d);
         var cargoName = cargoCardName(carrier);
-        /* v3.32 — 벡터 그림 대신 실사 컷아웃(top)을 박스 안에 비율 그대로 앉힌다 */
-        var planCut = cargoPlanCutout({ cargoId: carrier.cargoId, name: cargoName, fw: place.w, fd: place.d });
+        /* v3.32 — 벡터 그림 대신 실사 컷아웃(top)을 박스 안에 비율 그대로 앉힌다
+           v3.34 — 캐리어가 세워졌는지(footprint.h > 최소 변) 알 수 있게 fh 도 넘긴다 */
+        var planCut = cargoPlanCutout({ cargoId: carrier.cargoId, name: cargoName, fw: place.w, fd: place.d,
+          fh: carrier.footprint ? carrier.footprint.h : undefined });
         var planPhoto = planCargoPhoto(cx, cy, cw, ch, planCut);
         if (planPhoto) out.push(planPhoto);
         out.push('<rect x="' + f(cx) + '" y="' + f(cy) + '" width="' + f(cw) + '" height="' + f(ch) +
@@ -2329,13 +2331,16 @@
    * 누끼를 딴 것 — tools/prep-cargo.py.
    *   front = 세운 정면 · side = 세운 측면(좁고 김) · flat = 눕힌 모습(가로로 넓음) · top = 위에서 본 모습
    *   ratio : 실제 픽셀 비율(가로/세로). 도면에서는 preserveAspectRatio="…meet" 로 그려 늘어나지 않는다.
+   * v3.34 — suitcase.topStanding 추가: 캐리어를 세웠을 때 위에서 내려다본 상단면(40×23 비율, 가로 컷).
+   *   눕힌 캐리어는 위에서 보면 넓은 면(top · 세로 컷)이 보이므로 cargoPlanCutout 이 자세로 갈라 쓴다.
    */
   var CARGO_CUTOUT = {
     suitcase: {
       front: { src: "assets/cargo-suitcase-front.webp", ratio: 0.721 },
       side: { src: "assets/cargo-suitcase-side.webp", ratio: 0.429 },
       flat: { src: "assets/cargo-suitcase-flat.webp", ratio: 1.995 },
-      top: { src: "assets/cargo-suitcase-top.webp", ratio: 0.714 }
+      top: { src: "assets/cargo-suitcase-top.webp", ratio: 0.714 },
+      topStanding: { src: "assets/cargo-suitcase-top-standing.webp", ratio: 1.752 }
     },
     bag: {
       front: { src: "assets/cargo-bag-front.webp", ratio: 0.902 },
@@ -2387,7 +2392,11 @@
   }
 
   /**
-   * 위에서 보기 추가 짐 컷아웃 선택(v3.32) — 위에서 본 top 컷을 fw × fd 박스에 맞춘다.
+   * 위에서 보기 추가 짐 컷아웃 선택(v3.32 → v3.34 캐리어 세우기 분기) — 위에서 본 컷을 fw × fd 박스에 맞춘다.
+   *   · 캐리어(kind suitcase)가 세워진 상태 — fh 가 원본 최소 변 min(fw,fd,fh) 보다 큼
+   *       예: 20인치 55×40×23 에서 fh=55(40×23 바닥) 또는 fh=40(55×23 바닥) → 위에서 보면 상단면 → topStanding
+   *   · 캐리어가 눞혀진 상태 — fh 가 최소 변(예 fh=23) → 위에서 보면 넓은 면 → 기존 top
+   *   · 기저귀 가방·웨건은 세우기 컷이 없으므로 항상 top
    * 컷 원본의 긴 축(가로/세로)과 박스의 긴 축이 어긋나면 90° 돌려(rot) 그린다.
    * @returns {{key:string, kind:string, src:string, ratio:number, rot:boolean}|null}
    */
@@ -2396,12 +2405,17 @@
     var kind = cargoCutoutKind(it);
     var set = CARGO_CUTOUT[kind] || CARGO_CUTOUT.suitcase;
     var cut = set.top || set.front;
-    var fw = Number(it.fw), fd = Number(it.fd);
+    var key = "top";
+    var fw = Number(it.fw), fd = Number(it.fd), fh = Number(it.fh);
     if (!(fw > 0) || !(fd > 0)) return null;
+    if (kind === "suitcase" && set.topStanding && fh > 0) {
+      var minSide = Math.min(fw, fd, fh);
+      if (fh > minSide + 1e-6) { key = "topStanding"; cut = set.topStanding; }
+    }
     var boxLand = fw > fd * 1.08, boxPort = fd > fw * 1.08;
     var cutLand = cut.ratio > 1.08, cutPort = cut.ratio < 1 / 1.08;
     var rot = (boxLand && cutPort) || (boxPort && cutLand);
-    return { key: "top", kind: kind, src: cut.src, ratio: cut.ratio, rot: rot };
+    return { key: key, kind: kind, src: cut.src, ratio: cut.ratio, rot: rot };
   }
 
   /*
