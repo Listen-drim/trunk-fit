@@ -1008,7 +1008,9 @@
    *  · 위에서 보기는 자세와 무관하게 **위에서 내려다본 컷(flat)** 만 쓴다(v3.23).
    *    세우기일 때도 입면(front/side) 사진을 바닥에 엎어 놓으면 '서 있는 유모차를 위에서 본' 시점과 어긋나기 때문.
    *    → opts.cutStance="flat" (renderPlanSVG 가 항상 넘긴다). data-stance 는 실제 자세를 그대로 남긴다.
-   *  · 90° 회전이면 박스 중심 기준 rotate(90) 안에서 같은 컷을 그린다(로컬 박스 lw×lh).
+   *  · v3.24 — 회전은 '회전 버튼'이 아니라 **배치 박스의 긴 축**이 정한다. 배치가 세로(배치 폭 < 깊이)면
+   *    가로로 긴 flat 컷을 90° 돌려야 위아래 빈칸 없이 박스에 꽉 잘다(예: 57 × 70).
+   *    data-rotated 속성은 기존대로 회전 버튼 상태(fit.rotated)를 그대로 남긴다.
    * opts.vector 면 예전 SVG 벡터(planStrollerTopVector)로 되돌린다 — 백업 경로.
    */
   function planStrollerTop(cx, cy, cw, ch, compact, opts) {
@@ -1017,12 +1019,15 @@
       var rotated0 = !!opts.rotated;
       var stance0 = opts.stance === "upright" ? "upright" : (opts.stance === "mid" ? "mid" : "flat");
       var cutStance0 = opts.cutStance === "flat" ? "flat" : stance0;
-      var lw0 = rotated0 ? ch : cw, lh0 = rotated0 ? cw : ch;
+      /* v3.24 — 박스 자체의 긴 축에 컷의 긴 축을 맞춘다(회전 버튼 상태가 아니라 배치 모양 기준) */
+      var isVertical = cw < ch;
+      var lw0 = isVertical ? ch : cw, lh0 = isVertical ? cw : ch;
       var cut0 = strollerCutout(opts.item, lw0, lh0, cutStance0);
       var b = [];
       b.push('<g data-el="plan-stroller" data-stance="' + stance0 + '" data-rotated="' + (rotated0 ? "1" : "0") +
         '" data-cutout="' + cut0.key + '" data-stroller-type="' + cut0.type + '" data-cutout-ratio="' + f(cut0.ratio) + '"' +
-        (rotated0 ? ' transform="rotate(90 ' + f(cx) + " " + f(cy) + ')"' : "") + ">");
+        ' data-align="' + (isVertical ? "vertical" : "horizontal") + '"' +
+        (isVertical ? ' transform="rotate(90 ' + f(cx) + " " + f(cy) + ')"' : "") + ">");
       b.push('<image href="' + cut0.src + '" x="' + f(cx - lw0 / 2) + '" y="' + f(cy - lh0 / 2) + '" width="' + f(lw0) +
         '" height="' + f(lh0) + '" preserveAspectRatio="xMidYMid meet" data-el="plan-stroller-photo"/>');
       b.push("</g>");
@@ -2402,12 +2407,34 @@
       '" rx="' + f(2.2 * s) + '" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.7"' +
       (toneKey === "no" ? ' stroke-dasharray="5 3"' : "") + ' data-box="stroller" data-cm-x="' + f(round1(boxL - bandL)) + '"/>');
     /* 유모차 실사 컷아웃 — 타입(디럭스/절충형/휴대용) × 자세. 비율 그대로(meet) 바닥에 앉히고,
-       천장을 넘는 경우엔 클립이 위쪽만 잘라 낸다(늘려 그리지 않으므로 찌그러지지 않는다). */
-    var cut = strollerCutout(item, perm.w, perm.h, stanceOf(item, perm));
-    out.push('<g clip-path="url(#' + idClipBox + ')">' +
-      '<image href="' + cut.src + '" x="' + f(X(boxL)) + '" y="' + f(fy(perm.h)) + '" width="' + f(perm.w * s) +
-      '" height="' + f(perm.h * s) + '" preserveAspectRatio="xMidYMax meet" opacity="' + (toneKey === "no" ? "0.72" : "1") +
-      '" data-el="stroller-photo" data-cutout="' + cut.key + '" data-type="' + cut.type + '" data-stance="' + cut.stance + '"/></g>');
+       천장을 넘는 경우엔 클립이 위쪽만 잘라 낸다(늘려 그리지 않으므로 찌그러지지 않는다).
+       v3.24 — 박스 모양과 컷 방향이 어긋나면(가로로 긴 박스에 세로 컷) 눕힌(가로) 컷으로 바꿔 박스를 채우고,
+       세로 박스에 가로 컷이 들어가는 경우엔 그룹째 90° 돌려 긴 축을 맞춘다. */
+    var stanceR = stanceOf(item, perm);
+    var cut = strollerCutout(item, perm.w, perm.h, stanceR);
+    var boxLandR = perm.w > perm.h * 1.08;
+    var boxPortR = perm.w < perm.h * 0.92;
+    var cutLandR = cut.ratio > 1.08;
+    var rotR = false;
+    if (boxLandR && !cutLandR) {
+      /* 가로로 긴 박스인데 세로 컷 — 눕힌(가로) 컷이 있으면 그것으로 박스를 채운다 */
+      var flatR = strollerCutout(item, perm.w, perm.h, "flat");
+      if (flatR && flatR.ratio > 1.08) cut = flatR;
+    } else if (boxPortR && cutLandR) {
+      /* 세로로 긴 박스에 가로 컷 — 박스 중심으로 90° 돌린다 */
+      rotR = true;
+    }
+    var cutGroupOpen = rotR
+      ? '<g transform="rotate(90 ' + f(X(boxL + perm.w / 2)) + " " + f(fy(perm.h / 2)) + ')">'
+      : "";
+    var cutGroupClose = rotR ? "</g>" : "";
+    var cutX = rotR ? X(boxL + perm.w / 2) - (perm.h * s) / 2 : X(boxL);
+    var cutY = rotR ? fy(perm.h / 2) - (perm.w * s) / 2 : fy(perm.h);
+    out.push('<g clip-path="url(#' + idClipBox + ')">' + cutGroupOpen +
+      '<image href="' + cut.src + '" x="' + f(cutX) + '" y="' + f(cutY) + '" width="' + f((rotR ? perm.h : perm.w) * s) +
+      '" height="' + f((rotR ? perm.w : perm.h) * s) + '" preserveAspectRatio="xMidYMax meet" opacity="' + (toneKey === "no" ? "0.72" : "1") +
+      '" data-el="stroller-photo" data-cutout="' + cut.key + '" data-type="' + cut.type + '" data-stance="' + cut.stance +
+      '" data-align="' + (boxLandR ? "horizontal" : (rotR ? "vertical-rot90" : "vertical")) + '"/>' + cutGroupClose + "</g>");
     if (!compact && perm.w * s > 44 && shownH * s > 30) {
       /* 흰 캡션 칩 위에 치수를 적어 사진 위에서도 읽히게 */
       var stTxt = fmtNum(perm.w) + " × " + fmtNum(perm.h);
@@ -2578,8 +2605,7 @@
 
     /* 유모차 자세 — 눕히기/세우기로 배치가 달라지면 판정·도면·공유 카드가 모두 그 자세로 다시 계산된다.
        v3.20 추가 9: 목록의 모든 카드(compact 포함)에서 바로 누를 수 있게 한다.
-       compact 카드는 폭이 좁아 라벨을 빼고 짧은 이름(자동·눕히기·세우기)으로 한 줄을 지킨다. */
-    var poseChips = '<div class="posepick" role="radiogroup" aria-label="유모차 자세">' +
+       compact 카드는 폭이 좁아 라벨을 빼고 짧은 이름(자동·눕히기·세우기)으로 한 줄을 지킨다. */    var poseChips = '<div class="posepick" role="radiogroup" aria-label="유모차 자세">' +
       (compact ? "" : '<span class="posepick__label">유모차 자세</span>') +
       POSE_OPTIONS.map(function (o) {
         var on = pose === o.id;
@@ -2603,9 +2629,8 @@
       "</div>";
 
     return '<figure class="diag-panel' + (compact ? " diag-panel--compact" : "") + '">' +
-      '<div class="diag-panel__head"><span class="diag-panel__tag">' +
-        '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M2 2h12v12H2z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6h12M6 2v12" stroke="currentColor" stroke-width="0.9" opacity=".6"/></svg>' +
-        "트렁크 도면</span>" + tabs + "</div>" +
+      /* v3.24 — 도면 안 '트렁크 도면' 라벨 삭제: 그림 자체가 도면이라 탭만 남긴다 */
+      '<div class="diag-panel__head">' + tabs + "</div>" +
       poseChips +
       slides +
       '<div class="diag-foot">' + legend + "</div>" +
@@ -3377,7 +3402,10 @@
     rotated: false,       // 90° 회전 — 고른 자세의 바닥 가로·세로를 맞바꿔 판정
     view: "rear",         // 도면 보기: rear(뒤에서 보기) · top(위에서 보기) — 렌더 후에도 유지
     expanded: false,      // "나머지 N개 더 보기" 상태
-    results: null
+    results: null,
+    /* v3.24 — 자세·90° 회전을 바꿀 때 카드가 자리를 지키도록 지금 그린 순서(ids)를 기억해 둔다 */
+    pinIds: null,
+    lastTouchedId: null  // 마지막으로 자세·회전을 누른 카드 — 순서 고정 렌더에서 사라지지 않게
   };
 
   /** 지금 선택한 추가 짐 프리셋 (유모차만이면 null) */
@@ -3455,12 +3483,36 @@
     });
     els.carSelect.innerHTML = html;
 
-    if (opts.initial) return;
+    /* v3.24 — 탭 가능한 차종 목록. 검색 결과를 한 줄씩 보여 주고, 한 번 탭하면 선택 + 시트 닫힘.
+       (기존 <select>는 이미 선택된 값을 다시 탭하면 change 가 안 나와 시트가 안 닫히는 문제가 있었다) */
+    if (els.carList) {
+      els.carList.innerHTML = matches.length
+        ? matches.map(function (c) {
+          var cur = state.carId === c.id;
+          var meta = (c.quality === "partial" && !hasDims(c))
+            ? "일부 치수 미확인 · 직접 입력"
+            : [c.segment || "", hasDims(c) ? fmtNum(c.w) + "×" + fmtNum(c.d) + "×" + fmtNum(c.h) : ""]
+              .filter(Boolean).join(" · ");
+          return '<button type="button" class="carlist__row' + (cur ? " is-current" : "") + '"' +
+            ' data-car-id="' + escAttr(c.id) + '" role="option" aria-selected="' + (cur ? "true" : "false") + '">' +
+            '<span class="carlist__name">' + escapeHtml(c.brand + " " + c.name) + "</span>" +
+            '<span class="carlist__meta">' + escapeHtml(meta) + "</span>" +
+            (cur ? '<span class="carlist__check" aria-hidden="true">✓</span>' : "") +
+            "</button>";
+        }).join("")
+        : '<p class="carlist__empty">검색 결과가 없어요. 브랜드 칩을 바꾸거나 「직접 입력」을 써 주세요.</p>';
+    }
+
+    if (opts.initial) {
+      markCarListCurrent(state.carId);
+      return;
+    }
 
     /* 현재 선택한 차종이 검색 결과에 남아 있으면 그 선택을 유지 */
     var stillThere = state.carId && matches.some(function (c) { return c.id === state.carId; });
     if (stillThere) {
       els.carSelect.value = state.carId;
+      markCarListCurrent(state.carId);
       return;
     }
 
@@ -3470,12 +3522,34 @@
       var first = full[0] || matches[0];
       els.carSelect.value = first.id;
       selectCar(first.id, { scroll: false, auto: true, method: opts.source || "search" });
+      markCarListCurrent(first.id);
       return;
     }
 
     /* 매칭 없음 → 선택 해제 */
     els.carSelect.value = "";
+    markCarListCurrent(null);
     clearCarSelection();
+  }
+
+  /** 차종 목록에서 지금 선택된 줄만 표시 — 검색 후 자동 선택 때도 체크가 따라가게 */
+  function markCarListCurrent(id) {
+    if (!els.carList) return;
+    Array.prototype.forEach.call(els.carList.querySelectorAll("[data-car-id]"), function (row) {
+      var cur = !!id && row.getAttribute("data-car-id") === id;
+      row.classList.toggle("is-current", cur);
+      row.setAttribute("aria-selected", cur ? "true" : "false");
+      var mark = row.querySelector(".carlist__check");
+      if (cur && !mark) {
+        mark = document.createElement("span");
+        mark.className = "carlist__check";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = "✓";
+        row.appendChild(mark);
+      } else if (!cur && mark) {
+        mark.parentNode.removeChild(mark);
+      }
+    });
   }
 
   function clearCarSelection() {
@@ -4259,7 +4333,7 @@
       pose_label: poseLabel(next),
       car_id: state.carId || "custom"
     });
-    renderResults();
+    renderResults({ pin: true });
     showToast(next === "auto"
       ? "유모차 방향을 자동(최적)으로 다시 판정합니다."
       : "유모차를 " + poseLabel(next) + " 자세로 다시 판정합니다.");
@@ -4277,7 +4351,7 @@
     state.expanded = false;
     syncUrl();
     track("rotate_stroller", { rotated: next ? 1 : 0, car_id: state.carId || "custom" });
-    renderResults();
+    renderResults({ pin: true });
     showToast(next ? "유모차를 90° 돌려 다시 판정합니다." : "90° 회전을 풀고 원래 방향으로 판정합니다.");
     return true;
   }
@@ -4314,11 +4388,10 @@
     if (!c || c.status === "na" || c.status === "unknown") return "";
     var icon = cargoIcon(cargo, "cbadge__ico");
     var badgeName = escapeHtml(c.badge || cargoBadgeName(cargo));
-    var spec = escapeHtml(c.spec || cargo.spec || "");
     if (c.status === "fit") {
+      /* v3.24 — 치수(55 × 40 × 23cm)는 도면 안에 이미 있으니 배지에서는 빼고 한 줄 pill 로 */
       return '<div class="cbadge cbadge--fit" data-cargo-id="' + escAttr(c.cargoId || cargo.id) + '">' + icon +
-        "<span>" + badgeName + " <b>동시 적재 가능</b>" +
-        "<small>" + spec + "</small></span></div>";
+        "<span>" + badgeName + " <b>동시 적재 가능</b></span></div>";
     }
     return '<div class="cbadge cbadge--no" data-cargo-id="' + escAttr(c.cargoId || cargo.id) + '">' + icon +
       "<span>" + badgeName + " <b>함께는 어려움</b> · " +
@@ -4362,6 +4435,8 @@
 
   function heroFlagText(row) {
     if (!isBuyable(row.stroller)) return "베스트 매치 · " + availabilityLabel(row.stroller) + " 모델";
+    /* v3.24 — 자세·회전을 바꿔 불가가 돼도 카드는 제자리에 남긴다. 그때는 문구도 사실대로 */
+    if (row.fit.rating === "no") return "지금 자세로는 적재 불가 · 눕히기나 회전을 풀어 보세요";
     return row.fit.rating === "roomy"
       ? "베스트 매치 · 살 수 있는 모델 중 가장 여유"
       : "베스트 매치 · 빠듯하지만 가장 여유";
@@ -4392,8 +4467,9 @@
     var priceLine = (typeof s.price === "number")
       ? fmtPrice(s.price)
       : (s.priceLabel || "가격 미확인");
-    var priceNote = "";
-    if (s.priceNote && s.priceNote.indexOf("미확인") === -1) priceNote = s.priceNote;
+    /* v3.24 — 스펙은 한 줄. 괄호 안 날짜는 빼고(푸터·상세에 남는다) 짧은 말만 남긴다 */
+    var priceNoteFull = (s.priceNote && s.priceNote.indexOf("미확인") === -1) ? s.priceNote : "";
+    var priceNote = priceNoteFull.replace(/\s*\([^)]*\)\s*$/, "");
 
     return '<article class="stroller stroller--' + meta.cls + (hero ? " stroller--hero" : "") +
       '" data-id="' + s.id + '" data-avail="' + purchaseState(s) + '">' +
@@ -4415,10 +4491,12 @@
       carrierBadgeHTML(row) +
       openingWarnHTML(fit, trunk) +
       '<div class="specs">' +
-        '<span class="spec"><em>접었을 때</em><b>' + fmtNum(s.w) + " × " + fmtNum(s.d) + " × " + fmtNum(s.h) + "</b>cm</span>" +
-        '<span class="spec"><em>무게</em><b>' + fmtNum(s.weight) + "</b>kg</span>" +
-        '<span class="spec spec--grow"><em>가격</em><b>' + priceLine + "</b>" +
-          (priceNote ? "<small>" + escapeHtml(priceNote) + "</small>" : "") + "</span>" +
+        '<span class="spec"><b>' + fmtNum(s.w) + " × " + fmtNum(s.d) + " × " + fmtNum(s.h) + "</b>cm</span>" +
+        '<i class="spec__sep" aria-hidden="true">·</i>' +
+        '<span class="spec"><b>' + fmtNum(s.weight) + "</b>kg</span>" +
+        '<i class="spec__sep" aria-hidden="true">·</i>' +
+        '<span class="spec spec--price"><b>' + priceLine + "</b>" +
+          (priceNote ? "<small>(" + escapeHtml(priceNote) + ")</small>" : "") + "</span>" +
       "</div>" +
       '<div class="stroller__actions">' +
         coupangButtonHTML(s) +
@@ -4427,6 +4505,7 @@
       /* 상세·출처는 메인 버튼 줄에서 떼어 아래 줄에 담백하게 — 펼쳐도 버튼 폭이 흔들리지 않습니다. */
       '<details class="note"><summary>상세·출처</summary>' +
         "<p>" + escapeHtml(s.note) + "</p>" +
+        (priceNoteFull ? "<p>가격 기준: " + escapeHtml(priceNoteFull) + "</p>" : "") +
         '<p>출처: <a href="' + s.source.url + '" target="_blank" rel="noopener noreferrer">' +
         escapeHtml(s.source.label) + "</a></p>" +
         (s.priceSource ? '<p>가격 출처: <a href="' + s.priceSource.url + '" target="_blank" rel="noopener noreferrer">' +
@@ -4443,6 +4522,16 @@
       '<div class="block__list">' + rows.map(function (r) {
         return strollerCardHTML(r, state.trunk, {});
       }).join("") + "</div></section>";
+  }
+
+  /** 결과 묶음(여유·빠듯·불가·보류)에서 유모차 id 로 행을 찾는다 — 순서 고정 렌더용 */
+  function rowById(res, id) {
+    if (!res || !id) return null;
+    var all = res.roomy.concat(res.tight, res.no, res.unknown);
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].stroller && all[i].stroller.id === id) return all[i];
+    }
+    return null;
   }
 
   /* 개구부(문) 높이가 내부 높이보다 낮은 차종 — 카드마다 반복하지 않고 상단에 한 번 */
@@ -4498,28 +4587,62 @@
     /* 광고 고지는 요약 박스 아래 · 첫 유모차 카드(첫 쿠팡 링크) 바로 위 */
     var html = summaryHTML(res) + openingNoteHTML(trunk) + disclosureHTML();
 
+    /* v3.24 — 자세·90° 회전만 바꿀 때는 카드 순서를 고정한다(적재 불가가 돼도 자리를 지킴).
+       차종·시트·검색·필터가 바뀌면 opts.pin 없이 들어와 새로 정렬한다. */
+    var pin = !!opts.pin && state.pinIds && state.pinIds.ready;
+    var picksShown = [];
+    var noShown = [];
+    var unknownShown = [];
+    var exhausted = false; /* 순서 고정 렌더에서 지금 보이던 카드가 다 보였는지 */
+
+    if (pin) {
+      best = rowById(res, state.pinIds.hero) || best;
+      var shownIds = {};
+      if (best) shownIds[best.stroller.id] = true;
+      state.pinIds.picks.forEach(function (id) {
+        var r = rowById(res, id);
+        if (r && r !== best) { picksShown.push(r); shownIds[r.stroller.id] = true; }
+      });
+      /* 지금 만진 카드가 (불가 목록에 있다가) 다시 들어가게 됐으면 맨 앞에 끌어올린다 — 사라지지 않게 */
+      var touchedId = state.lastTouchedId;
+      if (touchedId && !shownIds[touchedId]) {
+        var tr = rowById(res, touchedId);
+        if (tr && (tr.fit.rating === "roomy" || tr.fit.rating === "tight")) {
+          picksShown.unshift(tr);
+          shownIds[touchedId] = true;
+        }
+      }
+      /* 불가·보류는 최신 판정으로만 그리되, 위에서 이미 보여 준 카드는 빼서 중복을 막는다 */
+      noShown = res.no.filter(function (r) { return !shownIds[r.stroller.id]; });
+      unknownShown = res.unknown.filter(function (r) { return !shownIds[r.stroller.id]; });
+      exhausted = state.pinIds.exhausted;
+    } else {
+      var restRoomy = res.roomy.filter(function (r) { return r !== best; });
+      var restTight = res.tight.filter(function (r) { return r !== best; });
+      var fitRows = restRoomy.concat(restTight);
+
+      /* 필터·검색을 조작했거나 더 보기를 누르면 전체, 아니면 상위 추천만 — 검색 중에는 접지 않음 */
+      var showAll = !!opts.all || state.expanded || filtersActive();
+      picksShown = showAll ? fitRows : fitRows.slice(0, PICK_COUNT);
+      noShown = res.no;
+      unknownShown = res.unknown;
+      exhausted = showAll;
+    }
+    var hiddenCount = pin ? 0 : (res.roomy.length + res.tight.length - (best ? 1 : 0) - picksShown.length);
+
     if (best) {
       html += '<section class="herofit">' + strollerCardHTML(best, trunk, { hero: true }) + "</section>";
     }
 
-    var restRoomy = res.roomy.filter(function (r) { return r !== best; });
-    var restTight = res.tight.filter(function (r) { return r !== best; });
-    var fitRows = restRoomy.concat(restTight);
-
-    /* 필터·검색을 조작했거나 더 보기를 누르면 전체, 아니면 상위 추천만 — 검색 중에는 접지 않음 */
-    var showAll = !!opts.all || state.expanded || filtersActive();
-    var shown = showAll ? fitRows : fitRows.slice(0, PICK_COUNT);
-    var hiddenCount = fitRows.length - shown.length;
-
-    if (shown.length) {
-      if (showAll) {
-        html += blockHTML("여유 있게 적재", restRoomy, "roomy");
-        html += blockHTML("빠듯하게 적재", restTight, "tight");
+    if (picksShown.length) {
+      if (exhausted && !pin) {
+        html += blockHTML("여유 있게 적재", picksShown.filter(function (r) { return r.fit.rating !== "tight"; }), "roomy");
+        html += blockHTML("빠듯하게 적재", picksShown.filter(function (r) { return r.fit.rating === "tight"; }), "tight");
       } else {
         html += '<section class="block block--picks">' +
-          '<header class="block__head"><h2><i class="dot dot--roomy"></i>추천 유모차 <em>' + shown.length +
+          '<header class="block__head"><h2><i class="dot dot--roomy"></i>추천 유모차 <em>' + picksShown.length +
             "</em></h2><span>여유 " + res.roomy.length + " · 빠듯함 " + res.tight.length + "</span></header>" +
-          '<div class="block__list">' + shown.map(function (r) {
+          '<div class="block__list">' + picksShown.map(function (r) {
             return strollerCardHTML(r, trunk, {});
           }).join("") + "</div></section>";
       }
@@ -4530,24 +4653,24 @@
         "개 더 보기 <span aria-hidden=\"true\">▾</span></button>";
     }
 
-    if (res.no.length) {
+    if (noShown.length) {
       html += '<section class="block block--no"><header class="block__head"><h2>' +
-        '<i class="dot dot--no"></i>적재 불가 <em>' + res.no.length + "</em></h2></header>" +
-        '<details class="fold"><summary>불가 ' + res.no.length + "종 도면까지 보기</summary>" +
-        '<div class="block__list">' + res.no.map(function (r) {
+        '<i class="dot dot--no"></i>적재 불가 <em>' + noShown.length + "</em></h2></header>" +
+        '<details class="fold"' + (pin ? " open" : "") + '><summary>불가 ' + noShown.length + "종 도면까지 보기</summary>" +
+        '<div class="block__list">' + noShown.map(function (r) {
           return strollerCardHTML(r, trunk, {});
         }).join("") + "</div></details></section>";
     }
 
-    if (res.unknown.length) {
+    if (unknownShown.length) {
       html += '<section class="block block--unknown"><header class="block__head"><h2>' +
-        '<i class="dot dot--unknown"></i>판정 보류 <em>' + res.unknown.length + "</em></h2></header>" +
-        '<div class="block__list">' + res.unknown.map(function (r) {
+        '<i class="dot dot--unknown"></i>판정 보류 <em>' + unknownShown.length + "</em></h2></header>" +
+        '<div class="block__list">' + unknownShown.map(function (r) {
           return strollerCardHTML(r, trunk, {});
         }).join("") + "</div></section>";
     }
 
-    if (!res.roomy.length && !res.tight.length) {
+    if (!res.roomy.length && !res.tight.length && !pin) {
       var emptyTitle = "이 트렁크에 들어가는 유모차가 없습니다.";
       var emptyMsg;
       if (state.query && res.no.length) {
@@ -4571,6 +4694,15 @@
       (trunk.seatMode ? " · " + trunk.seatMode.label : "")) + "</b>";
 
     els.shareBtn.dataset.ready = best ? "1" : "0";
+    /* 다음번 자세·회전 변경 때 같은 자리를 지키도록 지금 그린 순서를 기억해 둔다 */
+    state.pinIds = {
+      ready: true,
+      hero: best ? best.stroller.id : null,
+      picks: picksShown.map(function (r) { return r.stroller.id; }),
+      no: noShown.map(function (r) { return r.stroller.id; }),
+      unknown: unknownShown.map(function (r) { return r.stroller.id; }),
+      exhausted: exhausted
+    };
     bindSlideScrolls();
     /* 다시 그렸어도 보고 있던 도면 탭을 그대로 되살린다 (v3.20) */
     setView(state.view, {});
@@ -5078,6 +5210,19 @@
 
     els.carSearch.addEventListener("input", function () { renderCarOptions(); });
     els.carSearch.addEventListener("search", function () { renderCarOptions(); });
+    if (els.carList) {
+      els.carList.addEventListener("click", function (e) {
+        var row = e.target.closest("[data-car-id]");
+        if (!row) return;
+        var car = carById(row.getAttribute("data-car-id"));
+        if (!car) return;
+        els.carSelect.value = car.id;
+        selectCar(car.id, { scroll: false, method: "list" });
+        /* 폭 치수가 없어 직접 입력이 필요한 차종만 시트를 열어 두고 입력칸으로 */
+        if (car.quality === "partial" && !hasDims(car)) return;
+        closeSheet();
+      });
+    }
     els.brandChips.addEventListener("click", function (e) {
       var btn = e.target.closest(".chip");
       if (!btn) return;
@@ -5219,11 +5364,15 @@
       }
       var rotBtn = e.target.closest("[data-rot]");
       if (rotBtn) {
+        var rotCard = rotBtn.closest(".stroller");
+        state.lastTouchedId = rotCard ? rotCard.getAttribute("data-id") : null;
         toggleRotated();
         return;
       }
       var poseBtn = e.target.closest("[data-pose]");
       if (poseBtn) {
+        var poseCard = poseBtn.closest(".stroller");
+        state.lastTouchedId = poseCard ? poseCard.getAttribute("data-id") : null;
         setPose(poseBtn.getAttribute("data-pose"));
         return;
       }
@@ -5381,6 +5530,7 @@
       method: $("method"),
       carSearch: $("car-search"),
       carSelect: $("car-select"),
+      carList: $("car-list"),
       brandChips: $("brand-chips"),
       carInfo: $("car-info"),
       carPicker: $("car-picker"),

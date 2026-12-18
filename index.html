@@ -132,14 +132,17 @@
     </details>
 
     <footer class="footer">
-      <p>
-        트렁크 치수: 마이라이드 줄자 실측 · ADAC Autotest · Carstroty · km77·RiDC · 제조사 공식 자료.
-        유모차 치수: 각 브랜드 공식 사양·판매처 고시.
-      </p>
-      <p>
-        가격은 2026-12-18 확인 기준 · 판매처·시점에 따라 달라집니다. ·
+      <p class="footer__line">
+        가격은 2026-12-18 확인 기준 · 판매처에 따라 다름 ·
         <a href="https://docs.google.com/forms/d/e/1FAIpQLSdXBH7cQmHCEjAA4JI7cijGn5XPDVZGAC9mFWQ9zf46iWLW5A/viewform" target="_blank" rel="noopener noreferrer">제보하기</a>
       </p>
+      <!-- v3.24 — 긴 출처 문단은 접어 두고, 쿠팡 파트너스 고지(결과 상단)는 접지 않고 그대로 노출한다 -->
+      <details class="footer__src" id="footer-src">
+        <summary>상세 출처</summary>
+        <p>트렁크 치수: 마이라이드 줄자 실측 · ADAC Autotest · Carstroty · km77·RiDC · 제조사 공식 자료.</p>
+        <p>유모차 치수: 각 브랜드 공식 사양·판매처 고시.</p>
+        <p>도면은 실측 cm 비례이며, 실제 트렁크는 곡면·단차로 2~3cm 차이가 날 수 있습니다.</p>
+      </details>
     </footer>
   </main>
 
@@ -162,20 +165,20 @@
           </div>
 
           <div id="car-picker" role="tabpanel" aria-labelledby="mode-list">
-            <div class="grid2 grid2--car">
-              <label class="field">
-                <span class="field__label">차종 검색</span>
-                <input type="search" id="car-search" placeholder="예: 스포티지, 카니발, 모델Y" autocomplete="off" />
-              </label>
-              <label class="field">
-                <span class="field__label">차종 선택</span>
-                <select id="car-select" size="1">
-                  <option value="">— 차종을 선택하세요 —</option>
-                </select>
-              </label>
-            </div>
+            <label class="field">
+              <span class="field__label">차종 검색</span>
+              <input type="search" id="car-search" placeholder="예: 스포티지, 카니발, 모델Y" autocomplete="off" />
+            </label>
+
+            <!-- v3.24 — 목록 한 줄을 탭하면 바로 선택되고 시트가 닫힌다.
+                 select 는 URL 복원·기존 API·테스트 호환용으로 남겨 두고 화면에서는 숨긴다. -->
+            <select id="car-select" size="1" hidden aria-hidden="true" tabindex="-1">
+              <option value="">— 차종을 선택하세요 —</option>
+            </select>
 
             <div class="chiprow" id="brand-chips" aria-label="브랜드 빠른 선택"></div>
+
+            <div class="carlist" id="car-list" role="listbox" aria-label="차종 목록"></div>
 
             <div id="car-info" class="info" hidden></div>
           </div>
