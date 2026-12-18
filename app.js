@@ -5220,6 +5220,64 @@
     return typeof v === "number" ? fmtNum(v) : "미확인";
   }
 
+  /* ---------- v3.45 유모차 유형 가이드 + 내 차 적재 요약 ---------- */
+
+  /* 유형별 초보자 한 줄 가이드 — 사용 시기 · 특징 */
+  var TYPE_GUIDE = {
+    "디럭스": "신생아~12개월 · 주행감 최고 / 크고 무거움",
+    "절충형": "신생아~36개월 · 첫 유모차로 무난",
+    "휴대용": "6개월~48개월 · 가볍고 기내반입 가능",
+    "트라이크": "12개월~5세 · 걷기 시작할 때 가벼운 외출용"
+  };
+
+  /** 내 차 표시 이름 — '스포티지 (NQ5)' → '스포티지 NQ5' */
+  function guideCarDisplayName(car) {
+    if (!car) return "";
+    return String(car.name || "").replace(/\s*\(/g, " ").replace(/\)/g, "").replace(/\s+/g, " ").trim();
+  }
+
+  /**
+   * v3.45 — 유형별 '내 차 적재 가능' 개수(현재 차·시트·자세·회전 기준).
+   * fit 상태(여유 roomy + 빠듯 tight) 합산. 세부 필터·검색어·유형 필터와 무관한 순수 적재 판정입니다.
+   */
+  function typeFitSummary(trunk, pose, rotated) {
+    var total = {}, fit = {};
+    TYPE_ORDER.forEach(function (t) { total[t] = 0; fit[t] = 0; });
+    if (!hasDims(trunk)) return { total: total, fit: fit };
+    var poseId = normalizePose(pose);
+    var rot = !!rotated;
+    DATA.strollers.forEach(function (s) {
+      if (!total.hasOwnProperty(s.type)) return;
+      total[s.type] += 1;
+      var r = evaluateFit(trunk, s, { pose: poseId, rotated: rot });
+      if (r && r.status === "fit") fit[s.type] += 1;
+    });
+    return { total: total, fit: fit };
+  }
+
+  /**
+   * v3.45 — 유형 칩 아래 가이드 두 줄.
+   *  - 전체: `내 차(스포티지 NQ5) 적재 가능 · 디럭스 13/15 · 절충형 18/18 · 휴대용 19/19 · 트라이크 10/10`
+   *  - 유형 선택: 1줄 `절충형 · 신생아~36개월 · 첫 유모차로 무난` / 2줄 `내 차(...) 적재 가능 18종 (전체 18종 중)`
+   */
+  function typeGuideLines(trunk, type, carName, pose, rotated) {
+    type = type || "전체";
+    var hasTrunk = hasDims(trunk);
+    var sum = typeFitSummary(trunk, pose, rotated);
+    if (type !== "전체" && TYPE_GUIDE[type]) {
+      var main = type + " · " + TYPE_GUIDE[type];
+      var sub = hasTrunk
+        ? "내 차(" + (carName || "내 차") + ") 적재 가능 " + sum.fit[type] + "종 (전체 " + sum.total[type] + "종 중)"
+        : "내 차를 고르면 적재 가능 수를 알려 드려요";
+      return { main: main, sub: sub };
+    }
+    if (!hasTrunk) {
+      return { main: "내 차를 고르면 유형별 적재 가능 개수를 보여 드려요", sub: "" };
+    }
+    var parts = TYPE_ORDER.map(function (t) { return t + " " + sum.fit[t] + "/" + sum.total[t]; });
+    return { main: "내 차(" + (carName || "내 차") + ") 적재 가능 · " + parts.join(" · "), sub: "" };
+  }
+
   /* 상세 필터(무게·가격·기내캐리어) 중 기본값이 아닌 조건 개수 */
   function detailFilterCount() {
     var f = state.filters;
@@ -5230,20 +5288,47 @@
     return n;
   }
 
-  /* 접힌 상세 필터가 적용 중이면 요약줄에 개수 배지를 남긴다 */
+  /** 적용 중인 세부 필터 요약 — '무게 ~9kg · 가격 ~100만 · 기내 캐리어' */
+  function detailFilterSummary() {
+    var f = state.filters;
+    var parts = [];
+    if (typeof f.maxWeight === "number") parts.push("무게 ~" + fmtNum(f.maxWeight) + "kg");
+    if (typeof f.maxPrice === "number") parts.push("가격 ~" + fmtNum(f.maxPrice / 10000) + "만");
+    if (f.carrierOnly && currentCargo()) {
+      var c = currentCargo();
+      parts.push(c.id === "carry20" ? "기내 캐리어" : c.short);
+    }
+    return parts.join(" · ");
+  }
+
+  /* v3.45 — 세부 필터 아코디언 라벨: 적용 중이면 '세부 필터 · N개 적용 중', 아니면 '세부 필터 (무게 · 가격 · 기내 캐리어)' */
   function updateFilterMore() {
     if (!els || !els.filterMore) return;
     var n = detailFilterCount();
-    if (els.filterMoreBadge) {
-      els.filterMoreBadge.textContent = String(n);
-      els.filterMoreBadge.hidden = n === 0;
-    }
     els.filterMore.classList.toggle("is-on", n > 0);
+    if (els.filterMoreLabel) {
+      els.filterMoreLabel.textContent = n > 0 ? "세부 필터 · " + n + "개 적용 중" : "세부 필터";
+    }
+    if (els.filterMoreMeta) els.filterMoreMeta.hidden = n > 0;
     var sum = els.filterMore.querySelector("summary");
     if (sum) {
-      sum.setAttribute("aria-label", "상세 필터(무게·가격·기내캐리어)" +
-        (n > 0 ? " — " + n + "개 적용 중" : " — 펼치기"));
+      var detail = detailFilterSummary();
+      sum.setAttribute("aria-label", "세부 필터(무게·가격·기내캐리어)" +
+        (n > 0 ? " — " + n + "개 적용 중" + (detail ? ": " + detail : "") : " — 펼치기"));
     }
+  }
+
+  /** v3.45 — 유형 칩 바로 아래 가이드 박스: 전체=4유형 적재 요약 · 유형 선택=한 줄 가이드 + 적재 가능 수 */
+  function renderTypeGuide() {
+    if (!els || !els.typeGuide) return;
+    var car = state.carId ? carById(state.carId) : null;
+    var hasTrunk = !!state.trunk && hasDims(state.trunk);
+    var carName = car ? guideCarDisplayName(car) : (hasTrunk ? "직접 입력" : "");
+    var lines = typeGuideLines(state.trunk, state.filters.type, carName, state.pose, state.rotated);
+    els.typeGuideMain.textContent = lines.main || "";
+    els.typeGuideSub.textContent = lines.sub || "";
+    els.typeGuideSub.hidden = !lines.sub;
+    els.typeGuide.hidden = !lines.main && !lines.sub;
   }
 
   function renderFilterChips() {
@@ -5348,11 +5433,13 @@
     return DATA.strollers.filter(function (s) { return matchesFilters(s, f); }).length;
   }
 
-  /** 유모차 필터 시트 하단의 `N종 결과 보기` 버튼 */
+  /** 유모차 필터 시트 하단의 `N종 결과 보기` 버튼 + 유형 가이드 갱신 */
   function updateFilterFoot() {
-    if (!els.applyFilter) return;
-    var n = filterResultCount();
-    els.applyFilter.textContent = n + "종 결과 보기";
+    if (els.applyFilter) {
+      var n = filterResultCount();
+      els.applyFilter.textContent = n + "종 결과 보기";
+    }
+    renderTypeGuide();
   }
 
   /**
@@ -5524,6 +5611,8 @@
       renderSearchHint();
       renderStrollerList();
       updateFilterFoot();
+      /* v3.45 — 세부 필터는 기본 접힘. 하나라도 적용 중이면 숨겨진 필터 때문에 목록이 줄어든 걸로 안 보이게 펼쳐 둔다 */
+      if (els.filterMore) els.filterMore.open = detailFilterCount() > 0;
     } else if (name === "cargo") {
       renderCargoChips();
     }
@@ -5565,6 +5654,7 @@
     resetPoseToAuto();
     if (els.strollerSearch) els.strollerSearch.value = "";
     renderFilterChips();
+    if (els.filterMore) els.filterMore.open = false;
     renderSearchHint();
     renderStrollerList();
     updateFilterFoot();
@@ -7198,7 +7288,11 @@
       filterPrice: $("filter-price"),
       filterCarrier: $("filter-carrier"),
       filterMore: $("filter-more"),
-      filterMoreBadge: $("filter-more-badge"),
+      filterMoreLabel: $("filter-more-label"),
+      filterMoreMeta: $("filter-more-meta"),
+      typeGuide: $("type-guide"),
+      typeGuideMain: $("type-guide-main"),
+      typeGuideSub: $("type-guide-sub"),
       filterHint: $("filter-hint"),
       results: $("results"),
       resultTitle: $("result-title"),
@@ -7274,6 +7368,10 @@
     strollerQueryMatches: strollerQueryMatches,
     strollerQueryLabel: strollerQueryLabel,
     filtersBlockingStroller: filtersBlockingStroller,
+    TYPE_GUIDE: TYPE_GUIDE,
+    guideCarDisplayName: guideCarDisplayName,
+    typeFitSummary: typeFitSummary,
+    typeGuideLines: typeGuideLines,
     BRAND_EN: BRAND_EN,
     compactSearch: compactSearch,
     buildCompareRows: buildCompareRows,
