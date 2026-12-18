@@ -2053,6 +2053,29 @@ body.sheet-open { overflow: hidden; }
 .cargo-chip.is-active .cargo-chip__ico { color: #fff; }
 .cargo-chip.is-active .cargo-chip__spec { color: rgba(255, 255, 255, .74); }
 
+/* v3.31 — 다중 추가 짐 수량 스테퍼(− 수량 +) */
+.cargo-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 6px; }
+.cargo-head__total { font-size: 12px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cargo-head__reset { font-size: 11.5px; }
+.cargo-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+.cargo-row .cargo-chip { flex: 1 1 auto; width: auto; min-width: 0; }
+.cargo-row .cargo-chip__spec { min-width: 0; }
+.cargo-step { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; padding: 0 1px; }
+.cargo-step__btn {
+  width: 30px; height: 30px; min-width: 30px; padding: 0;
+  display: grid; place-items: center;
+  border-radius: 999px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink);
+  font-size: 16px; font-weight: 700; line-height: 1;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.cargo-step__btn:hover:not(:disabled) { border-color: var(--ink); }
+.cargo-step__btn:active:not(:disabled) { transform: scale(.95); }
+.cargo-step__btn:disabled { opacity: .32; cursor: default; }
+.cargo-row.is-on .cargo-step__btn:not(:disabled) { border-color: var(--chip-on); color: var(--chip-on); }
+.cargo-step__qty { min-width: 18px; text-align: center; font-size: 12.5px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cargo-row:not(.is-on) .cargo-step__qty { color: var(--muted-2); font-weight: 600; }
+
 #sheet-cargo .carrierbox {
   flex-direction: column;
   align-items: stretch;

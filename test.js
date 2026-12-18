@@ -3227,6 +3227,194 @@ console.log("\n== v3.28 탑뷰 적재 불가 사유 스탬프 ==");
   check("v3.28 콤팩트 도면에는 사유 스탬프 없음", noCompact === 0, noCompact + "개");
 }
 
+/* ---------- 8-b. v3.31 다중 추가 짐(−/+ 수량·3D 2단 적층) ---------- */
+console.log("\n== v3.31 다중 추가 짐·2단 적층 ==");
+check("v3.31 최대 추가 짐 수 4개", STF.MAX_CARGO_TOTAL === 4);
+const ncl = STF.normalizeCargoList([{ id: "carry20", qty: 3 }, { id: "diaper-bag", qty: 2 }, { id: "none", qty: 9 }, { id: "nope", qty: 1 }]);
+check("v3.31 normalizeCargoList 합계 4개 상한·유효 id만", ncl.length === 2 && ncl[0].id === "carry20" && ncl[0].qty === 3 &&
+  ncl[1].id === "diaper-bag" && ncl[1].qty === 1, JSON.stringify(ncl));
+check("v3.31 같은 id 중복은 합친다", JSON.stringify(STF.normalizeCargoList(["carry20", "carry20"])) ===
+  JSON.stringify([{ id: "carry20", qty: 2 }]));
+check("v3.31 cargoListTotal·none 제외", STF.cargoListTotal([{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }]) === 3 &&
+  STF.cargoListTotal([{ id: "none", qty: 1 }]) === 0);
+check("v3.31 컨트롤 바 요약: 단일·다중·축약", STF.cargoCtrlSummary([{ id: "carry20", qty: 1 }]) === "20인치 기내" &&
+  STF.cargoCtrlSummary([{ id: "carry20", qty: 2 }]) === "20인치 기내 ×2" &&
+  STF.cargoCtrlSummary([{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }]) === "총 3개 (20인치 기내 외)" &&
+  STF.cargoCtrlSummary([]) === "유모차만",
+  [STF.cargoCtrlSummary([{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }])].join(""));
+
+const cvT = trunk(127, 115, 108);
+const cvF = STF.evaluateFit(cvT, st("oyster4"));
+const cvList = [{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }];
+const cvR = STF.evaluateCargos(cvT, cvF.perm, cvList, 2.5);
+check("v3.31 카니발+오이스터4+20인치×2+기저귀가방 동시 적재", cvR.status === "fit" && cvR.total === 3 &&
+  cvR.placedCount === 3 && cvR.items.length === 3 && cvR.unplaced.length === 0,
+  JSON.stringify({ s: cvR.status, p: cvR.placedCount, u: cvR.unplaced.length }));
+check("v3.31 카니발 조합: 부피 내림차순 배치(20인치×2 → 기저귀 가방)", cvR.items.map((i) => i.cargoId).join(",") === "carry20,carry20,diaper-bag",
+  cvR.items.map((i) => i.cargoId).join(","));
+check("v3.31 카니발 조합: 모든 짐이 트렁크 안", cvR.items.every((i) => i.x >= -0.01 && i.y >= -0.01 &&
+  i.x + i.fw <= 127.01 && i.y + i.fd <= 115.01 && i.z >= 0 && i.z + i.fh <= 108.01));
+check("v3.31 카니발 조합: 이름·치수 메타 유지", cvR.items.every((i) => i.spec && i.cargoId && i.name && i.badge));
+
+const svT2 = { w: 103, d: 100, h: 78, openingW: null, openingH: null, segment: "준중형 SUV" };
+const svF2 = STF.evaluateFit(svT2, st("bugaboo-fox5"));
+const svList = [{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }];
+const svR2 = STF.evaluateCargos(svT2, svF2.perm, svList, 2.5);
+check("v3.31 스포티지+폭스5+20인치×2+기저귀가방: 2단 적층으로 모두 적재", svR2.status === "fit" && svR2.placedCount === 3 &&
+  svR2.hasStack === true && svR2.stackCount === 1, JSON.stringify({ s: svR2.status, p: svR2.placedCount, st: svR2.stackCount }));
+const svStacked = svR2.items.filter((i) => i.tier === 1);
+check("v3.31 2단 짐은 아래 짐 위(z=아래 높이)에 지지면 이하로 올라간다", svStacked.length === 1 && (() => {
+  const t = svStacked[0];
+  const sup = svR2.items.find((i) => i.uid === t.support);
+  return !!sup && sup.tier === 0 && Math.abs(t.z - (sup.z + sup.fh)) < 0.01 &&
+    t.fw <= sup.fw + 0.01 && t.fd <= sup.fd + 0.01 && t.z + t.fh <= svT2.h + 0.01;
+})(), JSON.stringify(svStacked));
+check("v3.31 적층 지지면은 유모차·웨건이 아니다", svR2.items.filter((i) => i.tier === 1).every((i) => {
+  const sup = svR2.items.find((x) => x.uid === i.support);
+  return sup && sup.cargoId !== "wagon";
+}));
+
+const avT2 = { w: 105, d: 100, h: 55, openingW: null, openingH: null, segment: "준중형 세단" };
+const avF2 = STF.evaluateFit(avT2, st("oyster4"));
+const avFailList = [{ id: "carry28", qty: 1 }, { id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }];
+const avR2 = STF.evaluateCargos(avT2, avF2.perm, avFailList, 2.5);
+check("v3.31 아반떼+오이스터4+28인치+20인치×2+기저귀가방: 4개 중 3개만 가능", avR2.status === "no" && avR2.placedCount === 3 &&
+  avR2.unplaced.length === 1 && avR2.unplaced[0].cargoId === "diaper-bag" && avR2.unplaced[0].deficit > 0 &&
+  ["w", "d", "h"].includes(avR2.unplaced[0].deficitAxis), JSON.stringify(avR2.unplaced));
+const moT2 = trunk(99, 46, 69);
+const moR2 = STF.evaluateCargos(moT2, STF.evaluateFit(moT2, st("bugaboo-fox5")).perm, svList, 2.5);
+check("v3.31 모닝+폭스5+20인치×2+기저귀가방: 모두 불가", moR2.status === "no" && moR2.placedCount === 0 &&
+  moR2.unplaced.length === 3, JSON.stringify({ p: moR2.placedCount, u: moR2.unplaced.length }));
+const capR = STF.evaluateCargos(cvT, cvF.perm, [{ id: "carry20", qty: 9 }], 2.5);
+check("v3.31 evaluateCargos 도 최대 4개까지만 계산", capR.total === 4 && capR.items.length + capR.unplaced.length === 4,
+  capR.total + " / " + (capR.items.length + capR.unplaced.length));
+
+/* 단일 짐 하위 호환 — 전 차종×유모차×5종 프리셋에서 evaluateCarrier 와 같다 */
+let scBad = 0, scN = 0;
+const singlePresets = ["carry20", "carry24", "carry28", "diaper-bag", "wagon"];
+DATA.cars.forEach((c3) => {
+  if (!STF.hasDims(c3)) return;
+  DATA.strollers.forEach((s3) => {
+    const f3 = STF.evaluateFit(c3, s3);
+    if (f3.status !== "fit") return;
+    singlePresets.forEach((pid) => {
+      const box = STF.cargoById(pid);
+      const legacy = STF.evaluateCarrier(c3, f3.perm, box);
+      const one = STF.evaluateCargos(c3, f3.perm, [{ id: pid, qty: 1 }], STF.fitMargin(s3, f3) / 2);
+      scN++;
+      if (one.status !== legacy.status) scBad++;
+      if (legacy.status === "fit") {
+        const it = one.items[0];
+        if (!it || it.fw !== legacy.footprint.w || it.fd !== legacy.footprint.d || it.fh !== legacy.footprint.h) scBad++;
+      }
+    });
+  });
+});
+check("v3.31 단일 짐은 기존 evaluateCarrier 와 100% 호환", scBad === 0 && scN > 5000, scN + "건 / 불일치 " + scBad);
+
+/* buildResults·필터·비교 */
+const multiRes = STF.buildResults(cvT, DATA.strollers, { cargos: cvList });
+check("v3.31 buildResults 다중 목록: 모든 행에 cargos 결과", [...multiRes.roomy, ...multiRes.tight, ...multiRes.no]
+  .every((r) => r.cargos && typeof r.cargos.status === "string"));
+const onlyMulti = STF.buildResults(moT2, DATA.strollers, { cargos: svList, carrierOnly: true });
+const moAllMulti = STF.buildResults(moT2, DATA.strollers, { cargos: svList });
+check("v3.31 추가 짐 3개 필터: cargos.status=fit 만 남김", [...onlyMulti.roomy, ...onlyMulti.tight]
+  .every((r) => r.cargos.status === "fit") && onlyMulti.carrierBlocked > 0 && onlyMulti.roomy.length + onlyMulti.tight.length > 0 &&
+  onlyMulti.roomy.length + onlyMulti.tight.length + onlyMulti.carrierBlocked ===
+  moAllMulti.roomy.length + moAllMulti.tight.length, onlyMulti.carrierBlocked + " 제외");
+const cmpMulti = STF.buildCompareRows(["bugaboo-fox5", "stokke-yoyo3"], svT2, svList, "auto", false);
+check("v3.31 buildCompareRows 다중 목록", cmpMulti.length === 2 && cmpMulti.every((r) => r.cargos && r.cargos.total === 3));
+
+/* 다중 도면 — 탑뷰 data-el=carrier·2단 표시, 후면 뷰 2단 높이 */
+const multiPlan = STF.renderPlanSVG(svT2, st("bugaboo-fox5"), svF2, { cargos: svR2 });
+const multiRear = STF.renderRearSVG(svT2, st("bugaboo-fox5"), svF2, { cargos: svR2 });
+check("v3.31 탑뷰 다중 추가 짐 3개 data-el=carrier", (multiPlan.match(/data-el="carrier"/g) || []).length === 3,
+  (multiPlan.match(/data-el="carrier"/g) || []).length + "개");
+check("v3.31 탑뷰 2단 짐: data-tier=1 + 안쪽 테두리 + 2단 뱃지", multiPlan.includes('data-tier="1"') &&
+  multiPlan.includes('data-el="cargo-stack-inner"') && multiPlan.includes('data-el="cargo-tier-badge"') &&
+  />2단</.test(multiPlan));
+check("v3.31 후면 뷰 다중 추가 짐 3개", (multiRear.match(/data-el="carrier"/g) || []).length === 3,
+  (multiRear.match(/data-el="carrier"/g) || []).length + "개");
+const tier1Rear = svStacked[0] && (multiRear.match(/<image[^>]*data-tier="1"[^>]*\/>/) || [])[0];
+check("v3.31 후면 뷰 2단 짐은 아래 짐 높이(z)에서 시작한다", !!tier1Rear &&
+  tier1Rear.includes('data-z="' + svStacked[0].z + '"') && tier1Rear.includes('data-h="' + svStacked[0].fh + '"'),
+  tier1Rear && tier1Rear.slice(0, 220));
+check("v3.31 후면 뷰 유모차 뒤쪽(안쪽) 짐은 반투명 0.48 + 점선 외곽", multiRear.includes('opacity="0.48"') &&
+  multiRear.includes('data-el="cargo-behind"') && multiRear.includes('data-el="cargo-outline"'));
+check("v3.31 콤팩트 다중 도면도 생성", /^<svg /.test(STF.renderPlanSVG(svT2, st("bugaboo-fox5"), svF2, { cargos: svR2, compact: true })) &&
+  /^<svg /.test(STF.renderRearSVG(svT2, st("bugaboo-fox5"), svF2, { cargos: svR2, compact: true })));
+
+/* 후면 캡션 흰 배경 폭 = estSvgTextW + 8 (v3.28 규칙 유지, 잘림 0) */
+const twK = (s, size) => { let w = 0; for (let i = 0; i < s.length; i++) { const cc = s.charCodeAt(i); w += cc > 127 ? size * 1.02 : (s.charAt(i) === " " ? size * 0.35 : size * 0.62); } return w; };
+const capRe = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="2\.4" fill="rgba\(255,255,255,\.90\)" stroke="rgba\(180,83,9,\.45\)"[^>]*\/>\s*<text[^>]*font-size="([\d.]+)"[^>]*data-el="cargo-label">([^<]*)</g;
+let capN = 0, capBad = 0;
+Array.from(multiRear.matchAll(capRe)).forEach((m) => {
+  capN++;
+  const w = parseFloat(m[3]), fs = parseFloat(m[5]), txt = m[6];
+  if (w < twK(txt, fs) + 8 - 0.01) capBad++;
+});
+check("v3.31 다중 후면 캡션 배경 폭 = 글자 폭 추정 + 8", capN === 3 && capBad === 0, capN + "개 / " + capBad + " 실패");
+
+/* 공유 카드 다중 요약 */
+const svHeroRow = { stroller: st("bugaboo-fox5"), fit: svF2, carrier: STF.evaluateCarrier(svT2, svF2.perm),
+  cargos: svR2, cargoList: svList, carrierAlt: false };
+const metaMulti = STF.shareCardMeta(svHeroRow, svT2, "기아 스포티지 (NQ5)", { carId: "sportage-nq5", cargos: svList });
+check("v3.31 공유 카드 다중 짐 요약(동시 적재·2단 포함)", metaMulti.carrier && metaMulti.carrier.tone === "fit" &&
+  /추가 짐 3개 동시 적재 가능/.test(metaMulti.carrier.text) && metaMulti.cargo && /2단/.test(metaMulti.cargo.line) &&
+  /20인치 기내/.test(metaMulti.cargo.line) && /기저귀 가방/.test(metaMulti.cargo.line) &&
+  !/NaN|undefined/.test(metaMulti.cargo.line + metaMulti.carrier.text), JSON.stringify({ c: metaMulti.carrier, l: metaMulti.cargo }));
+const failList = [{ id: "carry28", qty: 2 }, { id: "wagon", qty: 1 }, { id: "carry24", qty: 1 }];
+const failR = STF.evaluateCargos(svT2, svF2.perm, failList, STF.fitMargin(st("bugaboo-fox5"), svF2) / 2);
+const metaMultiNo = STF.shareCardMeta({ stroller: st("bugaboo-fox5"), fit: svF2,
+  carrier: STF.evaluateCarrier(svT2, svF2.perm), cargos: failR, carrierAlt: false },
+  svT2, "x", { cargos: failList });
+check("v3.31 공유 카드 다중 짐 일부 불가 요약", failR.status === "no" && metaMultiNo.carrier &&
+  metaMultiNo.carrier.tone === "no" && /추가 짐 4개 중 \d+개 가능/.test(metaMultiNo.carrier.text) &&
+  metaMultiNo.cargo && /\/4개 가능/.test(metaMultiNo.cargo.line) && !/NaN|undefined/.test(metaMultiNo.cargo.line),
+  JSON.stringify({ c: metaMultiNo && metaMultiNo.carrier, l: metaMultiNo && metaMultiNo.cargo }));
+
+/* URL 다중 상태 */
+eq("v3.31 URL: 다중 cargos 직렬화", STF.buildQueryFromState({ carId: "sportage-nq5", cargos: cvList,
+  filters: {}, query: "", compare: [] }), "car=sportage-nq5&cargos=carry20:2,diaper-bag:1");
+eq("v3.31 URL: 단일 1개는 기존 cargo= 유지", STF.buildQueryFromState({ carId: "sportage-nq5",
+  cargos: [{ id: "carry24", qty: 1 }], filters: {}, query: "", compare: [] }), "car=sportage-nq5&cargo=carry24");
+eq("v3.31 URL: 유모차만은 cargo=none", STF.buildQueryFromState({ carId: "sportage-nq5", cargos: [],
+  filters: {}, query: "", compare: [] }), "car=sportage-nq5&cargo=none");
+const parsedCargos = STF.stateFromQuery("?car=sportage-nq5&cargos=carry20:2,diaper-bag:1");
+check("v3.31 URL 복원: 다중 cargos", parsedCargos.cargos && parsedCargos.cargos.length === 2 &&
+  parsedCargos.cargos[0].id === "carry20" && parsedCargos.cargos[0].qty === 2 &&
+  parsedCargos.cargos[1].id === "diaper-bag" && parsedCargos.cargos[1].qty === 1 && parsedCargos.cargoId === "carry20",
+  JSON.stringify(parsedCargos.cargos));
+const parsedCap = STF.stateFromQuery("?cargos=carry20:9,diaper-bag:2");
+check("v3.31 URL 복원: 수량 상한 4개로 제한", parsedCap.cargos && STF.cargoListTotal(parsedCap.cargos) === 4,
+  JSON.stringify(parsedCap.cargos));
+
+/* 전 조합 다중 도면 NaN 없음 표본 검사 */
+let multiBad = 0, multiN = 0, multiStack = 0;
+const sampleLists = [cvList, [{ id: "carry24", qty: 2 }, { id: "carry20", qty: 2 }],
+  [{ id: "wagon", qty: 1 }, { id: "carry20", qty: 1 }, { id: "diaper-bag", qty: 2 }]];
+DATA.cars.forEach((c4) => {
+  if (!STF.hasDims(c4)) return;
+  DATA.strollers.forEach((s4) => {
+    const f4 = STF.evaluateFit(c4, s4);
+    if (f4.status !== "fit") return;
+    sampleLists.forEach((ml) => {
+      const r4 = STF.evaluateCargos(c4, f4.perm, ml, STF.fitMargin(s4, f4) / 2);
+      multiN++;
+      if (r4.hasStack) multiStack++;
+      const p4 = STF.renderPlanSVG(c4, s4, f4, { cargos: r4 });
+      const q4 = STF.renderRearSVG(c4, s4, f4, { cargos: r4 });
+      if (/NaN|undefined|null/.test(p4 + q4) || !p4 || !q4) multiBad++;
+      r4.items.concat(r4.unplaced).forEach((i5) => { if (i5.tier === 1) {
+        const sup = r4.items.find((x) => x.uid === i5.support);
+        if (!sup || sup.cargoId === "wagon" || Math.abs(i5.z - (sup.z + sup.fh)) > 0.01) multiBad++;
+      } });
+    });
+  });
+});
+check("v3.31 전 차종×유모차 다중 도면 NaN 없음·2단 규칙 유지(" + multiN + "조합)", multiBad === 0 && multiN > 10000 && multiStack > 0,
+  multiN + "조합 / 실패 " + multiBad + " / 2단 " + multiStack);
+
 /* ---------- 9. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");
 const rows = [];

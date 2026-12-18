@@ -2202,6 +2202,139 @@ setTimeout(() => {
         w30.close();
       }
 
+      /* ---------- v3.31 — 다중 추가 짐(−/+ 수량·최대 4개·2단 적재 도면) ---------- */
+      {
+        const dm31 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("폭스5"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w31 = dm31.window, d31 = w31.document;
+        const put31 = (src) => { const el = d31.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d31.body.appendChild(el); };
+        put31("data.js"); put31("app.js");
+        d31.dispatchEvent(new w31.Event("DOMContentLoaded", { bubbles: true }));
+        const $31 = (id) => d31.getElementById(id);
+        const qsa31 = (sel, root = d31) => Array.from(root.querySelectorAll(sel));
+        const click31 = (el) => el && el.dispatchEvent(new w31.MouseEvent("click", { bubbles: true, cancelable: true }));
+        const url31 = () => decodeURIComponent(w31.location.search || "");
+        const hero31 = () => d31.querySelector('.stroller[data-id="bugaboo-fox5"]') || d31.querySelector(".stroller--hero");
+        const plus31 = (id) => qsa31('#cargo-chips [data-cargo-step="1"]').find((b) => b.dataset.cargoId === id);
+        const minus31 = (id) => qsa31('#cargo-chips [data-cargo-step="-1"]').find((b) => b.dataset.cargoId === id);
+        const qty31 = (id) => (d31.querySelector('#cargo-chips [data-cargo-qty="' + id + '"]') || {}).textContent;
+        const total31 = () => $31("cargo-total").textContent;
+        const activePose31 = () => { const b = d31.querySelector(".stroller .posechip.is-active[data-pose]"); return b && b.getAttribute("data-pose"); };
+
+        check("v3.31 기준: 스포티지+폭스5 1종", !!hero31() && hero31().dataset.id === "bugaboo-fox5");
+        check("v3.31 추가 짐 시트에 총 수량·전체 초기화 버튼", !!$31("cargo-total") && total31() === "1/4개 선택됨" &&
+          !!$31("cargo-reset") && $31("cargo-reset").textContent.trim() === "유모차만(초기화)", total31());
+        check("v3.31 프리셋 5종 스테퍼(−/수량/+) + 유모차만 한 줄", qsa31("#cargo-chips .cargo-row").length === 6 &&
+          qsa31("#cargo-chips .cargo-step").length === 5 && qsa31("#cargo-chips [data-cargo-step]").length === 10 &&
+          qty31("carry20") === "1" && qty31("diaper-bag") === "0");
+        check("v3.31 선택 안 된 칩은 − 비활성·+ 활성", minus31("diaper-bag").disabled === true &&
+          minus31("carry20").disabled === false && plus31("carry20").disabled === false);
+        check("v3.31 스테퍼는 시트 안·aria-label·문자 −/+ ",
+          qsa31("#cargo-chips [data-cargo-step]").every((b) => !!b.closest("#sheet-cargo") && /수량/.test(b.getAttribute("aria-label") || "")) &&
+          plus31("carry20").textContent === "+" && minus31("carry20").textContent === "−");
+
+        /* 스테퍼로 추가 짐을 바꿔도 v3.30 자세·회전 자동 초기화 */
+        click31(d31.querySelector('.stroller [data-pose="upright"]'));
+        check("v3.31 기준: 유모차 세우기 선택", activePose31() === "upright", activePose31());
+        click31($31("ctrl-cargo"));
+        check("v3.31 추가 짐 버튼 → 시트 열림", $31("sheet-cargo").hidden === false);
+        click31(plus31("carry20"));
+        check("v3.31 + 로 20인치 2개 → 총 2/4개·시트 유지", total31() === "2/4개 선택됨" && qty31("carry20") === "2" &&
+          $31("sheet-cargo").hidden === false && $31("ctrl-cargo-value").textContent === "20인치 기내 ×2",
+          total31() + " / " + $31("ctrl-cargo-value").textContent);
+        check("v3.31 + 로 수량 변경 시에도 자세 자동 초기화(v3.30 규칙)", activePose31() === "auto" &&
+          /추가 짐을 바꿔 자세를 자동\(최적\)으로 되돌렸어요/.test($31("toast").textContent),
+          activePose31() + " / " + $31("toast").textContent);
+        check("v3.31 URL 다중 cargos=carry20:2", url31().includes("cargos=carry20:2") && !/(^|&)cargo=carry20/.test(url31()), url31());
+
+        click31(plus31("diaper-bag"));
+        check("v3.31 + 기저귀 가방 → 총 3/4개·URL cargos", total31() === "3/4개 선택됨" && qty31("diaper-bag") === "1" &&
+          url31().includes("cargos=carry20:2,diaper-bag:1"), total31() + " / " + url31());
+        check("v3.31 상단 컨트롤 바 1줄 축약", $31("ctrl-cargo-value").textContent === "총 3개 (20인치 기내 외)",
+          $31("ctrl-cargo-value").textContent);
+        const card31 = hero31();
+        const badge31 = card31 && card31.querySelector(".cbadge");
+        check("v3.31 다중 배지: 요약 + 2단 적재 포함", !!badge31 && badge31.classList.contains("cbadge--fit") &&
+          badge31.getAttribute("data-cargo-id") === "multi" && /20인치 기내.*×2/.test(badge31.textContent) &&
+          /기저귀 가방/.test(badge31.textContent) && /동시 적재 가능/.test(badge31.textContent) &&
+          /2단 적재 포함/.test(badge31.textContent), badge31 && badge31.textContent);
+
+        const planC31 = qsa31('.diag-slide[data-slide="top"] [data-el="carrier"]', card31);
+        const rearC31 = qsa31('.diag-slide[data-slide="rear"] [data-el="carrier"]', card31);
+        check("v3.31 위에서 보기: 다중 짐 3개 data-el=carrier", planC31.length === 3 &&
+          planC31.map((e) => e.getAttribute("data-cargo-id")).sort().join(",") === "carry20,carry20,diaper-bag" &&
+          planC31.every((e) => e.getAttribute("data-cm-x") !== null && e.getAttribute("data-cm-y") !== null),
+          planC31.length + "개");
+        check("v3.31 위에서 보기: 2단 짐 data-tier=1 + 2단 뱃지 + 안쪽 테두리", planC31.some((e) => e.getAttribute("data-tier") === "1") &&
+          !!card31.querySelector('.diag-slide[data-slide="top"] [data-el="cargo-tier-badge"]') &&
+          (card31.querySelector('.diag-slide[data-slide="top"] [data-el="cargo-tier-text"]') || {}).textContent === "2단" &&
+          !!card31.querySelector('.diag-slide[data-slide="top"] [data-el="cargo-stack-inner"]'));
+        check("v3.31 뒤에서 보기: 다중 짐 3개·2단은 아래 짐 높이에서 시작", rearC31.length === 3 &&
+          rearC31.some((e) => e.getAttribute("data-tier") === "1" && Number(e.getAttribute("data-z")) > 0 &&
+            Number(e.getAttribute("data-z")) + Number(e.getAttribute("data-h")) <= 78.01),
+          rearC31.map((e) => e.getAttribute("data-cargo-id") + ":" + e.getAttribute("data-tier") + ":" + e.getAttribute("data-z")).join(" | "));
+        check("v3.31 뒤에서 보기: 안쪽 짐 반투명(0.48) + 점선 외곽",
+          qsa31('.diag-slide[data-slide="rear"] [data-el="cargo-behind"]', card31).length === 3 &&
+          qsa31('.diag-slide[data-slide="rear"] [data-el="cargo-outline"]', card31).length === 3 &&
+          (card31.querySelector('.diag-slide[data-slide="rear"] [data-el="cargo-behind"]') || {}).getAttribute("opacity") === "0.48");
+        check("v3.31 다중 도면 캡션 흰 배경(라벨·치수 3쌍)",
+          qsa31('.diag-slide[data-slide="rear"] [data-el="cargo-label"]', card31).length === 3 &&
+          qsa31('.diag-slide[data-slide="rear"] [data-el="cargo-spec"]', card31).length === 3);
+
+        /* 최대 4개 상한 */
+        click31(plus31("carry24"));
+        check("v3.31 + 로 4/4개 도달·최대 안내", total31() === "4/4개 선택됨 · 최대 4개" && qty31("carry24") === "1" &&
+          url31().includes("cargos=carry20:2,diaper-bag:1,carry24:1"), total31() + " / " + url31());
+        check("v3.31 4개 도달 시 모든 + 버튼 비활성(aria-disabled)",
+          qsa31('#cargo-chips [data-cargo-step="1"]').every((b) => b.disabled === true && b.getAttribute("aria-disabled") === "true"));
+        click31(plus31("carry24"));
+        check("v3.31 최대에서 + 눌러도 4개 유지·안내 토스트", total31().startsWith("4/4개 선택됨") &&
+          /최대 4개까지/.test($31("toast").textContent), $31("toast").textContent);
+        click31(minus31("carry24"));
+        check("v3.31 − 로 빼면 3/4개·+ 다시 활성", total31() === "3/4개 선택됨" && qty31("carry24") === "0" &&
+          qsa31('#cargo-chips [data-cargo-step="1"]').every((b) => !b.disabled), total31());
+
+        /* 유모차만(초기화) */
+        click31($31("cargo-reset"));
+        check("v3.31 유모차만(초기화) → 0/4·none 활성·컨트롤 바", total31() === "0/4개 선택됨" &&
+          $31("ctrl-cargo-value").textContent === "유모차만" && url31().includes("cargo=none") &&
+          !!d31.querySelector('#cargo-chips .cargo-chip.is-active[data-cargo-id="none"]') &&
+          qsa31("#cargo-chips .cargo-chip.is-active").length === 1 && $31("cargo-reset").disabled === true,
+          total31() + " / " + $31("ctrl-cargo-value").textContent + " / " + url31());
+        check("v3.31 유모차만이면 배지·도면 추가 짐 사라짐", qsa31(".cbadge", hero31()).length === 0 &&
+          qsa31('[data-el="carrier"]', hero31()).length === 0);
+
+        /* 프리셋 이름을 누르면 그 1개로 바꾸고 시트를 닫는다(기존 동작) */
+        click31(qsa31("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry28"));
+        check("v3.31 프리셋 클릭 → 그 1개로 바꾸고 시트 닫힘", $31("sheet-cargo").hidden === true &&
+          total31() === "1/4개 선택됨" && $31("ctrl-cargo-value").textContent === "28인치 대형" &&
+          url31().includes("cargo=carry28") && qty31("carry28") === "1",
+          $31("ctrl-cargo-value").textContent + " / " + url31());
+        click31($31("ctrl-cargo"));
+        check("v3.31 시트 다시 열면 28인치 1·나머지 0", qty31("carry28") === "1" && qty31("carry20") === "0" &&
+          qty31("diaper-bag") === "0");
+        w31.close();
+
+        /* URL cargos= 다중 상태 복원 */
+        const dm31b = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&cargos=carry20:2,diaper-bag:1&q=" + encodeURIComponent("폭스5"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w31b = dm31b.window, d31b = w31b.document;
+        const put31b = (src) => { const el = d31b.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d31b.body.appendChild(el); };
+        put31b("data.js"); put31b("app.js");
+        d31b.dispatchEvent(new w31b.Event("DOMContentLoaded", { bubbles: true }));
+        const qsa31b = (sel, root = d31b) => Array.from(root.querySelectorAll(sel));
+        check("v3.31 URL cargos= 복원: 3/4개·수량·활성 칩 2개", d31b.getElementById("cargo-total").textContent === "3/4개 선택됨" &&
+          (d31b.querySelector('#cargo-chips [data-cargo-qty="carry20"]') || {}).textContent === "2" &&
+          (d31b.querySelector('#cargo-chips [data-cargo-qty="diaper-bag"]') || {}).textContent === "1" &&
+          qsa31b("#cargo-chips .cargo-chip.is-active").map((c) => c.dataset.cargoId).sort().join(",") === "carry20,diaper-bag" &&
+          d31b.getElementById("ctrl-cargo-value").textContent === "총 3개 (20인치 기내 외)",
+          d31b.getElementById("cargo-total").textContent + " / " + d31b.getElementById("ctrl-cargo-value").textContent);
+        const hero31b = d31b.querySelector('.stroller[data-id="bugaboo-fox5"]') || d31b.querySelector(".stroller--hero");
+        check("v3.31 URL 복원 화면: 다중 배지 + 도면 3개", !!hero31b && /2단 적재 포함/.test((hero31b.querySelector(".cbadge") || {}).textContent || "") &&
+          qsa31b('[data-el="carrier"]', hero31b).length === 6, hero31b && qsa31b('[data-el="carrier"]', hero31b).length + "개");
+        w31b.close();
+      }
+
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
         failures.forEach((f) => console.log("  - " + f));
