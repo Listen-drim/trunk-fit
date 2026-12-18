@@ -616,7 +616,7 @@ v3.22에서 실사 컷아웃을 넣은 직후 사용자가 스크린샷을 짚�
 - **① 누끼·투명화 (`tools/prep-stroller-compact-front.py` → `assets/stroller-compact-front.webp`)**: `downloads/stroller-compact-front-wide.png`(512×512, 순백)에서 테두리와 이어진 순백만 제거(flood-fill) → 1px 침식(MinFilter 3) → 알파 블러 0.6 → 반투명 가장자리 흰 배경 되돌리기(unpremultiply over white) → bbox 크롭. 결과 **301×407 (ratio 0.7396, 25.2KB)**. 기존 9종(`prep-stroller-types.py`)과 같은 기준이고 캐노피 안쪽 흰 띠는 내부 하이라이트로 보존됩니다.
 - **② 등록 갱신**: `app.js` `STROLLER_CUTOUT.compact.front.ratio` 0.530 → **0.740**, `tools/stroller-cutouts.json` `stroller-compact-front` 항목 301×407·0.7396. 비율·크기가 하드코딩된 다른 곳은 없었습니다(검색 0건).
 - **③ 검증**: `node test.js` **2,942개**(+4) · `node test-dom.js` **625개** 전부 통과 — v3.39 검사 추가(새 컷 301×407·ratio 0.7396·파일·JSON 일치, 요요3·버터플라이2 세우기 → `front` 컷, 나머지 8종 비율 유지, 스포티지+요요3 뒤에서 보기 새 컷 `href`).
-- **④ 화면·라이브 확인(390×844, `tools/shot-v339.js`)**: (라이브 캡처 후 기록)
+- **④ 화면·라이브 확인(390×844, `tools/shot-v339.js`)**: 로컬·라이브(`https://listen-drim.github.io/trunk-fit/`) 모두 페이지 에러 0 — `browser/v339-live-01-sportage-yoyo3-upright.png` (스포티지 NQ5 + 요요3 세우기: 새 넓은 정면 컷 `assets/stroller-compact-front.webp`, 박스 44×52, `여유 적재`) · `browser/v339-live-02-sportage-butterfly2-upright.png` (스포티지 NQ5 + 버터플라이2 세우기, 같은 새 정면 컷). 계측 `browser/v339-report.json`·`browser/v339-live-report.json`. 라이브 md5: index.html `c25c1534…`·app.js `50af7a3c…`·styles.css `bf5672d3…`·data.js `e36efbd9…`·og-image.png `d4211ff9…`·assets/stroller-compact-front.webp `79bb1804…` 모두 로컬과 일치. 미니앱 `9cbac994-3a97-4941-b5d6-4762dacaac24`도 38개 파일(페이지+37)로 갱신(updated, 저장 바이트 검증 통과).
 
 ---
 
