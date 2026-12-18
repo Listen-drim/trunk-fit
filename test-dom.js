@@ -2734,6 +2734,126 @@ setTimeout(() => {
         check("v3.42 ① 화면: syncPanelHeight 정상 동작(두 도면 중 큰 값 325px)", slides41.style.height === "325px", slides41.style.height);
       }
 
+      /* ---------- v3.43 트라이크 7종 · 트라이크 필터 · trike 컷아웃 ---------- */
+      {
+        const dm43 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w43 = dm43.window, d43 = w43.document;
+        const put43 = (src) => { const el = d43.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d43.body.appendChild(el); };
+        put43("data.js"); put43("app.js");
+        d43.dispatchEvent(new w43.Event("DOMContentLoaded", { bubbles: true }));
+        const q43 = (sel, root = d43) => Array.from(root.querySelectorAll(sel));
+        const click43 = (el) => el.dispatchEvent(new w43.MouseEvent("click", { bubbles: true, cancelable: true }));
+        check("v3.43 화면: 상단 배지 '차 115종 · 유모차 59종'", d43.getElementById("data-badge").textContent === "차 115종 · 유모차 59종",
+          d43.getElementById("data-badge").textContent);
+        const chips43 = q43("#filter-type .chip");
+        check("v3.43 화면: 유형 칩 5개(전체+4)에 '트라이크' + 아이콘", chips43.length === 5 &&
+          chips43.map((c) => c.dataset.type).join(",") === "전체,디럭스,절충형,휴대용,트라이크" &&
+          chips43.filter((c) => c.querySelector(".chip__ico svg")).length === 4,
+          chips43.map((c) => c.dataset.type).join(","));
+        click43(d43.getElementById("ctrl-filter"));
+        check("v3.43 화면: 필터 시트 열림", d43.getElementById("sheet-filter").hidden === false);
+        const chips43b = q43("#filter-type .chip");
+        const trikeChip43 = chips43b.find((c) => c.dataset.type === "트라이크");
+        click43(trikeChip43);
+        const trikeCards43 = q43(".stroller");
+        check("v3.43 화면: '트라이크' 필터 → 7종 카드", trikeCards43.length === 7 &&
+          trikeCards43.every((c) => /트라이크/.test(c.querySelector(".stroller__brand").textContent)) &&
+          trikeCards43.map((c) => c.dataset.id).sort().join(",") ===
+            ["able-cozy-premium", "able-cozy-shine", "able-travel-camper", "able-yumoca-air", "doona-liki-s5", "ryan-zen-trike", "samchully-samtrike-compact"].join(","),
+          trikeCards43.map((c) => c.dataset.id).join(","));
+        check("v3.43 화면: 필터 시트 하단 '7종 결과 보기'", d43.getElementById("apply-filter").textContent === "7종 결과 보기",
+          d43.getElementById("apply-filter").textContent);
+        click43(d43.getElementById("apply-filter"));
+        const cards43 = q43(".stroller");
+        const cutBad43 = [];
+        cards43.forEach((c) => {
+          const rimg = c.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+          const pimg = c.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-photo"]');
+          const pg = c.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
+          const box = c.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
+          if (!rimg || !pimg || !pg || !box ||
+              !/assets\/stroller-trike-(front|side|flat)\.webp$/.test(rimg.getAttribute("href") || "") ||
+              rimg.getAttribute("data-type") !== "trike" || !/assets\/stroller-trike-/.test(pimg.getAttribute("href") || "") ||
+              pg.getAttribute("data-stroller-type") !== "trike") { cutBad43.push(c.dataset.id + ":src"); return; }
+          const key43 = rimg.getAttribute("data-cutout");
+          const ratio43 = w43.STF.STROLLER_CUTOUT.trike[key43].ratio;
+          const rotR43 = rimg.getAttribute("data-align") === "rot90";
+          const drawnLand43 = (ratio43 > 1) !== rotR43;
+          const bw43 = parseFloat(box.getAttribute("width")), bh43 = parseFloat(box.getAttribute("height"));
+          const bl = bw43 / bh43;
+          if (bl < 0.92 || bl > 1.08) {
+            if (drawnLand43 !== (bl > 1)) cutBad43.push(c.dataset.id + ":rear-dir:" + key43 + (rotR43 ? "/rot90" : ""));
+          }
+          const sx43 = parseFloat(rimg.getAttribute("data-fit-sx") || "1"), sy43 = parseFloat(rimg.getAttribute("data-fit-sy") || "1");
+          if (sx43 > 1.1501 || sy43 > 1.1501) cutBad43.push(c.dataset.id + ":stretch:" + sx43 + "×" + sy43);
+        });
+        check("v3.43 화면: 7종 카드 모두 trike 컷아웃·방향 일치·1.15배 이하 보정", cards43.length === 7 && cutBad43.length === 0,
+          cutBad43.slice(0, 5).join(", "));
+        check("v3.43 화면: 트라이크 7종 카드 쿠팡 버튼 = 파트너스 딥링크", cards43.every((c) => {
+          const a = c.querySelector(".btn--coupang");
+          return a && /^https:\/\/link\.coupang\.com\/a\//.test(a.getAttribute("href") || "") &&
+            a.getAttribute("href") === (DATA.strollers.find((x) => x.id === c.dataset.id) || {}).coupangUrl;
+        }), cards43.map((c) => (c.querySelector(".btn--coupang") || {}).getAttribute && c.querySelector(".btn--coupang").getAttribute("href")).join(","));
+        w43.close();
+
+        /* 두나 리키 S5 두나 포즈 화면 — 세우기(가로 박스라 90° 회전) · 눕히기(flat/side 컷 방향) */
+        const mk43 = (pose) => {
+          const dm = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("리키") + "&pose=" + pose,
+            runScripts: "dangerously", pretendToBeVisual: true });
+          const w = dm.window, d = w.document;
+          const put = (src) => { const el = d.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d.body.appendChild(el); };
+          put("data.js"); put("app.js");
+          d.dispatchEvent(new w.Event("DOMContentLoaded", { bubbles: true }));
+          return { w, d };
+        };
+        const up43 = mk43("upright");
+        const heroUp43 = up43.d.querySelector(".stroller--hero");
+        const planUp43 = heroUp43 && heroUp43.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
+        const pimgUp43 = heroUp43 && heroUp43.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-photo"]');
+        const rimgUp43 = heroUp43 && heroUp43.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+        check("v3.43 화면: 두나 리키 S5 세우기 — 위에서 보기 flat(윗모습) 컷 + 데이터 trike",
+          !!heroUp43 && heroUp43.dataset.id === "doona-liki-s5" && !!planUp43 && !!pimgUp43 &&
+          planUp43.getAttribute("data-cutout") === "flat" && planUp43.getAttribute("data-stroller-type") === "trike" &&
+          /assets\/stroller-trike-flat\.webp$/.test(pimgUp43.getAttribute("href") || ""),
+          heroUp43 && [heroUp43.dataset.id, planUp43 && planUp43.getAttribute("data-cutout"), pimgUp43 && pimgUp43.getAttribute("href")].join(" / "));
+        check("v3.43 화면: 두나 리키 S5 세우기 — 위에서 보기는 박스 방향에 맞춰 회전(data-rot90), 컷 긴 축 = 박스 긴 축",
+          !!planUp43 && (() => {
+            const rot = planUp43.getAttribute("data-rot90") === "1";
+            const box = heroUp43.querySelector('.diag-slide[data-slide="top"] [data-box="plan-stroller"]');
+            if (!box) return false;
+            const bw = parseFloat(box.getAttribute("width")), bh = parseFloat(box.getAttribute("height"));
+            const ratio = up43.w.STF.STROLLER_CUTOUT.trike.flat.ratio;
+            const drawnLand = (ratio > 1) !== rot;
+            return Math.abs(bw - bh) < 2 || (drawnLand === (bw > bh) && rot === (bw > bh));
+          })());
+        check("v3.43 화면: 두나 리키 S5 세우기 — 뒤에서 보기 trike 입면 컷(front/side, 회전 없음)",
+          !!rimgUp43 && ["front", "side"].includes(rimgUp43.getAttribute("data-cutout")) &&
+          rimgUp43.getAttribute("data-type") === "trike" && rimgUp43.getAttribute("data-align") !== "rot90",
+          rimgUp43 && (rimgUp43.getAttribute("data-cutout") + "/" + rimgUp43.getAttribute("data-align")));
+        up43.w.close();
+
+        const fl43 = mk43("flat");
+        const heroFl43 = fl43.d.querySelector(".stroller--hero");
+        const rimgFl43 = heroFl43 && heroFl43.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+        const boxFl43 = heroFl43 && heroFl43.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
+        check("v3.43 화면: 두나 리키 S5 눕히기 — 뒤에서 보기 trike 컷이 가로 박스에 맞게 그려짐(찌그러짐 없음)",
+          !!heroFl43 && heroFl43.dataset.id === "doona-liki-s5" && !!rimgFl43 && !!boxFl43 &&
+          rimgFl43.getAttribute("data-type") === "trike" && (() => {
+            const key = rimgFl43.getAttribute("data-cutout");
+            const ratio = fl43.w.STF.STROLLER_CUTOUT.trike[key].ratio;
+            const rot = rimgFl43.getAttribute("data-align") === "rot90";
+            const drawnLand = (ratio > 1) !== rot;
+            const bw = parseFloat(boxFl43.getAttribute("width")), bh = parseFloat(boxFl43.getAttribute("height"));
+            const bl = bw / bh;
+            const sx = parseFloat(rimgFl43.getAttribute("data-fit-sx") || "1"), sy = parseFloat(rimgFl43.getAttribute("data-fit-sy") || "1");
+            return sx <= 1.1501 && sy <= 1.1501 && (bl < 0.92 || bl > 1.08 ? drawnLand === (bl > 1) : true);
+          })(),
+          heroFl43 && [rimgFl43 && rimgFl43.getAttribute("data-cutout"), rimgFl43 && rimgFl43.getAttribute("data-align"),
+            boxFl43 && boxFl43.getAttribute("width"), boxFl43 && boxFl43.getAttribute("height")].join(" / "));
+        fl43.w.close();
+      }
+
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
         failures.forEach((f) => console.log("  - " + f));

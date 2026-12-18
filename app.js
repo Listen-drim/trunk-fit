@@ -16,10 +16,10 @@
   /*
    * 실사용 팽창 마진(cm) — 공식 접이 치수에 드러나지 않는 시트 쿠션·캐노피·안전바·바퀴 돌출.
    * 실사용자 피드백 "시트 등으로 인해 공식 치수보다 실제 부피가 더 커서 공간을 더 차지한다" 반영.
-   *  - 디럭스·절충형 5cm / 휴대용 3cm (유형이 없으면 보수적으로 5cm)
+   *  - 디럭스·절충형·트라이크 5cm / 휴대용 3cm (유형이 없으면 보수적으로 5cm)
    *  - 모든 여유 ≥ margin → roomy(여유 적재), 0 이상이지만 margin 미만 → tight(빠듯함), 하나라도 < 0 → no
    */
-  var REAL_BUFFER_CM = { "디럭스": 5, "절충형": 5, "휴대용": 3 };
+  var REAL_BUFFER_CM = { "디럭스": 5, "절충형": 5, "휴대용": 3, "트라이크": 5 };
   var REAL_BUFFER_DEFAULT_CM = 5;
   var TIGHT_NOTE = "시트·바퀴 간섭 주의";
 
@@ -203,7 +203,7 @@
     [1, 2, 0], [2, 0, 1], [2, 1, 0]
   ];
   var AXIS_KO = { w: "폭", d: "깊이", h: "높이" };
-  var TYPE_ORDER = ["디럭스", "절충형", "휴대용"];
+  var TYPE_ORDER = ["디럭스", "절충형", "휴대용", "트라이크"];
 
   /* ---------------- 순수 로직 ---------------- */
 
@@ -1062,7 +1062,10 @@
     "해밀턴": ["hamilton"],
     "와이업": ["whyup", "why up"],
     "페도라": ["fedora"],
-    "업패베이비": ["uppababy"]
+    "업패베이비": ["uppababy"],
+    "두나": ["doona"],
+    "에이블": ["able"],
+    "삼천리": ["samchully", "samtrike"]
   };
 
   /**
@@ -2480,10 +2483,12 @@
   }
 
   /*
-   * 유모차 타입(디럭스/절충형/휴대용) × 뷰(정면/측면/눕힘) 실사 컷아웃 9종 (v3.22).
-   * 3×3 스튜디오 원본 한 장을 9등분해 누끼를 딴 것 — tools/prep-stroller-types.py.
+   * 유모차 타입(디럭스/절충형/휴대용) × 뷰(정면/측면/눕힘) 실사 컷아웃 9종 (v3.22)
+   * + 트라이크 3종 (v3.43) — 확정 3뷰 시트에서 누끼를 딴 것 — tools/prep-stroller-types.py · prep-stroller-trike.py.
    *   ratio: 실제 픽셀 비율(가로/세로). 배치 박스 비율과 비교해 가장 덜 찌그러지는 컷을 고른다.
    *   front = 세운 정면, side = 세운 측면(좁고 김), flat = 눕힌 모습(가로로 넓음)
+   *   ※ 트라이크의 flat 은 다른 3종과 달리 '위에서 본 윗모습'이며 세로로 길다(ratio 0.699).
+   *     위에서 보기(세우기)에 쓰이고, 뒤에서 보기·위에서 보기의 회전(rot)은 컷 비율로 판단한다.
    */
   var STROLLER_CUTOUT = {
     deluxe: {
@@ -2503,14 +2508,21 @@
       front: { src: "assets/stroller-compact-front.webp", ratio: 0.740 },
       side: { src: "assets/stroller-compact-side.webp", ratio: 0.403 },
       flat: { src: "assets/stroller-compact-flat.webp", ratio: 1.756 }
+    },
+    trike: {
+      ko: "트라이크",
+      front: { src: "assets/stroller-trike-front.webp", ratio: 0.590 },
+      side: { src: "assets/stroller-trike-side.webp", ratio: 0.618 },
+      flat: { src: "assets/stroller-trike-flat.webp", ratio: 0.699 }
     }
   };
-  var STROLLER_TYPE_KEYS = { "디럭스": "deluxe", "절충형": "mid", "휴대용": "compact" };
+  var STROLLER_TYPE_KEYS = { "디럭스": "deluxe", "절충형": "mid", "휴대용": "compact", "트라이크": "trike" };
 
-  /** 유모차 item.type("디럭스"/"절충형"/"휴대용") → 컷아웃 세트 키. 표기 흔들림·미지정은 크기로 보정 */
+  /** 유모차 item.type("디럭스"/"절충형"/"휴대용"/"트라이크") → 컷아웃 세트 키. 표기 흔들림·미지정은 크기로 보정 */
   function strollerTypeKey(item) {
     var t = String((item && item.type) || "").trim();
     if (STROLLER_TYPE_KEYS[t]) return STROLLER_TYPE_KEYS[t];
+    if (t.indexOf("트라이크") !== -1) return "trike";
     if (t.indexOf("디럭스") !== -1) return "deluxe";
     if (t.indexOf("절충") !== -1) return "mid";
     if (t.indexOf("휴대") !== -1) return "compact";
@@ -2578,7 +2590,12 @@
         if (w > h * 1.08) return { cut: strollerCutout(item, h, w, "flat", "side"), rot: true };
         return { cut: strollerCutout(item, w, h, "flat", "side"), rot: false };
       }
-      return { cut: strollerCutout(item, w, h, "flat"), rot: false };
+      var cutFlat = strollerCutout(item, w, h, "flat");
+      /* v3.43 — 기존 3종 flat 컷은 가로로 넓지만(ratio 1.5~1.76) 트라이크 flat(윗모습)은 세로로 길다(0.699).
+         세로 컷이 가로 박스(w > h)에 meet 로 앉으면 좌우를 비우므로, 박스가 가로로 넓고 컷이
+         세로로 길면 90° 돌려(rot) 긴 축을 맞춘다(기존 3종은 cut.ratio > 1 이라 그대로 rot=false). */
+      var rotFlat = (w > h * 1.08) && !(cutFlat.ratio > 1);
+      return { cut: cutFlat, rot: rotFlat };
     }
 
     if (st === "mid" && landscape) {
@@ -4478,6 +4495,17 @@
   function typeIcon(type) {
     var head = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" ' +
       'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    if (type === "트라이크") {
+      return head +
+        '<path d="M12 3.4v4.4" />' +
+        '<path d="M7.8 7.8h8.4" />' +
+        '<path d="M12 7.8v5.2" />' +
+        '<path d="M12 13l-3.4 4.2M12 13l3.4 4.2" />' +
+        '<circle cx="7.4" cy="18.4" r="2" />' +
+        '<circle cx="16.6" cy="18.4" r="2" />' +
+        '<circle cx="12" cy="14.6" r="1.7" />' +
+        "</svg>";
+    }
     if (type === "휴대용") {
       return head +
         '<rect x="8.6" y="3.4" width="6.8" height="13.2" rx="2.4" />' +
@@ -4776,7 +4804,7 @@
 
   /* ---------- URL 상태 (?car= · seat= · cargo= · 필터 · 검색 · 비교) ---------- */
 
-  var FILTER_TYPES = ["디럭스", "절충형", "휴대용"];
+  var FILTER_TYPES = ["디럭스", "절충형", "휴대용", "트라이크"];
   var WEIGHT_VALUES = [7, 9, 12];
   var PRICE_VALUES = [500000, 1000000, 2000000];
 

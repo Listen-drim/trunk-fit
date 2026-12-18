@@ -79,5 +79,32 @@
     "ko": "휴대용",
     "view": "flat",
     "type": "compact"
+  },
+  "stroller-trike-front": {
+    "src": "assets/stroller-trike-front.webp",
+    "w": 283,
+    "h": 480,
+    "ratio": 0.5896,
+    "ko": "트라이크",
+    "view": "front",
+    "type": "trike"
+  },
+  "stroller-trike-side": {
+    "src": "assets/stroller-trike-side.webp",
+    "w": 293,
+    "h": 474,
+    "ratio": 0.6181,
+    "ko": "트라이크",
+    "view": "side",
+    "type": "trike"
+  },
+  "stroller-trike-flat": {
+    "src": "assets/stroller-trike-flat.webp",
+    "w": 402,
+    "h": 575,
+    "ratio": 0.6991,
+    "ko": "트라이크",
+    "view": "flat",
+    "type": "trike"
   }
 }

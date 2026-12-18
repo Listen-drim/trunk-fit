@@ -55,7 +55,7 @@ DATA.strollers.forEach((s) => {
   sids.add(s.id);
   check("유모차 3변 양수: " + s.id, [s.w, s.d, s.h].every((v) => typeof v === "number" && v > 5));
   check("유모차 무게 3~20kg: " + s.id, s.weight >= 3 && s.weight <= 20, s.weight);
-  check("유모차 유형: " + s.id, ["디럭스", "절충형", "휴대용"].includes(s.type), s.type);
+  check("유모차 유형: " + s.id, ["디럭스", "절충형", "휴대용", "트라이크"].includes(s.type), s.type);
   check("유모차 가격 숫자 또는 null: " + s.id, s.price === null || (typeof s.price === "number" && s.price > 50000), s.price);
   check("유모차 가격 임시 문구 없음: " + s.id,
     !/준비 중|정가\(판매처|가격 미확인/.test((s.priceNote || "") + (s.priceLabel || "")),
@@ -230,7 +230,7 @@ check("2차 유모차 22종 모두 검색 링크 보유", STROLLERS_2.every((id)
 check("2차 유모차 중 단종 19종 표기", STROLLERS_2.filter((id) => STF.purchaseState(st(id)) === "discontinued").length === 19,
   STROLLERS_2.filter((id) => STF.purchaseState(st(id)) === "discontinued").length + "종");
 check("판매 중 신규 2종(조이 팩트·누나 트리브 넥스트)", STF.isBuyable(st("joie-pact")) && STF.isBuyable(st("nuna-triv-next")));
-check("유모차 수 52종", DATA.strollers.length === 52, DATA.strollers.length + "종");
+check("유모차 수 59종", DATA.strollers.length === 59, DATA.strollers.length + "종");
 
 /* ---------- 3-c3. 2026-12-18 방문자 제보: 누나 익싸 스위브(IXXA swiv) ---------- */
 console.log("== 제보 유모차(익싸 스위브) ==");
@@ -348,9 +348,9 @@ eq("싼타페 3열 폴딩 + 폭스5 = 여유 적재", STF.evaluateFit(mx5Fold, s
 eq("싼타페 3열 세움 + 폭스5 = 적재 불가", STF.evaluateFit(mx5Up, st("bugaboo-fox5")).rating, "no");
 close("싼타페 3열 세움 + 폭스5 부족분 8cm", STF.evaluateFit(mx5Up, st("bugaboo-fox5")).deficit, 8);
 const fitsOf = (t) => { const r2 = STF.buildResults(t, DATA.strollers, {}); return r2.roomy.length + r2.tight.length; };
-eq("싼타페 3열 폴딩 적재 종류 52", fitsOf(mx5Fold), 52);
-eq("싼타페 3열 세움 적재 종류 38", fitsOf(mx5Up), 38);
-eq("싼타페 2열 폴딩 적재 종류 52", fitsOf(mx5Deep), 52);
+eq("싼타페 3열 폴딩 적재 종류 59", fitsOf(mx5Fold), 59);
+eq("싼타페 3열 세움 적재 종류 42", fitsOf(mx5Up), 42);
+eq("싼타페 2열 폴딩 적재 종류 59", fitsOf(mx5Deep), 59);
 check("기본(3열 폴딩)이 3열 세움보다 더 많이 들어간다", fitsOf(mx5Fold) > fitsOf(mx5Up));
 const tmUp = STF.trunkForSeatMode(car("santafe-tm"), STF.seatModeById(car("santafe-tm"), "row3-up"));
 eq("싼타페 TM 3열 세움 + 폭스5 = 불가", STF.evaluateFit(tmUp, st("bugaboo-fox5")).rating, "no");
@@ -458,8 +458,8 @@ has3_30.forEach((id) => {
     if (!p || !r || /NaN|undefined|null/.test(p + r)) n30Bad++;
   });
 });
-eq("신규 실측 26종 × 유모차 52종 도면 NaN/undefined 없음", n30Bad, 0);
-check("신규 실측 26종 도면 조합 수 = 1,352", n30Count === 26 * 52, n30Count);
+eq("신규 실측 26종 × 유모차 59종 도면 NaN/undefined 없음", n30Bad, 0);
+check("신규 실측 26종 도면 조합 수 = 1,534", n30Count === 26 * 59, n30Count);
 check("신규 실측 26종에도 적재 가능 조합이 충분함", n30Fit > 300, n30Fit);
 /* 부분 차종(치수 미확보)은 판정 보류(unknown) */
 CARS_30.filter((id) => !STF.hasDims(car(id))).forEach((id) => {
@@ -1412,7 +1412,7 @@ newSearchStrollers.forEach((s) => {
   check("검색 링크 형식: " + s.id, COUPANG_SEARCH_RE.test(s.coupangSearchUrl || ""), s.coupangSearchUrl);
   if (s.coupangSearchUrl) searchUrls.push(s.coupangSearchUrl);
 });
-check("쿠팡 파트너스 딥링크 33종(2026-12-18 익싸 스위브 추가)", couponUrls.length === 33, couponUrls.length + "개");
+check("쿠팡 파트너스 딥링크 40종(2026-12-18 트라이크 7종 추가)", couponUrls.length === 40, couponUrls.length + "개");
 /* 검색 링크만 있는 모델 = 파트너스 딥링크가 없는 구형 단종 19종 */
 const discontinuedSearch = newSearchStrollers.filter((s) => STF.purchaseState(s) !== "on");
 check("딥링크 없는 구형 19종은 검색 링크 보유", searchUrls.length === 19 && discontinuedSearch.length === 19,
@@ -1424,16 +1424,26 @@ const PRODUCT_LINK_TOKENS = {
   "joolz-hub2": "jzpEQGw0zs", "nuna-mixx-next": "jzpGpxPK8G", "nuna-trvl-lx": "jzpHRbyFdA",
   "oyster4": "jzpJFukKrc", "joie-finiti": "jzpLcNxJnw", "maxicosi-oxford": "jzpMI4wG5I",
   "inglesina-electa": "jzpPV5BFme", "joolz-day5": "jzpRmNBc8y", "whyup-genie-s3": "jzpSVOL7LM",
-  "ryan-nest-compact": "jzpUw7IfqS", "nuna-triv-next": "jx2rz8sw3g", "nuna-ixxa-swiv": "jzpXtY4NFI"
+  "ryan-nest-compact": "jzpUw7IfqS", "nuna-triv-next": "jx2rz8sw3g", "nuna-ixxa-swiv": "jzpXtY4NFI",
+  /* v3.43 트라이크 6종 상품 상세 + 두나 리키 S5는 검색형 */
+  "able-cozy-premium": "jzUDTU51ki", "able-cozy-shine": "jzUFkpUp88", "able-yumoca-air": "jzUGN0W3vU",
+  "able-travel-camper": "jzUIeMDnY4", "ryan-zen-trike": "jzUJHCdc8O", "samchully-samtrike-compact": "jzUK88fjtQ"
 };
 const productTyped = DATA.strollers.filter((s) => s.coupangUrlType === "product");
-check("상품 상세 딥링크 18종(coupangUrlType: product)", productTyped.length === 18, productTyped.length + "개");
-check("상품 상세 딥링크 토큰 18종 일치", Object.keys(PRODUCT_LINK_TOKENS).every((id) =>
+check("상품 상세 딥링크 24종(coupangUrlType: product)", productTyped.length === 24, productTyped.length + "개");
+check("상품 상세 딥링크 토큰 24종 일치", Object.keys(PRODUCT_LINK_TOKENS).every((id) =>
   st(id) && st(id).coupangUrl === "https://link.coupang.com/a/" + PRODUCT_LINK_TOKENS[id] && st(id).coupangUrlType === "product"),
   Object.keys(PRODUCT_LINK_TOKENS).filter((id) => !st(id) || st(id).coupangUrl !== "https://link.coupang.com/a/" + PRODUCT_LINK_TOKENS[id]).join(","));
 const searchTyped = DATA.strollers.filter((s) => s.coupangUrlType === "search");
-check("검색형 파트너스 링크 15종(coupangUrlType: search)", searchTyped.length === 15 && searchTyped.every((s) => /^https:\/\/link\.coupang\.com\/a\//.test(s.coupangUrl || "")), searchTyped.length + "개");
-check("coupangUrl 있는 33종은 모두 product/search 타입 지정", DATA.strollers.filter((s) => s.coupangUrl).every((s) => s.coupangUrlType === "product" || s.coupangUrlType === "search"));
+check("검색형 파트너스 링크 16종(coupangUrlType: search)", searchTyped.length === 16 && searchTyped.every((s) => /^https:\/\/link\.coupang\.com\/a\//.test(s.coupangUrl || "")), searchTyped.length + "개");
+check("v3.43 트라이크 7종 파트너스 딥링크 연결", ["doona-liki-s5", "able-cozy-premium", "able-cozy-shine", "able-yumoca-air", "able-travel-camper", "ryan-zen-trike", "samchully-samtrike-compact"]
+  .every((id) => /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(st(id).coupangUrl || "")));
+check("두나 리키 S5는 검색형 파트너스 링크(쿠팡 판매 상품 없음)·나머지 6종은 상품 상세",
+  st("doona-liki-s5").coupangUrlType === "search" && st("doona-liki-s5").coupangUrl === "https://link.coupang.com/a/jzULZK8KaW" &&
+  ["able-cozy-premium", "able-cozy-shine", "able-yumoca-air", "able-travel-camper", "ryan-zen-trike", "samchully-samtrike-compact"]
+    .every((id) => st(id).coupangUrlType === "product"));
+check("트라이크 7종 버튼은 '쿠팡 최저가 보기' CTA", ["doona-liki-s5", "able-cozy-premium", "able-cozy-shine", "able-yumoca-air", "able-travel-camper", "ryan-zen-trike", "samchully-samtrike-compact"]
+  .every((id) => /<a class="btn--coupang" href="https:\/\/link\.coupang\.com\/a\//.test(STF.coupangButtonHTML(st(id)))));
 check("익싸 스위브·트리브 넥스트는 상품 상세 버튼", ["nuna-ixxa-swiv", "nuna-triv-next"].every((id) => /쿠팡 최저가 보기/.test(STF.coupangButtonHTML(st(id)))));
 check("폭스 5 리뉴는 일시품절 확인 후 검색형 유지", (() => {
   const s = st("bugaboo-fox5");
@@ -1447,7 +1457,7 @@ check("신규 3종 버튼은 '쿠팡 최저가 보기' CTA",
     const html = STF.coupangButtonHTML(st(id));
     return /<a class="btn--coupang" href="https:\/\/link\.coupang\.com\/a\//.test(html) && /쿠팡 최저가 보기/.test(html);
   }));
-check("구매 버튼 링크 52종 전부", couponUrls.length + searchUrls.length === DATA.strollers.length && DATA.strollers.length === 52,
+check("구매 버튼 링크 59종 전부", couponUrls.length + searchUrls.length === DATA.strollers.length && DATA.strollers.length === 59,
   (couponUrls.length + searchUrls.length) + "/" + DATA.strollers.length);
 check("쿠팡 링크 중복 없음", new Set(couponUrls.concat(searchUrls)).size === couponUrls.length + searchUrls.length,
   (couponUrls.length + searchUrls.length) + "개 중 고유 " + new Set(couponUrls.concat(searchUrls)).size + "개");
@@ -2555,16 +2565,16 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
     }
     return null;
   };
-  const TYPES = ["deluxe", "mid", "compact"], VIEWS = ["front", "side", "flat"];
+  const TYPES = ["deluxe", "mid", "compact", "trike"], VIEWS = ["front", "side", "flat"];
   const files = [];
   TYPES.forEach((t) => VIEWS.forEach((v) => files.push({ t, v, cut: STF.STROLLER_CUTOUT[t][v] })));
   const missing = files.filter((f) => !fs.existsSync(path.join(__dirname, f.cut.src)));
-  eq("컷아웃 9종 파일이 모두 있다", missing.length, 0, missing.map((f) => f.cut.src).join(","));
+  eq("컷아웃 12종 파일이 모두 있다", missing.length, 0, missing.map((f) => f.cut.src).join(","));
   const tiny = files.filter((f) => {
     const p = path.join(__dirname, f.cut.src);
     return fs.existsSync(p) && fs.statSync(p).size < 3000;
   });
-  eq("컷아웃 9종이 비어 있지 않다(3KB 이상)", tiny.length, 0, tiny.map((f) => f.cut.src).join(","));
+  eq("컷아웃 12종이 비어 있지 않다(3KB 이상)", tiny.length, 0, tiny.map((f) => f.cut.src).join(","));
   const ratioBad = [];
   files.forEach((f) => {
     const p = path.join(__dirname, f.cut.src);
@@ -2575,19 +2585,20 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
   });
   eq("컷아웃 비율 표 = 실제 픽셀 비율", ratioBad.length, 0, ratioBad.join(","));
   const json = JSON.parse(fs.readFileSync(path.join(__dirname, "tools", "stroller-cutouts.json"), "utf8"));
-  eq("stroller-cutouts.json 도 9종", Object.keys(json || {}).length, 9);
+  eq("stroller-cutouts.json 도 12종", Object.keys(json || {}).length, 12);
   check("컷아웃 경로는 assets/stroller-{타입}-{뷰}.webp 규격", files.every((f) =>
     f.cut.src === "assets/stroller-" + f.t + "-" + f.v + ".webp"));
 
-  /* 타입 매핑 — 52종 전부 세 키 중 하나로 */
+  /* 타입 매핑 — 59종 전부 네 키 중 하나로 */
   eq("디럭스→deluxe", STF.strollerTypeKey({ type: "디럭스" }), "deluxe");
   eq("절충형→mid", STF.strollerTypeKey({ type: "절충형" }), "mid");
   eq("휴대용→compact", STF.strollerTypeKey({ type: "휴대용" }), "compact");
+  eq("트라이크→trike", STF.strollerTypeKey({ type: "트라이크" }), "trike");
   eq("표기 흔들림도 살린다(‘디럭스형’)", STF.strollerTypeKey({ type: "디럭스형" }), "deluxe");
   eq("타입 없는 직접 입력 — 긴 접이변으로 보정(90→디럭스)", STF.strollerTypeKey({ w: 60, d: 45, h: 90 }), "deluxe");
   eq("타입 없는 직접 입력 — 짧은 접이변은 휴대용", STF.strollerTypeKey({ w: 44, d: 18, h: 52 }), "compact");
-  const unmapped = DATA.strollers.filter((s2) => !["deluxe", "mid", "compact"].includes(STF.strollerTypeKey(s2)));
-  eq("유모차 전종이 세 타입 중 하나", unmapped.length, 0, unmapped.map((s2) => s2.id).join(","));
+  const unmapped = DATA.strollers.filter((s2) => !["deluxe", "mid", "compact", "trike"].includes(STF.strollerTypeKey(s2)));
+  eq("유모차 전종이 네 타입 중 하나", unmapped.length, 0, unmapped.map((s2) => s2.id).join(","));
   const wrongSet = DATA.strollers.filter((s2) => STF.strollerCutout(s2, 50, 70, "upright").type !== STF.strollerTypeKey(s2));
   eq("타입별로 자기 세트에서 고른다", wrongSet.length, 0, wrongSet.map((s2) => s2.id).join(","));
 
@@ -2939,7 +2950,9 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
             if (!g4) return;
             n++;
             const rotated4 = /transform="rotate\(90/.test(g4[1]);
-            const cutLand4 = /data-cutout="flat"/.test(g4[1]);      // flat 컷만 가로로 긴 원본
+            /* v3.43 — flat 컷 방향은 타입마다 다르다(디럭스·절충형·휴대용 flat 은 가로로 길고, 트라이크 flat(윗모습)은 세로로 길다). STROLLER_CUTOUT 의 실제 ratio 로 판다. */
+            const cutM4 = /data-cutout="(\w+)"[^>]*data-stroller-type="(\w+)"/.exec(g4[1]);
+            const cutLand4 = cutM4 ? STF.STROLLER_CUTOUT[cutM4[2]][cutM4[1]].ratio > 1 : false;
             const want4 = (perm4.w > perm4.d) !== cutLand4;           // 방향이 어긋날 때만 돌린다
             if (rotated4 !== want4) bad.push(c4.id + "/" + s4.id + "/" + pose + "/rot" + (rot ? 1 : 0) + ":" + perm4.w + "×" + perm4.d + " rot=" + rotated4);
             if (!longAxisAligned(svg4, strollerBoxOf(svg4, "plan-stroller"))) {
@@ -2951,7 +2964,7 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
     });
     check("v3.26 ⑥ 2.6만 조합 모두 컷 원본 방향과 어긋날 때만 회전", bad.length === 0 && n > 20000,
       bad.slice(0, 5).join(", ") + " (" + bad.length + "/" + n + ")");
-    check("v3.26 ⑥ 115차종×52종 전 조합에서 컷 긴 축 = 박스 긴 축", badAxis.length === 0,
+    check("v3.26 ⑥ 115차종×59종 전 조합에서 컷 긴 축 = 박스 긴 축", badAxis.length === 0,
       badAxis.slice(0, 5).join(", ") + " (" + badAxis.length + ")");
   }
 
@@ -2977,7 +2990,9 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
             nRear++;
             const r5 = perm5.w / perm5.h;
             const nearSquare = r5 >= 0.92 && r5 <= 1.08;
-            const cutLand = cut5[1] === "flat";            // flat 컷 = 가로로 긴 그림
+            /* v3.43 — 컷 방향은 컷 원본의 실제 ratio 로 판다(트라이크 flat 은 세로로 긴 윗모습) */
+            const cutKey5 = /data-el="stroller-photo" data-cutout="([a-z]+)" data-type="([a-z]+)"/.exec(svg5);
+            const cutLand = cutKey5 ? STF.STROLLER_CUTOUT[cutKey5[2]][cutKey5[1]].ratio > 1 : (cut5[1] === "flat");
             const rotated5 = /data-align="rot90"/.test(svg5);
             const drawnLand = cutLand !== rotated5;         // 그려진 그림의 방향
             const tag = c5.id + "/" + s5.id + "/" + pose + "/rot" + (rot ? 1 : 0);
@@ -2995,7 +3010,9 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
             if (st5 === "flat") {
               nFlat++;
               const wantFlat = perm5.w > perm5.d + 1e-6 ? "side" : "flat";
-              const wantRot = wantFlat === "side" && perm5.w > perm5.h * 1.08;
+              /* v3.43 — flat 컷이 세로로 길면(트라이크 윗모습) 가로 박스(w>h×1.08)에서 90° 돌려 긴 축을 맞춘다 */
+              const flatRatio5 = STF.STROLLER_CUTOUT[STF.strollerTypeKey(s5)].flat.ratio;
+              const wantRot = perm5.w > perm5.h * 1.08 && (wantFlat === "side" || !(flatRatio5 > 1));
               if (cut5[1] !== wantFlat) badFlat.push(tag + ":" + perm5.w + "×" + perm5.d + "×" + perm5.h + " cut=" + cut5[1] + " want=" + wantFlat);
               if (rotated5 !== wantRot) badFlatRot.push(tag + ":" + perm5.w + "×" + perm5.h + " cut=" + cut5[1] + " rot90=" + rotated5 + " wantRot=" + wantRot);
             }
@@ -4408,6 +4425,122 @@ rows.forEach(([n, v]) => console.log("  " + n.padEnd(18, " ") + v));
 
 const unknownCars = DATA.cars.filter((c2) => !STF.hasDims(c2)).length;
 check("치수 미확인 차종은 6종 이하(캐스퍼 + 30차종 중 추정값 미기입 5종)", unknownCars <= 6, unknownCars + "종");
+
+/* ---------- 10. v3.43 트라이크 7종 · 트라이크 필터 · trike 컷아웃 ---------- */
+console.log("\n== v3.43 트라이크 7종·필터·컷아웃 ==");
+{
+  const TRIKE_SPECS = [
+    ["doona-liki-s5", "두나", "리키 트라이크 S5", 32, 59.5, 23.3, 6.7, true],
+    ["able-cozy-premium", "에이블", "코지 프리미엄", 43, 53, 63, 7.9, false],
+    ["able-cozy-shine", "에이블", "코지샤인", 52.5, 40, 63, 7.9, false],
+    ["able-yumoca-air", "에이블", "유모카 에어", 44, 69, 23, 4.8, true],
+    ["able-travel-camper", "에이블", "트래블 캠퍼", 42, 55, 22, 5.3, true],
+    ["ryan-zen-trike", "리안", "젠 트라이크", 43, 25, 56, 6.8, true],
+    ["samchully-samtrike-compact", "삼천리", "샘트라이크 콤팩트", 40, 50, 95, 8.3, false]
+  ];
+  eq("트라이크 7종 추가(52→59)", DATA.strollers.filter((s) => s.type === "트라이크").length, 7);
+  TRIKE_SPECS.forEach(([id, brand, model, w, d, h, kg, cabin]) => {
+    const s = st(id);
+    check("트라이크 데이터 " + id, !!s && s.brand === brand && s.model === model && s.type === "트라이크" &&
+      s.w === w && s.d === d && s.h === h && s.weight === kg && s.cabin === cabin &&
+      typeof s.price === "number" && /^https?:\/\//.test(s.source && s.source.url),
+      s ? [s.brand, s.model, s.type, s.w, s.d, s.h, s.weight, s.cabin, s.price].join("/") : "missing");
+  });
+  eq("트라이크도 실사용 버퍼 5cm", STF.REAL_BUFFER_CM["트라이크"], 5);
+  check("트라이크 필터 = 7종", DATA.strollers.filter((s) => STF.matchesFilters(s, { type: "트라이크" })).length === 7 &&
+    DATA.strollers.filter((s) => STF.matchesFilters(s, { type: "휴대용" })).every((s) => s.type === "휴대용"));
+
+  /* 검색 별칭 — 한/영·띄어쓰기 무시 */
+  const hits = (q) => DATA.strollers.filter((s) => STF.strollerMatchesQuery(s, q)).map((s) => s.id);
+  check("검색 '트라이크' → 트라이크 7종", hits("트라이크").length === 7 && hits("트라이크").every((id) => st(id).type === "트라이크"));
+  [["doona", "doona-liki-s5"], ["liki", "doona-liki-s5"], ["리키트라이크S5", "doona-liki-s5"],
+   ["able", 4], ["cozy", 2], ["코지 프리미엄", "able-cozy-premium"], ["코지샤인", "able-cozy-shine"],
+   ["유모카 에어", "able-yumoca-air"], ["트래블 캠퍼", "able-travel-camper"], ["ryan", "ryan-zen-trike"],
+   ["젠 트라이크", "ryan-zen-trike"], ["samtrike", "samchully-samtrike-compact"], ["샘트라이크 콤팩트", "samchully-samtrike-compact"],
+   ["삼천리", "samchully-samtrike-compact"]].forEach(([q, id]) => {
+    const h = hits(q);
+    if (typeof id === "number") check("트라이크 검색 '" + q + "' → " + id + "종", h.length === id && h.every((x) => st(x).type === "트라이크"), h.join(","));
+    else check("트라이크 검색 '" + q + "' → " + id, h.includes(id), h.join(","));
+  });
+
+  /* STROLLER_CUTOUT.trike 등록 · flat 은 세로로 긴 윗모습 */
+  const tc = STF.STROLLER_CUTOUT.trike;
+  check("STROLLER_CUTOUT.trike 3종 등록", !!tc && tc.ko === "트라이크" &&
+    tc.front.src === "assets/stroller-trike-front.webp" && tc.side.src === "assets/stroller-trike-side.webp" &&
+    tc.flat.src === "assets/stroller-trike-flat.webp" && tc.front.ratio > 0 && tc.side.ratio > 0);
+  check("trike.flat(윗모습)은 세로로 긴 컷(ratio 0.699)", tc.flat.ratio < 1 && Math.abs(tc.flat.ratio - 0.699) < 0.01, tc.flat.ratio);
+  check("트라이크 7종 모두 trike 세트의 컷을 쓴다", DATA.strollers.filter((s) => s.type === "트라이크")
+    .every((s) => ["front", "side", "flat"].every((k) => STF.strollerCutout(s, 40, 30, "upright", k).type === "trike" &&
+      STF.strollerCutout(s, 40, 30, "upright", k).src === tc[k].src)));
+
+  /* 뒤에서 보기 — 트라이크 눕히기(w<d)에서 flat 컷(세로)을 90° 돌려 가로 박스에 맞춘다 */
+  const doona = st("doona-liki-s5");
+  const rFlatD = STF.rearCutout(doona, { w: 32, d: 59.5, h: 23.3 }, "flat");
+  check("두나 리키 S5 눕히기 w<d(32×23.3): flat 컷을 90° 돌린다(rot)", rFlatD.cut.key === "flat" && rFlatD.rot === true, JSON.stringify(rFlatD.rot));
+  const rFlatW = STF.rearCutout(doona, { w: 59.5, d: 32, h: 23.3 }, "flat");
+  check("두나 리키 S5 눕히기 w>d(59.5×23.3): side 컷을 90° 돌린다", rFlatW.cut.key === "side" && rFlatW.rot === true, JSON.stringify(rFlatW.rot));
+  const rUp = STF.rearCutout(doona, { w: 32, d: 23.3, h: 59.5 }, "upright");
+  check("두나 리키 S5 세우기(32×59.5): front 컷(회전 없음)", rUp.cut.key === "front" && rUp.rot === false);
+  /* 기존 3종은 눕히기 flat 컷(가로, ratio>1)을 그대로 — 회귀 없음 */
+  const rFlatFox = STF.rearCutout(st("bugaboo-fox5"), { w: 60, d: 90, h: 30 }, "flat");
+  check("기존 유모차 flat 컷(가로)은 회전 없음(회귀 없음)", rFlatFox.cut.key === "flat" && rFlatFox.rot === false);
+
+  /* 위에서 보기 — 트라이크 세우기는 flat 컷, 박스 방향에 따라 90° 회전 */
+  const pUpLand = STF.planStrollerTop(100, 100, 32, 23.3, false, { item: doona, stance: "upright" });
+  check("trike 위에서 보기 세우기 가로 박스(32×23.3): flat(윗모습)을 90° 돌린다",
+    /data-el="plan-stroller"/.test(pUpLand) && /data-cutout="flat"/.test(pUpLand) && /data-stroller-type="trike"/.test(pUpLand) &&
+    /data-rot90="1"/.test(pUpLand) && /transform="rotate\(90 /.test(pUpLand));
+  const pUpPort = STF.planStrollerTop(100, 100, 23.3, 32, false, { item: doona, stance: "upright" });
+  check("trike 위에서 보기 세우기 세로 박스(23.3×32): 돌리지 않는다", /data-rot90="0"/.test(pUpPort) && !/transform="rotate\(90 /.test(pUpPort));
+
+  /* 전 조합: 트라이크 7종 × 자세 × 회전 × 차종 3가지 — 컷 방향·긴 축·왜곡 상한 */
+  const triCars = ["sportage-nq5", "carnival-ka4", "ray"].map((id) => {
+    const c3 = car(id);
+    return { w: c3.w, d: c3.d, h: c3.h, openingW: c3.openingW, openingH: c3.openingH, segment: c3.segment };
+  });
+  let nTriC = 0;
+  const badTrikeSrc = [], badTrikeRear = [], badTrikePlan = [], badTrikeStretch = [];
+  DATA.strollers.filter((s) => s.type === "트라이크").forEach((s) => {
+    triCars.forEach((t3) => {
+      ["auto", "flat", "upright"].forEach((pose) => {
+        [false, true].forEach((rot) => {
+          const f3 = STF.evaluateFit(t3, s, { pose: pose, rotated: rot });
+          const perm3 = f3.perm || f3.missPerm;
+          if (!perm3) return;
+          nTriC++;
+          const rear3 = STF.renderRearSVG(t3, s, f3, {});
+          const plan3 = STF.renderPlanSVG(t3, s, f3, {});
+          const ri3 = /<image href="(assets\/stroller-[^"]+)" x="[-\d.]+" y="[-\d.]+" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="stroller-photo" data-cutout="(\w+)" data-type="(\w+)" data-stance="(\w+)" data-align="(\w+)" data-fit-sx="([\d.]+)" data-fit-sy="([\d.]+)"/.exec(rear3);
+          if (!ri3 || !/^assets\/stroller-trike-(front|side|flat)\.webp$/.test(ri3[1]) || ri3[5] !== "trike") { badTrikeSrc.push(s.id + "/rear"); return; }
+          const cutR3 = STF.STROLLER_CUTOUT.trike[ri3[4]].ratio;
+          const rotR3 = ri3[7] === "rot90";
+          const drawnR3 = rotR3 ? 1 / cutR3 : cutR3;
+          const boxR3 = perm3.w / perm3.h;
+          if (Math.abs(Math.log(boxR3)) > Math.log(1.08) && Math.sign(Math.log(boxR3)) !== Math.sign(Math.log(drawnR3))) {
+            badTrikeRear.push(s.id + "#" + pose + "#rot" + (rot ? 1 : 0) + ":" + perm3.w + "×" + perm3.h + " " + ri3[4] + (rotR3 ? "/rot90" : ""));
+          }
+          if (f3.status === "fit" && (parseFloat(ri3[8]) > 1.1501 || parseFloat(ri3[9]) > 1.1501)) badTrikeStretch.push(s.id + "/rear:" + ri3[8] + "×" + ri3[9]);
+          const pi3 = /<g data-el="plan-stroller" data-stance="(\w+)" data-rotated="[01]" data-cutout="(\w+)" data-stroller-type="(\w+)" data-cutout-ratio="([\d.]+)"[^>]*data-rot90="([01])" data-fit-sx="([\d.]+)" data-fit-sy="([\d.]+)"[^>]*>/.exec(plan3);
+          if (!pi3 || pi3[3] !== "trike") { badTrikeSrc.push(s.id + "/plan"); return; }
+          const cutP3 = STF.STROLLER_CUTOUT.trike[pi3[2]].ratio;
+          const rotP3 = pi3[5] === "1";
+          const wantRotP3 = (perm3.w > perm3.d) !== (cutP3 > 1);
+          if (rotP3 !== wantRotP3) badTrikePlan.push(s.id + "#" + pose + "#rot" + (rot ? 1 : 0) + ":" + perm3.w + "×" + perm3.d + " " + pi3[2]);
+          const drawnP3 = rotP3 ? 1 / cutP3 : cutP3;
+          const boxP3 = perm3.w / perm3.d;
+          if (Math.abs(Math.log(boxP3)) > Math.log(1.08) && Math.sign(Math.log(boxP3)) !== Math.sign(Math.log(drawnP3))) {
+            badTrikePlan.push(s.id + "#" + pose + "#rot" + (rot ? 1 : 0) + ":" + perm3.w + "×" + perm3.d + " " + pi3[2] + (rotP3 ? "/rot90" : ""));
+          }
+          if (f3.status === "fit" && (parseFloat(pi3[6]) > 1.1501 || parseFloat(pi3[7]) > 1.1501)) badTrikeStretch.push(s.id + "/plan:" + pi3[6] + "×" + pi3[7]);
+        });
+      });
+    });
+  });
+  check("트라이크 전 조합 도면 생성", nTriC === 126 && badTrikeSrc.length === 0, badTrikeSrc.slice(0, 5).join(",") + " (" + nTriC + ")");
+  check("트라이크 뒤에서 보기: 그려진 컷 긴 축 = 박스 긴 축(전 조합)", badTrikeRear.length === 0, badTrikeRear.slice(0, 5).join(", "));
+  check("트라이크 위에서 보기: 컷 비율 기준 회전 + 긴 축 일치(전 조합)", badTrikePlan.length === 0, badTrikePlan.slice(0, 5).join(", "));
+  check("트라이크 컷 미세 비율 보정 1.15배 이하(찌그러짐 없음)", badTrikeStretch.length === 0, badTrikeStretch.slice(0, 5).join(", "));
+}
 
 /* ---------- 결과 ---------- */
 console.log("\n통과 " + pass + " / 실패 " + fail);
