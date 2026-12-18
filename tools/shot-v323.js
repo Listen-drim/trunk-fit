@@ -153,12 +153,22 @@ async function waitSlideSettled(page, view) {
     });
     await wait(260);
   };
-  const panelClip = async () => page.evaluate(() => {
-    const p = document.querySelector(".stroller--hero .diag-panel");
-    if (!p) return null;
-    const r = p.getBoundingClientRect();
-    return { x: Math.max(0, r.x - 4), y: Math.max(0, r.y - 4), width: Math.min(390, r.width + 8), height: Math.min(844 - Math.max(0, r.y - 4), r.height + 8) };
+  const planRect = async () => page.evaluate(() => {
+    const s = document.querySelector('.stroller--hero .diag-slide[data-slide="top"] svg[data-view="plan"]');
+    if (!s) return null;
+    const r = s.getBoundingClientRect();
+    return { x: r.x + window.scrollX, y: r.y + window.scrollY, w: r.width, h: r.height };
   });
+  const panelShot = async (name) => {
+    /* 전체 페이지를 찍고, 도면(svg) 사각형을 기록해 두었다가 밖에서 잘라낸다(clip 좌표 해석 차이 회피) */
+    const rect = await planRect();
+    const p = path.join(OUT, name);
+    await page.screenshot({ path: p, fullPage: true });
+    report.shots.push(p);
+    report.crops = report.crops || {};
+    report.crops[name] = { rect, scale: 2 };
+    return p;
+  };
 
   /* 카니발 + 오이스터4 (20인치 기내 캐리어는 기본값) */
   await page.goto(base + "?car=carnival-ka4", { waitUntil: "load" });
@@ -172,15 +182,13 @@ async function waitSlideSettled(page, view) {
   await scrollCard();
   report.cases.topUpright = await measure();
   await shot("v323-01-top-upright.png");
-  let clip = await panelClip();
-  if (clip) await shot("v323-03-panel-upright.png", clip);
+  await panelShot("v323-03-panel-upright.png");
 
   await clickRot();
   await scrollCard();
   report.cases.topUprightRot = await measure();
   await shot("v323-02-top-upright-rot90.png");
-  clip = await panelClip();
-  if (clip) await shot("v323-04-panel-upright-rot90.png", clip);
+  await panelShot("v323-04-panel-upright-rot90.png");
 
   await tab("rear");
   await scrollCard();
