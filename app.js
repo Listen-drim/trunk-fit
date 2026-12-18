@@ -1100,30 +1100,33 @@
   }
 
   /**
-   * 위에서 본 유모차 — 타입별 실사 컷아웃(v3.23).
-   *  · 위에서 보기는 자세와 무관하게 **위에서 내려다본 컷(flat)** 만 쓴다(v3.23).
-   *    세우기일 때도 입면(front/side) 사진을 바닥에 엎어 놓으면 '서 있는 유모차를 위에서 본' 시점과 어긋나기 때문.
-   *    → opts.cutStance="flat" (renderPlanSVG 가 항상 넘긴다). data-stance 는 실제 자세를 그대로 남긴다.
-   *  · v3.24 — 회전은 '회전 버튼'이 아니라 **배치 박스의 긴 축**이 정한다. 배치가 세로(배치 폭 < 깊이)면
-   *    가로로 긴 flat 컷을 90° 돌려야 위아래 빈칸 없이 박스에 꽉 잘다(예: 57 × 70).
-   *    data-rotated 속성은 기존대로 회전 버튼 상태(fit.rotated)를 그대로 남긴다.
+   * 위에서 본 유모차 — 자세가 '위에서 보이는 면'을 정한다(v3.26).
+   *  · 세우기(upright) → 3열 `flat` : 위에서 내려다본 상단·핸들바 면(서 있는 유모차를 위에서 본 모습)
+   *  · 눕히기(flat)   → 1열 `front`: 바닥에 넓게 누운 앞면(눕힌 유모차를 위에서 보면 앞면이 보인다)
+   *  · 중간(mid)      → 2열 `side` : 높이를 중간 변으로 둔 배치 — 좁고 긴 옆면이 위로 보인다
+   *  · 회전은 '회전 버튼'이 아니라 **컷 원본의 긴 축**과 **배치 박스의 긴 축**이 어긋날 때만 한다(v3.26).
+   *    front/side 원본은 세로로 길고(ratio<1) flat 원본은 가로로 길어서(ratio>1), 같은 규칙 하나로
+   *    두 경우를 모두 맞춘다 — 어긋나면 90° 돌려 그린다. data-rotated 속성은 회전 버튼 상태(fit.rotated) 그대로.
    * opts.vector 면 예전 SVG 벡터(planStrollerTopVector)로 되돌린다 — 백업 경로.
    */
+  var PLAN_CUT_BY_STANCE = { upright: "flat", flat: "front", mid: "side" };
   function planStrollerTop(cx, cy, cw, ch, compact, opts) {
     opts = opts || {};
     if (opts.item && !opts.vector) {
       var rotated0 = !!opts.rotated;
       var stance0 = opts.stance === "upright" ? "upright" : (opts.stance === "mid" ? "mid" : "flat");
-      var cutStance0 = opts.cutStance === "flat" ? "flat" : stance0;
-      /* v3.24 — 박스 자체의 긴 축에 컷의 긴 축을 맞춘다(회전 버튼 상태가 아니라 배치 모양 기준) */
+      var key0 = PLAN_CUT_BY_STANCE[stance0] || "flat";
+      /* 자세가 컷을 정하고, 컷 원본의 방향이 회전 여부를 정한다 */
+      var cut0 = strollerCutout(opts.item, cw, ch, stance0, key0);
+      var boxLand = cw > ch, cutLand = cut0.ratio > 1;
       var isVertical = cw < ch;
-      var lw0 = isVertical ? ch : cw, lh0 = isVertical ? cw : ch;
-      var cut0 = strollerCutout(opts.item, lw0, lh0, cutStance0);
+      var rot90 = boxLand !== cutLand;
+      var lw0 = rot90 ? ch : cw, lh0 = rot90 ? cw : ch;
       var b = [];
       b.push('<g data-el="plan-stroller" data-stance="' + stance0 + '" data-rotated="' + (rotated0 ? "1" : "0") +
         '" data-cutout="' + cut0.key + '" data-stroller-type="' + cut0.type + '" data-cutout-ratio="' + f(cut0.ratio) + '"' +
-        ' data-align="' + (isVertical ? "vertical" : "horizontal") + '"' +
-        (isVertical ? ' transform="rotate(90 ' + f(cx) + " " + f(cy) + ')"' : "") + ">");
+        ' data-align="' + (isVertical ? "vertical" : "horizontal") + '" data-rot90="' + (rot90 ? "1" : "0") + '"' +
+        (rot90 ? ' transform="rotate(90 ' + f(cx) + " " + f(cy) + ')"' : "") + ">");
       b.push('<image href="' + cut0.src + '" x="' + f(cx - lw0 / 2) + '" y="' + f(cy - lh0 / 2) + '" width="' + f(lw0) +
         '" height="' + f(lh0) + '" preserveAspectRatio="xMidYMid meet" data-el="plan-stroller-photo"/>');
       b.push("</g>");
@@ -1495,13 +1498,12 @@
     /* 유모차 */
     out.push('<rect x="' + f(boxX) + '" y="' + f(boxY) + '" width="' + f(pw) + '" height="' + f(pd) +
       '" rx="3" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.2" data-box="plan-stroller" data-cm-x="' + f(round1((boxX - ux) / s)) + '" />');
-    /* 실사 컷아웃 — 유모차 타입 × 90° 회전을 그대로 반영.
-       v3.23: 위에서 보기는 자세와 무관하게 '위에서 내려다본 컷(flat)' — 세우기여도 입면 사진을 눕혀 그리지 않는다. */
+    /* 실사 컷아웃 — 자세가 보이는 면을 정한다(v3.26: 세우기=위에서 본 flat · 눕히기=눕힌 앞면 front · 중간=옆면 side).
+       90° 회전은 컷 원본의 긴 축과 배치 박스의 긴 축이 어긋날 때만 붙는다. */
     if (pw > 10 && pd > 10) {
       out.push(planStrollerTop(boxX + pw / 2, boxY + pd / 2, pw, pd, compact, {
         item: item,
         stance: stanceOf(item, perm),
-        cutStance: "flat",
         rotated: !!fit.rotated
       }));
     }
@@ -1740,6 +1742,8 @@
    * stance 'flat' → 눕힌 컷 / 'upright'·'mid' → 세운 정면·측면 중 박스 비율에 가까운 쪽.
    * 이미지는 항상 비율 그대로(meet) 그리므로 늘어나지 않고, 이 선택이 여백만 줄인다.
    * forceKey(v3.25) — 'front'/'side'/'flat' 을 주면 비율 비교 없이 그 컷을 쓴다(보는 면이 정해진 경우).
+   *   · 위에서 보기(planStrollerTop)는 v3.26부터 자세가 보는 면을 정해 forceKey로 넘긴다
+   *     (세우기=flat · 눕히기=front · 중간=side). 비율 비교보다 먼저 적용된다.
    */
   function strollerCutout(item, boxW, boxH, stance, forceKey) {
     var tkey = strollerTypeKey(item);
@@ -6072,6 +6076,7 @@
     strollerTypeKey: strollerTypeKey,
     strollerCutout: strollerCutout,
     stanceOf: stanceOf,
+    PLAN_CUT_BY_STANCE: PLAN_CUT_BY_STANCE,
     planStrollerTop: planStrollerTop,
     planStrollerTopVector: planStrollerTopVector,
     cardImageFit: cardImageFit,

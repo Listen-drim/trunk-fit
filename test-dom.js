@@ -521,8 +521,21 @@ setTimeout(() => {
     check("회전 클릭 → 주소에 rot=1", /rot=1/.test(win.location.search), win.location.search);
     check("회전 클릭 → 도면 유모차가 90° 돈다", (() => {
       const g = qsa('.diag-slide[data-slide="top"] [data-el="plan-stroller"]')[0];
-      return !!g && g.getAttribute("data-rotated") === "1" && /rotate\(90 [\d.]+ [\d.]+\)/.test(g.getAttribute("transform") || "");
-    })(), (qsa('.diag-slide[data-slide="top"] [data-el="plan-stroller"]')[0] || {}).getAttribute);
+      if (!g || g.getAttribute("data-rotated") !== "1") return false;
+      const rot90 = g.getAttribute("data-rot90") === "1";
+      const hasTr = /rotate\(90 [\d.]+ [\d.]+\)/.test(g.getAttribute("transform") || "");
+      if (rot90 !== hasTr) return false;                 // 회전 속성 = 실제 transform
+      /* v3.26 — 컷 긴 축이 화면 박스 긴 축에 그대로 맞을 때만 회전한다 */
+      const b = qsa('.diag-slide[data-slide="top"] [data-box="plan-stroller"]')[0];
+      const img = g.querySelector('[data-el="plan-stroller-photo"]');
+      if (!b || !img) return false;
+      const bw = +b.getAttribute("width"), bh = +b.getAttribute("height");
+      const iw = +img.getAttribute("width"), ih = +img.getAttribute("height");
+      const r = +g.getAttribute("data-cutout-ratio");
+      const dw = Math.min(iw, ih * r), dh = dw / r;
+      const sw = rot90 ? dh : dw, sh = rot90 ? dw : dh;
+      return Math.abs(bw - bh) < 0.2 || Math.sign(bw - bh) === Math.sign(sw - sh);
+    })(), (qsa('.diag-slide[data-slide="top"] [data-el="plan-stroller"]')[0] || {}).outerHTML);
     check("회전 클릭 → 바닥 박스 가로·세로가 맞바뀐다", (() => {
       const b = qsa('.diag-slide[data-slide="top"] [data-box="plan-stroller"]')[0];
       return b && ratioBefore && Math.abs(parseFloat(b.getAttribute("width")) / parseFloat(b.getAttribute("height")) - 1 / ratioBefore) < 0.06;
@@ -1683,6 +1696,52 @@ setTimeout(() => {
           const ev3 = w3.STF.evaluateCarrier(car3, fit3.perm, "carry20");
           check("v3.23 판정도 strip=side", ev3.status === "fit" && ev3.strip === "side", ev3.status + "/" + ev3.strip);
           w3.close();
+        }
+        /* ---------- v3.26 탑뷰 자세별 컷 — 눕히기 = 바닥에 누운 앞면(front) (별도 화면) ---------- */
+        {
+          const dm6 = new JSDOM(html, { url: "https://example.com/?car=carnival-ka4&pose=flat&q=" + encodeURIComponent("오이스터"), runScripts: "dangerously", pretendToBeVisual: true });
+          const w6 = dm6.window, d6 = w6.document;
+          const put6 = (src) => { const el = d6.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d6.body.appendChild(el); };
+          put6("data.js"); put6("app.js");
+          d6.dispatchEvent(new w6.Event("DOMContentLoaded", { bubbles: true }));
+          const click6 = (el) => el.dispatchEvent(new w6.MouseEvent("click", { bubbles: true, cancelable: true }));
+          const hero6 = d6.querySelector('.stroller[data-id="oyster4"]');
+          const top6 = hero6 && hero6.querySelector('.diag-slide[data-slide="top"]');
+          const g6 = top6 && top6.querySelector('[data-el="plan-stroller"]');
+          const img6 = top6 && top6.querySelector('[data-el="plan-stroller-photo"]');
+          const box6 = top6 && top6.querySelector('[data-box="plan-stroller"]');
+          check("v3.26 화면: 눕히기 → 자세는 flat·컷은 front(누운 앞면)", !!g6 && !!img6 &&
+            g6.getAttribute("data-stance") === "flat" && g6.getAttribute("data-cutout") === "front" &&
+            /stroller-mid-front\.webp$/.test(img6.getAttribute("href") || ""),
+            g6 && [g6.getAttribute("data-stance"), g6.getAttribute("data-cutout"), img6 && img6.getAttribute("href")].join("/"));
+          check("v3.26 화면: 눕히기 70×57 가로 박스에 front 컷을 90° 돌려 넣는다", !!g6 && !!box6 &&
+            +box6.getAttribute("width") > +box6.getAttribute("height") && g6.getAttribute("data-rot90") === "1" &&
+            /rotate\(90 [\d.]+ [\d.]+\)/.test(g6.getAttribute("transform") || ""),
+            g6 && g6.getAttribute("transform"));
+          const rot6 = top6 && top6.closest(".diag-panel").querySelector("[data-rot]");
+          if (rot6) click6(rot6);
+          /* 카드가 다시 그려지므로 컨테이너부터 새로 찾는다 */
+          const top6b = d6.querySelector('.stroller[data-id="oyster4"] .diag-slide[data-slide="top"]');
+          const g6b = top6b && top6b.querySelector('[data-el="plan-stroller"]');
+          const box6b = top6b && top6b.querySelector('[data-box="plan-stroller"]');
+          check("v3.26 화면: 눕히기+90° 회전 → 57×70 세로 박스라 front 컷을 그대로 쓴다", !!g6b && !!box6b &&
+            +box6b.getAttribute("width") < +box6b.getAttribute("height") &&
+            g6b.getAttribute("data-cutout") === "front" && g6b.getAttribute("data-rot90") === "0" &&
+            !/rotate\(90/.test(g6b.getAttribute("transform") || "") && g6b.getAttribute("data-rotated") === "1",
+            g6b && g6b.outerHTML.slice(0, 200));
+          check("v3.26 화면: 세우기와 눕히기는 서로 다른 그림", (() => {
+            const hero6b = d6.querySelector('.stroller[data-id="oyster4"]');
+            const up6 = hero6b && hero6b.querySelector('[data-pose="upright"]');
+            if (!up6) return false;
+            click6(up6);
+            const top6c = d6.querySelector('.stroller[data-id="oyster4"] .diag-slide[data-slide="top"]');
+            const g6c = top6c && top6c.querySelector('[data-el="plan-stroller"]');
+            const img6c = top6c && top6c.querySelector('[data-el="plan-stroller-photo"]');
+            return !!g6c && !!img6c && g6c.getAttribute("data-cutout") === "flat" &&
+              /stroller-mid-flat\.webp$/.test(img6c.getAttribute("href") || "") &&
+              img6c.getAttribute("href") !== (img6 && img6.getAttribute("href"));
+          })());
+          w6.close();
         }
         const rearImg = doc.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
         check("뒤에서 보기: 타입별 실사 컷 + 늘리지 않음(meet)", !!rearImg && nine.test(rearImg.getAttribute("href") || "") &&

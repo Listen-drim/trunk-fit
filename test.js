@@ -2356,16 +2356,17 @@ console.log("\n== v3.18~3.20 자세·회전 · 탑뷰 AI 에셋 ==");
   /* ⑤-b v3.20 탑뷰 유모차 모양 — 눕힘 vs 세움 구분 + 90° 회전 반영 */
   const planFlatTop = STF.renderPlanSVG(rotCarn, oyster, oFlat, {});
   check("탑뷰: 눕힘 자세 표시(data-stance=flat)", /data-el="plan-stroller" data-stance="flat" data-rotated="0"/.test(planFlatTop));
-  check("탑뷰 눕힘: 눕힌 모습(flat) 컷아웃", planFlatTop.includes('data-el="plan-stroller-photo"') &&
-    /data-el="plan-stroller" data-stance="flat"[^>]*data-cutout="flat"/.test(planFlatTop),
+  check("탑뷰 눕힘(v3.26): 눕힌 앞면(front) 컷아웃", planFlatTop.includes('data-el="plan-stroller-photo"') &&
+    /data-el="plan-stroller" data-stance="flat"[^>]*data-cutout="front"/.test(planFlatTop),
     (planFlatTop.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
   check("탑뷰 세움(v3.23): 자세는 세우기지만 컷은 위에서 본 flat", /data-el="plan-stroller" data-stance="upright"[^>]*data-cutout="flat"/.test(planUp) &&
     planUp.includes('data-el="plan-stroller-photo"') && !/data-cutout="(front|side)"/.test(planUp),
     (planUp.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
-  check("탑뷰 눕힘/세움 모두 flat 컷(같은 그림) — 위에서 보기 시점 통일", (() => {
+  check("탑뷰 눕힘/세움은 서로 다른 컷(눕힘=front · 세움=flat)", (() => {
     const src = (svg) => (/<image href="([^"]+)"[^>]*data-el="plan-stroller-photo"/.exec(svg) || [])[1];
     const flatSame = STF.renderPlanSVG(pT, pS, STF.evaluateFit(pT, pS, { pose: "flat" }), { pose: "flat" });
-    return !!src(planUp) && src(flatSame) === src(planUp) && /-flat\.webp$/.test(src(planUp));
+    return !!src(planUp) && !!src(flatSame) && src(flatSame) !== src(planUp) &&
+      /-flat\.webp$/.test(src(planUp)) && /-front\.webp$/.test(src(flatSame));
   })(), (planUp.match(/<image href="[^"]+" x="[^"]+"[^>]*plan-stroller-photo/) || [])[0]);
   const planRot = STF.renderPlanSVG(rotCarn, oyster, oUpRot, {});
   check("탑뷰 90° 회전: 그룹이 중심 기준 90° 돈다", /data-el="plan-stroller"[^>]*data-rotated="1"[^>]*transform="rotate\(90 [\d.]+ [\d.]+\)"/.test(planRot),
@@ -2519,7 +2520,7 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
   const planOf = (s2, opts) => STF.renderPlanSVG(planT, s2, STF.evaluateFit(planT, s2, opts || {}), {});
   const pFlat = planOf(fox, { pose: "flat" }), pUp = planOf(fox, { pose: "upright" }), pRot = planOf(fox, { pose: "upright", rotated: true });
   check("위에서 보기: 실사 컷아웃 <image> 를 그린다", pFlat.includes('data-el="plan-stroller-photo"') &&
-    /href="assets\/stroller-deluxe-flat\.webp"/.test(pFlat));
+    /href="assets\/stroller-deluxe-front\.webp"/.test(pFlat));
   check("위에서 보기(v3.23): 세우기도 위에서 본 flat 컷", /data-cutout="flat"/.test(pUp) &&
     /href="assets\/stroller-deluxe-flat\.webp"/.test(pUp) && !/data-cutout="(front|side)"/.test(pUp));
   check("위에서 보기: 자세 데이터는 실제 자세 그대로(upright) 남는다", /data-el="plan-stroller" data-stance="upright"[^>]*data-cutout="flat"/.test(pUp),
@@ -2594,7 +2595,9 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
     (planUp4.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
   check("카니발+오이스터4 세우기: mid-flat 한 장",
     /href="assets\/stroller-mid-flat\.webp"/.test(planUp4) && !/stroller-mid-(front|side)\.webp/.test(planUp4));
-  check("탑뷰 세우기와 눕히기는 같은 컷(mid-flat)을 쓴다", (imgOf(planUp4) || [])[1] === (imgOf(planFlat4) || [])[1]);
+  check("탑뷰 세우기와 눕히기는 서로 다른 컷(세움=mid-flat · 눕힘=mid-front)",
+    /stroller-mid-flat\.webp/.test(imgOf(planUp4) || "") && /stroller-mid-front\.webp/.test(imgOf(planFlat4) || "") &&
+    (imgOf(planUp4) || [])[1] !== (imgOf(planFlat4) || [])[1]);
   check("탑뷰 세우기: 박스가 57×37 이고 컷이 박스 거의 꽉 채운다", (() => {
     const b = strollerBoxOf(planUp4, "plan-stroller");
     const img = imgOf(planUp4);
@@ -2618,7 +2621,8 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
     return b && Math.abs(b.w / b.h - 37 / 57) < 0.06;
   })(), JSON.stringify(strollerBoxOf(planUp4Rot, "plan-stroller")));
 
-  /* 모든 차종×유모차×자세에서 탑뷰 컷은 flat 하나 - 입면 컷이 섞이지 않는다 */
+  /* v3.26 — 모든 차종×유모차×자세에서 탑뷰 컷은 자세가 정한다(세우기=flat · 눕히기=front · 중간=side) */
+  const wantCut = { upright: "flat", flat: "front", mid: "side" };
   const mixed = [];
   let planCount = 0;
   DATA.cars.forEach((c3) => {
@@ -2627,17 +2631,19 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
       ["auto", "flat", "upright"].forEach((pose) => {
         [false, true].forEach((rot) => {
           const fit3 = STF.evaluateFit(c3, s3, { pose: pose, rotated: rot });
-          if (!fit3.perm && !fit3.missPerm) return;
+          const perm3 = fit3.perm || fit3.missPerm;
+          if (!perm3) return;
           const svg3 = STF.renderPlanSVG(c3, s3, fit3, {});
-          const m = /<g data-el="plan-stroller"[^>]*data-cutout="([a-z]+)"/.exec(svg3);
+          const m = /<g data-el="plan-stroller" data-stance="([a-z]+)"[^>]*data-cutout="([a-z]+)"/.exec(svg3);
           if (!m) return;
           planCount++;
-          if (m[1] !== "flat") mixed.push(c3.id + "/" + s3.id + "/" + pose + "/rot" + (rot ? 1 : 0) + ":" + m[1]);
+          if (m[2] !== wantCut[m[1]]) mixed.push(c3.id + "/" + s3.id + "/" + pose + "/rot" + (rot ? 1 : 0) + ":" + m[1] + "→" + m[2]);
         });
       });
     });
   });
-  check("85차종×52종×자세×회전 탑뷰 컷은 전부 flat", mixed.length === 0 && planCount > 20000, mixed.slice(0, 5).join(",") + " (검사 " + planCount + ")");
+  check("85차종×52종×자세×회전 탑뷰 컷 = 자세별 매핑(upright→flat·flat→front·mid→side)", mixed.length === 0 && planCount > 20000,
+    mixed.slice(0, 5).join(",") + " (검사 " + planCount + ")");
 
   /* 뒤에서 보기는 그대로 — 세우기=입면(front/side), 눕히기=flat */
   const rearUp4 = STF.renderRearSVG(ka4, oys, fitUp4, {});
@@ -2727,40 +2733,64 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
   check("v3.24 ④ 쿠팡 파트너스 고지는 접히지 않은 본문(결과 상단)", /function disclosureHTML/.test(app24) &&
     /이 포스팅은 쿠팡 파트너스 활동의 일환으로/.test(app24) && !/footer__src[\s\S]{0,400}쿠팡 파트너스/.test(html24));
 
-  /* ⑤ 위에서 보기 — 배치 박스의 긴 축에 컷을 맞춘다 (v3.24) */
+  /* ⑤ 위에서 보기 — 자세가 컷을 정하고, 컷 원본의 긴 축과 박스의 긴 축이 어긋날 때만 90° 돌린다 (v3.26) */
   const ka24 = { w: 127, d: 115, h: 108, segment: "MPV" };
   const oys24 = st("oyster4");
   const fitKaFlat24 = STF.evaluateFit(ka24, oys24, { pose: "flat" });
   const fitKaUp24 = STF.evaluateFit(ka24, oys24, { pose: "upright" });
-  /* 세로 박스(예: 아반떼 + 폭스 — 눕히기 배치 60×90) → 컷을 90° 돌려 긴 축을 맞춘다 */
+  const fitKaUpRot24 = STF.evaluateFit(ka24, oys24, { pose: "upright", rotated: true });
   const avante = { w: 105, d: 100, h: 55, segment: "세단" };
   const fox = st("bugaboo-fox5");
   const fitAvFlat = STF.evaluateFit(avante, fox, { pose: "flat" });
   const svgAvFlat = STF.renderPlanSVG(avante, fox, fitAvFlat, {});
-  check("v3.24 ⑤ 눕히기: 세로 박스(60×90)면 컷을 90° 돌린다", fitAvFlat.perm.w < fitAvFlat.perm.d &&
-    /data-el="plan-stroller"[^>]*data-align="vertical"[^>]*transform="rotate\(90 [\d.]+ [\d.]+\)"/.test(svgAvFlat),
-    (svgAvFlat.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
-  check("v3.24 ⑤ 눕히기: 세로 박스에서 컷 긴 축이 박스 긴 축과 같다(위아래 빈칸 없음)", (() => {
-    const img = /<image href="[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="plan-stroller-photo"/.exec(svgAvFlat);
-    const ratio = /data-cutout-ratio="([\d.]+)"/.exec(svgAvFlat);
-    if (!img || !ratio) return false;
+  /* 도면의 컷이 화면에서 그려지는 긴 축 방향 = 박스의 긴 축 방향인가 */
+  const longAxisAligned = (svg, box) => {
+    const img = /<image href="[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="plan-stroller-photo"/.exec(svg);
+    const ratio = /data-cutout-ratio="([\d.]+)"/.exec(svg);
+    if (!img || !ratio || !box) return false;
     const bw = parseFloat(img[3]), bh = parseFloat(img[4]), r = parseFloat(ratio[1]);
-    const drawnW = Math.min(bw, bh * r), drawnH = drawnW / r;   // meet 이 실제로 그리는 크기(로컬)
-    return drawnW / bw > 0.95 && drawnH / bh > 0.95;            // 로컬 박스는 가로로 긴 모양
-  })());
-  check("v3.24 ⑤ 세로 박스에서도 data-rotated 는 회전 버튼 상태 그대로(0)", /data-rotated="0"/.test(svgAvFlat));
+    const dw = Math.min(bw, bh * r), dh = dw / r;                 // meet 이 로컬 박스에 그리는 크기
+    const rot = /data-el="plan-stroller"[^>]*data-rot90="1"/.test(svg);
+    const sw = rot ? dh : dw, sh = rot ? dw : dh;                  // 그룹 회전 뒤 화면 크기
+    const boxWide = box.w - box.h, drawnWide = sw - sh;
+    if (Math.abs(boxWide) < 0.2 || Math.abs(drawnWide) < 0.2) return true;  // 정사각은 상관 없음
+    return Math.sign(boxWide) === Math.sign(drawnWide);
+  };
+  check("v3.26 ⑤ 눕히기: 세로 박스(60×90)는 눕힌 앞면(front) 컷을 그대로 쓴다", fitAvFlat.perm.w < fitAvFlat.perm.d &&
+    /data-el="plan-stroller"[^>]*data-cutout="front"[^>]*data-rot90="0"/.test(svgAvFlat) &&
+    !/<g data-el="plan-stroller"[^>]*transform="rotate/.test(svgAvFlat),
+    (svgAvFlat.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("v3.26 ⑤ 세로 박스에서도 컷 긴 축 = 박스 긴 축",
+    longAxisAligned(svgAvFlat, strollerBoxOf(svgAvFlat, "plan-stroller")),
+    JSON.stringify(strollerBoxOf(svgAvFlat, "plan-stroller")) + " · " + (svgAvFlat.match(/<image[^>]*data-el="plan-stroller-photo"[^>]*>/) || [])[0]);
+  check("v3.26 ⑤ 세로 박스에서도 data-rotated 는 회전 버튼 상태 그대로(0)", /data-rotated="0"/.test(svgAvFlat));
 
-  /* 가로 박스(예: 카니발 + 오이스터4 눕히기 70×57) → 회전하지 않는다 */
+  /* 가로 박스(예: 카니발 + 오이스터4 눕히기 70×57) → 눕힌 앞면 컷(세로로 긴 원본)을 90° 돌린다 */
   const svgKaFlat = STF.renderPlanSVG(ka24, oys24, fitKaFlat24, {});
   const kaPerm = (fitKaFlat24.perm || fitKaFlat24.missPerm);
-  check("v3.24 ⑤ 가로 박스면 컷을 돌리지 않는다", kaPerm.w > kaPerm.d &&
-    /data-el="plan-stroller"[^>]*data-align="horizontal"/.test(svgKaFlat) &&
-    !/<g data-el="plan-stroller"[^>]*transform="rotate/.test(svgKaFlat),
+  check("v3.26 ⑤ 눕히기: 가로 박스(70×57)면 앞면 컷을 90° 돌린다", kaPerm.w > kaPerm.d &&
+    /data-el="plan-stroller"[^>]*data-cutout="front"[^>]*data-rot90="1"[^>]*transform="rotate\(90 [\d.]+ [\d.]+\)"/.test(svgKaFlat),
     (svgKaFlat.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("v3.26 ⑤ 가로 박스에서도 컷 긴 축 = 박스 긴 축",
+    longAxisAligned(svgKaFlat, strollerBoxOf(svgKaFlat, "plan-stroller")));
+
+  /* 세우기 — 가로 박스(57×37)는 위에서 본 flat 컷 그대로, 세로로 선 배치는 돌린다 */
+  const svgKaUp24 = STF.renderPlanSVG(ka24, oys24, fitKaUp24, {});
+  const svgKaUpRot24 = STF.renderPlanSVG(ka24, oys24, fitKaUpRot24, {});
+  check("v3.26 ⑤ 세우기: 가로 박스(57×37)는 위에서 본 flat 컷을 그대로 쓴다",
+    /data-el="plan-stroller"[^>]*data-cutout="flat"[^>]*data-rot90="0"/.test(svgKaUp24) &&
+    !/<g data-el="plan-stroller"[^>]*transform="rotate/.test(svgKaUp24) &&
+    longAxisAligned(svgKaUp24, strollerBoxOf(svgKaUp24, "plan-stroller")),
+    (svgKaUp24.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("v3.26 ⑤ 세우기: 세로 박스(37×57)는 flat 컷을 90° 돌린다",
+    /data-el="plan-stroller"[^>]*data-cutout="flat"[^>]*data-rot90="1"[^>]*transform="rotate\(90 [\d.]+ [\d.]+\)/.test(svgKaUpRot24) &&
+    longAxisAligned(svgKaUpRot24, strollerBoxOf(svgKaUpRot24, "plan-stroller")),
+    (svgKaUpRot24.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
 
   /* ⑥ 전 차종×유모차×자세×회전 — 위에서 보기 컷 방향 = 배치 박스 방향 */
   {
     const bad = [];
+    const badAxis = [];
     let n = 0;
     DATA.cars.forEach((c4) => {
       if (!STF.hasDims(c4)) return;
@@ -2775,14 +2805,20 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
             if (!g4) return;
             n++;
             const rotated4 = /transform="rotate\(90/.test(g4[1]);
-            const want4 = perm4.w < perm4.d;      // 세로 박스면 돌려야 한다
+            const cutLand4 = /data-cutout="flat"/.test(g4[1]);      // flat 컷만 가로로 긴 원본
+            const want4 = (perm4.w > perm4.d) !== cutLand4;           // 방향이 어긋날 때만 돌린다
             if (rotated4 !== want4) bad.push(c4.id + "/" + s4.id + "/" + pose + "/rot" + (rot ? 1 : 0) + ":" + perm4.w + "×" + perm4.d + " rot=" + rotated4);
+            if (!longAxisAligned(svg4, strollerBoxOf(svg4, "plan-stroller"))) {
+              badAxis.push(c4.id + "/" + s4.id + "/" + pose + "/rot" + (rot ? 1 : 0) + ":" + perm4.w + "×" + perm4.d);
+            }
           });
         });
       });
     });
-    check("v3.24 ⑥ 2.6만 조합 모두 배치 박스 방향과 컷 방향이 일치", bad.length === 0 && n > 20000,
+    check("v3.26 ⑥ 2.6만 조합 모두 컷 원본 방향과 어긋날 때만 회전", bad.length === 0 && n > 20000,
       bad.slice(0, 5).join(", ") + " (" + bad.length + "/" + n + ")");
+    check("v3.26 ⑥ 85차종×52종 전 조합에서 컷 긴 축 = 박스 긴 축", badAxis.length === 0,
+      badAxis.slice(0, 5).join(", ") + " (" + badAxis.length + ")");
   }
 
   /* ⑦ 뒤에서 보기 — 그려진 컷 방향이 배치 박스 방향과 맞는다 (v3.25: 컷은 '앞을 향한 면'이 정한다) */
@@ -2972,6 +3008,88 @@ console.log("\n== v3.25 뒤에서 보기 컷 전환 ==");
     if (a.cut !== "front" || b.cut !== "side") flip.push(cid + "/" + sid + ": " + a.cut + "→" + b.cut);
   });
   check("v3.25 세우기→회전 시 정면→옆면 전환(다른 차·유모차 5쌍)", flip.length === 0, flip.join(", "));
+}
+
+/* ---------- 8.7. v3.26 위에서 보기 — 자세별 컷(세우기=flat · 눕히기=front · 중간=side) ---------- */
+console.log("\n== v3.26 탑뷰 자세별 컷 ==");
+{
+  const planOf = (carObj, strollerObj, opts) => {
+    const fit = STF.evaluateFit(carObj, strollerObj, opts || {});
+    const perm = fit.perm || fit.missPerm;
+    const svg = STF.renderPlanSVG(carObj, strollerObj, fit, {});
+    const g = /<g data-el="plan-stroller"([^>]*)>/.exec(svg);
+    const img = /<image href="([^"]+)"[^>]*data-el="plan-stroller-photo"/.exec(svg);
+    const attr = (re) => g && re.exec(g[1]);
+    return {
+      stance: attr(/data-stance="([a-z]+)"/) && attr(/data-stance="([a-z]+)"/)[1],
+      cut: attr(/data-cutout="([a-z]+)"/) && attr(/data-cutout="([a-z]+)"/)[1],
+      ratio: attr(/data-cutout-ratio="([\d.]+)"/) && parseFloat(attr(/data-cutout-ratio="([\d.]+)"/)[1]),
+      rot90: !!(attr(/data-rot90="1"/)),
+      rotated: attr(/data-rotated="([01])"/) && attr(/data-rotated="([01])"/)[1],
+      src: img && img[1],
+      perm: perm,
+      box: strollerBoxOf(svg, "plan-stroller"),
+      svg: svg
+    };
+  };
+  const ka = car("carnival-ka4");
+  const oys = st("oyster4");            // 절충형 57 × 37 × 70
+  const up = planOf(ka, oys, { pose: "upright" });
+  const upRot = planOf(ka, oys, { pose: "upright", rotated: true });
+  const fl = planOf(ka, oys, { pose: "flat" });
+  const flRot = planOf(ka, oys, { pose: "flat", rotated: true });
+
+  check("v3.26 오이스터4 세우기 → 3열 flat 컷(위에서 본 상단·핸들바)",
+    up.stance === "upright" && up.cut === "flat" && /stroller-mid-flat\.webp$/.test(up.src) && !up.rot90,
+    up.stance + "/" + up.cut + " " + up.src + " rot90=" + up.rot90);
+  check("v3.26 오이스터4 세우기 → 57×37 가로 박스는 돌리지 않는다",
+    up.perm.w === 57 && up.perm.d === 37 && !/<g data-el="plan-stroller"[^>]*transform="rotate/.test(up.svg));
+  check("v3.26 오이스터4 눕히기 → 1열 front 컷(바닥에 누운 앞면)",
+    fl.stance === "flat" && fl.cut === "front" && /stroller-mid-front\.webp$/.test(fl.src),
+    fl.stance + "/" + fl.cut + " " + fl.src);
+  check("v3.26 오이스터4 눕히기 → 70×57 가로 박스에 세로로 긴 front 컷을 90° 돌려 넣는다",
+    fl.perm.w === 70 && fl.perm.d === 57 && fl.rot90 &&
+    /<g data-el="plan-stroller"[^>]*transform="rotate\(90 [\d.]+ [\d.]+\)/.test(fl.svg),
+    (fl.svg.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("v3.26 오이스터4 눕히기+90° 회전 → 57×70 세로 박스라 front 컷 그대로",
+    flRot.cut === "front" && !flRot.rot90 && flRot.perm.w === 57 && flRot.perm.d === 70 &&
+    flRot.rotated === "1",
+    (flRot.svg.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("v3.26 오이스터4 세우기+90° 회전 → 37×57 세로 박스에 flat 컷을 돌려 넣는다",
+    upRot.cut === "flat" && upRot.rot90 && upRot.perm.w === 37 && upRot.perm.d === 57,
+    (upRot.svg.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("v3.26 세우기·눕히기 그림이 서로 다르다(같은 flat 컷 재사용 아님)",
+    !!up.src && !!fl.src && up.src !== fl.src && /-flat\.webp$/.test(up.src) && /-front\.webp$/.test(fl.src));
+  check("v3.26 컷은 늘리지 않는다(원본 비율 그대로 meet)", (() => {
+    const img = /<image href="[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="plan-stroller-photo"/.exec(fl.svg);
+    if (!img) return false;
+    const bw = parseFloat(img[3]), bh = parseFloat(img[4]), r = fl.ratio;
+    const dw = Math.min(bw, bh * r), dh = dw / r;
+    return Math.abs(dw / dh - r) < 0.01 && dw <= bw + 0.01 && dh <= bh + 0.01;
+  })(), "ratio=" + fl.ratio);
+
+  /* 중간(mid) — 높이가 중간 변인 배치(레이 + 부가부 비5 90×32×46.5) → 좁고 긴 옆면(side) */
+  const ray = car("ray"), bee = st("bugaboo-bee5");
+  const md = planOf(ray, bee, {});
+  check("v3.26 중간 변이 높이인 배치 → 2열 side 컷",
+    md.stance === "mid" && md.cut === "side" && /stroller-mid-side\.webp$/.test(md.src),
+    md.stance + "/" + md.cut + " " + md.src + " " + JSON.stringify(md.perm));
+  check("v3.26 중간 자세도 컷 긴 축 = 박스 긴 축", (() => {
+    const img = /<image href="[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="plan-stroller-photo"/.exec(md.svg);
+    if (!img || !md.box) return false;
+    const bw = parseFloat(img[3]), bh = parseFloat(img[4]), r = md.ratio;
+    const dw = Math.min(bw, bh * r), dh = dw / r;
+    const sw = md.rot90 ? dh : dw, sh = md.rot90 ? dw : dh;
+    if (Math.abs(md.box.w - md.box.h) < 0.2) return true;
+    return Math.sign(md.box.w - md.box.h) === Math.sign(sw - sh);
+  })(), JSON.stringify(md.box) + " rot90=" + md.rot90);
+
+  /* 매핑 상수·한 줄 요약 — 세 자세가 서로 다른 컷을 가리킨다 */
+  eq("v3.26 PLAN_CUT_BY_STANCE 매핑", JSON.stringify(STF.PLAN_CUT_BY_STANCE), JSON.stringify({ upright: "flat", flat: "front", mid: "side" }));
+  check("v3.26 세 자세 컷이 모두 다른 키·다른 그림", (() => {
+    const keys = ["upright", "flat", "mid"].map((s) => STF.strollerCutout(oys, 60, 60, s, STF.PLAN_CUT_BY_STANCE[s]));
+    return new Set(keys.map((c) => c.key)).size === 3 && new Set(keys.map((c) => c.src)).size === 3;
+  })());
 }
 
 /* ---------- 9. 전체 차종 요약 ---------- */
