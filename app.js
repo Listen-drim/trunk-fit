@@ -4628,7 +4628,9 @@
       unknownShown = res.unknown;
       exhausted = showAll;
     }
-    var hiddenCount = pin ? 0 : (res.roomy.length + res.tight.length - (best ? 1 : 0) - picksShown.length);
+    /* 순서 고정 렌더에서도 "나머지 N개 더 보기"는 그대로 남긴다(지금 보이는 카드만 빼고 센다) */
+    var fitTotal = res.roomy.length + res.tight.length - (best ? 1 : 0);
+    var hiddenCount = Math.max(0, fitTotal - picksShown.length);
 
     if (best) {
       html += '<section class="herofit">' + strollerCardHTML(best, trunk, { hero: true }) + "</section>";
