@@ -1065,7 +1065,9 @@
     "업패베이비": ["uppababy"],
     "두나": ["doona"],
     "에이블": ["able"],
-    "삼천리": ["samchully", "samtrike"]
+    "삼천리": ["samchully", "samtrike"],
+    "타보": ["tavo", "nuvy", "nuvytavo"],
+    "올보르": ["aalborg"]
   };
 
   /**

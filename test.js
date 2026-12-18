@@ -230,7 +230,7 @@ check("2차 유모차 22종 모두 검색 링크 보유", STROLLERS_2.every((id)
 check("2차 유모차 중 단종 19종 표기", STROLLERS_2.filter((id) => STF.purchaseState(st(id)) === "discontinued").length === 19,
   STROLLERS_2.filter((id) => STF.purchaseState(st(id)) === "discontinued").length + "종");
 check("판매 중 신규 2종(조이 팩트·누나 트리브 넥스트)", STF.isBuyable(st("joie-pact")) && STF.isBuyable(st("nuna-triv-next")));
-check("유모차 수 59종", DATA.strollers.length === 59, DATA.strollers.length + "종");
+check("유모차 수 62종", DATA.strollers.length === 62, DATA.strollers.length + "종");
 
 /* ---------- 3-c3. 2026-12-18 방문자 제보: 누나 익싸 스위브(IXXA swiv) ---------- */
 console.log("== 제보 유모차(익싸 스위브) ==");
@@ -348,9 +348,9 @@ eq("싼타페 3열 폴딩 + 폭스5 = 여유 적재", STF.evaluateFit(mx5Fold, s
 eq("싼타페 3열 세움 + 폭스5 = 적재 불가", STF.evaluateFit(mx5Up, st("bugaboo-fox5")).rating, "no");
 close("싼타페 3열 세움 + 폭스5 부족분 8cm", STF.evaluateFit(mx5Up, st("bugaboo-fox5")).deficit, 8);
 const fitsOf = (t) => { const r2 = STF.buildResults(t, DATA.strollers, {}); return r2.roomy.length + r2.tight.length; };
-eq("싼타페 3열 폴딩 적재 종류 59", fitsOf(mx5Fold), 59);
-eq("싼타페 3열 세움 적재 종류 42", fitsOf(mx5Up), 42);
-eq("싼타페 2열 폴딩 적재 종류 59", fitsOf(mx5Deep), 59);
+eq("싼타페 3열 폴딩 적재 종류 62", fitsOf(mx5Fold), 62);
+eq("싼타페 3열 세움 적재 종류 44", fitsOf(mx5Up), 44);
+eq("싼타페 2열 폴딩 적재 종류 62", fitsOf(mx5Deep), 62);
 check("기본(3열 폴딩)이 3열 세움보다 더 많이 들어간다", fitsOf(mx5Fold) > fitsOf(mx5Up));
 const tmUp = STF.trunkForSeatMode(car("santafe-tm"), STF.seatModeById(car("santafe-tm"), "row3-up"));
 eq("싼타페 TM 3열 세움 + 폭스5 = 불가", STF.evaluateFit(tmUp, st("bugaboo-fox5")).rating, "no");
@@ -458,8 +458,8 @@ has3_30.forEach((id) => {
     if (!p || !r || /NaN|undefined|null/.test(p + r)) n30Bad++;
   });
 });
-eq("신규 실측 26종 × 유모차 59종 도면 NaN/undefined 없음", n30Bad, 0);
-check("신규 실측 26종 도면 조합 수 = 1,534", n30Count === 26 * 59, n30Count);
+eq("신규 실측 26종 × 유모차 62종 도면 NaN/undefined 없음", n30Bad, 0);
+check("신규 실측 26종 도면 조합 수 = 1,612", n30Count === 26 * 62, n30Count);
 check("신규 실측 26종에도 적재 가능 조합이 충분함", n30Fit > 300, n30Fit);
 /* 부분 차종(치수 미확보)은 판정 보류(unknown) */
 CARS_30.filter((id) => !STF.hasDims(car(id))).forEach((id) => {
@@ -1412,7 +1412,7 @@ newSearchStrollers.forEach((s) => {
   check("검색 링크 형식: " + s.id, COUPANG_SEARCH_RE.test(s.coupangSearchUrl || ""), s.coupangSearchUrl);
   if (s.coupangSearchUrl) searchUrls.push(s.coupangSearchUrl);
 });
-check("쿠팡 파트너스 딥링크 40종(2026-12-18 트라이크 7종 추가)", couponUrls.length === 40, couponUrls.length + "개");
+check("쿠팡 파트너스 딥링크 43종(2026-12-18 v3.44 트라이크 3종 추가)", couponUrls.length === 43, couponUrls.length + "개");
 /* 검색 링크만 있는 모델 = 파트너스 딥링크가 없는 구형 단종 19종 */
 const discontinuedSearch = newSearchStrollers.filter((s) => STF.purchaseState(s) !== "on");
 check("딥링크 없는 구형 19종은 검색 링크 보유", searchUrls.length === 19 && discontinuedSearch.length === 19,
@@ -1427,15 +1427,17 @@ const PRODUCT_LINK_TOKENS = {
   "ryan-nest-compact": "jzpUw7IfqS", "nuna-triv-next": "jx2rz8sw3g", "nuna-ixxa-swiv": "jzpXtY4NFI",
   /* v3.43 트라이크 6종 상품 상세 + 두나 리키 S5는 검색형 */
   "able-cozy-premium": "jzUDTU51ki", "able-cozy-shine": "jzUFkpUp88", "able-yumoca-air": "jzUGN0W3vU",
-  "able-travel-camper": "jzUIeMDnY4", "ryan-zen-trike": "jzUJHCdc8O", "samchully-samtrike-compact": "jzUK88fjtQ"
+  "able-travel-camper": "jzUIeMDnY4", "ryan-zen-trike": "jzUJHCdc8O", "samchully-samtrike-compact": "jzUK88fjtQ",
+  /* v3.44 트라이크 3종: 타보 트래블러 S4 상품 상세 + 올보르 앨빈·에이블 유모카 플러스는 판매자 요청 제한으로 검색형 */
+  "tavo-traveler-s4": "jzWkJNpzJk"
 };
 const productTyped = DATA.strollers.filter((s) => s.coupangUrlType === "product");
-check("상품 상세 딥링크 24종(coupangUrlType: product)", productTyped.length === 24, productTyped.length + "개");
-check("상품 상세 딥링크 토큰 24종 일치", Object.keys(PRODUCT_LINK_TOKENS).every((id) =>
+check("상품 상세 딥링크 25종(coupangUrlType: product)", productTyped.length === 25, productTyped.length + "개");
+check("상품 상세 딥링크 토큰 25종 일치", Object.keys(PRODUCT_LINK_TOKENS).every((id) =>
   st(id) && st(id).coupangUrl === "https://link.coupang.com/a/" + PRODUCT_LINK_TOKENS[id] && st(id).coupangUrlType === "product"),
   Object.keys(PRODUCT_LINK_TOKENS).filter((id) => !st(id) || st(id).coupangUrl !== "https://link.coupang.com/a/" + PRODUCT_LINK_TOKENS[id]).join(","));
 const searchTyped = DATA.strollers.filter((s) => s.coupangUrlType === "search");
-check("검색형 파트너스 링크 16종(coupangUrlType: search)", searchTyped.length === 16 && searchTyped.every((s) => /^https:\/\/link\.coupang\.com\/a\//.test(s.coupangUrl || "")), searchTyped.length + "개");
+check("검색형 파트너스 링크 18종(coupangUrlType: search)", searchTyped.length === 18 && searchTyped.every((s) => /^https:\/\/link\.coupang\.com\/a\//.test(s.coupangUrl || "")), searchTyped.length + "개");
 check("v3.43 트라이크 7종 파트너스 딥링크 연결", ["doona-liki-s5", "able-cozy-premium", "able-cozy-shine", "able-yumoca-air", "able-travel-camper", "ryan-zen-trike", "samchully-samtrike-compact"]
   .every((id) => /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(st(id).coupangUrl || "")));
 check("두나 리키 S5는 검색형 파트너스 링크(쿠팡 판매 상품 없음)·나머지 6종은 상품 상세",
@@ -1457,7 +1459,7 @@ check("신규 3종 버튼은 '쿠팡 최저가 보기' CTA",
     const html = STF.coupangButtonHTML(st(id));
     return /<a class="btn--coupang" href="https:\/\/link\.coupang\.com\/a\//.test(html) && /쿠팡 최저가 보기/.test(html);
   }));
-check("구매 버튼 링크 59종 전부", couponUrls.length + searchUrls.length === DATA.strollers.length && DATA.strollers.length === 59,
+check("구매 버튼 링크 62종 전부", couponUrls.length + searchUrls.length === DATA.strollers.length && DATA.strollers.length === 62,
   (couponUrls.length + searchUrls.length) + "/" + DATA.strollers.length);
 check("쿠팡 링크 중복 없음", new Set(couponUrls.concat(searchUrls)).size === couponUrls.length + searchUrls.length,
   (couponUrls.length + searchUrls.length) + "개 중 고유 " + new Set(couponUrls.concat(searchUrls)).size + "개");
@@ -2589,7 +2591,7 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
   check("컷아웃 경로는 assets/stroller-{타입}-{뷰}.webp 규격", files.every((f) =>
     f.cut.src === "assets/stroller-" + f.t + "-" + f.v + ".webp"));
 
-  /* 타입 매핑 — 59종 전부 네 키 중 하나로 */
+  /* 타입 매핑 — 62종 전부 네 키 중 하나로 */
   eq("디럭스→deluxe", STF.strollerTypeKey({ type: "디럭스" }), "deluxe");
   eq("절충형→mid", STF.strollerTypeKey({ type: "절충형" }), "mid");
   eq("휴대용→compact", STF.strollerTypeKey({ type: "휴대용" }), "compact");
@@ -2964,7 +2966,7 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
     });
     check("v3.26 ⑥ 2.6만 조합 모두 컷 원본 방향과 어긋날 때만 회전", bad.length === 0 && n > 20000,
       bad.slice(0, 5).join(", ") + " (" + bad.length + "/" + n + ")");
-    check("v3.26 ⑥ 115차종×59종 전 조합에서 컷 긴 축 = 박스 긴 축", badAxis.length === 0,
+    check("v3.26 ⑥ 115차종×62종 전 조합에서 컷 긴 축 = 박스 긴 축", badAxis.length === 0,
       badAxis.slice(0, 5).join(", ") + " (" + badAxis.length + ")");
   }
 
@@ -4426,8 +4428,8 @@ rows.forEach(([n, v]) => console.log("  " + n.padEnd(18, " ") + v));
 const unknownCars = DATA.cars.filter((c2) => !STF.hasDims(c2)).length;
 check("치수 미확인 차종은 6종 이하(캐스퍼 + 30차종 중 추정값 미기입 5종)", unknownCars <= 6, unknownCars + "종");
 
-/* ---------- 10. v3.43 트라이크 7종 · 트라이크 필터 · trike 컷아웃 ---------- */
-console.log("\n== v3.43 트라이크 7종·필터·컷아웃 ==");
+/* ---------- 10. v3.43~v3.44 트라이크 10종 · 트라이크 필터 · trike 컷아웃 ---------- */
+console.log("\n== v3.43~v3.44 트라이크 10종·필터·컷아웃 ==");
 {
   const TRIKE_SPECS = [
     ["doona-liki-s5", "두나", "리키 트라이크 S5", 32, 59.5, 23.3, 6.7, true],
@@ -4436,9 +4438,13 @@ console.log("\n== v3.43 트라이크 7종·필터·컷아웃 ==");
     ["able-yumoca-air", "에이블", "유모카 에어", 44, 69, 23, 4.8, true],
     ["able-travel-camper", "에이블", "트래블 캠퍼", 42, 55, 22, 5.3, true],
     ["ryan-zen-trike", "리안", "젠 트라이크", 43, 25, 56, 6.8, true],
-    ["samchully-samtrike-compact", "삼천리", "샘트라이크 콤팩트", 40, 50, 95, 8.3, false]
+    ["samchully-samtrike-compact", "삼천리", "샘트라이크 콤팩트", 40, 50, 95, 8.3, false],
+    /* v3.44 베이비하우스 인기 트라이크 3종 — 공식 접이 3변 치수 검증 */
+    ["tavo-traveler-s4", "타보", "트래블러 S4", 40, 55, 59, 6.5, true],
+    ["aalborg-alvin-trike", "올보르", "앨빈 트라이크", 53, 60, 32, 8.2, true],
+    ["able-yumoca-plus", "에이블", "유모카 플러스", 44, 76, 35, 6.9, true]
   ];
-  eq("트라이크 7종 추가(52→59)", DATA.strollers.filter((s) => s.type === "트라이크").length, 7);
+  eq("트라이크 10종 추가(52→62)", DATA.strollers.filter((s) => s.type === "트라이크").length, 10);
   TRIKE_SPECS.forEach(([id, brand, model, w, d, h, kg, cabin]) => {
     const s = st(id);
     check("트라이크 데이터 " + id, !!s && s.brand === brand && s.model === model && s.type === "트라이크" &&
@@ -4447,17 +4453,23 @@ console.log("\n== v3.43 트라이크 7종·필터·컷아웃 ==");
       s ? [s.brand, s.model, s.type, s.w, s.d, s.h, s.weight, s.cabin, s.price].join("/") : "missing");
   });
   eq("트라이크도 실사용 버퍼 5cm", STF.REAL_BUFFER_CM["트라이크"], 5);
-  check("트라이크 필터 = 7종", DATA.strollers.filter((s) => STF.matchesFilters(s, { type: "트라이크" })).length === 7 &&
+  check("트라이크 필터 = 10종", DATA.strollers.filter((s) => STF.matchesFilters(s, { type: "트라이크" })).length === 10 &&
     DATA.strollers.filter((s) => STF.matchesFilters(s, { type: "휴대용" })).every((s) => s.type === "휴대용"));
 
   /* 검색 별칭 — 한/영·띄어쓰기 무시 */
   const hits = (q) => DATA.strollers.filter((s) => STF.strollerMatchesQuery(s, q)).map((s) => s.id);
-  check("검색 '트라이크' → 트라이크 7종", hits("트라이크").length === 7 && hits("트라이크").every((id) => st(id).type === "트라이크"));
+  check("검색 '트라이크' → 트라이크 10종", hits("트라이크").length === 10 && hits("트라이크").every((id) => st(id).type === "트라이크"));
   [["doona", "doona-liki-s5"], ["liki", "doona-liki-s5"], ["리키트라이크S5", "doona-liki-s5"],
-   ["able", 4], ["cozy", 2], ["코지 프리미엄", "able-cozy-premium"], ["코지샤인", "able-cozy-shine"],
+   ["able", 5], ["cozy", 2], ["코지 프리미엄", "able-cozy-premium"], ["코지샤인", "able-cozy-shine"],
    ["유모카 에어", "able-yumoca-air"], ["트래블 캠퍼", "able-travel-camper"], ["ryan", "ryan-zen-trike"],
    ["젠 트라이크", "ryan-zen-trike"], ["samtrike", "samchully-samtrike-compact"], ["샘트라이크 콤팩트", "samchully-samtrike-compact"],
-   ["삼천리", "samchully-samtrike-compact"]].forEach(([q, id]) => {
+   ["삼천리", "samchully-samtrike-compact"],
+   /* v3.44 신규 검색 별칭 — 한/영·띄어쓰기 무시 */
+   ["타보", "tavo-traveler-s4"], ["tavo", "tavo-traveler-s4"], ["트래블러", "tavo-traveler-s4"],
+   ["트래블러S4", "tavo-traveler-s4"], ["traveler s4", "tavo-traveler-s4"], ["누비앤타보", "tavo-traveler-s4"],
+   ["올보르", "aalborg-alvin-trike"], ["aalborg", "aalborg-alvin-trike"], ["앨빈", "aalborg-alvin-trike"],
+   ["앨빈트라이크", "aalborg-alvin-trike"],
+   ["유모카플러스", "able-yumoca-plus"], ["유모카 플러스", "able-yumoca-plus"], ["yumoca plus", "able-yumoca-plus"]].forEach(([q, id]) => {
     const h = hits(q);
     if (typeof id === "number") check("트라이크 검색 '" + q + "' → " + id + "종", h.length === id && h.every((x) => st(x).type === "트라이크"), h.join(","));
     else check("트라이크 검색 '" + q + "' → " + id, h.includes(id), h.join(","));
@@ -4469,7 +4481,7 @@ console.log("\n== v3.43 트라이크 7종·필터·컷아웃 ==");
     tc.front.src === "assets/stroller-trike-front.webp" && tc.side.src === "assets/stroller-trike-side.webp" &&
     tc.flat.src === "assets/stroller-trike-flat.webp" && tc.front.ratio > 0 && tc.side.ratio > 0);
   check("trike.flat(윗모습)은 세로로 긴 컷(ratio 0.699)", tc.flat.ratio < 1 && Math.abs(tc.flat.ratio - 0.699) < 0.01, tc.flat.ratio);
-  check("트라이크 7종 모두 trike 세트의 컷을 쓴다", DATA.strollers.filter((s) => s.type === "트라이크")
+  check("트라이크 10종 모두 trike 세트의 컷을 쓴다", DATA.strollers.filter((s) => s.type === "트라이크")
     .every((s) => ["front", "side", "flat"].every((k) => STF.strollerCutout(s, 40, 30, "upright", k).type === "trike" &&
       STF.strollerCutout(s, 40, 30, "upright", k).src === tc[k].src)));
 
@@ -4493,7 +4505,7 @@ console.log("\n== v3.43 트라이크 7종·필터·컷아웃 ==");
   const pUpPort = STF.planStrollerTop(100, 100, 23.3, 32, false, { item: doona, stance: "upright" });
   check("trike 위에서 보기 세우기 세로 박스(23.3×32): 돌리지 않는다", /data-rot90="0"/.test(pUpPort) && !/transform="rotate\(90 /.test(pUpPort));
 
-  /* 전 조합: 트라이크 7종 × 자세 × 회전 × 차종 3가지 — 컷 방향·긴 축·왜곡 상한 */
+  /* 전 조합: 트라이크 10종 × 자세 × 회전 × 차종 3가지 — 컷 방향·긴 축·왜곡 상한 */
   const triCars = ["sportage-nq5", "carnival-ka4", "ray"].map((id) => {
     const c3 = car(id);
     return { w: c3.w, d: c3.d, h: c3.h, openingW: c3.openingW, openingH: c3.openingH, segment: c3.segment };
@@ -4536,10 +4548,46 @@ console.log("\n== v3.43 트라이크 7종·필터·컷아웃 ==");
       });
     });
   });
-  check("트라이크 전 조합 도면 생성", nTriC === 126 && badTrikeSrc.length === 0, badTrikeSrc.slice(0, 5).join(",") + " (" + nTriC + ")");
+  check("트라이크 전 조합 도면 생성", nTriC === 180 && badTrikeSrc.length === 0, badTrikeSrc.slice(0, 5).join(",") + " (" + nTriC + ")");
   check("트라이크 뒤에서 보기: 그려진 컷 긴 축 = 박스 긴 축(전 조합)", badTrikeRear.length === 0, badTrikeRear.slice(0, 5).join(", "));
   check("트라이크 위에서 보기: 컷 비율 기준 회전 + 긴 축 일치(전 조합)", badTrikePlan.length === 0, badTrikePlan.slice(0, 5).join(", "));
   check("트라이크 컷 미세 비율 보정 1.15배 이하(찌그러짐 없음)", badTrikeStretch.length === 0, badTrikeStretch.slice(0, 5).join(", "));
+}
+
+/* ---------- 11. v3.44 베이비하우스 인기 트라이크 3종 (공식 접이 치수 검증) ---------- */
+console.log("\n== v3.44 베이비하우스 인기 트라이크 3종 ==");
+{
+  const V344 = [
+    { id: "tavo-traveler-s4", brand: "타보", model: "트래블러 S4", w: 40, d: 55, h: 59, kg: 6.5, price: 269000,
+      linkType: "product", link: "https://link.coupang.com/a/jzWkJNpzJk", src: "nuvytavo.com", noteParts: ["40×55×59", "27×46×59", "6.5kg", "7.6kg"] },
+    { id: "aalborg-alvin-trike", brand: "올보르", model: "앨빈 트라이크", w: 53, d: 60, h: 32, kg: 8.2, price: 368000,
+      linkType: "search", link: "https://link.coupang.com/a/jzWoiruL7Y", src: "aalborg.co.kr", noteParts: ["53×60×32", "8.2kg", "22kg"] },
+    { id: "able-yumoca-plus", brand: "에이블", model: "유모카 플러스", w: 44, d: 76, h: 35, kg: 6.9, price: 288000,
+      linkType: "search", link: "https://link.coupang.com/a/jzWtfGhS3w", src: "c2mtoy.co.kr", noteParts: ["44×76×35", "6.9kg", "25kg"] }
+  ];
+  V344.forEach((v) => {
+    const s = st(v.id);
+    check("v3.44 데이터 " + v.id, !!s && s.type === "트라이크" && s.brand === v.brand && s.model === v.model &&
+      s.w === v.w && s.d === v.d && s.h === v.h && s.weight === v.kg && s.price === v.price &&
+      s.cabin === true && s.source && s.source.url.includes(v.src) &&
+      v.noteParts.every((p) => (s.note || "").includes(p)),
+      s ? [s.brand, s.model, s.w, s.d, s.h, s.weight, s.price, s.cabin].join("/") : "missing");
+    check("v3.44 쿠팡 파트너스 링크 " + v.id, s && s.coupangUrl === v.link && s.coupangUrlType === v.linkType &&
+      /\/\/www\.coupang\.com\/np\/search\?q=/.test(s.coupangSearchUrl || ""));
+  });
+  check("v3.44 BRAND_EN 타보·올보르 추가", Array.isArray(STF.BRAND_EN["타보"]) && STF.BRAND_EN["타보"].includes("tavo") &&
+    STF.BRAND_EN["타보"].includes("nuvy") && Array.isArray(STF.BRAND_EN["올보르"]) && STF.BRAND_EN["올보르"].includes("aalborg"));
+  const h344 = (q) => DATA.strollers.filter((s) => STF.strollerMatchesQuery(s, q)).map((s) => s.id);
+  check("v3.44 검색 '트래블러 S4' → 타보 트래블러 S4", h344("트래블러 S4").includes("tavo-traveler-s4"));
+  check("v3.44 검색 'tavo' → 타보 트래블러 S4", h344("tavo").includes("tavo-traveler-s4"));
+  check("v3.44 검색 '올보르'·'앨빈' → 올보르 앨빈 트라이크", h344("올보르").includes("aalborg-alvin-trike") && h344("앨빈").includes("aalborg-alvin-trike"));
+  check("v3.44 검색 '유모카 플러스'·'유모카플러스' → 에이블 유모카 플러스",
+    h344("유모카 플러스").includes("able-yumoca-plus") && h344("유모카플러스").includes("able-yumoca-plus"));
+  check("v3.44 새 3종 모두 트라이크 필터에 포함", V344.every((v) => STF.matchesFilters(st(v.id), { type: "트라이크" })));
+  check("v3.44 새 3종 모두 스포티지 NQ5에 적재 가능(여유·빠듯 포함)", V344.every((v) => {
+    const f = STF.evaluateFit(car("sportage-nq5"), st(v.id));
+    return f.status === "fit" || f.status === "tight";
+  }));
 }
 
 /* ---------- 결과 ---------- */

@@ -2744,7 +2744,7 @@ setTimeout(() => {
         d43.dispatchEvent(new w43.Event("DOMContentLoaded", { bubbles: true }));
         const q43 = (sel, root = d43) => Array.from(root.querySelectorAll(sel));
         const click43 = (el) => el.dispatchEvent(new w43.MouseEvent("click", { bubbles: true, cancelable: true }));
-        check("v3.43 화면: 상단 배지 '차 115종 · 유모차 59종'", d43.getElementById("data-badge").textContent === "차 115종 · 유모차 59종",
+        check("v3.44 화면: 상단 배지 '차 115종 · 유모차 62종'", d43.getElementById("data-badge").textContent === "차 115종 · 유모차 62종",
           d43.getElementById("data-badge").textContent);
         const chips43 = q43("#filter-type .chip");
         check("v3.43 화면: 유형 칩 5개(전체+4)에 '트라이크' + 아이콘", chips43.length === 5 &&
@@ -2757,12 +2757,12 @@ setTimeout(() => {
         const trikeChip43 = chips43b.find((c) => c.dataset.type === "트라이크");
         click43(trikeChip43);
         const trikeCards43 = q43(".stroller");
-        check("v3.43 화면: '트라이크' 필터 → 7종 카드", trikeCards43.length === 7 &&
+        check("v3.44 화면: '트라이크' 필터 → 10종 카드", trikeCards43.length === 10 &&
           trikeCards43.every((c) => /트라이크/.test(c.querySelector(".stroller__brand").textContent)) &&
           trikeCards43.map((c) => c.dataset.id).sort().join(",") ===
-            ["able-cozy-premium", "able-cozy-shine", "able-travel-camper", "able-yumoca-air", "doona-liki-s5", "ryan-zen-trike", "samchully-samtrike-compact"].join(","),
+            ["aalborg-alvin-trike", "able-cozy-premium", "able-cozy-shine", "able-travel-camper", "able-yumoca-air", "able-yumoca-plus", "doona-liki-s5", "ryan-zen-trike", "samchully-samtrike-compact", "tavo-traveler-s4"].join(","),
           trikeCards43.map((c) => c.dataset.id).join(","));
-        check("v3.43 화면: 필터 시트 하단 '7종 결과 보기'", d43.getElementById("apply-filter").textContent === "7종 결과 보기",
+        check("v3.44 화면: 필터 시트 하단 '10종 결과 보기'", d43.getElementById("apply-filter").textContent === "10종 결과 보기",
           d43.getElementById("apply-filter").textContent);
         click43(d43.getElementById("apply-filter"));
         const cards43 = q43(".stroller");
@@ -2788,13 +2788,21 @@ setTimeout(() => {
           const sx43 = parseFloat(rimg.getAttribute("data-fit-sx") || "1"), sy43 = parseFloat(rimg.getAttribute("data-fit-sy") || "1");
           if (sx43 > 1.1501 || sy43 > 1.1501) cutBad43.push(c.dataset.id + ":stretch:" + sx43 + "×" + sy43);
         });
-        check("v3.43 화면: 7종 카드 모두 trike 컷아웃·방향 일치·1.15배 이하 보정", cards43.length === 7 && cutBad43.length === 0,
+        check("v3.44 화면: 10종 카드 모두 trike 컷아웃·방향 일치·1.15배 이하 보정", cards43.length === 10 && cutBad43.length === 0,
           cutBad43.slice(0, 5).join(", "));
-        check("v3.43 화면: 트라이크 7종 카드 쿠팡 버튼 = 파트너스 딥링크", cards43.every((c) => {
+        check("v3.44 화면: 트라이크 10종 카드 쿠팡 버튼 = 파트너스 딥링크", cards43.every((c) => {
           const a = c.querySelector(".btn--coupang");
           return a && /^https:\/\/link\.coupang\.com\/a\//.test(a.getAttribute("href") || "") &&
             a.getAttribute("href") === (DATA.strollers.find((x) => x.id === c.dataset.id) || {}).coupangUrl;
         }), cards43.map((c) => (c.querySelector(".btn--coupang") || {}).getAttribute && c.querySelector(".btn--coupang").getAttribute("href")).join(","));
+        const new344 = cards43.filter((c) => ["tavo-traveler-s4", "aalborg-alvin-trike", "able-yumoca-plus"].includes(c.dataset.id));
+        check("v3.44 화면: 신규 3종 카드(타보 트래블러 S4 · 올보르 앨빈 트라이크 · 에이블 유모카 플러스) 표시",
+          new344.length === 3 && new344.every((c) => {
+            const txt = c.textContent;
+            const d = DATA.strollers.find((x) => x.id === c.dataset.id);
+            return d && txt.includes(d.brand) && txt.includes(d.model) &&
+              (c.querySelector(".btn--coupang") || {}).getAttribute("href") === d.coupangUrl;
+          }), new344.map((c) => c.dataset.id).join(","));
         w43.close();
 
         /* 두나 리키 S5 두나 포즈 화면 — 세우기(가로 박스라 90° 회전) · 눕히기(flat/side 컷 방향) */
@@ -2852,6 +2860,28 @@ setTimeout(() => {
           heroFl43 && [rimgFl43 && rimgFl43.getAttribute("data-cutout"), rimgFl43 && rimgFl43.getAttribute("data-align"),
             boxFl43 && boxFl43.getAttribute("width"), boxFl43 && boxFl43.getAttribute("height")].join(" / "));
         fl43.w.close();
+
+        /* v3.44 타보 트래블러 S4 추천 화면 — 새 트라이크 3종 데이터로 도면·쿠팡 버튼 확인 */
+        const dm344 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("트래블러 S4"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w344 = dm344.window, d344 = w344.document;
+        const put344 = (src) => { const el = d344.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d344.body.appendChild(el); };
+        put344("data.js"); put344("app.js");
+        d344.dispatchEvent(new w344.Event("DOMContentLoaded", { bubbles: true }));
+        const hero344 = d344.querySelector(".stroller--hero");
+        const rearImg344 = hero344 && hero344.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+        const planImg344 = hero344 && hero344.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-photo"]');
+        check("v3.44 화면: '트래블러 S4' 검색 → 타보 트래블러 S4 히어로 + trike 컷아웃 도면",
+          !!hero344 && hero344.dataset.id === "tavo-traveler-s4" && !!rearImg344 && !!planImg344 &&
+          rearImg344.getAttribute("data-type") === "trike" && /assets\/stroller-trike-/.test(rearImg344.getAttribute("href") || "") &&
+          /assets\/stroller-trike-/.test(planImg344.getAttribute("href") || ""),
+          hero344 && [hero344.dataset.id, rearImg344 && rearImg344.getAttribute("href")].join(" / "));
+        check("v3.44 화면: 타보 트래블러 S4 카드 스펙(40 × 55 × 59cm · 6.5kg) + 파트너스 딥링크",
+          !!hero344 && /40\s*×\s*55\s*×\s*59cm/.test(hero344.textContent) &&
+          /6\.5kg/.test(hero344.textContent) &&
+          (hero344.querySelector(".btn--coupang") || {}).getAttribute("href") === "https://link.coupang.com/a/jzWkJNpzJk",
+          hero344 && hero344.textContent.slice(0, 200));
+        w344.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

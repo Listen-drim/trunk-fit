@@ -2575,6 +2575,67 @@ const STROLLERS = [
     note: "폴딩 40×50×95cm(2024년형 고시 400×500×950mm). 무게 8.3kg. 접었을 때 세로 95cm로 길다.",
     source: { label: "두바키(삼천리 고시 정보)", url: "https://doobaki.co.kr/goods/goods_view.php?goodsNo=1000000406" }
   },
+  /* ---------- 2026-12-18 v3.44 베이비하우스 인기 트라이크 3종 (공식 접이 3변 치수 검증) ---------- */
+  {
+    id: "tavo-traveler-s4",
+    brand: "타보",
+    model: "트래블러 S4",
+    type: "트라이크",
+    w: 40, d: 55, h: 59,
+    weight: 6.5,
+    cabin: true,
+    price: 269000,
+    priceNote: "공식몰 판매가(2026-12-18, 정가 392,000)",
+    priceSource: { label: "NUVY 공식 트래블러 S4", url: "https://nuvytavo.com/product/detail.html?product_no=63&cate_no=76&display_group=1" },
+    keyword: "타보 트래블러 S4 트라이크 유모차",
+    aliases: ["타보", "tavo", "nuvy", "누비", "누비앤타보", "트래블러", "트래블러S4", "traveler s4", "S4", "트라이크"],
+    /* 2026-12-18 쿠팡 파트너스: 쿠팡 상품 'NUVY 트래블러S 큰아이 등하원 마주보기 폴딩 트라이크 유모카'(productId 9579292354) 상품 상세 딥링크. */
+    coupangUrl: "https://link.coupang.com/a/jzWkJNpzJk",
+    coupangUrlType: "product",
+    coupangSearchUrl: "https://www.coupang.com/np/search?q=%ED%83%80%EB%B3%B4%20%ED%8A%B8%EB%9E%98%EB%B8%94%EB%9F%AC%20S4%20%ED%8A%B8%EB%9D%BC%EC%9D%B4%ED%81%AC%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
+    note: "폴딩 40×55×59cm(공식, 바퀴 분리 시 27×46×59cm). 본체 6.5kg(캐노피·발판 제외, 풀옵션 7.6kg). 36개월~7세·25kg 권장. 여행용 뒷바퀴 교체 시 기내 반입 가능(제조사 안내).",
+    source: { label: "NUVY 공식(트래블러 S4)", url: "https://nuvytavo.com/product/detail.html?product_no=63&cate_no=76&display_group=1" }
+  },
+  {
+    id: "aalborg-alvin-trike",
+    brand: "올보르",
+    model: "앨빈 트라이크",
+    type: "트라이크",
+    w: 53, d: 60, h: 32,
+    weight: 8.2,
+    cabin: true,
+    price: 368000,
+    priceNote: "공식몰 판매가(2026-12-18)",
+    priceSource: { label: "올보르 공식 앨빈 트라이크", url: "https://aalborg.co.kr/product/%EC%98%AC%EB%B3%B4%EB%A5%B4-%EC%95%A8%EB%B9%88-%ED%8A%B8%EB%9D%BC%EC%9D%B4%ED%81%AC/61/category/55/display/1/" },
+    keyword: "올보르 앨빈 트라이크 유모차",
+    aliases: ["올보르", "aalborg", "앨빈", "alvin", "앨빈트라이크", "트라이크"],
+    /* 2026-12-18 쿠팡 파트너스: 쿠팡 상품 '올보르 앨빈 트라이크 유모카 휴대용 유모차'(8989185879)는 판매자 요청으로 상품 링크 생성 제한 → 검색형 딥링크. */
+    coupangUrl: "https://link.coupang.com/a/jzWoiruL7Y",
+    coupangUrlType: "search",
+    coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%98%AC%EB%B3%B4%EB%A5%B4%20%EC%95%A8%EB%B9%88%20%ED%8A%B8%EB%9D%BC%EC%9D%B4%ED%81%AC%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
+    note: "폴딩 53×60×32cm(공식 도면). 무게 8.2kg. 0~48개월·22kg. 기내 반입 가능(제조사 안내, 항공사별 상이).",
+    source: { label: "올보르 공식", url: "https://aalborg.co.kr/product/%EC%98%AC%EB%B3%B4%EB%A5%B4-%EC%95%A8%EB%B9%88-%ED%8A%B8%EB%9D%BC%EC%9D%B4%ED%81%AC/61/category/55/display/1/" }
+  },
+  {
+    id: "able-yumoca-plus",
+    brand: "에이블",
+    model: "유모카 플러스",
+    type: "트라이크",
+    w: 44, d: 76, h: 35,
+    weight: 6.9,
+    cabin: true,
+    price: 288000,
+    priceNote: "공식몰 판매가(2026-12-18, 소비자가 360,000)",
+    priceSource: { label: "씨투엠뉴 공식(에이블유모카플러스)", url: "https://c2mtoy.co.kr/product/detail.html?product_no=53" },
+    keyword: "에이블 유모카 플러스 트라이크",
+    aliases: ["에이블유모카플러스", "유모카플러스", "유모카 플러스", "able", "yumoca plus", "yumoca+", "plus", "트라이크"],
+    /* 2026-12-18 쿠팡 파트너스: 쿠팡 상품 9611307002·7177604173 모두 판매자 요청으로 링크 생성 제한 → 검색형 딥링크. */
+    coupangUrl: "https://link.coupang.com/a/jzWtfGhS3w",
+    coupangUrlType: "search",
+    coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%97%90%EC%9D%B4%EB%B8%94%20%EC%9C%A0%EB%AA%A8%EC%B9%B4%20%ED%94%8C%EB%9F%AC%EC%8A%A4%20%ED%8A%B8%EB%9D%BC%EC%9D%B4%ED%81%AC",
+    note: "폴딩 44×76×35cm(공식). 무게 6.9kg. 6개월~25kg. 부품 분리 없는 퀵폴딩·360° 양대면. 기내 반입 가능 표기(항공사별 상이).",
+    source: { label: "씨투엠뉴 공식(에이블유모카플러스)", url: "https://c2mtoy.co.kr/product/detail.html?product_no=53" }
+  },
 ];
 
 const DATA_META = {
