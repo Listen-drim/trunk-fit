@@ -1581,21 +1581,21 @@
   var STROLLER_CUTOUT = {
     deluxe: {
       ko: "디럭스",
-      front: { src: "assets/stroller-deluxe-front.webp", ratio: 0.714 },
-      side: { src: "assets/stroller-deluxe-side.webp", ratio: 0.470 },
-      flat: { src: "assets/stroller-deluxe-flat.webp", ratio: 1.558 }
+      front: { src: "assets/stroller-deluxe-front.webp", ratio: 0.716 },
+      side: { src: "assets/stroller-deluxe-side.webp", ratio: 0.473 },
+      flat: { src: "assets/stroller-deluxe-flat.webp", ratio: 1.553 }
     },
     mid: {
       ko: "절충형",
-      front: { src: "assets/stroller-mid-front.webp", ratio: 0.635 },
-      side: { src: "assets/stroller-mid-side.webp", ratio: 0.410 },
-      flat: { src: "assets/stroller-mid-flat.webp", ratio: 1.527 }
+      front: { src: "assets/stroller-mid-front.webp", ratio: 0.637 },
+      side: { src: "assets/stroller-mid-side.webp", ratio: 0.413 },
+      flat: { src: "assets/stroller-mid-flat.webp", ratio: 1.522 }
     },
     compact: {
       ko: "휴대용",
-      front: { src: "assets/stroller-compact-front.webp", ratio: 0.527 },
-      side: { src: "assets/stroller-compact-side.webp", ratio: 0.399 },
-      flat: { src: "assets/stroller-compact-flat.webp", ratio: 1.764 }
+      front: { src: "assets/stroller-compact-front.webp", ratio: 0.530 },
+      side: { src: "assets/stroller-compact-side.webp", ratio: 0.403 },
+      flat: { src: "assets/stroller-compact-flat.webp", ratio: 1.756 }
     }
   };
   var STROLLER_TYPE_KEYS = { "디럭스": "deluxe", "절충형": "mid", "휴대용": "compact" };

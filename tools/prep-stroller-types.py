@@ -48,16 +48,27 @@ def main():
     am_full = Image.fromarray(alpha, "L")
     am_er = am_full.filter(ImageFilter.MinFilter(3))  # 1px 침식 — 흰 테두리·잡티 제거
     am_soft = am_er.filter(ImageFilter.GaussianBlur(0.6))
+    a_soft = np.asarray(am_soft).astype(float) / 255.0
+
+    # 흰 배경 합성 되돌리기(unpremultiply over white) — 반투명 가장자리에 남은 흰 테두리를 지운다.
+    #  원본 = 전경*a + 255*(1-a)  →  전경 = (원본 - 255*(1-a)) / a
+    rgb = np.asarray(im).astype(float)
+    safe = np.clip(a_soft, 0.12, 1.0)[:, :, None]
+    fg = np.clip((rgb - 255.0 * (1.0 - safe)) / safe, 0, 255)
+    edge = (a_soft > 0) & (a_soft < 0.995)
+    out_rgb = np.where(edge[:, :, None], fg, rgb).round().astype(np.uint8)
+
+    bbox_pad = am_er.filter(ImageFilter.MaxFilter(3))  # 1px 침식으로 줄어든 bbox 를 되돌린다(잘림 방지)
 
     meta = {}
     for r, (tkey, tko) in enumerate(ROWS):
         for c, view in enumerate(COLS):
             cell = (XB[c], YB[r], XB[c + 1], YB[r + 1])
-            er = am_er.crop(cell)
+            er = bbox_pad.crop(cell)
             bbox = er.getbbox()
             if not bbox:
                 raise SystemExit("empty cell " + tkey + "/" + view)
-            out = im.convert("RGBA")
+            out = Image.fromarray(out_rgb, "RGB").convert("RGBA")
             out.putalpha(am_soft)
             out = out.crop((cell[0] + bbox[0], cell[1] + bbox[1], cell[0] + bbox[2], cell[1] + bbox[3]))
             if out.width > MAX_W[view]:
