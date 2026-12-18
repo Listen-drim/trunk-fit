@@ -2512,8 +2512,21 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
     if (!box) return false;
     return Math.abs(parseFloat(m[2]) - parseFloat(box[1])) < 0.01 && parseFloat(m[3]) >= parseFloat(box[2]) - 0.01;
   })(), (rearFox.svg.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
-  eq("뒤에서 보기: 눕히기는 flat 컷", /data-cutout="flat"/.test(STF.renderRearSVG(
-    { w: 103, d: 100, h: 78, segment: "준중형 SUV" }, fox, STF.evaluateFit({ w: 103, d: 100, h: 78, segment: "준중형 SUV" }, fox, { pose: "flat" }), {})), true);
+  /* v3.27 — 뒤에서 보기 눕히기(flat): 가로로 누우면(w>d) 긴 옆면이 앞 → side(가로 박스면 90° 눕힘), 세로로 밀어 넣으면(w<d) 끝면이 앞 → flat */
+  const foxFlatTrunk = { w: 103, d: 100, h: 78, segment: "준중형 SUV" };    // 눕히기 배치 90×60 — w > d
+  const foxFlatTrunkD = { w: 100, d: 120, h: 78, segment: "준중형 SUV" };  // 눕히기 배치 60×90 — w < d
+  const foxFitFlat = STF.evaluateFit(foxFlatTrunk, fox, { pose: "flat" });
+  const foxFitFlatD = STF.evaluateFit(foxFlatTrunkD, fox, { pose: "flat" });
+  const rearFlatFox = STF.renderRearSVG(foxFlatTrunk, fox, foxFitFlat, {});
+  const rearFlatFoxD = STF.renderRearSVG(foxFlatTrunkD, fox, foxFitFlatD, {});
+  check("v3.27 뒤에서 보기 눕히기 w>d(90×60): 긴 옆면이 앞이라 side 컷을 90° 눕힌다(rot90)",
+    foxFitFlat.perm.w === 90 && foxFitFlat.perm.d === 60 &&
+    /data-el="stroller-photo" data-cutout="side"[^>]*data-align="rot90"/.test(rearFlatFox) && /<g transform="rotate\(90 /.test(rearFlatFox),
+    (foxFitFlat.perm.w + "×" + foxFitFlat.perm.d + " " + ((rearFlatFox.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0] || "")));
+  check("v3.27 뒤에서 보기 눕히기 w<d(60×90): 끝면이 앞이라 flat 컷(회전 없음)",
+    foxFitFlatD.perm.w === 60 && foxFitFlatD.perm.d === 90 &&
+    /data-el="stroller-photo" data-cutout="flat"[^>]*data-align="horizontal"/.test(rearFlatFoxD) && !/<g transform="rotate\(90 /.test(rearFlatFoxD),
+    (foxFitFlatD.perm.w + "×" + foxFitFlatD.perm.d + " " + ((rearFlatFoxD.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0] || "")));
 
   /* 위에서 보기 — 타입·자세·회전 */
   const planT = { w: 127, d: 115, h: 108, segment: "MPV" };
@@ -2649,7 +2662,18 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
   const rearUp4 = STF.renderRearSVG(ka4, oys, fitUp4, {});
   check("뒤에서 보기 세우기: 입면 컷 유지", /data-cutout="(front|side)"/.test(rearUp4) && !/data-cutout="flat"/.test(rearUp4),
     (rearUp4.match(/data-el="stroller-photo" data-cutout="[a-z]+"/) || [])[0]);
-  check("뒤에서 보기 눕히기: flat 컷 유지", /data-cutout="flat"/.test(STF.renderRearSVG(ka4, oys, fitFlat4, {})));
+  /* v3.27 — 카니발 KA4 + 오이스터4 눕히기(70×57×37): 긴 옆면이 앞 → side 컷을 90° 눕혀(rot90) 그린다 */
+  const fitFlat4Rot = STF.evaluateFit(ka4, oys, { pose: "flat", rotated: true });
+  const rearFlat4 = STF.renderRearSVG(ka4, oys, fitFlat4, {});
+  const rearFlat4Rot = STF.renderRearSVG(ka4, oys, fitFlat4Rot, {});
+  check("v3.27 뒤에서 보기 눕히기(70×37): side 컷을 90° 눕혀(rot90) 그린다",
+    fitFlat4.perm.w === 70 && fitFlat4.perm.h === 37 && fitFlat4.perm.d === 57 &&
+    /data-el="stroller-photo" data-cutout="side"[^>]*data-align="rot90"/.test(rearFlat4) && /<g transform="rotate\(90 [\d.]+ [\d.]+\)/.test(rearFlat4),
+    fitFlat4.perm.w + "×" + fitFlat4.perm.d + "×" + fitFlat4.perm.h + " " + ((rearFlat4.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0] || ""));
+  check("v3.27 뒤에서 보기 눕히기+90° 회전(57×37): flat 컷을 회전 없이 그린다",
+    fitFlat4Rot.perm.w === 57 && fitFlat4Rot.perm.h === 37 && fitFlat4Rot.perm.d === 70 &&
+    /data-el="stroller-photo" data-cutout="flat"[^>]*data-align="horizontal"/.test(rearFlat4Rot) && !/<g transform="rotate\(90 /.test(rearFlat4Rot),
+    fitFlat4Rot.perm.w + "×" + fitFlat4Rot.perm.d + "×" + fitFlat4Rot.perm.h + " " + ((rearFlat4Rot.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0] || ""));
 
   /* ---------- v3.23 추가 — 캐리어는 유모차 옐(side) 우선 + 입구 쪽 나란히 ---------- */
   const car20 = STF.cargoById("carry20");
@@ -2825,7 +2849,10 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
   {
     const badRear = [];
     const badFace = [];
+    const badFlat = [];
+    const badFlatRot = [];
     let nRear = 0;
+    let nFlat = 0;
     DATA.cars.forEach((c5) => {
       if (!STF.hasDims(c5)) return;
       DATA.strollers.forEach((s5) => {
@@ -2854,6 +2881,14 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
               const want = sideFacing ? "side" : "front";
               if (cut5[1] !== want) badFace.push(tag + ":" + perm5.w + "×" + perm5.d + "×" + perm5.h + " cut=" + cut5[1] + " want=" + want);
             }
+            /* v3.27 누움(flat)은 긴 옆면이 가로로 놓이면(w>d) side(가로 박스면 90° 눕힘), 세로로 밀어 넣으면(w<=d) flat */
+            if (st5 === "flat") {
+              nFlat++;
+              const wantFlat = perm5.w > perm5.d + 1e-6 ? "side" : "flat";
+              const wantRot = wantFlat === "side" && perm5.w > perm5.h * 1.08;
+              if (cut5[1] !== wantFlat) badFlat.push(tag + ":" + perm5.w + "×" + perm5.d + "×" + perm5.h + " cut=" + cut5[1] + " want=" + wantFlat);
+              if (rotated5 !== wantRot) badFlatRot.push(tag + ":" + perm5.w + "×" + perm5.h + " cut=" + cut5[1] + " rot90=" + rotated5 + " wantRot=" + wantRot);
+            }
           });
         });
       });
@@ -2862,6 +2897,10 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
       badRear.slice(0, 5).join(", ") + " (" + badRear.length + "/" + nRear + ")");
     check("v3.25 ⑦ 세우기·중간은 앞을 향한 면으로 컷 선택(좁은 면=side·넓은 면=front)", badFace.length === 0,
       badFace.slice(0, 5).join(", ") + " (" + badFace.length + ")");
+    check("v3.27 ⑦ 누움은 앞을 향한 면으로 컷 선택(w>d→side·w<=d→flat, 전 조합)", badFlat.length === 0 && nFlat > 2000,
+      badFlat.slice(0, 5).join(", ") + " (" + badFlat.length + "/" + nFlat + ")");
+    check("v3.27 ⑦ 누움 side 컷은 가로 박스(w>h×1.08)일 때만 90° 눕힌다(전 조합)", badFlatRot.length === 0,
+      badFlatRot.slice(0, 5).join(", ") + " (" + badFlatRot.length + ")");
   }
   /* 실제 사례: 레이(경차)+비5처럼 가로로 긴 배치(90×46.5)는 방향이 맞는 컷을 쓴다 */
   const rayT = { w: 90, d: 60, h: 65, segment: "경차" };
@@ -2982,18 +3021,25 @@ console.log("\n== v3.25 뒤에서 보기 컷 전환 ==");
   const cases = [
     ["세우기", { pose: "upright" }, "front"],
     ["세우기 + 90° 회전", { pose: "upright", rotated: true }, "side"],
-    ["눕히기", { pose: "flat" }, "flat"],
-    ["눕히기 + 90° 회전", { pose: "flat", rotated: true }, "side"]
+    /* v3.27 — 누우면 긴 옆면이 시청자를 향할 때(w>d) side(90° 눕힘), 세로로 밀어 넣어 끝면이 앞이면(w<d) flat */
+    ["눕히기", { pose: "flat" }, "side"],
+    ["눕히기 + 90° 회전", { pose: "flat", rotated: true }, "flat"]
   ];
   cases.forEach(([label, opts, want]) => {
     const r = cutOf(ka, oys, opts);
     check("v3.25 오이스터4 " + label + " → " + want + " 컷", r.cut === want,
       (r.perm && r.perm.w + "×" + r.perm.d + "×" + r.perm.h) + " cut=" + r.cut + " align=" + r.align);
   });
-  /* 누운 채 옆면이 보이면 side 컷을 90° 눕혀(rot90) 가로로 그린다 */
-  const fr = cutOf(ka, oys, { pose: "flat", rotated: true });
-  check("v3.25 눕히기+회전은 side 컷을 90° 눕혀 그린다", fr.cut === "side" && fr.align === "rot90" &&
-    /<g transform="rotate\(90 /.test(fr.svg), fr.cut + " / " + fr.align);
+  /* v3.27 — 눕히기 70×37(w>d)은 긴 옆면이 앞 → side 컷을 90° 눕혀(rot90) 가로로 그린다 */
+  const fr = cutOf(ka, oys, { pose: "flat" });
+  check("v3.27 눕히기(70×37)는 side 컷을 90° 눕혀 그린다", fr.cut === "side" && fr.align === "rot90" &&
+    fr.perm.w === 70 && fr.perm.h === 37 && fr.perm.d === 57 &&
+    /<g transform="rotate\(90 /.test(fr.svg), fr.cut + " / " + fr.align + " " + fr.perm.w + "×" + fr.perm.d + "×" + fr.perm.h);
+  /* v3.27 — 눕히기+90° 회전 57×37(w<d)은 끝면이 앞 → flat 컷을 회전 없이 */
+  const frRot = cutOf(ka, oys, { pose: "flat", rotated: true });
+  check("v3.27 눕히기+90° 회전(57×37)은 flat 컷을 회전 없이 그린다", frRot.cut === "flat" && frRot.align === "horizontal" &&
+    frRot.perm.w === 57 && frRot.perm.h === 37 && frRot.perm.d === 70 &&
+    !/<g transform="rotate\(90 /.test(frRot.svg), frRot.cut + " / " + frRot.align + " " + frRot.perm.w + "×" + frRot.perm.d + "×" + frRot.perm.h);
   /* 세우기+회전은 돌릴 필요가 없다 — 옆면이 이미 세로로 긴 그림 */
   const up = cutOf(ka, oys, { pose: "upright", rotated: true });
   check("v3.25 세우기+회전은 side 컷을 그대로(회전 없이)", up.cut === "side" && up.align === "vertical",

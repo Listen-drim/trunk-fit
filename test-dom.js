@@ -2031,11 +2031,12 @@ setTimeout(() => {
         rotClick25();
         poseClick25("flat");
         const rFlat = rearCut25();
-        check("v3.25 오이스터4 눕히기 → 눕힌(flat) 컷", !!rFlat && rFlat.cut === "flat" && rFlat.rot === false, JSON.stringify(rFlat));
+        check("v3.27 오이스터4 눕히기(70×37) → 긴 옆면이 앞이라 side 컷을 90° 눕혀(rot90)", !!rFlat && rFlat.cut === "side" &&
+          rFlat.rot === true && rFlat.align === "rot90", JSON.stringify(rFlat));
         rotClick25();
         const rFlatRot = rearCut25();
-        check("v3.25 오이스터4 눕히기+90° 회전 → side 컷을 90° 눕혀(rot90)", !!rFlatRot && rFlatRot.cut === "side" &&
-          rFlatRot.rot === true && rFlatRot.align === "rot90", JSON.stringify(rFlatRot));
+        check("v3.27 오이스터4 눕히기+90° 회전(57×37) → 끝면이 앞이라 flat 컷(회전 없음)", !!rFlatRot && rFlatRot.cut === "flat" &&
+          rFlatRot.rot === false && rFlatRot.align === "horizontal", JSON.stringify(rFlatRot));
         check("v3.25 회전을 바꿔도 결과 카드는 오이스터4 하나", qsa(".stroller").length === 1 &&
           qsa(".stroller")[0].dataset.id === "oyster4", qsa(".stroller").map((c) => c.dataset.id).join(","));
         rotClick25();
