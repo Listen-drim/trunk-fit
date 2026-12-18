@@ -663,7 +663,10 @@ setTimeout(() => {
   check("범례에 추가 짐 이름(실을 수 있는 카드)", qsa(".diag__legend").some((l) => /24인치 중형/.test(l.textContent)) &&
     qsa(".diag__legend").every((l) => [2, 3].includes(l.querySelectorAll(".lg-item").length)),
     qsa(".diag__legend")[0] && qsa(".diag__legend")[0].textContent);
-  check("동시 적재 배지가 치수를 보여 준다(중복 칩 대신)", qsa(".cbadge").some((b) => /67 × 45 × 27cm/.test(b.textContent)),
+  /* v3.24 — 배지는 결론만 남긴 얇은 pill. 치수는 도면 안 라벨이 보여 준다(중복 제거) */
+  check("동시 적재 배지는 치수를 되풀이하지 않는다(도면 라벨로)", qsa(".cbadge").length > 0 &&
+    qsa(".cbadge").every((b) => !/\d+\s*×\s*\d+\s*×\s*\d+\s*cm/.test(b.textContent)) &&
+    $("results").innerHTML.includes("67 × 45 × 27cm"),
     qsa(".cbadge")[0] && qsa(".cbadge")[0].textContent);
   const gaAfter24 = Array.from(win.dataLayer || []).slice();
   const selCargoEv = gaAfter24.filter((a) => a[0] === "event" && a[1] === "select_cargo");
@@ -700,7 +703,8 @@ setTimeout(() => {
   /* 20인치 기본값으로 되돌리기 */
   click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry20"));
   check("20인치로 되돌리면 배지 복귀", qsa(".cbadge").length === badgeCount &&
-    qsa(".cbadge").every((b) => /20인치 기내 캐리어/.test(b.textContent)));
+    qsa(".cbadge").every((b) => /20인치 기내 캐리어/.test(b.textContent)),
+    badgeCount + " → " + qsa(".cbadge").length);
   check("20인치로 되돌리면 필터 복귀", qsa("#filter-carrier .chip").length === 1 &&
     qsa("#filter-carrier .chip")[0].textContent.includes("기내 캐리어까지 되는 모델만"));
 
@@ -1708,6 +1712,109 @@ setTimeout(() => {
         } else {
           check("공유 카드: 새 컷아웃이 모두 data URI 로 인라인된다", false, "도면 SVG 또는 인라인 함수 없음");
         }
+      }
+
+      /* ---------- v3.24 — UI 다이어트 4종 · 컷 방향 · 차종 목록 · 카드 자리 고정 ---------- */
+      {
+        const css24 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+
+        /* ① 상단 브랜드 헤더 고정 해제 + 컨트롤 바 슬림 */
+        check("v3.24 ① 브랜드 헤더(.topbar)는 sticky 아님", /\.topbar\s*\{[^}]*position:\s*relative/.test(css24) &&
+          !/\.topbar\s*\{[^}]*position:\s*sticky/.test(css24));
+        const ctrlMin24 = /\.ctrl\s*\{[^}]*min-height:\s*(\d+)px/.exec(css24);
+        check("v3.24 ① 컨트롤 터치 영역 40px 이상 유지 + 바 슬림", ctrlMin24 && +ctrlMin24[1] >= 40 &&
+          /\.ctrlbar\s*\{[^}]*padding:\s*6px 0/.test(css24) && /\.ctrlbar\s*\{[^}]*gap:\s*5px/.test(css24),
+          ctrlMin24 && ctrlMin24[1]);
+
+        /* ② 도면 안 '트렁크 도면' 라벨 삭제 */
+        check("v3.24 ② '트렁크 도면' 라벨 삭제", qsa(".diag-panel__tag").length === 0 &&
+          !$("results").innerHTML.includes("트렁크 도면") && qsa(".diag-tab").length >= 2);
+
+        /* ③ 스펙 1줄 · 캐리어 배지 슬림 */
+        const specs24 = qsa(".stroller--hero .specs")[0];
+        check("v3.24 ③ 스펙은 한 줄(치수 · 무게 · 가격)", !!specs24 && specs24.querySelectorAll(".spec").length === 3 &&
+          specs24.querySelectorAll(".spec__sep").length === 2 && !specs24.querySelector("em") &&
+          /^\d+ × \d+ × \d+cm/.test(specs24.textContent.replace(/\s+/g, " ").trim()),
+          specs24 && specs24.textContent.replace(/\s+/g, " ").trim());
+        const badge24 = qsa(".stroller--hero .cbadge")[0];
+        check("v3.24 ③ 캐리어 배지는 얇은 pill — 치수 되풀이 없음", !!badge24 && !badge24.querySelector("small") &&
+          !/\d+ × \d+ × \d+cm/.test(badge24.textContent) && /동시 적재 가능|함께는 어려움/.test(badge24.textContent),
+          badge24 && badge24.textContent.replace(/\s+/g, " ").trim());
+
+        /* ④ 푸터 출처 아코디언 + 파트너스 고지는 그대로 노출 */
+        const fsrc24 = doc.getElementById("footer-src");
+        check("v3.24 ④ 푸터 상세 출처는 기본 접힌 아코디언", !!fsrc24 && fsrc24.tagName.toLowerCase() === "details" &&
+          fsrc24.open === false && /상세 출처/.test(fsrc24.querySelector("summary").textContent) &&
+          /트렁크 치수:/.test(fsrc24.textContent));
+        check("v3.24 ④ 푸터 제보하기 링크 유지", !!doc.querySelector('footer a[href*="docs.google.com/forms"]'));
+        const disc24 = doc.getElementById("disclosure");
+        check("v3.24 ④ 쿠팡 파트너스 고지는 접히지 않고 본문에 보인다", !!disc24 && !disc24.closest("details") &&
+          /쿠팡 파트너스 활동의 일환으로/.test(disc24.textContent) && !!disc24.closest("#results"));
+
+        /* Bug B — 검색 후 차종을 탭하면 선택 + 시트가 닫힌다 */
+        click($("ctrl-car"));
+        check("v3.24 B 내 차 시트에 탭 가능한 차종 목록", $("sheet-car").hidden === false &&
+          qsa("#car-list [data-car-id]").length === DATA.cars.length, qsa("#car-list [data-car-id]").length + "개");
+        check("v3.24 B select 는 화면에서 숨기고 값·옵션만 유지", $("car-select").hidden === true &&
+          qsa("#car-select option").filter((o) => o.value).length === DATA.cars.length);
+        const srch24 = $("car-search");
+        srch24.value = "카니발";
+        srch24.dispatchEvent(new win.Event("input", { bubbles: true }));
+        const rowCarnival = doc.querySelector('#car-list [data-car-id="carnival-ka4"]');
+        check("v3.24 B 검색하면 목록이 그 차종만 남는다", qsa("#car-list [data-car-id]").length === 1 &&
+          !!rowCarnival && rowCarnival.getAttribute("aria-selected") === "true");
+        click(rowCarnival);
+        check("v3.24 B 이미 선택된 차종을 다시 탭해도 시트가 닫힌다", $("sheet-car").hidden === true &&
+          $("car-select").value === "carnival-ka4" && /카니발/.test($("ctrl-car-value").textContent),
+          $("sheet-car").hidden + " / " + $("car-select").value);
+        check("v3.24 B 시트가 닫히면 aria-expanded=false", $("ctrl-car").getAttribute("aria-expanded") === "false");
+
+        click($("ctrl-car"));
+        srch24.value = "캐스퍼";
+        srch24.dispatchEvent(new win.Event("input", { bubbles: true }));
+        const rowCasper = doc.querySelector('#car-list [data-car-id="casper"]');
+        click(rowCasper);
+        check("v3.24 B 치수 미확인 차종은 시트를 열어 둔 채 직접 입력으로", $("sheet-car").hidden === false &&
+          $("custom-panel").hidden === false && $("custom-d").value === "50",
+          [$("sheet-car").hidden, $("custom-panel").hidden, $("custom-d").value].join(" / "));
+        click(doc.querySelector("#sheet-car .sheet__close"));
+
+        /* Bug C — 자세·회전을 바꿔도 카드가 제자리를 지킨다 */
+        const sel24 = $("car-select");
+        click($("ctrl-car"));
+        click($("mode-list"));
+        srch24.value = "";
+        srch24.dispatchEvent(new win.Event("input", { bubbles: true }));
+        const rowGrandeur = doc.querySelector('#car-list [data-car-id="grandeur"]');
+        check("v3.24 B 목록에서 다른 차종도 한 탭에 선택·닫힘", !!rowGrandeur);
+        click(rowGrandeur);
+        check("v3.24 B 그랜저 선택 후 시트 닫힘", $("sheet-car").hidden === true && sel24.value === "grandeur", sel24.value);
+        const hero0 = qsa(".stroller")[0];
+        check("v3.24 C 기준: 첫 카드가 그랜저의 베스트 매치(요요3)", !!hero0 &&
+          hero0.classList.contains("stroller--hero") && hero0.dataset.id === "stokke-yoyo3", hero0 && hero0.dataset.id);
+        const firstIdx0 = qsa(".stroller").findIndex((c) => c.dataset.id === "stokke-yoyo3");
+        click(hero0.querySelector('[data-pose="upright"]'));
+        const hero1 = qsa(".stroller")[0];
+        check("v3.24 C 세우기로 불가가 돼도 첫 카드가 그대로 있다", !!hero1 && hero1.dataset.id === "stokke-yoyo3" &&
+          hero1.classList.contains("stroller--no") && qsa(".stroller").findIndex((c) => c.dataset.id === "stokke-yoyo3") === firstIdx0,
+          hero1 && [hero1.dataset.id, hero1.className].join(" / "));
+        check("v3.24 C 불가가 된 카드가 '적재 불가' 목록으로 쫓겨나지 않는다", !qsa(".block--no .stroller").some((c) => c.dataset.id === "stokke-yoyo3") &&
+          !!hero1.closest(".herofit"));
+        check("v3.24 C 불가 카드 문구도 사실대로", /적재 불가/.test(hero1.textContent) &&
+          /지금 자세로는 적재 불가/.test(hero1.querySelector(".flag__text") ? hero1.querySelector(".flag__text").textContent : ""));
+        click(hero1.querySelector('[data-pose="flat"]'));
+        const hero2 = qsa(".stroller")[0];
+        check("v3.24 C 바로 눕히기로 제자리에서 복구", !!hero2 && hero2.dataset.id === "stokke-yoyo3" &&
+          !hero2.classList.contains("stroller--no") && qsa(".stroller").findIndex((c) => c.dataset.id === "stokke-yoyo3") === firstIdx0,
+          hero2 && hero2.className);
+        /* 판정 요약 숫자는 최신으로 갱신된다 */
+        check("v3.24 C 상단 요약 숫자는 최신 판정", /여유 \d+종/.test($("result-sub").textContent), $("result-sub").textContent);
+        /* 차종을 바꾸면 다시 여유 → 빠듯 → 불가 순으로 정렬 */
+        click($("ctrl-car"));
+        const rowAvante = doc.querySelector('#car-list [data-car-id="avante"]');
+        click(rowAvante);
+        check("v3.24 C 차종을 바꾸면 다시 정렬(추천 5 + 불가 목록)", qsa(".block--picks .stroller").length <= 5 &&
+          qsa(".block--no").length === 1);
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

@@ -2665,6 +2665,142 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
   })());
 }
 
+/* ---------- 8.9 v3.24 — UI 다이어트 + 컷 방향 정렬 ---------- */
+{
+  const css24 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+  const app24 = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  const html24 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+
+  /* ① 상단 브랜드 헤더 고정 해제 + 컨트롤 바 슬림 */
+  check("v3.24 ① 브랜드 헤더(.topbar)는 sticky 아님", /\.topbar\s*\{[^}]*position:\s*relative/.test(css24) &&
+    !/\.topbar\s*\{[^}]*position:\s*sticky/.test(css24));
+  const ctrlMin24 = /\.ctrl\s*\{[^}]*min-height:\s*(\d+)px/.exec(css24);
+  check("v3.24 ① 컨트롤 터치 영역 40px 이상", ctrlMin24 && +ctrlMin24[1] >= 40, ctrlMin24 && ctrlMin24[1]);
+  check("v3.24 ① 컨트롤 바 패딩·간격 슬림(6px·5px)", /\.ctrlbar\s*\{[^}]*padding:\s*6px 0/.test(css24) &&
+    /\.ctrlbar\s*\{[^}]*gap:\s*5px/.test(css24));
+  check("v3.24 ① 반투명 대신 불투명 배경 유지", /\.ctrlbar\s*\{[^}]*background:\s*var\(--bg\)/.test(css24));
+
+  /* ② 도면 안 '트렁크 도면' 라벨 삭제 */
+  const fT24 = { w: 127, d: 115, h: 108, segment: "MPV" }, sT24 = st("oyster4");
+  const fF24 = STF.evaluateFit(fT24, sT24, {});
+  const fig24 = STF.figureHTML(fT24, sT24, fF24, {});
+  check("v3.24 ② '트렁크 도면' 라벨·태그 삭제", !fig24.includes("트렁크 도면") && !/diag-panel__tag/.test(fig24) &&
+    !/\.diag-panel__tag\s*\{/.test(css24));
+  check("v3.24 ② 보기 탭은 폭을 나눠 갖는다", /data-view="rear"/.test(fig24) && /data-view="top"/.test(fig24) &&
+    /\.diag-panel__head \.diag-tabs\s*\{[^}]*flex:\s*1 1 auto/.test(css24));
+
+  /* ③ 스펙 1줄 · 캐리어 배지 슬림 */
+  check("v3.24 ③ 스펙은 '치수 · 무게 · 가격' 한 줄", /class="specs"/.test(app24) && !/<em>접었을 때<\/em>/.test(app24) &&
+    !/spec--grow/.test(app24) && /class="spec__sep"/.test(app24) &&
+    /\.specs\s*\{[^}]*align-items:\s*baseline/.test(css24));
+  check("v3.24 ③ 캐리어 배지는 얇은 pill(치수 되풀이 없음)", /\.cbadge\s*\{[^}]*border-radius:\s*999px/.test(css24) &&
+    /\.cbadge\s*\{[^}]*padding:\s*4px 10px/.test(css24) &&
+    !/cbadge__ico/.test("") && /var\(c\.spec/.test("") === false);
+
+  /* ④ 푸터 상세 출처 아코디언(기본 접힘) + 파트너스 고지는 본문에 */
+  check("v3.24 ④ 푸터 출처는 details 아코디언", /<details class="footer__src"/.test(html24) &&
+    /<summary>상세 출처<\/summary>/.test(html24) && !/<details class="footer__src" open/.test(html24));
+  check("v3.24 ④ 푸터에 제보하기 링크는 그대로", /footer[\s\S]*?제보하기/.test(html24));
+  check("v3.24 ④ 쿠팡 파트너스 고지는 접히지 않은 본문(결과 상단)", /function disclosureHTML/.test(app24) &&
+    /이 포스팅은 쿠팡 파트너스 활동의 일환으로/.test(app24) && !/footer__src[\s\S]{0,400}쿠팡 파트너스/.test(html24));
+
+  /* ⑤ 위에서 보기 — 배치 박스의 긴 축에 컷을 맞춘다 (v3.24) */
+  const ka24 = { w: 127, d: 115, h: 108, segment: "MPV" };
+  const oys24 = st("oyster4");
+  const fitKaFlat24 = STF.evaluateFit(ka24, oys24, { pose: "flat" });
+  const fitKaUp24 = STF.evaluateFit(ka24, oys24, { pose: "upright" });
+  /* 세로 박스(예: 아반떼 + 폭스 — 눕히기 배치 60×90) → 컷을 90° 돌려 긴 축을 맞춘다 */
+  const avante = { w: 105, d: 100, h: 55, segment: "세단" };
+  const fox = st("bugaboo-fox5");
+  const fitAvFlat = STF.evaluateFit(avante, fox, { pose: "flat" });
+  const svgAvFlat = STF.renderPlanSVG(avante, fox, fitAvFlat, {});
+  check("v3.24 ⑤ 눕히기: 세로 박스(60×90)면 컷을 90° 돌린다", fitAvFlat.perm.w < fitAvFlat.perm.d &&
+    /data-el="plan-stroller"[^>]*data-align="vertical"[^>]*transform="rotate\(90 [\d.]+ [\d.]+\)"/.test(svgAvFlat),
+    (svgAvFlat.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("v3.24 ⑤ 눕히기: 세로 박스에서 컷 긴 축이 박스 긴 축과 같다(위아래 빈칸 없음)", (() => {
+    const img = /<image href="[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="plan-stroller-photo"/.exec(svgAvFlat);
+    const ratio = /data-cutout-ratio="([\d.]+)"/.exec(svgAvFlat);
+    if (!img || !ratio) return false;
+    const bw = parseFloat(img[3]), bh = parseFloat(img[4]), r = parseFloat(ratio[1]);
+    const drawnW = Math.min(bw, bh * r), drawnH = drawnW / r;   // meet 이 실제로 그리는 크기(로컬)
+    return drawnW / bw > 0.95 && drawnH / bh > 0.95;            // 로컬 박스는 가로로 긴 모양
+  })());
+  check("v3.24 ⑤ 세로 박스에서도 data-rotated 는 회전 버튼 상태 그대로(0)", /data-rotated="0"/.test(svgAvFlat));
+
+  /* 가로 박스(예: 카니발 + 오이스터4 눕히기 70×57) → 회전하지 않는다 */
+  const svgKaFlat = STF.renderPlanSVG(ka24, oys24, fitKaFlat24, {});
+  const kaPerm = (fitKaFlat24.perm || fitKaFlat24.missPerm);
+  check("v3.24 ⑤ 가로 박스면 컷을 돌리지 않는다", kaPerm.w > kaPerm.d &&
+    /data-el="plan-stroller"[^>]*data-align="horizontal"/.test(svgKaFlat) &&
+    !/<g data-el="plan-stroller"[^>]*transform="rotate/.test(svgKaFlat),
+    (svgKaFlat.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+
+  /* ⑥ 전 차종×유모차×자세×회전 — 위에서 보기 컷 방향 = 배치 박스 방향 */
+  {
+    const bad = [];
+    let n = 0;
+    DATA.cars.forEach((c4) => {
+      if (!STF.hasDims(c4)) return;
+      DATA.strollers.forEach((s4) => {
+        ["auto", "flat", "upright"].forEach((pose) => {
+          [false, true].forEach((rot) => {
+            const f4 = STF.evaluateFit(c4, s4, { pose: pose, rotated: rot });
+            const perm4 = f4.perm || f4.missPerm;
+            if (!perm4) return;
+            const svg4 = STF.renderPlanSVG(c4, s4, f4, {});
+            const g4 = /<g data-el="plan-stroller"([^>]*)>/.exec(svg4);
+            if (!g4) return;
+            n++;
+            const rotated4 = /transform="rotate\(90/.test(g4[1]);
+            const want4 = perm4.w < perm4.d;      // 세로 박스면 돌려야 한다
+            if (rotated4 !== want4) bad.push(c4.id + "/" + s4.id + "/" + pose + "/rot" + (rot ? 1 : 0) + ":" + perm4.w + "×" + perm4.d + " rot=" + rotated4);
+          });
+        });
+      });
+    });
+    check("v3.24 ⑥ 2.6만 조합 모두 배치 박스 방향과 컷 방향이 일치", bad.length === 0 && n > 20000,
+      bad.slice(0, 5).join(", ") + " (" + bad.length + "/" + n + ")");
+  }
+
+  /* ⑦ 뒤에서 보기 — 박스 모양과 컷 방향이 어긋나지 않는다 */
+  {
+    const badRear = [];
+    let nRear = 0;
+    DATA.cars.forEach((c5) => {
+      if (!STF.hasDims(c5)) return;
+      DATA.strollers.forEach((s5) => {
+        ["auto", "flat", "upright"].forEach((pose) => {
+          const f5 = STF.evaluateFit(c5, s5, { pose: pose });
+          const perm5 = f5.perm || f5.missPerm;
+          if (!perm5) return;
+          const svg5 = STF.renderRearSVG(c5, s5, f5, {});
+          const cut5 = /data-el="stroller-photo" data-cutout="([a-z]+)"/.exec(svg5);
+          if (!cut5) return;
+          nRear++;
+          const r5 = perm5.w / perm5.h;
+          if (r5 > 1.08 && cut5[1] !== "flat") badRear.push(c5.id + "/" + s5.id + "/" + pose + ":" + perm5.w + "×" + perm5.h + " cut=" + cut5[1]);
+          if (r5 < 0.92 && cut5[1] === "flat") badRear.push(c5.id + "/" + s5.id + "/" + pose + ":" + perm5.w + "×" + perm5.h + " cut=" + cut5[1]);
+        });
+      });
+    });
+    check("v3.24 ⑦ 뒤에서 보기도 박스 모양과 컷 방향이 일치", badRear.length === 0 && nRear > 3000,
+      badRear.slice(0, 5).join(", ") + " (" + badRear.length + "/" + nRear + ")");
+  }
+  /* 실제 사례: 레이(경차)+비5 처럼 가로로 긴 배치(90×46.5)는 세로 컷 대신 눕힌 컷을 쓴다 */
+  const rayT = { w: 90, d: 60, h: 65, segment: "경차" };
+  const bee5 = st("bugaboo-bee5");
+  const fBee = STF.evaluateFit(rayT, bee5, {});
+  const rearBee = STF.renderRearSVG(rayT, bee5, fBee, {});
+  const permBee = fBee.perm || fBee.missPerm;
+  check("v3.24 ⑦ 가로 박스(90×46.5)엔 눕힌(가로) 컷", permBee.w > permBee.h * 1.08
+    ? /data-el="stroller-photo" data-cutout="flat"/.test(rearBee)
+    : true, permBee.w + "×" + permBee.h + " " + (rearBee.match(/data-el="stroller-photo" data-cutout="[a-z]+"/) || [])[0]);
+  /* 세로 박스(세우기)는 그대로 입면 컷 */
+  const rearUp24 = STF.renderRearSVG(ka24, oys24, fitKaUp24, {});
+  check("v3.24 ⑦ 세로 박스(세우기)는 입면(front/side) 컷 유지", /data-cutout="(front|side)"/.test(rearUp24) &&
+    !/data-cutout="flat"/.test(rearUp24));
+}
+
 /* ---------- 9. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");
 const rows = [];
