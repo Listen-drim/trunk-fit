@@ -1892,7 +1892,10 @@ setTimeout(() => {
           /적용된 필터/.test($("stroller-filter-hint-text").textContent) &&
           /필터 풀고 찾기/.test($("stroller-clear-filters").textContent) &&
           /유형/.test($("stroller-filter-hint-text").textContent), $("stroller-filter-hint-text").textContent);
-        check("v3.25 가려진 결과는 실제로 0종", qsa(".stroller").length === 0, qsa(".stroller").length + "개");
+        check("v3.25 필터 때문에 가려진 결과는 실제로 0종", qsa(".stroller").length === 0, qsa(".stroller").length + "개");
+        search25.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true, cancelable: true }));
+        check("v3.25 다 가려졌을 때 엔터는 빈 화면으로 닫지 않고 시트에 머문다", filterOpen() &&
+          $("stroller-filter-hint").hidden === false);
         click($("stroller-clear-filters"));
         check("v3.25 '필터 풀고 찾기' → 유형 필터만 초기화·매칭은 그대로",
           chip25("#filter-type", "type", "전체").classList.contains("is-active") && search25.value === "요요" &&

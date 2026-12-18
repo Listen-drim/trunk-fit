@@ -5425,8 +5425,10 @@
         if (e.key !== "Enter" && e.keyCode !== 13) return;
         e.preventDefault();
         applyStrollerQuery(els.strollerSearch.value);
-        var q = (state.query || "").trim();
-        if (!q || strollerQueryMatches(q).length) applyFilterSheet();
+        var info = strollerSearchInfo();
+        /* 매칭이 있고 필터에 하나도 가려지지 않았으면 바로 결과로 — 가려져 있으면 남은
+           `필터 풀고 찾기`를 누를 수 있게 시트를 열어 둔다(닫아 봐야 빈 화면) */
+        if (!info.q || info.visible.length) applyFilterSheet();
       });
     }
     /* 시트 안 목록의 한 줄 탭 — 그 유모차로 맞추고 바로 닫힌다 */
@@ -5714,7 +5716,7 @@
 
   /** 자세·회전을 되돌렸을 때만 짧게 알린다(사용자가 고른 자세가 사라진 이유) */
   function notePoseReset() {
-    showToast("유모차를 바꿔 자세를 자동(최적)·회전 해제로 되돌렸어요.");
+    showToast("유모차를 바꿔 자세를 자동(최적)으로 되돌렸어요.");
   }
 
   /**
