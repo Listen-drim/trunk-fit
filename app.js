@@ -1459,10 +1459,11 @@
      위쪽은 사진의 시트 띠가 필요하면 캔버스가 그만큼 위로 자란다(입구 기준선은 b 로 고정). */
   var PLAN_PAD = { l: 30, r: 16, t: 16, b: 78, bCompact: 48 };
   var PLAN_MAXW = 360, PLAN_MAXH = 360;
-  /* v3.41 — 뒤에서 보기 캔버스 여백: 위(t)는 열린 테일게이트 바로 위, 아래(b)는 모델명 라인 아래로
-     몇 px 만 남긴다(예전 9 / 34 → 위·아래 빈 여백 축소). 기준 축척은 폭 제약(1.349 px/cm)으로
-     정해지므로 높이 여백을 줄여도 배율·캔버스 폭은 그대로다. */
-  var REAR_PAD = { l: 16, r: 24, t: 4, b: 6 };
+  /* v3.42 — 뒤에서 보기 캔버스 여백 균형: v3.41의 4 / 6 은 열린 테일게이트 위·모델명 라벨 아래가
+     너무 바짝 붙어 답답했고, v3.40의 9 / 34 는 아래가 휑했다. 그 중간의 숨통 트이는 정도로
+     위(t)는 열린 테일게이트 위, 아래(b)는 모델명 라인 아래 여백을 14 / 14 로 맞춘다.
+     기준 축척은 폭 제약(1.349 px/cm)으로 정해지므로 높이 여백을 늘려도 배율·캔버스 폭은 그대로다. */
+  var REAR_PAD = { l: 16, r: 24, t: 14, b: 14 };
   var REAR_MAXW = 340, REAR_MAXH = 560;
 
   /* v3.38 — 기준 캔버스(v3.34 수준) 상한.
@@ -3644,8 +3645,10 @@
         'h4" stroke="' + DIAG.dim + '" stroke-width="0.7"/>');
       out.push('<text x="' + f(hxPx + 10) + '" y="' + f(fy(h / 2)) + '" text-anchor="middle" font-size="7.5" fill="' + DIAG.dim +
         '" transform="rotate(-90 ' + f(hxPx + 10) + " " + f(fy(h / 2)) + ')">높이 ' + fmtNum(h) + "cm</text>");
-      out.push('<text x="' + f(imgX) + '" y="' + f(footY) + '" font-size="7.5" fill="' + DIAG.dim + '">' +
-        escAttr(hatch ? "해치백" : bst.ko) + " · " + escAttr(hatch ? "해치" : bst.label) + " 뒤에서</text>");
+      /* v3.42 — 하단 왼쪽 캡션은 차급명만(예: 소형 SUV · 세단 · MPV · 경차, 해치백·왜건은 '해치백')
+         — '· 테일게이트 뒤에서' 중복 문구를 빼고 글씨를 7.5 → 9 로 키워 읽기 쉽게 */
+      out.push('<text x="' + f(imgX) + '" y="' + f(footY) + '" font-size="9" fill="' + DIAG.dim + '">' +
+        escAttr(hatch ? "해치백" : bst.ko) + "</text>");
       if (reasonTxt) {
         out.push('<text x="' + f(imgX + imgW) + '" y="' + f(footY) + '" text-anchor="end" font-size="7.5" font-weight="700" fill="' + DIAG.opening + '" data-el="reason">' +
           escAttr(reasonTxt) + '</text>');

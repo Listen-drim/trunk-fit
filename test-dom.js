@@ -2659,8 +2659,14 @@ setTimeout(() => {
           rimg41 && [rimg41.getAttribute("preserveAspectRatio"), rimg41.getAttribute("data-fit-sx"), rimg41.getAttribute("data-fit-sy"), rbox41 && rbox41.getAttribute("fill")].join(" / "));
         const rsvg41 = hero41 && hero41.querySelector('.diag-slide[data-slide="rear"] svg.diag--rear');
         const vb41 = rsvg41 ? (rsvg41.getAttribute("viewBox") || "").split(" ").map(Number) : [];
-        check("v3.41 ① 화면: 뒤에서 보기 viewBox 높이 299.55(예전 379.26) — 위아래 여백 축소",
-          vb41.length === 4 && Math.abs(vb41[3] - 299.55) < 0.8, vb41.join(" "));
+        check("v3.42 ① 화면: 뒤에서 보기 viewBox 높이 317.55(v3.41 299.55 · v3.40 379.26) — 위아래 여백 균형 복원",
+          vb41.length === 4 && Math.abs(vb41[3] - 317.55) < 0.8, vb41.join(" "));
+        const bimg41 = rsvg41 && rsvg41.querySelector('[data-el="body-photo"]');
+        const topGap41 = bimg41 ? parseFloat(bimg41.getAttribute("y")) : NaN;
+        const maxTy41 = rsvg41 ? Array.from(rsvg41.querySelectorAll("text")).reduce((m, t) => Math.max(m, parseFloat(t.getAttribute("y")) || 0), 0) : NaN;
+        const below41 = rsvg41 ? vb41[3] - maxTy41 : NaN;
+        check("v3.42 ① 화면: 스포티지 R+뉴퀴드2 — 열린 테일게이트 위 16.02px · 모델명 아래 17px",
+          Math.abs(topGap41 - 16.02) < 0.06 && Math.abs(below41 - 17) < 0.06, topGap41 + " / " + below41);
         const pimg41 = hero41 && hero41.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-photo"]');
         check("v3.41 ① 화면: 위에서 보기 눕히기 침 — 가운데 정렬 + 1.08배 미세 보정(≤1.15)",
           !!pimg41 && pimg41.getAttribute("preserveAspectRatio") === "xMidYMid meet" &&
@@ -2696,8 +2702,14 @@ setTimeout(() => {
           rimg41b && [rimg41b.getAttribute("preserveAspectRatio"), rimg41b.getAttribute("data-fit-sx"), rimg41b.getAttribute("data-fit-sy")].join(" / "));
         const rsvg41b = hero41b && hero41b.querySelector('.diag-slide[data-slide="rear"] svg.diag--rear');
         const vb41b = rsvg41b ? (rsvg41b.getAttribute("viewBox") || "").split(" ").map(Number) : [];
-        check("v3.41 ② 화면: 뒤에서 보기 viewBox 높이 336.77(예전 379.26)",
-          vb41b.length === 4 && Math.abs(vb41b[3] - 336.8) < 0.6, vb41b.join(" "));
+        check("v3.42 ② 화면: 뒤에서 보기 viewBox 높이 354.77(v3.41 336.77 · v3.40 379.26)",
+          vb41b.length === 4 && Math.abs(vb41b[3] - 354.77) < 0.6, vb41b.join(" "));
+        const bimg41b = rsvg41b && rsvg41b.querySelector('[data-el="body-photo"]');
+        const topGap41b = bimg41b ? parseFloat(bimg41b.getAttribute("y")) : NaN;
+        const maxTy41b = rsvg41b ? Array.from(rsvg41b.querySelectorAll("text")).reduce((m, t) => Math.max(m, parseFloat(t.getAttribute("y")) || 0), 0) : NaN;
+        const below41b = rsvg41b ? vb41b[3] - maxTy41b : NaN;
+        check("v3.42 ② 화면: 스포티지 NQ5+요요3 세우기 — 위 16.02px · 모델명 아래 17px",
+          Math.abs(topGap41b - 16.02) < 0.06 && Math.abs(below41b - 17) < 0.06, topGap41b + " / " + below41b);
         const right41b = hero41b ? Array.from(hero41b.querySelector(".stroller__badges").children).map((e) => e.className) : [];
         check("v3.41 ② 화면: 오른쪽 열은 여유 적재 + 비교 버튼 2개만(기내 반입은 왼쪽 태그)",
           right41b.length === 2 && /^verdict /.test(right41b[0]) && /^cmp-btn/.test(right41b[1]) &&
@@ -2706,8 +2718,20 @@ setTimeout(() => {
         w41b.close();
 
         const css41d = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
-        check("v3.41 CSS: 도면 패널 상하 여백 축소 · .stroller__tags 스타일 정의",
-          /\.diag-panel\s*\{[^}]*padding:\s*8px 11px 8px/.test(css41d) && /\.stroller__tags\s*\{[^}]*display:\s*flex/.test(css41d));
+        check("v3.41·42 CSS: 도면 패널 상하 패딩 10px 11px 10px 로 균형 복원 · .stroller__tags 스타일 정의",
+          /\.diag-panel\s*\{[^}]*padding:\s*10px 11px 10px/.test(css41d) && !/\.diag-panel\s*\{[^}]*padding:\s*8px 11px 8px/.test(css41d) &&
+          /\.stroller__tags\s*\{[^}]*display:\s*flex/.test(css41d));
+        check("v3.42 CSS: head 5px · posepick 2px 2px 5px · diag-foot 3px · dchiprow--sum 5px/6px · 넓은 화면 패널 12px 14px 12px",
+          /\.diag-panel__head\s*\{[^}]*padding:\s*0 2px 5px/.test(css41d) &&
+          /\.posepick\s*\{[^}]*margin:\s*2px 2px 5px/.test(css41d) &&
+          /\.diag-foot\s*\{[^}]*margin-top:\s*3px/.test(css41d) &&
+          /\.dchiprow--sum\s*\{[^}]*margin-top:\s*5px[^}]*padding-top:\s*6px/.test(css41d) &&
+          /\.diag-panel\s*\{\s*padding:\s*12px 14px 12px;\s*\}/.test(css41d));
+        /* v3.42: 두 도면의 높이가 바뀐 뒤에도 syncPanelHeight 는 둘 중 큰 값으로 동기화 */
+        innerRear41.getBoundingClientRect = () => rect41(325);
+        innerTop41.getBoundingClientRect = () => rect41(268);
+        w41.STF.syncPanelHeight(panel41);
+        check("v3.42 ① 화면: syncPanelHeight 정상 동작(두 도면 중 큰 값 325px)", slides41.style.height === "325px", slides41.style.height);
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
