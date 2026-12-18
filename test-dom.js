@@ -1999,20 +1999,21 @@ setTimeout(() => {
           $("stroller-report").hidden === true && $("stroller-filter-hint").hidden === true);
         click(doc.querySelector("#sheet-filter .sheet__close"));
 
-        /* ⑥ 같은 유모차를 보는 동안(시트 상태·추가 짐·보기 탭)은 자세 유지 */
+        /* ⑥ 같은 유모차를 보는 동안(보기 탭·같은 차의 시트 상태)은 자세 유지
+           (v3.30부터 추가 짐·차량 변경은 자동 초기화 — v3.30 블록에서 자세히 검사한다) */
         setPose25("upright");
         toggleRot25();
         check("v3.25 기준: 세우기+회전", activePose() === "upright" && rotOn() && url25().includes("pose=upright"));
-        click($("ctrl-cargo"));
-        click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry24"));
-        check("v3.25 추가 짐만 바꿔도 자세·회전 유지", activePose() === "upright" && rotOn() &&
-          url25().includes("pose=upright") && url25().includes("rot=1"), url25());
         const tabTop25 = doc.querySelector('.stroller .diag-tab[data-view="top"]');
         if (tabTop25) click(tabTop25);
         check("v3.25 보기 탭만 바꿔도 자세·회전 유지", activePose() === "upright" && rotOn() &&
           url25().includes("pose=upright"), url25());
         click($("ctrl-car"));
         click(doc.querySelector('#car-list [data-car-id="carnival-ka4"]'));
+        check("v3.30 차종을 바꾸면 자세는 자동·회전은 해제", activePose() === "auto" && rotOn() === false &&
+          !url25().includes("pose=") && !url25().includes("rot="), url25() + " / " + activePose());
+        setPose25("upright");
+        toggleRot25();
         const seat25 = doc.querySelector('#seat-quick [data-seat-mode="row4-up"]');
         if (seat25) click(seat25);
         check("v3.25 시트 상태를 바꿔도 자세·회전 유지", !!seat25 && activePose() === "upright" && rotOn() &&
@@ -2100,6 +2101,105 @@ setTimeout(() => {
         check("v3.28 탑뷰 치수 칩(plan-stroller-dims-bg)도 글자를 감싼다", !!dbg28 && !!dt28 &&
           n28(dbg28, "width") >= tw28(dt28.textContent, 9.4) + 6, [dbg28 && n28(dbg28, "width"), dt28 && tw28(dt28.textContent, 9.4).toFixed(1)].join(" / "));
         w28.close();
+      }
+
+      /* ---------- v3.30 — 차량·추가 짐 변경 시 자세·회전 자동 초기화 ---------- */
+      {
+        const dm30 = new JSDOM(html, { url: "https://example.com/?car=carnival-ka4&q=" + encodeURIComponent("오이스터4"), runScripts: "dangerously", pretendToBeVisual: true });
+        const w30 = dm30.window, d30 = w30.document;
+        const put30 = (src) => { const el = d30.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d30.body.appendChild(el); };
+        put30("data.js"); put30("app.js");
+        d30.dispatchEvent(new w30.Event("DOMContentLoaded", { bubbles: true }));
+        const $30 = (id) => d30.getElementById(id);
+        const click30 = (el) => el && el.dispatchEvent(new w30.MouseEvent("click", { bubbles: true, cancelable: true }));
+        const url30 = () => decodeURIComponent(w30.location.search || "");
+        const hero30 = () => d30.querySelector(".stroller--hero");
+        const activePose30 = () => {
+          const b = d30.querySelector(".stroller .posechip.is-active[data-pose]");
+          return b && b.getAttribute("data-pose");
+        };
+        const rotOn30 = () => !!d30.querySelector(".stroller .posechip--rot.is-active");
+        const setPose30 = (p) => { const b = d30.querySelector('.stroller [data-pose="' + p + '"]'); if (b) click30(b); };
+        const toggleRot30 = () => { const b = d30.querySelector(".stroller [data-rot]"); if (b) click30(b); };
+        const verdict30 = () => {
+          const sum = d30.querySelector(".stroller--hero .dsum");
+          return sum ? sum.getAttribute("data-sum") : null;
+        };
+        const view30 = () => {
+          const t = d30.querySelector(".stroller .diag-tab.is-active[data-view]");
+          return t && t.getAttribute("data-view");
+        };
+
+        check("v3.30 기준: 카니발+오이스터4 자동 → 여유", hero30() && hero30().dataset.id === "oyster4" &&
+          activePose30() === "auto" && verdict30() === "여유", activePose30() + " / " + verdict30());
+
+        /* 카니발 + 오이스터4에서 세우기 + 90° 회전 */
+        setPose30("upright");
+        toggleRot30();
+        check("v3.30 기준: 카니발+오이스터4 세우기+90° 회전", activePose30() === "upright" && rotOn30() &&
+          url30().includes("pose=upright") && url30().includes("rot=1"), url30());
+
+        /* ① 차량을 아반떼(CN7)로 변경 → 자세 자동·회전 해제, 여유 판정 복귀 */
+        click30($30("ctrl-car"));
+        click30(d30.querySelector('#car-list [data-car-id="avante"]'));
+        check("v3.30 ① 차량을 아반떼로 바꾸면 자세 자동·회전 해제", activePose30() === "auto" && rotOn30() === false &&
+          !url30().includes("pose=") && !url30().includes("rot="), url30() + " / " + activePose30());
+        check("v3.30 ① 아반떼+오이스터4가 여유로 정상 판정(적재 불가 아님)", !!hero30() &&
+          hero30().dataset.id === "oyster4" && !hero30().classList.contains("stroller--no") &&
+          verdict30() === "여유", hero30() && hero30().className + " / " + verdict30());
+        check("v3.30 ① 차량 변경 안내 토스트", /차량을 바꿔 자세를 자동\(최적\)으로 되돌렸어요/.test($30("toast").textContent),
+          $30("toast").textContent);
+
+        /* ② 다시 세우기(+90° 회전) 선택 후 추가 짐을 24인치·28인치로 변경 → 자세 자동·회전 해제 */
+        setPose30("upright");
+        toggleRot30();
+        check("v3.30 ② 기준: 아반떼+오이스터4 세우기+회전은 적재 불가", activePose30() === "upright" && rotOn30() &&
+          hero30().classList.contains("stroller--no"), hero30().className);
+        click30($30("ctrl-cargo"));
+        click30(qsa("#cargo-chips .cargo-chip", d30).find((c) => c.dataset.cargoId === "carry24"));
+        check("v3.30 ② 24인치로 바꾸면 자세 자동·회전 해제", activePose30() === "auto" && rotOn30() === false &&
+          !url30().includes("pose=") && !url30().includes("rot=") && url30().includes("cargo=carry24"),
+          url30() + " / " + activePose30());
+        check("v3.30 ② 추가 짐 변경 뒤 여유 판정 복귀", !hero30().classList.contains("stroller--no") &&
+          verdict30() === "여유", verdict30());
+        check("v3.30 ② 추가 짐 변경 안내 토스트", /추가 짐을 바꿔 자세를 자동\(최적\)으로 되돌렸어요/.test($30("toast").textContent),
+          $30("toast").textContent);
+
+        setPose30("upright");
+        toggleRot30();
+        click30($30("ctrl-cargo"));
+        click30(qsa("#cargo-chips .cargo-chip", d30).find((c) => c.dataset.cargoId === "carry28"));
+        check("v3.30 ② 28인치로 바꿔도 자세 자동·회전 해제", activePose30() === "auto" && rotOn30() === false &&
+          url30().includes("cargo=carry28"), url30() + " / " + activePose30());
+
+        /* ③ 보기 탭 유지 + 같은 차 안의 시트 상태 변경은 자세 유지 */
+        click30(d30.querySelector('.stroller .diag-tab[data-view="top"]'));
+        setPose30("upright");
+        toggleRot30();
+        check("v3.30 ③ 기준: 위에서 보기 + 세우기+회전", view30() === "top" && activePose30() === "upright" && rotOn30(),
+          view30() + " / " + activePose30());
+        click30($30("ctrl-car"));
+        click30(d30.querySelector('#car-list [data-car-id="carnival-ka4"]'));
+        check("v3.30 ③ 차량을 바꿔도 위에서 보기 탭 유지 + 자세 자동", view30() === "top" && activePose30() === "auto" &&
+          rotOn30() === false, view30() + " / " + activePose30());
+        setPose30("upright");
+        toggleRot30();
+        const seat30 = d30.querySelector('#seat-quick [data-seat-mode="row4-up"]');
+        click30(seat30);
+        check("v3.30 ③ 같은 차의 시트 상태를 바꾸면 자세·회전 유지", !!seat30 && activePose30() === "upright" && rotOn30() &&
+          url30().includes("seat=row4-up") && url30().includes("pose=upright") && url30().includes("rot=1"),
+          url30() + " / " + activePose30());
+        check("v3.30 ③ 시트 상태를 바꿔도 위에서 보기 탭 유지", view30() === "top", view30());
+
+        /* ④ 직접 입력 차종을 적용해도 자세·회전 초기화 */
+        click30($30("ctrl-car"));
+        click30($30("mode-custom"));
+        $30("custom-w").value = "100"; $30("custom-d").value = "90"; $30("custom-h").value = "70";
+        click30($30("apply-custom"));
+        check("v3.30 ④ 직접 입력 차종 적용 시 자세 자동·회전 해제", activePose30() === "auto" && rotOn30() === false &&
+          !url30().includes("pose=") && !url30().includes("rot=") && /직접 입력/.test($30("ctrl-car-value").textContent),
+          url30() + " / " + activePose30() + " / " + $30("ctrl-car-value").textContent);
+        w30.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

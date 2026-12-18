@@ -3709,6 +3709,8 @@
 
   function clearCarSelection() {
     if (!state.carId && !state.trunk) return;
+    /* v3.30 — 차량 선택을 비우면 다음 차량은 새 자세로 보도록 자동(최적)으로 */
+    resetPoseToAuto();
     state.carId = null;
     state.trunk = null;
     state.trunkLabel = "";
@@ -3993,6 +3995,10 @@
     var car = carById(id);
     if (!car) return;
     var sameCar = state.carId === car.id;
+    /* v3.30 — 다른 차량으로 바꾸면 앞 차에 맞춰 둔 자세(세우기·눕히기)·90° 회전을 자동(최적)으로 되돌린다.
+       같은 차를 다시 고르거나 링크 복원(opts.keepPose)일 때는 보던 자세를 유지한다.
+       보기 탭(state.view)과 같은 차 안의 시트 상태(state.seatModeId)는 건드리지 않는다. */
+    var poseReset = !sameCar && !opts.keepPose && resetPoseToAuto();
     state.carId = car.id;
     state.trunkLabel = car.brand + " " + car.name;
     state.trunkSource = car;
@@ -4034,6 +4040,7 @@
     }
     renderResults();
     if (opts.scroll !== false) scrollToResults();
+    if (poseReset) notePoseReset("car");
   }
 
   function renderCarInfo(car) {
@@ -4429,7 +4436,7 @@
     state.query = "";
     state.expanded = false;
     /* v3.25 — 필터를 초기화해 다른 유모차 무리로 가므로 자세도 자동(최적)·회전 해제로 */
-    resetPoseForStrollerChange();
+    resetPoseToAuto();
     if (els.strollerSearch) els.strollerSearch.value = "";
     renderFilterChips();
     renderSearchHint();
@@ -4461,6 +4468,8 @@
     var cargoSel = cargoById(cid);
     if (!cargoSel || cid === state.cargoId) return false;
     state.cargoId = cid;
+    /* v3.30 — 추가 짐을 바꾸면 앞 추가 짐에 맞춰 둔 자세·90° 회전을 자동(최적)으로 되돌린다 */
+    var poseReset = resetPoseToAuto();
     var cargoOn = cargoSel.id !== "none";
     if (!cargoOn) state.filters.carrierOnly = false;
     syncUrl();
@@ -4470,7 +4479,8 @@
     renderCargoChips();
     renderResults();
     if (!opts.silent) {
-      showToast(cargoOn ? cargoSel.label + " 동시 적재로 다시 판정합니다." : "유모차만 적재로 판정합니다.");
+      if (poseReset) notePoseReset("cargo");
+      else showToast(cargoOn ? cargoSel.label + " 동시 적재로 다시 판정합니다." : "유모차만 적재로 판정합니다.");
     }
     return true;
   }
@@ -4523,10 +4533,12 @@
    * v3.25 — 유모차를 바꾸면(검색어 변경 · 목록에서 고르기 · 유형/무게/가격/추가 필터 · 필터 초기화)
    * 자세를 `자동(최적)`으로, 90° 회전을 풀어 놓는다. 처음 보는 유모차라면 가장 유리한 배치부터 보는 게 맞고,
    * 앞 유모차에 맞춰 둔 세우기·회전이 다음 유모차에 그대로 남으면 헷갈리기 때문입니다.
-   * 시트 상태·추가 짐·보기 탭만 바꿀 때는 부르지 않는다(같은 유모차를 계속 보는 중이므로 자세 유지).
+   * v3.30 — 차량(selectCar · 직접 입력)과 추가 짐(setCargo)을 바꿀 때도 같은 초기화를 한다.
+   * (카니발에서 고른 `세우기`가 아반떼 세단에 남아 전 모델이 `적재 불가`로 보이던 문제)
+   * 같은 차 안의 시트 상태(state.seatModeId)와 보기 탭(state.view)만 바꿀 때는 부르지 않는다(자세 유지).
    * @returns {boolean} 실제로 자세·회전을 되돌렸는지
    */
-  function resetPoseForStrollerChange() {
+  function resetPoseToAuto() {
     var changed = normalizePose(state.pose) !== "auto" || !!state.rotated;
     state.pose = "auto";
     state.rotated = false;
@@ -5085,6 +5097,9 @@
       return false;
     }
 
+    /* v3.30 — 직접 입력 차종을 적용해도 차량을 바꾼 것과 같다: 자세·회전을 자동(최적)으로.
+       링크 복원(opts.keepPose)은 링크에 실린 자세를 그대로 둔다. */
+    var poseReset = !opts.keepPose && resetPoseToAuto();
     state.trunk = {
       w: w, d: d, h: h,
       segment: null,
@@ -5102,6 +5117,7 @@
     els.carInfo.hidden = true;
     renderResults();
     if (opts.scroll !== false) scrollToResults();
+    if (poseReset) notePoseReset("car");
     return true;
   }
 
@@ -5429,7 +5445,7 @@
       setActive(els.filterType, btn);
       state.filters.type = btn.dataset.type;
       /* v3.25 — 유형을 바꾸면 다른 유모차 무리로 간다: 자세도 자동(최적)으로 */
-      if (resetPoseForStrollerChange()) notePoseReset();
+      if (resetPoseToAuto()) notePoseReset();
       syncUrl();
       renderResults();
       renderStrollerList();
@@ -5439,7 +5455,7 @@
       if (!btn) return;
       setActive(els.filterWeight, btn);
       state.filters.maxWeight = btn.dataset.weight ? parseFloat(btn.dataset.weight) : null;
-      if (resetPoseForStrollerChange()) notePoseReset();
+      if (resetPoseToAuto()) notePoseReset();
       updateFilterMore();
       syncUrl();
       renderResults();
@@ -5450,7 +5466,7 @@
       if (!btn) return;
       setActive(els.filterPrice, btn);
       state.filters.maxPrice = btn.dataset.price ? parseFloat(btn.dataset.price) : null;
-      if (resetPoseForStrollerChange()) notePoseReset();
+      if (resetPoseToAuto()) notePoseReset();
       updateFilterMore();
       syncUrl();
       renderResults();
@@ -5461,7 +5477,7 @@
         var btn = e.target.closest(".chip");
         if (!btn) return;
         state.filters.carrierOnly = !state.filters.carrierOnly;
-        if (resetPoseForStrollerChange()) notePoseReset();
+        if (resetPoseToAuto()) notePoseReset();
         syncUrl();
         renderFilterChips();
         renderResults();
@@ -5763,7 +5779,7 @@
     if (next === state.query) return false;
     state.query = next;
     state.expanded = false;
-    var poseReset = resetPoseForStrollerChange();
+    var poseReset = resetPoseToAuto();
     syncUrl();
     renderSearchHint();
     renderResults();
@@ -5773,9 +5789,10 @@
     return true;
   }
 
-  /** 자세·회전을 되돌렸을 때만 짧게 알린다(사용자가 고른 자세가 사라진 이유) */
-  function notePoseReset() {
-    showToast("유모차를 바꿔 자세를 자동(최적)으로 되돌렸어요.");
+  /** 자세·회전을 되돌렸을 때만 짧게 알린다(사용자가 고른 자세가 사라진 이유) — 바뀐 대상에 맞춰 문구를 바꾼다(v3.30) */
+  function notePoseReset(kind) {
+    var what = kind === "car" ? "차량" : kind === "cargo" ? "추가 짐" : "유모차";
+    showToast(what + "을 바꿔 자세를 자동(최적)으로 되돌렸어요.");
   }
 
   /**
@@ -5793,7 +5810,7 @@
     if (blocked.indexOf("무게") !== -1) state.filters.maxWeight = null;
     if (blocked.indexOf("가격") !== -1) state.filters.maxPrice = null;
     state.expanded = false;
-    resetPoseForStrollerChange();
+    resetPoseToAuto();
     syncUrl();
     renderFilterChips();
     renderSearchHint();
@@ -5828,7 +5845,7 @@
     var had = filterActiveCount();
     state.filters = { type: "전체", maxWeight: null, maxPrice: null, carrierOnly: false };
     state.expanded = false;
-    resetPoseForStrollerChange();
+    resetPoseToAuto();
     syncUrl();
     renderFilterChips();
     renderSearchHint();
@@ -5878,7 +5895,8 @@
 
     if (q.carId) {
       els.carSelect.value = q.carId;
-      selectCar(q.carId, { scroll: false, method: "deeplink", seat: q.seatModeId || null });
+      /* v3.30 — 링크에 실린 자세(pose·rot)는 공유한 화면 그대로 열어야 하므로 초기화하지 않는다 */
+      selectCar(q.carId, { scroll: false, method: "deeplink", seat: q.seatModeId || null, keepPose: true });
       return true;
     }
     if (q.custom) {
@@ -5888,7 +5906,7 @@
       els.customOw.value = q.custom.ow != null ? String(q.custom.ow) : "";
       els.customOh.value = q.custom.oh != null ? String(q.custom.oh) : "";
       switchMode("custom");
-      applyCustom({ scroll: false, method: "deeplink" });
+      applyCustom({ scroll: false, method: "deeplink", keepPose: true });
       return true;
     }
     renderCompareBar();
