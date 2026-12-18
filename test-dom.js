@@ -1771,10 +1771,11 @@ setTimeout(() => {
           w6.close();
         }
         const rearImg = doc.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
-        check("뒤에서 보기: 타입별 실사 컷 + 늘리지 않음(meet)", !!rearImg && nine.test(rearImg.getAttribute("href") || "") &&
-          rearImg.getAttribute("preserveAspectRatio") === "xMidYMax meet" &&
+        /* v3.41 — 눕히기(flat)는 가운데 정렬(xMidYMid meet), 세우기·중간은 바닥 밀착(xMidYMax meet) */
+        check("뒤에서 보기: 타입별 실사 컷 + 늘리지 않음(meet) · 정렬은 자세에 따라", !!rearImg && nine.test(rearImg.getAttribute("href") || "") &&
+          rearImg.getAttribute("preserveAspectRatio") === (rearImg.getAttribute("data-stance") === "flat" ? "xMidYMid meet" : "xMidYMax meet") &&
           /^(deluxe|mid|compact)$/.test(rearImg.getAttribute("data-type") || ""),
-          rearImg && [rearImg.getAttribute("href"), rearImg.getAttribute("preserveAspectRatio")].join(" / "));
+          rearImg && [rearImg.getAttribute("href"), rearImg.getAttribute("preserveAspectRatio"), rearImg.getAttribute("data-stance")].join(" / "));
 
         /* 공유 카드용 인라인 — fetch 를 흉내 내 모든 assets/stroller-* 가 data URI 로 바뀐다 */
         const planSvg = doc.querySelector('.diag-slide[data-slide="top"] .diag-panel__plan svg');
@@ -2626,6 +2627,87 @@ setTimeout(() => {
           img40.getAttribute("data-cutout") === "front" && img40.getAttribute("data-type") === "mid",
           img40 && (img40.getAttribute("href") + " / " + img40.getAttribute("data-cutout")));
         w40.close();
+      }
+
+      /* ---------- v3.41 유모차 박스 시각화 · 배지 정리 · 도면 위아래 여백 ---------- */
+      {
+        const dm41 = new JSDOM(html, { url: "https://example.com/?car=kia-sportage-sl&q=" + encodeURIComponent("뉴퀴드2"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w41 = dm41.window, d41 = w41.document;
+        const put41 = (src) => { const el = d41.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d41.body.appendChild(el); };
+        put41("data.js"); put41("app.js");
+        d41.dispatchEvent(new w41.Event("DOMContentLoaded", { bubbles: true }));
+        const hero41 = d41.querySelector(".stroller--hero");
+        const right41 = hero41 ? Array.from(hero41.querySelector(".stroller__badges").children).map((e) => e.className) : [];
+        check("v3.41 ① 화면: 스포티지 R+뉴퀴드2 히어로 — 오른쪽 열은 판정 배지 + 비교 버튼 2개만",
+          !!hero41 && hero41.dataset.id === "inglesina-quid2" && right41.length === 2 &&
+          /^verdict /.test(right41[0]) && /^cmp-btn/.test(right41[1]) &&
+          !/pill|기내 반입|국내 단종/.test(hero41.querySelector(".stroller__badges").textContent),
+          right41.join(" | "));
+        const tags41 = hero41 && hero41.querySelector(".stroller__ident .stroller__tags");
+        check("v3.41 ① 화면: 기내 반입·국내 단종은 왼쪽 메타(제목 아래)로 이동",
+          !!tags41 && Array.from(tags41.children).map((e) => e.textContent.trim()).join(",") === "기내 반입,국내 단종" &&
+          !!tags41.previousElementSibling && tags41.previousElementSibling.tagName === "H3",
+          tags41 && tags41.textContent);
+        const rimg41 = hero41 && hero41.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+        const rbox41 = hero41 && hero41.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
+        check("v3.41 ① 화면: 뒤에서 보기 눕히기는 가운데 정렬(xMidYMid meet) · 1.15배 보정 · 초록 7% 채움",
+          !!rimg41 && rimg41.getAttribute("preserveAspectRatio") === "xMidYMid meet" &&
+          rimg41.getAttribute("data-stance") === "flat" && rimg41.getAttribute("data-fit-sx") === "1" &&
+          rimg41.getAttribute("data-fit-sy") === "1.15" && /scale\(1 1\.15\)/.test(rimg41.getAttribute("transform") || "") &&
+          !!rbox41 && rbox41.getAttribute("fill") === "rgba(4,120,87,.07)",
+          rimg41 && [rimg41.getAttribute("preserveAspectRatio"), rimg41.getAttribute("data-fit-sx"), rimg41.getAttribute("data-fit-sy"), rbox41 && rbox41.getAttribute("fill")].join(" / "));
+        const rsvg41 = hero41 && hero41.querySelector('.diag-slide[data-slide="rear"] svg.diag--rear');
+        const vb41 = rsvg41 ? (rsvg41.getAttribute("viewBox") || "").split(" ").map(Number) : [];
+        check("v3.41 ① 화면: 뒤에서 보기 viewBox 높이 299.55(예전 379.26) — 위아래 여백 축소",
+          vb41.length === 4 && Math.abs(vb41[3] - 299.55) < 0.8, vb41.join(" "));
+        const pimg41 = hero41 && hero41.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-photo"]');
+        check("v3.41 ① 화면: 위에서 보기 눕히기 침 — 가운데 정렬 + 1.08배 미세 보정(≤1.15)",
+          !!pimg41 && pimg41.getAttribute("preserveAspectRatio") === "xMidYMid meet" &&
+          /transform="translate\([\d.]+ [\d.]+\) scale\(1\.0[89] 1\)/.test(pimg41.outerHTML),
+          pimg41 && pimg41.outerHTML.slice(0, 220));
+        /* 시트 높이 동기화(syncPanelHeight)는 그대로 동작 */
+        const panel41 = hero41 && hero41.querySelector(".diag-panel");
+        const slides41 = panel41.querySelector(".diag-slides");
+        const rect41 = (h) => ({ height: h, width: 300, top: 0, left: 0, right: 300, bottom: h, x: 0, y: 0 });
+        const innerRear41 = panel41.querySelector('.diag-slide[data-slide="rear"]').firstElementChild;
+        const innerTop41 = panel41.querySelector('.diag-slide[data-slide="top"]').firstElementChild;
+        innerRear41.getBoundingClientRect = () => rect41(306);
+        innerTop41.getBoundingClientRect = () => rect41(250);
+        w41.STF.syncPanelHeight(panel41);
+        check("v3.41 ① 화면: syncPanelHeight 정상 동작(두 도면 중 큰 값 306px)", slides41.style.height === "306px", slides41.style.height);
+        w41.close();
+
+        /* ② 스포티지 NQ5 + 요요3 세우기 — 바닥 밀착 유지 + 1.14배 보정 */
+        const dm41b = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("요요3") + "&pose=upright",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w41b = dm41b.window, d41b = w41b.document;
+        const put41b = (src) => { const el = d41b.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d41b.body.appendChild(el); };
+        put41b("data.js"); put41b("app.js");
+        d41b.dispatchEvent(new w41b.Event("DOMContentLoaded", { bubbles: true }));
+        const hero41b = d41b.querySelector(".stroller--hero");
+        const rimg41b = hero41b && hero41b.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+        check("v3.41 ② 화면: 스포티지 NQ5+요요3 세우기 — xMidYMax meet 유지 · 가로 1.14배 미세 보정",
+          !!hero41b && hero41b.dataset.id === "stokke-yoyo3" && !!rimg41b &&
+          rimg41b.getAttribute("preserveAspectRatio") === "xMidYMax meet" &&
+          rimg41b.getAttribute("data-stance") === "upright" &&
+          rimg41b.getAttribute("data-fit-sx") === "1.14" && rimg41b.getAttribute("data-fit-sy") === "1" &&
+          /scale\(1\.14 1\)/.test(rimg41b.getAttribute("transform") || ""),
+          rimg41b && [rimg41b.getAttribute("preserveAspectRatio"), rimg41b.getAttribute("data-fit-sx"), rimg41b.getAttribute("data-fit-sy")].join(" / "));
+        const rsvg41b = hero41b && hero41b.querySelector('.diag-slide[data-slide="rear"] svg.diag--rear');
+        const vb41b = rsvg41b ? (rsvg41b.getAttribute("viewBox") || "").split(" ").map(Number) : [];
+        check("v3.41 ② 화면: 뒤에서 보기 viewBox 높이 336.77(예전 379.26)",
+          vb41b.length === 4 && Math.abs(vb41b[3] - 336.8) < 0.6, vb41b.join(" "));
+        const right41b = hero41b ? Array.from(hero41b.querySelector(".stroller__badges").children).map((e) => e.className) : [];
+        check("v3.41 ② 화면: 오른쪽 열은 여유 적재 + 비교 버튼 2개만(기내 반입은 왼쪽 태그)",
+          right41b.length === 2 && /^verdict /.test(right41b[0]) && /^cmp-btn/.test(right41b[1]) &&
+          !!hero41b.querySelector(".stroller__tags .pill--cabin"),
+          right41b.join(" | "));
+        w41b.close();
+
+        const css41d = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+        check("v3.41 CSS: 도면 패널 상하 여백 축소 · .stroller__tags 스타일 정의",
+          /\.diag-panel\s*\{[^}]*padding:\s*8px 11px 8px/.test(css41d) && /\.stroller__tags\s*\{[^}]*display:\s*flex/.test(css41d));
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

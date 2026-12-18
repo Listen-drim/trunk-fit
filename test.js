@@ -2117,13 +2117,27 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
     (cavW[4] / cavW[0]).toFixed(2) + "배");
   check("차급 차이: 카니발 캐비티 높이가 아반떼의 1.8배 이상", sc[4].h > sc[1].h * 1.8,
     (sc[4].h / sc[1].h).toFixed(2) + "배");
-  /* 캔버스 세로는 차체 높이에 맞춰 잘리지만, 바닥선은 캔버스 아래에서 항상 같은 위치 */
+  /* 캔버스 세로는 차체 사진의 실제 높이에 맞춰 잘리고(v3.41 — 위 6 · 라벨 아래 9px 여백),
+     바닥 기준선은 차체 높이에 따라 달라진다 */
   const bottomGap = WSET.map((x, i) => VB(x.rear).h - sc[i].floorY);
-  check("고정 축척(뒤): 바닥 기준선이 캔버스 아래에서 같은 위치",
-    bottomGap.every((v) => Math.abs(v - bottomGap[0]) < 0.06), bottomGap.map((v) => v.toFixed(1)).join(","));
-  check("고정 축척(뒤): 캔버스 세로가 차체 높이만큼만 자란다(아반떼 < 카니발)",
-    VB(WCAR_SEDAN.rear).h < VB(WCAR_VAN.rear).h - 30,
-    VB(WCAR_SEDAN.rear).h + " vs " + VB(WCAR_VAN.rear).h);
+  check("v3.41 고정 축척(뒤): 바닥 기준선 아래 여백은 차체 사진·라벨에 맞춰 차종마다 다르지만 과다 여백이 없다",
+    bottomGap.every((v) => v > 60 && v < 140), bottomGap.map((v) => v.toFixed(1)).join(","));
+  const belowText = WSET.map((x) => {
+    const ys = (x.rear.match(/<text[^>]* y="([\d.]+)"/g) || []).map((t) => +(/ y="([\d.]+)"/.exec(t) || [])[1]);
+    return Math.max.apply(null, ys);
+  });
+  check("v3.41 고정 축척(뒤): 가장 아래 라벨(모델명) 아래 여백은 차종마다 9px 로 일정",
+    WSET.every((x, i) => Math.abs(VB(x.rear).h - belowText[i] - 9) < 0.06),
+    WSET.map((x, i) => (VB(x.rear).h - belowText[i]).toFixed(1)).join(","));
+  const topGaps = WSET.map((x) => {
+    const m = /<image[^>]*data-el="body-photo"[^>]*>/.exec(x.rear);
+    return m ? +(/ y="([\d.]+)"/.exec(m[0]) || [])[1] : null;
+  });
+  check("v3.41 고정 축척(뒤): 열린 테일게이트 위 여백은 차종마다 6px 로 일정",
+    topGaps.every((v) => v != null && Math.abs(v - 6) < 0.06), topGaps.join(","));
+  check("v3.41 고정 축척(뒤): 캔버스 세로는 차종마다 차체 사진 높이에 맞춰 다르다(모닝 < 아반떼·카니발)",
+    VB(WCAR_SMALL.rear).h < VB(WCAR_SEDAN.rear).h - 30 && VB(WCAR_SMALL.rear).h < VB(WCAR_VAN.rear).h - 30,
+    VB(WCAR_SMALL.rear).h + " / " + VB(WCAR_SEDAN.rear).h + " / " + VB(WCAR_VAN.rear).h);
 }
 
 /* ③ 위에서 보기 — 전 차종 같은 캔버스·같은 배율 + 입구 기준선 고정 */
@@ -4130,6 +4144,185 @@ console.log("\n== v3.40 절충형 정면 컷아웃 교체 ==");
     ixxa40, STF.evaluateFit(t40, ixxa40, { pose: "upright" }), {});
   check("v3.40 스포티지+익싸 스위브 뒤에서 보기 — 새 절충형 정면 컷 사용(front)",
     /href="assets\/stroller-mid-front\.webp"/.test(svg40) && /data-el="stroller-photo" data-cutout="front" data-type="mid"/.test(svg40));
+}
+
+/* ---------- 8-i. v3.41 유모차 박스 시각화 · 카드 배지 정리 · 도면 위아래 여백 ---------- */
+console.log("\n== v3.41 박스 시각화·배지·도면 여백 ==");
+{
+  const alphaOf41 = (s) => { const m = /rgba\([^)]*,\s*([\d.]+)\)/.exec(String(s || "")); return m ? parseFloat(m[1]) : null; };
+  const DT41 = STF.DIAG_TONE;
+  check("v3.41 ① 채움: 상태 색(여유 초록·빠듯 주황·불가 빨강) 투명도 7~8%",
+    ["roomy", "tight", "no"].every((k) => { const a = alphaOf41(DT41[k].fill); return a != null && a >= 0.06 && a <= 0.085; }) &&
+    /^rgba\(4,120,87,/.test(DT41.roomy.fill) && /^rgba\(217,119,6,/.test(DT41.tight.fill) && /^rgba\(220,38,38,/.test(DT41.no.fill),
+    ["roomy", "tight", "no"].map((k) => DT41[k].fill).join(" / "));
+  eq("v3.41 ① 채움: 여유 0.07 · 빠듯 0.08 · 불가 0.07",
+    [alphaOf41(DT41.roomy.fill), alphaOf41(DT41.tight.fill), alphaOf41(DT41.no.fill)].join("/"), "0.07/0.08/0.07");
+
+  /* ① 정렬 — 눕히기(flat)는 가운데(xMidYMid meet), 세우기·중간(upright·mid)은 바닥 밀착(xMidYMax meet) */
+  const t41 = car("kia-sportage-sl"), q41 = st("inglesina-quid2");
+  const f41 = STF.evaluateFit(t41, q41);                 /* 자동 → 눕히기 58×46.5×17.5 */
+  const rear41 = STF.renderRearSVG(t41, q41, f41, {});
+  const plan41 = STF.renderPlanSVG(t41, q41, f41, {});
+  const img41 = (/<image[^>]*data-el="stroller-photo"[^>]*>/.exec(rear41) || [""])[0];
+  check("v3.41 ① 채움: 뒤에서 보기·위에서 보기 유모차 박스 rect 에 상태 색 7% 채움",
+    /<rect[^>]*fill="rgba\(4,120,87,\.07\)"[^>]*data-box="stroller"/.test(rear41) &&
+    /<rect[^>]*fill="rgba\(4,120,87,\.07\)"[^>]*data-box="plan-stroller"/.test(plan41),
+    (rear41.match(/<rect[^>]*data-box="stroller"[^>]*>/) || [""])[0]);
+  check("v3.41 ① 정렬: 뒤에서 보기 눕히기(flat)는 가운데 정렬 xMidYMid meet",
+    f41.perm.w === 58 && f41.perm.d === 46.5 && f41.perm.h === 17.5 && /data-stance="flat"/.test(img41) &&
+    /preserveAspectRatio="xMidYMid meet"/.test(img41), img41);
+  const t41b = car("sportage-nq5"), y41 = st("stokke-yoyo3");
+  const f41b = STF.evaluateFit(t41b, y41, { pose: "upright" });
+  const rear41b = STF.renderRearSVG(t41b, y41, f41b, {});
+  const img41b = (/<image[^>]*data-el="stroller-photo"[^>]*>/.exec(rear41b) || [""])[0];
+  check("v3.41 ① 정렬: 뒤에서 보기 세우기(upright)는 바닥 밀착 xMidYMax meet 유지",
+    /data-stance="upright"/.test(img41b) && /preserveAspectRatio="xMidYMax meet"/.test(img41b), img41b);
+  const fox41 = st("bugaboo-fox5");
+  const f41c = STF.evaluateFit(car("morning"), fox41);
+  const rear41c = STF.renderRearSVG(car("morning"), fox41, f41c, {});
+  const img41c = (/<image[^>]*data-el="stroller-photo"[^>]*>/.exec(rear41c) || [""])[0];
+  check("v3.41 ① 정렬: 뒤에서 보기 중간(mid · 모닝+폭스5 자동)도 xMidYMax meet",
+    STF.stanceOf(fox41, f41c.perm) === "mid" && /data-stance="mid"/.test(img41c) &&
+    /preserveAspectRatio="xMidYMax meet"/.test(img41c), img41c);
+  check("v3.41 ① 정렬: 위에서 보기는 xMidYMid meet (기존 유지)",
+    /preserveAspectRatio="xMidYMid meet"[^>]*data-el="plan-stroller-photo"/.test(plan41),
+    (plan41.match(/<image[^>]*data-el="plan-stroller-photo"[^>]*>/) || [""])[0]);
+
+  /* ② 미세 비율 보정 — cutPhotoFit 단위 검사 + 전 조합에서 상한 1.15 · 박스 밖으로 안 넘침 */
+  const cpf = STF.cutPhotoFit;
+  eq("v3.41 ② cutPhotoFit: 박스 비율 = 컷 비율이면 변환 없음", cpf(0, 0, 44, 60, 44 / 60, "center").transform, "");
+  const fitHi = cpf(0, 0, 100, 50, 0.8, "center");       /* 높이 꽉 참 → 좌우 여백을 sx 로 확대 */
+  check("v3.41 ② cutPhotoFit: 좌우 여백은 가로(sx)만 최대 1.15배로 넓힌다",
+    Math.abs(fitHi.sx - 1.15) < 1e-9 && fitHi.sy === 1 && /scale\(1\.15 1\)/.test(fitHi.transform), JSON.stringify(fitHi));
+  const fitWi = cpf(0, 0, 50, 100, 0.8, "bottom");      /* 가로 꽉 참 → 위아래 여백을 sy 로 확대 */
+  check("v3.41 ② cutPhotoFit: 위아래 여백은 세로(sy)만 최대 1.15배로 넓힌다(바닥 기준)",
+    fitWi.sx === 1 && Math.abs(fitWi.sy - 1.15) < 1e-9 && /scale\(1 1\.15\)/.test(fitWi.transform) &&
+    /translate\(25 100\)/.test(fitWi.transform), JSON.stringify(fitWi));
+  const fitYoyo = cpf(0, 0, 44 * 1.349, 52 * 1.349, STF.STROLLER_CUTOUT.compact.front.ratio, "bottom");
+  check("v3.41 ② cutPhotoFit: 요요3 세우기(44×52 vs 0.7396)는 1.144배로 박스 가로를 꽉 채운다(≤1.15)",
+    fitYoyo.sx > 1.14 && fitYoyo.sx <= 1.15 && fitYoyo.sy === 1 && fitYoyo.fitW * fitYoyo.sx <= 44 * 1.349 + 0.01,
+    JSON.stringify(fitYoyo));
+  check("v3.41 ② cutPhotoFit: 1.15배를 넘는 차이는 1.15에서 멈춘다(뉴퀴드2 눕히기 1.33배 차이)",
+    (() => { const f = cpf(0, 0, 23.61, 78.24, STF.STROLLER_CUTOUT.compact.side.ratio, "center");
+      return Math.abs(f.sy - 1.15) < 1e-9 && f.sx === 1 && f.fitH * f.sy <= 78.24 + 0.01; })(),
+    JSON.stringify(cpf(0, 0, 23.61, 78.24, STF.STROLLER_CUTOUT.compact.side.ratio, "center")));
+  check("v3.41 ② cutPhotoFit: 상한 상수 CUT_FIT_MAX = 1.15", STF.CUT_FIT_MAX === 1.15);
+
+  /* 개별 사례 — 요요3 세우기는 1.14배만 가로로 넓혀 박스에 딱 맞고, 뒤에서 보기 pivot 은 박스 하단 가운데 */
+  check("v3.41 ② 스포티지 NQ5+요요3 세우기: 가로 1.14배 보정 · 바닥 기준으로만 확장",
+    /data-fit-sx="1\.14" data-fit-sy="1"/.test(img41b) &&
+    /transform="translate\([\d.]+ (\d+)\.\d+\) scale\(1\.14 1\) translate\([^)]*\)"/.test(img41b), img41b);
+  check("v3.41 ② 스포티지 R+뉴퀴드2 눕히기: 가로(로컬 세로) 1.15배 보정 · pivot 이 박스 한가운데", (() => {
+    const m = /transform="translate\(([\d.]+) ([\d.]+)\) scale\(1 1\.15\) translate/.exec(img41);
+    const box = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-box="stroller"/.exec(rear41);
+    if (!m || !box) return false;
+    const bcx = +box[1] + +box[3] / 2, bcy = +box[2] + +box[4] / 2;
+    return Math.abs(+m[1] - bcx) < 0.02 && Math.abs(+m[2] - bcy) < 0.02;
+  })(), img41);
+  check("v3.41 ② 스포티지 NQ5+요요3 세우기: pivot 이 박스 하단 가운데(바닥 밀착)", (() => {
+    const m = /transform="translate\(([\d.]+) ([\d.]+)\) scale\(1\.14 1\)/.exec(img41b);
+    const box = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-box="stroller"/.exec(rear41b);
+    if (!m || !box) return false;
+    const bcx = +box[1] + +box[3] / 2, bbot = +box[2] + +box[4];
+    return Math.abs(+m[1] - bcx) < 0.02 && Math.abs(+m[2] - bbot) < 0.02;
+  })(), img41b);
+
+  /* 전 조합 — 보정 배율은 항상 1~1.15, 늘어난 그림은 박스 안에 머문다 */
+  let fit41N = 0, fit41Bad = 0, fit41Stretched = 0, fit41Max = 0, fit41First = "";
+  const chk41 = (tag, w, h, r) => {
+    const sx = +(tag.match(/data-fit-sx="([\d.]+)"/) || [0, 0])[1];
+    const sy = +(tag.match(/data-fit-sy="([\d.]+)"/) || [0, 0])[1];
+    if (!(sx >= 1 - 1e-9 && sy >= 1 - 1e-9 && sx <= STF.CUT_FIT_MAX + 1e-6 && sy <= STF.CUT_FIT_MAX + 1e-6)) return "scale " + sx + "/" + sy;
+    const fitH = (w / h >= r) ? h : w / r, fitW = (w / h >= r) ? h * r : w;
+    const expSx = fitW < w - 1e-6 ? Math.min(w / fitW, STF.CUT_FIT_MAX) : 1;
+    const expSy = fitH < h - 1e-6 ? Math.min(h / fitH, STF.CUT_FIT_MAX) : 1;
+    if (Math.abs(expSx - sx) > 0.011 || Math.abs(expSy - sy) > 0.011) return "rule " + sx + "/" + sy + " vs " + expSx + "/" + expSy;
+    if (fitW * sx > w * 1.008 + 0.02 || fitH * sy > h * 1.008 + 0.02) return "overflow " + fitW * sx + "/" + fitH * sy + " box " + w + "/" + h;
+    return "";
+  };
+  DATA.cars.filter((c) => STF.hasDims(c)).forEach((c) => {
+    DATA.strollers.forEach((s2) => {
+      const f = STF.evaluateFit(c, s2);
+      if (!f.perm) return;
+      fit41N++;
+      const rsvg = STF.renderRearSVG(c, s2, f, {});
+      const psvg = STF.renderPlanSVG(c, s2, f, {});
+      const ri = (/<image[^>]*data-el="stroller-photo"[^>]*>/.exec(rsvg) || [""])[0];
+      const pg = (/<g data-el="plan-stroller"[^>]*>/.exec(psvg) || [""])[0];
+      const pi = (/<image[^>]*data-el="plan-stroller-photo"[^>]*>/.exec(psvg) || [""])[0];
+      const rc = (/data-cutout="([a-z]+)"[^>]*data-type="([a-z]+)"/.exec(ri) || []);
+      const rr = rc[2] && STF.STROLLER_CUTOUT[rc[2]] && STF.STROLLER_CUTOUT[rc[2]][rc[1]];
+      const pc = (/data-cutout="([a-z]+)"[^>]*data-stroller-type="([a-z]+)"/.exec(pg) || []);
+      const prc = pc[2] && STF.STROLLER_CUTOUT[pc[2]] && STF.STROLLER_CUTOUT[pc[2]][pc[1]];
+      const pr = prc ? prc.ratio : 0;
+      const rw = +(/ width="([\d.]+)"/.exec(ri) || [0, 0])[1], rh = +(/ height="([\d.]+)"/.exec(ri) || [0, 0])[1];
+      const pw = +(/ width="([\d.]+)"/.exec(pi) || [0, 0])[1], ph = +(/ height="([\d.]+)"/.exec(pi) || [0, 0])[1];
+      const eR = rr ? chk41(ri, rw, rh, rr.ratio) : "no-cut";
+      const eP = (pr && pw && ph) ? chk41(pg, pw, ph, pr) : "no-plan";
+      const sxr = +(ri.match(/data-fit-sx="([\d.]+)"/) || [0, 0])[1];
+      const syr = +(ri.match(/data-fit-sy="([\d.]+)"/) || [0, 0])[1];
+      if (sxr > 1 || syr > 1) fit41Stretched++;
+      fit41Max = Math.max(fit41Max, sxr, syr);
+      if (eR || eP) { fit41Bad++; if (!fit41First) fit41First = c.id + "/" + s2.id + ":" + (eR || eP); }
+    });
+  });
+  check("v3.41 ② 전 조합: 미세 비율 보정은 1~1.15배 안에서만 · 보정한 그림은 박스 밖으로 넘치지 않는다",
+    fit41N > 5000 && fit41Bad === 0, fit41N + "조합 / " + fit41Bad + "건" + (fit41First ? " (" + fit41First + ")" : ""));
+  check("v3.41 ② 전 조합: 실제로 보정이 적용된 조합이 있고 최대 배율은 1.15",
+    fit41Stretched > 100 && Math.abs(fit41Max - 1.15) < 0.011, fit41Stretched + "조합 / 최대 " + fit41Max);
+
+  /* ③ 카드 배지 정리 — 보조 배지는 왼쪽 메타(제목 아래), 오른쪽 열엔 판정 배지 + 비교 버튼만 */
+  const card41 = STF.strollerCardHTML({ stroller: q41, fit: f41, carrier: { status: "na" }, carrierAlt: false }, t41, {});
+  const right41 = (/<div class="stroller__badges">([\s\S]*?)<\/div>/.exec(card41) || ["", ""])[1];
+  const tags41 = (/<div class="stroller__tags">([\s\S]*?)<\/div>/.exec(card41) || ["", ""])[1];
+  check("v3.41 ③ 배지: 오른쪽 열(.stroller__badges)엔 판정 배지 + 비교 버튼만(보조 배지 없음)",
+    /class="verdict verdict--/.test(right41) && /class="cmp-btn/.test(right41) &&
+    !/class="pill/.test(right41) && !/기내 반입|국내 단종|판매처 품절/.test(right41), right41);
+  check("v3.41 ③ 배지: 기내 반입·국내 단종은 왼쪽 메타(.stroller__tags)로 이동",
+    /pill--cabin">기내 반입</.test(tags41) && /pill--muted">국내 단종</.test(tags41), tags41);
+  check("v3.41 ③ 배지: .stroller__tags 는 .stroller__ident 안, 제목(h3) 다음에 온다", (() => {
+    const ident = (/<div class="stroller__ident">([\s\S]*?)<\/div>\s*<\/div>/.exec(card41) || [""])[0];
+    return /<h3 class="stroller__name">[^<]*<\/h3>\s*<div class="stroller__tags">/.test(card41) && ident.includes("stroller__tags");
+  })(), card41.slice(0, 500));
+  const tight41 = STF.strollerCardHTML({ stroller: st("inglesina-aptica"), fit: STF.evaluateFit(car("morning"), st("inglesina-aptica")), carrier: { status: "na" }, carrierAlt: false }, car("morning"), {});
+  const right41t = (/<div class="stroller__badges">([\s\S]*?)<\/div>/.exec(tight41) || ["", ""])[1];
+  check("v3.41 ③ 배지: 빠듯함 판정 보조 문구(시트·바퀴 간섭 주의)는 오른쪽 판정 배지 아래 유지",
+    /verdict--tight/.test(right41t) && /class="verdict-note">시트·바퀴 간섭 주의</.test(right41t) && !/class="pill/.test(right41t), right41t);
+  const disc41 = STF.strollerCardHTML({ stroller: st("silvercross-jet"), fit: STF.evaluateFit(car("sportage-nq5"), st("silvercross-jet")), carrier: { status: "na" }, carrierAlt: false }, car("sportage-nq5"), {});
+  check("v3.41 ③ 배지: 단종 모델도 국내 단종 표시는 왼쪽 태그로 가고 오른쪽 배지 열엔 남지 않는다",
+    /<div class="stroller__tags">.*<span class="pill pill--muted">국내 단종<\/span><\/div>/.test(disc41) &&
+    !/class="pill/.test((/<div class="stroller__badges">([\s\S]*?)<\/div>/.exec(disc41) || ["", ""])[1]));
+  check("v3.41 ③ CSS: .stroller__tags 정의 · 도면 패널 상하 패딩 축소(8px 11px 8px)", (() => {
+    const css41 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+    return /\.stroller__tags\s*\{[^}]*display:\s*flex/.test(css41) &&
+      /\.diag-panel\s*\{[^}]*padding:\s*8px 11px 8px/.test(css41) &&
+      /\.diag-foot\s*\{[^}]*margin-top:\s*2px/.test(css41);
+  })());
+
+  /* ④ 도면 위아래 여백 축소 — 상단 6px · 라벨 아래 9px · 차종·유모차 전 조합에서 잘림 없음 */
+  eq("v3.41 ④ REAR_PAD 상단 4 · 하단 6 으로 축소(예전 9 · 34)", [STF.REAR_PAD.t, STF.REAR_PAD.b].join("/"), "4/6");
+  check("v3.41 ④ 스포티지 NQ5+요요3 세우기: 뒤에서 보기 viewBox 높이 336.8 (예전 379.3)",
+    Math.abs(VB(rear41b).h - 336.8) < 0.6, VB(rear41b).h);
+  check("v3.41 ④ 스포티지 R+뉴퀴드2: 뒤에서 보기 viewBox 높이 299.6 (예전 379.3 · 약 80px 축소)",
+    Math.abs(VB(rear41).h - 299.6) < 0.8, VB(rear41).h);
+  let clip41 = 0, top41 = 0, firstClip41 = "";
+  DATA.cars.filter((c) => STF.hasDims(c)).forEach((c) => {
+    DATA.strollers.forEach((s2) => {
+      const f = STF.evaluateFit(c, s2);
+      if (!f.perm) return;
+      const svg = STF.renderRearSVG(c, s2, f, {});
+      const vb = VB(svg);
+      const ph = /<image[^>]*data-el="body-photo"[^>]*>/.exec(svg);
+      if (!ph) { clip41++; return; }
+      const py = +(/ y="([\d.]+)"/.exec(ph[0]) || [0, 0])[1], phh = +(/height="([\d.]+)"/.exec(ph[0]) || [0, 0])[1];
+      const ys = (svg.match(/<text[^>]* y="([\d.]+)"/g) || []).map((t) => +(/ y="([\d.]+)"/.exec(t) || [0, 0])[1]);
+      const maxY = ys.length ? Math.max.apply(null, ys) : 0;
+      if (py < -0.01 || py + phh > vb.h + 0.01 || maxY > vb.h - 3) { clip41++; if (!firstClip41) firstClip41 = c.id + "/" + s2.id; }
+      if (py < 5.9 - 0.06) top41++;
+    });
+  });
+  check("v3.41 ④ 전 조합: 차체 사진·하단 텍스트가 viewBox 밖으로 잘리지 않는다",
+    clip41 === 0 && top41 === 0, clip41 + "건 잘림 / 상단 여백 부족 " + top41 + "건" + (firstClip41 ? " (" + firstClip41 + ")" : ""));
 }
 
 /* ---------- 9. 전체 차종 요약 ---------- */

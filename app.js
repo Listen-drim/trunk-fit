@@ -1414,10 +1414,13 @@
     buffer: "#EA580C"
   };
 
+  /* v3.41 — 유모차 박스 안쪽은 상태 색의 아주 옅은 반투명 채움(7~8%) — 남는 여백이 '빈 공간'이 아니라
+     '이 유모차가 차지하는 부피'로 읽히게 한다. 예전 10~12%보다 한 단계 은은하게 내렸다. */
+  var CUT_FILL_ALPHA = { roomy: 0.07, tight: 0.08, no: 0.07 };
   var DIAG_TONE = {
-    roomy: { fill: "rgba(4,120,87,.10)", stroke: "#047857", ink: "#065F46" },
-    tight: { fill: "rgba(217,119,6,.12)", stroke: "#D97706", ink: "#92400E" },
-    no: { fill: "rgba(220,38,38,.10)", stroke: "#DC2626", ink: "#991B1B" }
+    roomy: { fill: "rgba(4,120,87,.07)", stroke: "#047857", ink: "#065F46" },
+    tight: { fill: "rgba(217,119,6,.08)", stroke: "#D97706", ink: "#92400E" },
+    no: { fill: "rgba(220,38,38,.07)", stroke: "#DC2626", ink: "#991B1B" }
   };
 
   /*
@@ -1456,7 +1459,10 @@
      위쪽은 사진의 시트 띠가 필요하면 캔버스가 그만큼 위로 자란다(입구 기준선은 b 로 고정). */
   var PLAN_PAD = { l: 30, r: 16, t: 16, b: 78, bCompact: 48 };
   var PLAN_MAXW = 360, PLAN_MAXH = 360;
-  var REAR_PAD = { l: 16, r: 24, t: 9, b: 34 };
+  /* v3.41 — 뒤에서 보기 캔버스 여백: 위(t)는 열린 테일게이트 바로 위, 아래(b)는 모델명 라인 아래로
+     몇 px 만 남긴다(예전 9 / 34 → 위·아래 빈 여백 축소). 기준 축척은 폭 제약(1.349 px/cm)으로
+     정해지므로 높이 여백을 줄여도 배율·캔버스 폭은 그대로다. */
+  var REAR_PAD = { l: 16, r: 24, t: 4, b: 6 };
   var REAR_MAXW = 340, REAR_MAXH = 560;
 
   /* v3.38 — 기준 캔버스(v3.34 수준) 상한.
@@ -1643,6 +1649,33 @@
    * opts.vector 면 예전 SVG 벡터(planStrollerTopVector)로 되돌린다 — 백업 경로.
    */
   var PLAN_CUT_BY_STANCE = { upright: "flat", flat: "front", mid: "side" };
+
+  /* v3.41 — 유모차 컷아웃 미세 비율 보정 상한(±15%).
+     박스 비율과 그림 비율이 어긋나면 meet 배치가 한 축에 빈 띠를 남긴다.
+     그 축 방향으로만 이미지 영역을 최대 1.15배까지 늘려(stretch) 여백을 줄이고,
+     1.15배를 넘는 왜곡은 금지한다 — 남는 띠는 정렬(가운데/바닥) 기준으로 남긴다. */
+  var CUT_FIT_MAX = 1.15;
+  /**
+   * 박스(로컬 좌표 x0,y0,bw,bh) 안에 비율 r(가로/세로)인 실사 컷을 meet 로 앉힌 뒤,
+   * 남는 축을 최대 CUT_FIT_MAX 배까지 늘리는 변환을 계산한다.
+   * align: "center" = 가로·세로 정중앙(xMidYMid) · "bottom" = 가로 중앙·바닥 밀착(xMidYMax)
+   * 반환 { sx, sy, transform, fitW, fitH } — 변환이 필요 없으면 transform 은 "".
+   */
+  function cutPhotoFit(x0, y0, bw, bh, r, align) {
+    var fitW, fitH;
+    if (!(bw > 0 && bh > 0 && r > 0)) return { sx: 1, sy: 1, transform: "", fitW: bw, fitH: bh };
+    if (bw / bh >= r) { fitH = bh; fitW = bh * r; }      /* 높이가 꽉 참 → 좌우에 여백 */
+    else { fitW = bw; fitH = bw / r; }                    /* 가로가 꽉 참 → 위아래에 여백 */
+    var sx = 1, sy = 1;
+    if (fitW < bw - 1e-6) sx = Math.min(bw / fitW, CUT_FIT_MAX);
+    if (fitH < bh - 1e-6) sy = Math.min(bh / fitH, CUT_FIT_MAX);
+    var cx = x0 + bw / 2;
+    var ay = align === "bottom" ? y0 + bh : y0 + bh / 2;
+    var transform = (sx === 1 && sy === 1) ? "" :
+      "translate(" + f(cx) + " " + f(ay) + ") scale(" + f(sx) + " " + f(sy) + ") translate(" + f(-cx) + " " + f(-ay) + ")";
+    return { sx: sx, sy: sy, transform: transform, fitW: fitW, fitH: fitH };
+  }
+
   function planStrollerTop(cx, cy, cw, ch, compact, opts) {
     opts = opts || {};
     if (opts.item && !opts.vector) {
@@ -1655,13 +1688,17 @@
       var isVertical = cw < ch;
       var rot90 = boxLand !== cutLand;
       var lw0 = rot90 ? ch : cw, lh0 = rot90 ? cw : ch;
+      /* v3.41 — 위에서 보기는 가로·세로 정중앙(xMidYMid) + 최대 1.15배 미세 비율 보정 */
+      var fitTop = cutPhotoFit(cx - lw0 / 2, cy - lh0 / 2, lw0, lh0, cut0.ratio, "center");
       var b = [];
       b.push('<g data-el="plan-stroller" data-stance="' + stance0 + '" data-rotated="' + (rotated0 ? "1" : "0") +
         '" data-cutout="' + cut0.key + '" data-stroller-type="' + cut0.type + '" data-cutout-ratio="' + f(cut0.ratio) + '"' +
         ' data-align="' + (isVertical ? "vertical" : "horizontal") + '" data-rot90="' + (rot90 ? "1" : "0") + '"' +
+        ' data-fit-sx="' + f(fitTop.sx) + '" data-fit-sy="' + f(fitTop.sy) + '"' +
         (rot90 ? ' transform="rotate(90 ' + f(cx) + " " + f(cy) + ')"' : "") + ">");
       b.push('<image href="' + cut0.src + '" x="' + f(cx - lw0 / 2) + '" y="' + f(cy - lh0 / 2) + '" width="' + f(lw0) +
-        '" height="' + f(lh0) + '" preserveAspectRatio="xMidYMid meet" data-el="plan-stroller-photo"/>');
+        '" height="' + f(lh0) + '" preserveAspectRatio="xMidYMid meet" data-el="plan-stroller-photo"' +
+        (fitTop.transform ? ' transform="' + fitTop.transform + '"' : "") + "/>");
       b.push("</g>");
       return b.join("");
     }
@@ -3182,12 +3219,8 @@
     var ph = trunkPhoto(bodyType);
     var cavL = wallT, cavR = wallT + bodyW;
     var phWcm = bodyW / ph.open.w;
-    var phHcm = phWcm * (ph.h / ph.w) * 1.15;   // 세로 배율 클램프(1.14) 여유 포함
     var phLeftCm = cavL - ph.open.x * phWcm;
     var phRightCm = cavL + bodyW + (1 - ph.open.x - ph.open.w) * phWcm;
-    var phTopCm = (ph.open.y + ph.open.h) * phHcm;
-    var phBotCm = (1 - ph.open.y - ph.open.h) * phHcm;
-    yTop = Math.max(yTop, phTopCm + 1.5);
     /* 차체 일러스트가 들어갈 자리 — 고정 축척(Fixed World Scale)
        v3.15: 차종마다 배율을 맞추지 않고, data.js 전 차종 범위로 뽑은 하나의 cm→px 배율
        (worldRefs().rearScale)과 고정 캔버스를 씁니다. 차체는 가로 중앙 + 바닥 기준선에
@@ -3198,8 +3231,8 @@
     var contentR = Math.max(drawW + bst.side, wallT + aw + perm.w + marginCm + 2, phRightCm + 1);
     var contentW = round1(contentR - contentL);
     var PADR = REAR_PAD;
-    var padTpx = compact ? 4 : PADR.t;
-    var padBpx = compact ? 8 : PADR.b;
+    var padTpx = compact ? 2 : PADR.t;
+    var padBpx = compact ? 5 : PADR.b;
     var vw = PADR.l + PADR.r + WF.rearW * WF.rearScale;
     var s = WF.rearScale;
     var availW = vw - PADR.l - PADR.r;
@@ -3208,9 +3241,19 @@
       vw = PADR.l + PADR.r + contentW * s;
       availW = vw - PADR.l - PADR.r;
     }
+    /* v3.41 — 세로 배율 클램프(±14%)를 먼저 적용해 차체 사진의 '실제' 위·아래 끝을 구한 뒤
+       캔버스 높이를 거기에 맞춘다. 예전에는 1.15 가정값(phTopCm)을 써서, 실제 ky 가 더 작은
+       차종은 열린 테일게이트 위로 빈 띠가 30px 가깝게 남았다(도면 위아래 여백 축소). */
+    var kx = (bodyW * s) / (ph.open.w * ph.w);
+    var kyExact = (h * s) / (ph.open.h * ph.h);
+    /* 세로 배율은 가로 대비 ±14%까지만 허용 — 사진 원근과 실측 비율 차이로 차체가
+       찌그러져 보이지 않게 하면서, 개구부 천장·바닥은 cm 좌표에 최대한 붙인다. */
+    var ky = Math.min(kx * 1.14, Math.max(kx * 0.86, kyExact));
+    var phTopPx = (ph.open.y + ph.open.h) * ph.h * ky;   /* 지면(fy(0)) 위로 솟는 사진 높이 px */
+    var phBotPx = ph.h * ky - phTopPx;                   /* 지면 아래 사진 높이 px */
+    yTop = Math.max(yTop, phTopPx / s + 1.5);
     /* 열린 테일게이트와 차체 사진이 올라갈 자리 — 배율은 그대로 두고 캔버스 위·아래만 비운다 */
     var yBase = padTpx + yTop * s;
-    var vh = yBase + Math.max(WF.rearBot, phBotCm) * s + padBpx;
     var originX = PADR.l + (availW - contentW * s) / 2 - contentL * s;
     var padB = 0;
     var bottomPx = padBpx;
@@ -3229,20 +3272,22 @@
        실제 cm 축척의 오버레이(유모차·추가 짐·버퍼·치수선)만 SVG 로 얹는다.
        좌표는 X(cm)=originX+cm·s · fy(v)=yBase−v·s 그대로이고(고정 축척 유지),
        이미지는 '개구부 → (cavL, fy(h), bodyW·s, h·s)'가 되도록 x·y·width·height 를 역산한다. */
-    var kx = (bodyW * s) / (ph.open.w * ph.w);
-    var kyExact = (h * s) / (ph.open.h * ph.h);
-    /* 세로 배율은 가로 대비 ±14%까지만 허용 — 사진 원근과 실측 비율 차이로 차체가
-       찌그러져 보이지 않게 하면서, 개구부 천장·바닥은 cm 좌표에 최대한 붙인다. */
-    var ky = Math.min(kx * 1.14, Math.max(kx * 0.86, kyExact));
     var imgX = X(cavL) - ph.open.x * ph.w * kx;
-    var imgY = fy(0) - (ph.open.y + ph.open.h) * ph.h * ky;
+    var imgY = fy(0) - phTopPx;
     var imgW = ph.w * kx;
     var imgH = ph.h * ky;
+    var photoBot0 = imgY + imgH;
+    /* v3.41 — 아래도 라벨(휠하우스 사이·모델명) 기준선까지만 잡고 바깥 여백을 줄인다.
+       (compact 는 라벨이 없으니 사진 아래 끝까지만) */
+    var dLineY = Math.max(fy(yBot) + 8, photoBot0 + 10);
+    var dTextY = dLineY + 8.5;
+    var footY = dTextY + 10;
+    var vh = compact ? (photoBot0 + padBpx) : (footY + 3 + padBpx);
     /* 차체 사진이 캔버스 밖으로 나가면 캔버스만 넓혀 담는다(cm→px 배율 s 는 불변) */
     var dxL = Math.max(0, PADR.l - imgX);
     var dxR = Math.max(0, imgX + imgW - (vw - PADR.r));
-    var dyT = Math.max(0, PADR.t - imgY);
-    var dyB = Math.max(0, imgY + imgH - (vh - PADR.b));
+    var dyT = Math.max(0, padTpx - imgY);
+    var dyB = Math.max(0, imgY + imgH - (vh - padBpx));
     if (dxL || dxR || dyT || dyB) {
       originX += dxL;
       yBase += dyT;
@@ -3456,17 +3501,28 @@
     var cut = pick.cut;
     var boxLandR = perm.w > perm.h * 1.08;
     var rotR = !!pick.rot;
+    /* v3.41 — 정렬: 눕히기(flat)는 가로·세로 정중앙(xMidYMid)으로 쏠리지 않게,
+       세우기·중간(upright·mid)은 가로 중앙·바닥 밀착(xMidYMax)을 유지한다.
+       컷이 박스보다 좁은 축은 최대 1.15배까지만 넓혀(미세 비율 보정) 빈 띠를 줄인다. */
+    var flatR = stanceR === "flat";
+    var parR = flatR ? "xMidYMid meet" : "xMidYMax meet";
+    var boxCx = X(boxL + perm.w / 2), boxCy = fy(shownH) + (shownH * s) / 2;
     var cutGroupOpen = rotR
-      ? '<g transform="rotate(90 ' + f(X(boxL + perm.w / 2)) + " " + f(fy(perm.h / 2)) + ')">'
+      ? '<g transform="rotate(90 ' + f(boxCx) + " " + f(boxCy) + ')">'
       : "";
     var cutGroupClose = rotR ? "</g>" : "";
-    var cutX = rotR ? X(boxL + perm.w / 2) - (perm.h * s) / 2 : X(boxL);
-    var cutY = rotR ? fy(perm.h / 2) - (perm.w * s) / 2 : fy(perm.h);
+    var cutLocalW = (rotR ? shownH : perm.w) * s;   /* 회전한 로컬 좌표계에서의 이미지 영역 폭·높이 */
+    var cutLocalH = (rotR ? perm.w : shownH) * s;
+    var cutX = boxCx - cutLocalW / 2;
+    var cutY = boxCy - cutLocalH / 2;
+    var fitR = cutPhotoFit(cutX, cutY, cutLocalW, cutLocalH, cut.ratio, flatR ? "center" : "bottom");
     out.push('<g clip-path="url(#' + idClipBox + ')">' + cutGroupOpen +
-      '<image href="' + cut.src + '" x="' + f(cutX) + '" y="' + f(cutY) + '" width="' + f((rotR ? perm.h : perm.w) * s) +
-      '" height="' + f((rotR ? perm.w : perm.h) * s) + '" preserveAspectRatio="xMidYMax meet" opacity="' + (toneKey === "no" ? "0.72" : "1") +
+      '<image href="' + cut.src + '" x="' + f(cutX) + '" y="' + f(cutY) + '" width="' + f(cutLocalW) +
+      '" height="' + f(cutLocalH) + '" preserveAspectRatio="' + parR + '" opacity="' + (toneKey === "no" ? "0.72" : "1") +
       '" data-el="stroller-photo" data-cutout="' + cut.key + '" data-type="' + cut.type + '" data-stance="' + cut.stance +
-      '" data-align="' + (rotR ? "rot90" : (boxLandR ? "horizontal" : "vertical")) + '"/>' + cutGroupClose + "</g>");
+      '" data-align="' + (rotR ? "rot90" : (boxLandR ? "horizontal" : "vertical")) +
+      '" data-fit-sx="' + f(fitR.sx) + '" data-fit-sy="' + f(fitR.sy) + '"' +
+      (fitR.transform ? ' transform="' + fitR.transform + '"' : "") + '/>' + cutGroupClose + "</g>");
     if (!compact && perm.w * s > 44 && shownH * s > 30) {
       /* 흰 캡션 칩 위에 치수를 적어 사진 위에서도 읽히게 */
       var stTxt = fmtNum(perm.w) + " × " + fmtNum(perm.h);
@@ -3574,10 +3630,7 @@
 
     /* 치수·캡션 */
     if (!compact) {
-      /* 폭 치수선은 차체 사진 아래로 내려서 차체와 겹치지 않게 한다 */
-      var dLineY = Math.max(fy(yBot) + 8, photoBot + 10);
-      var dTextY = dLineY + 8.5;
-      var footY = dTextY + 10;
+      /* 폭 치수선은 차체 사진 아래로 내려서 차체와 겹치지 않게 한다 (dLineY·dTextY·footY 는 캔버스 높이 계산 때 이미 구했다) */
       out.push('<path d="M' + f(X(bandL)) + " " + f(dLineY) + "H" + f(X(bandR)) +
         '" stroke="' + DIAG.dim + '" stroke-width="0.7"/>');
       out.push('<path d="M' + f(X(bandL)) + " " + f(dLineY - 2) + "v4M" + f(X(bandR)) + " " + f(dLineY - 2) +
@@ -5775,13 +5828,17 @@
       '<div class="stroller__top">' +
         '<div class="stroller__ident">' +
           '<span class="stroller__mark stroller__mark--' + meta.cls + '">' + typeIcon(s.type) + "</span>" +
-          '<div><span class="stroller__brand">' + escapeHtml(s.brand) + " · " + escapeHtml(s.type) + "</span>" +
-            '<h3 class="stroller__name">' + escapeHtml(s.model) + "</h3></div>" +
+          '<div class="stroller__identtext"><span class="stroller__brand">' + escapeHtml(s.brand) + " · " + escapeHtml(s.type) + "</span>" +
+            '<h3 class="stroller__name">' + escapeHtml(s.model) + "</h3>" +
+            /* v3.41 — 보조 배지(기내 반입·국내 단종·판매처 품절)는 왼쪽 메타(제목 아래)로 옮겼다.
+               오른쪽 열에는 적재 판정 배지(+ 판정 보조 문구)와 + 비교 버튼만 남긴다. */
+            (badges ? '<div class="stroller__tags">' + badges + "</div>" : "") +
+          "</div>" +
         "</div>" +
         '<div class="stroller__badges"><span class="verdict verdict--' + meta.cls + '"' +
           (meta.note ? ' title="' + escAttr(meta.note) + '"' : "") + '>' + meta.text + "</span>" +
           (meta.note ? '<span class="verdict-note">' + escAttr(meta.note) + "</span>" : "") +
-          badges + ((hero && !opts.hideFlag) ? "" : compareButtonHTML(s)) + "</div>" +
+          ((hero && !opts.hideFlag) ? "" : compareButtonHTML(s)) + "</div>" +
       "</div>" +
       (comment ? '<p class="comment">' + escapeHtml(comment) + "</p>" : "") +
       figureHTML(trunk, s, fit, { compact: !hero, carrier: showCarrier ? row.carrier : null, cargos: showCargos, pose: state.pose, rotated: state.rotated, view: state.view }) +
@@ -7280,6 +7337,10 @@
     strollerTypeKey: strollerTypeKey,
     strollerCutout: strollerCutout,
     stanceOf: stanceOf,
+    CUT_FIT_MAX: CUT_FIT_MAX,
+    CUT_FILL_ALPHA: CUT_FILL_ALPHA,
+    DIAG_TONE: DIAG_TONE,
+    cutPhotoFit: cutPhotoFit,
     PLAN_CUT_BY_STANCE: PLAN_CUT_BY_STANCE,
     planStrollerTop: planStrollerTop,
     planStrollerTopVector: planStrollerTopVector,
