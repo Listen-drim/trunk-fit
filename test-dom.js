@@ -1002,17 +1002,17 @@ setTimeout(() => {
     check("브랜드명 검색", qsa(".stroller .stroller__brand").length > 0 &&
       qsa(".stroller .stroller__brand").every((n) => /스토케/.test(n.textContent)),
       qsa(".stroller .stroller__brand").map((n) => n.textContent).join(","));
-    /* v3.19 제보 모델(누나 익싸 스위브) — 모델명·별칭 검색과 검색형 쿠팡 버튼 */
+    /* v3.19 제보 모델(누나 익싸 스위브) — 모델명·별칭 검색과 쿠팡 버튼(2026-12-18 상품 상세 딥링크로 교체) */
     typeStroller("익싸");
     check("검색 '익싸' → 익싸 스위브 카드", qsa(".stroller").length === 1 &&
       /익싸 스위브/.test(qsa(".stroller .stroller__name")[0].textContent),
       qsa(".stroller .stroller__name").map((n) => n.textContent).join(","));
     check("익싸 스위브 카드는 판매 중으로 표시", qsa(".stroller[data-avail=\"on\"]").length === 1,
       qsa(".stroller").map((c) => c.dataset.id + ":" + c.dataset.avail).join(","));
-    check("익싸 스위브 쿠팡 버튼은 검색 링크·최저가 약속 없음", (() => {
+    check("익싸 스위브 쿠팡 버튼은 파트너스 상품 딥링크", (() => {
       const a = doc.querySelector(".stroller .btn--coupang");
-      return !!a && a.tagName === "A" && /coupang\.com\/np\/search\?q=/.test(a.getAttribute("href") || "") &&
-        /쿠팡에서 검색하기/.test(a.textContent) && !/최저가/.test(a.textContent);
+      return !!a && a.tagName === "A" && /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(a.getAttribute("href") || "") &&
+        /쿠팡 최저가 보기/.test(a.textContent) && a.getAttribute("target") === "_blank";
     })(), (doc.querySelector(".stroller .btn--coupang") || {}).outerHTML);
     typeStroller("뉴나");
     check("별칭 '뉴나' 검색 → 누나 4종", qsa(".stroller").length === 4,

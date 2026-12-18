@@ -1094,7 +1094,9 @@ const STROLLERS = [
     price: 2340000,
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "부가부 폭스5 유모차",
+    /* 2026-12-18 전수 점검: 쿠팡 상품 8620914605(부가부 폭스 5 리뉴 세트, 2,176,200원)는 현재 일시품절 → 판매 재개 시 상품 상세 링크로 교체 예정. 지금은 검색 딥링크 유지. */
     coupangUrl: "https://link.coupang.com/a/jxFs8VOrZY",
+    coupangUrlType: "search",
     note: "일체형 폴딩 45×60×90cm(공식). 두 조각 분리 시 89×53×34cm.",
     source: { label: "부가부 공식", url: "https://www.bugaboo.com/kr-ko/%EC%8A%A4%ED%8A%B8%EB%A1%A4%EB%9F%AC/%EB%B6%80%EA%B0%80%EB%B6%80-%ED%8F%AD%EC%8A%A4-5/" }
   },
@@ -1110,6 +1112,7 @@ const STROLLERS = [
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "부가부 드래곤플라이 플러스 유모차",
     coupangUrl: "https://link.coupang.com/a/jxFJ8fMIgK",
+    coupangUrlType: "search",
     note: "시트 포함 일체형 폴딩 36×52×90cm(공식).",
     source: { label: "부가부 공식", url: "https://www.bugaboo.com/kr-ko/%EC%8A%A4%ED%8A%B8%EB%A1%A4%EB%9F%AC/bugaboo-dragonfly-plus-2-in-1/bugaboo-dragonfly-plus-2-in-1-stroller-black-base-heritage-black-fabrics-misty-white-sun-canopy-PV008022.html" }
   },
@@ -1125,7 +1128,9 @@ const STROLLERS = [
     priceNote: "오픈마켓 최저가(2026-12-17, 정가 950,000)",
     priceSource: { label: "SSG.COM 버터플라이2", url: "https://www.ssg.com/item/itemView.ssg?itemId=1000528552877" },
     keyword: "부가부 버터플라이2 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxFK0lHMlw",
+    coupangUrl: "https://link.coupang.com/a/jzpvsgSHmu",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8866644605, 부가부 버터플라이 2). */
+    coupangUrlType: "product",
     note: "IATA 기내 규격(공식 표기). 항공사별 정책 확인 필요.",
     source: { label: "부가부 공식", url: "https://www.bugaboo.com/kr-ko/%EC%8A%A4%ED%8A%B8%EB%A1%A4%EB%9F%AC/bugaboo-butterfly/" }
   },
@@ -1141,7 +1146,9 @@ const STROLLERS = [
     priceNote: "판매처 최저가(2026-12-17)",
     priceSource: { label: "SSG.COM 요요3 프리미엄", url: "https://www.ssg.com/item/itemView.ssg?itemId=1000616061361&itemSsgCollectYn=N&salestrNo=6005&siteNo=6004" },
     keyword: "스토케 요요3 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxFMEDWP00",
+    coupangUrl: "https://link.coupang.com/a/jzpw4V7GEK",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 9562874133, 스토케 요요3 6+ 세트). */
+    coupangUrlType: "product",
     note: "폴딩 52×44×18cm(공식). 기내 반입 크기로 안내.",
     source: { label: "스토케 공식 FAQ", url: "https://www.stokke.com/KOR/ko-kr/customer-service/faq.html?category=faq-yoyo" }
   },
@@ -1157,7 +1164,9 @@ const STROLLERS = [
     priceNote: "쿠팡 최저가(2026-12-14, 정가 1,920,000)",
     priceSource: { label: "베베노니 쿠팡 가격(2026-12-14)", url: "https://bebenoni.com/p/stokke-xplory-x/" },
     keyword: "스토케 익스플로리 X 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxFOqhxax2",
+    coupangUrl: "https://link.coupang.com/a/jzpyvW8l9o",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8373475948, 스토케 익스플로리 X). */
+    coupangUrlType: "product",
     note: "접이 105×56×48cm. 시트를 분리해야 접히는 2분할 방식.",
     source: { label: "Rebuggy(제조사 수치 정리)", url: "https://www.rebuggy.co.uk/buggies/stokke/xplory-x" }
   },
@@ -1172,7 +1181,9 @@ const STROLLERS = [
     price: 548000,
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "리안 솔로 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxFPbWOeBg",
+    coupangUrl: "https://link.coupang.com/a/jzo0WlJmrA",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8665909787, 리안 솔로 2025). */
+    coupangUrlType: "product",
     note: "W62×D59×H92cm(제조사 고시).",
     source: { label: "리안/판매처 고시", url: "https://www.ssg.com/item/itemView.ssg?itemId=1000646052976" }
   },
@@ -1188,6 +1199,7 @@ const STROLLERS = [
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "리안 그램플러스 유모차",
     coupangUrl: "https://link.coupang.com/a/jxFPQxLGxM",
+    coupangUrlType: "search",
     note: "W51×D32×H59cm(제조사 고시). 기내 반입형.",
     source: { label: "리안/판매처 고시", url: "https://item.gmarket.co.kr/Item?goodsCode=2106891036" }
   },
@@ -1203,6 +1215,7 @@ const STROLLERS = [
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "잉글레시나 앱티카 유모차",
     coupangUrl: "https://link.coupang.com/a/jxFQEu8kjk",
+    coupangUrlType: "search",
     note: "접이 51.5×87×42cm(가×세×깊, 공식). 유형 표기는 절충형/디럭스 혼재.",
     source: { label: "잉글레시나 공식", url: "https://www.inglesina.com/ko-kr/products/aptica-stroller" }
   },
@@ -1217,7 +1230,9 @@ const STROLLERS = [
     price: 638000,
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "잉글레시나 퀴드3 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxFRAs1TKC",
+    coupangUrl: "https://link.coupang.com/a/jzpBy87mxw",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 9502491686, 잉글레시나 퀴드3). */
+    coupangUrlType: "product",
     note: "접이 46.5×59×19cm(공식). 기내 반입 크기.",
     source: { label: "잉글레시나 공식", url: "https://www.inglesina.kr/product-details/quid-practicality/" }
   },
@@ -1234,6 +1249,7 @@ const STROLLERS = [
     priceSource: { label: "에그 공식몰 에그3(오트밀)", url: "https://www.eggstroller.co.kr/goods/view?no=78" },
     keyword: "에그3 유모차",
     coupangUrl: "https://link.coupang.com/a/jxFR4KAYJo",
+    coupangUrlType: "search",
     note: "샤시+시트 분리 접이. 샤시(바퀴 포함) 접이 71×59×32cm, 시트는 별도.",
     source: { label: "에그 공식 브로슈어", url: "https://tonykealys.com/products/egg-3-stroller-carbonite" }
   },
@@ -1248,7 +1264,9 @@ const STROLLERS = [
     price: 738600,
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "줄즈 에어2 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxFSDWzvBk",
+    coupangUrl: "https://link.coupang.com/a/jzpC7LPyI8",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8938386261, 줄즈 에어2). */
+    coupangUrlType: "product",
     note: "L53×W44×H23.5cm(공식). IATA 기내 규격.",
     source: { label: "줄즈 공식", url: "https://www.joolz.com/uk/en/blue-pushchair/320205.html" }
   },
@@ -1263,7 +1281,9 @@ const STROLLERS = [
     price: 1200000,
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "줄즈 허브2 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxFS6jvdSK",
+    coupangUrl: "https://link.coupang.com/a/jzpEQGw0zs",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8595922721, 줄즈 허브2). */
+    coupangUrlType: "product",
     note: "시트 장착 폴딩 L29.2×W52.5×H66.5cm(공식).",
     source: { label: "줄즈 공식", url: "https://www.pramworld.co.uk/joolz-hub2-pushchair-sandy-taupe/" }
   },
@@ -1279,6 +1299,7 @@ const STROLLERS = [
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "싸이벡스 프리암 유모차",
     coupangUrl: "https://link.coupang.com/a/jxFTL4N8pg",
+    coupangUrlType: "search",
     note: "접이 31.5×51.5×85cm(길이×너비×높이, 공식).",
     source: { label: "싸이벡스 공식", url: "https://www.cybex-shop.co.kr/goods/goods_view.php?goodsNo=1000000013" }
   },
@@ -1295,6 +1316,7 @@ const STROLLERS = [
     priceSource: { label: "싸이벡스 공식몰 코야", url: "https://www.cybex-shop.co.kr/goods/goods_view.php?goodsNo=1000000454" },
     keyword: "싸이벡스 코야 유모차",
     coupangUrl: "https://link.coupang.com/a/jxFUtmlR7c",
+    coupangUrlType: "search",
     note: "접이 44×18×52cm(공식). 기내 반입 크기. 공식몰 현행 판매 제품은 코야2.0.",
     source: { label: "싸이벡스 공식", url: "https://www.cybex-shop.co.kr/goods/goods_view.php?goodsNo=1000000013" }
   },
@@ -1310,6 +1332,7 @@ const STROLLERS = [
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "싸이벡스 리베르 유모차",
     coupangUrl: "https://link.coupang.com/a/jxFU5AN3lY",
+    coupangUrlType: "search",
     note: "접이 32×20×48cm(공식, L×W×H). 생후 6개월부터.",
     source: { label: "싸이벡스 국내 공식", url: "https://mommymommy.co.kr/liber-stroller/" }
   },
@@ -1326,7 +1349,9 @@ const STROLLERS = [
     priceSource: { label: "더타이밍 쿠팡 가격 추적", url: "https://thetiming.kr/p/1345/" },
     keyword: "누나 믹스 넥스트 유모차",
     aliases: ["뉴나", "nuna", "믹스 넥스트"],
-    coupangUrl: "https://link.coupang.com/a/jxFVz5WeGa",
+    coupangUrl: "https://link.coupang.com/a/jzpGpxPK8G",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8668999681, 누나 믹스 넥스트). */
+    coupangUrlType: "product",
     note: "폴딩 L76×W60×H42cm(공식).",
     source: { label: "누나 공식", url: "https://nunababy.com/kr/mixx-next-magnetic-buckle" }
   },
@@ -1342,7 +1367,9 @@ const STROLLERS = [
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "누나 트래블 LX 유모차",
     aliases: ["뉴나", "nuna", "트래블", "trvl"],
-    coupangUrl: "https://link.coupang.com/a/jxFWfJpP0S",
+    coupangUrl: "https://link.coupang.com/a/jzpHRbyFdA",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 9609487314, 누나 트래블 LX). */
+    coupangUrlType: "product",
     note: "폴딩 L34×W52×H71cm(공식). 기내 규격은 아님(게이트 체크).",
     source: { label: "누나 공식", url: "https://nunababy.com/kr/trvl-lx-pushchair-bmw-collection" }
   },
@@ -1360,6 +1387,7 @@ const STROLLERS = [
     priceNote: "오픈마켓 확인",
     keyword: "실버크로스 제트 유모차",
     coupangUrl: "https://link.coupang.com/a/jxFWSxYIFw",
+    coupangUrlType: "search",
     note: "폴딩 55×30×18cm. 2019년 단종, 국내 병행 판매.",
     source: { label: "John Lewis/Strollberry 사양", url: "https://strollberry.com/strollers/silver-cross-jet/" }
   },
@@ -1374,7 +1402,9 @@ const STROLLERS = [
     price: 1380000,
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "오이스터4 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxFXwgi2y4",
+    coupangUrl: "https://link.coupang.com/a/jzpJFukKrc",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8746960111, 오이스터4). */
+    coupangUrlType: "product",
     note: "폴딩 570×370×700mm(공식).",
     source: { label: "오이스터 공식", url: "https://www.oysterstroller.co.kr/" }
   },
@@ -1389,7 +1419,9 @@ const STROLLERS = [
     price: 598000,
     priceNote: "판매처 최저가(2026-12-16)",
     keyword: "조이 피니티 시그니처 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxFX2sVvuS",
+    coupangUrl: "https://link.coupang.com/a/jzpLcNxJnw",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8850705397, 조이 피니티 시그니처). */
+    coupangUrlType: "product",
     note: "접이 L43×W63×H68cm(공식).",
     source: { label: "조이 코리아/아기용품비교", url: "https://www.babyproducts-compare.co.kr/stroller/joie-finiti-signature" }
   },
@@ -1404,7 +1436,9 @@ const STROLLERS = [
     price: 790000,
     priceNote: "공식몰 판매가(2026-10-08)",
     keyword: "맥시코시 옥스포드 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxFYICQjts",
+    coupangUrl: "https://link.coupang.com/a/jzpMI4wG5I",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8579706309, 맥시코시 옥스포드). */
+    coupangUrlType: "product",
     note: "접이 높이 30.6×너비 58×길이 68cm(공식).",
     source: { label: "맥시코시 공식", url: "https://www.kids-world.com/ko-kr/maxicosi-stroller-oxford-twillic-green-p-441554.html" }
   },
@@ -1423,6 +1457,7 @@ const STROLLERS = [
     priceSource: { label: "로우차트 쿠팡 가격 추적", url: "https://www.lowchart.com/5109671417-7093308164" },
     keyword: "부가부 비6 유모차",
     coupangUrl: "https://link.coupang.com/a/jxI93B8CEC",
+    coupangUrlType: "search",
     note: "2분할 컴팩트 접이 76×47×34cm(공식). 일체형 자립 접이는 90×47×36cm라 높이가 90cm가 됩니다.",
     source: { label: "부가부 공식 사양 비교", url: "https://www.bugaboo.com/kr-ko/%EC%8A%A4%ED%8A%B8%EB%A1%A4%EB%9F%AC-%EB%B9%84%EA%B5%90%ED%95%98%EA%B8%B0/bugaboo-bee-6-seat-stroller-PM003005" }
   },
@@ -1438,7 +1473,9 @@ const STROLLERS = [
     priceNote: "공식 직영몰 판매가(2026-12-17, 정가 1,190,000)",
     priceSource: { label: "끄레델몰 일렉타", url: "https://www.crederemall.co.kr/goods/goods_view.php?goodsNo=3235" },
     keyword: "잉글레시나 일렉타 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxJbveF0hw",
+    coupangUrl: "https://link.coupang.com/a/jzpPV5BFme",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 9183169750, 잉글레시나 일렉타). */
+    coupangUrlType: "product",
     note: "접이 50×80×32cm(가×세×깊이, 공식). 같은 브랜드 앱티카보다 작게 접힙니다.",
     source: { label: "잉글레시나 공식", url: "https://www.inglesina.kr/product-details/electa-stroller/" }
   },
@@ -1454,7 +1491,9 @@ const STROLLERS = [
     priceNote: "줄즈 코리아 판매가(2026-12-17, 소비자가 1,580,000)",
     priceSource: { label: "줄즈 코리아 데이5", url: "https://joolz.co.kr/product/%EC%A4%84%EC%A6%88-joolz-%EB%8D%B0%EC%9D%B45-%EC%84%B8%EB%AF%B8-%EB%94%94%EB%9F%AD%EC%8A%A4%ED%98%95-%EC%9C%A0%EB%AA%A8%EC%B0%A8-%EC%8A%A4%ED%8E%98%EC%9D%B4%EC%8A%A4-%EB%B8%94%EB%9E%99/318/category/45/display/1/" },
     keyword: "줄즈 데이5 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxJcn74tQ4",
+    coupangUrl: "https://link.coupang.com/a/jzpRmNBc8y",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 7940046972, 줄즈 데이5). */
+    coupangUrlType: "product",
     note: "시트 장착 접이 L83×W60×H46cm(공식). 시트를 분리하면 66.5×60×34cm.",
     source: { label: "줄즈 공식 사양", url: "https://www.joolz.com/global/en/strollers/540002.html" }
   },
@@ -1471,6 +1510,7 @@ const STROLLERS = [
     priceSource: { label: "SSG 멜리오 카본 4.0", url: "https://www.ssg.com/item/itemView.ssg?itemId=1000551301530" },
     keyword: "싸이벡스 멜리오 카본 유모차",
     coupangUrl: "https://link.coupang.com/a/jxJdDzYlH4",
+    coupangUrlType: "search",
     note: "폴딩 L740×W490×H290mm(제조사 고시). 길이 74cm라 기내 반입 규격(55cm)은 아닙니다.",
     source: { label: "싸이벡스·SSG 상품 고시", url: "https://www.ssg.com/item/itemView.ssg?itemId=1000551301530" }
   },
@@ -1488,6 +1528,7 @@ const STROLLERS = [
     priceNote: "다나와 기준(2026-12-17)",
     keyword: "해밀턴 X1 플러스 유모차",
     coupangUrl: "https://link.coupang.com/a/jxJe4kuJK8",
+    coupangUrlType: "search",
     note: "접이 28×45×57cm(공식 X1 Plus × DTD 기준). 매직폴드 한 손 접이·접은 채 자립.",
     source: { label: "해밀턴 공식 사양 (도담 정리)", url: "https://dodam.soundedfun.dev/hamilton/x1/" }
   },
@@ -1503,7 +1544,9 @@ const STROLLERS = [
     priceNote: "공식몰 판매가(2026-12-17, 정가 568,000)",
     priceSource: { label: "와이업 공식몰 지니에스3", url: "https://www.yupbaby.co.kr/goods/goods_view.php?goodsNo=1000001506" },
     keyword: "와이업 지니에스3 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxJf4aaQV2",
+    coupangUrl: "https://link.coupang.com/a/jzpSVOL7LM",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 9627653503, 와이업 지니에스3). */
+    coupangUrlType: "product",
     note: "접이 420×250×580mm(공식). 기내 반입형·셀프스탠딩·신생아부터 22kg.",
     source: { label: "와이업 공식몰", url: "https://www.yupbaby.co.kr/goods/goods_view.php?goodsNo=1000001506" }
   },
@@ -1520,6 +1563,7 @@ const STROLLERS = [
     priceSource: { label: "무신사 클릭2.0", url: "https://www.musinsa.com/products/5108023" },
     keyword: "실버크로스 클릭2.0 유모차",
     coupangUrl: "https://link.coupang.com/a/jxJi6Z3Ppc",
+    coupangUrlType: "search",
     note: "접이 L54×W46.5×H25cm(공식 Clic 2). 한 손 접이·접은 채 자립. 기내 반입 규격은 아닙니다.",
     source: { label: "실버크로스 공식 사양 (도담 정리)", url: "https://dodam.soundedfun.dev/silvercross/%ED%81%B4%EB%A6%AD/" }
   },
@@ -1535,7 +1579,9 @@ const STROLLERS = [
     priceNote: "공식몰 최저가(2026-12-16, 정가 448,000)",
     priceSource: { label: "아기용품비교 리안 네스트 컴팩트", url: "https://www.babyproducts-compare.co.kr/stroller/ryan-nest-compact" },
     keyword: "리안 네스트 컴팩트 유모차",
-    coupangUrl: "https://link.coupang.com/a/jxJkhqBY9Q",
+    coupangUrl: "https://link.coupang.com/a/jzpUw7IfqS",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8485434081, 리안 네스트 컴팩트). */
+    coupangUrlType: "product",
     note: "접이 570×400×600mm(제조사 공표). 신생아~3세, 저가 절충형 중 가벼운 축.",
     source: { label: "아기용품비교(제조사 공표)", url: "https://www.babyproducts-compare.co.kr/stroller/ryan-nest-compact" }
   },
@@ -1916,9 +1962,10 @@ const STROLLERS = [
     priceSource: { label: "뉴나 네이버 브랜드스토어", url: "https://m.brand.naver.com/nuna/products/13779913971" },
     keyword: "뉴나 익싸 스위브 유모차",
     aliases: ["누나", "뉴나", "nuna", "ixxa", "ixxa swiv", "스위브"],
-    /* 쿠팡 파트너스 2026-12-18: 파트너스 상품 검색이 모든 검색어에 0건을 돌려주는 장애 상태라 딥링크를 발급하지 못했습니다.
-       파트너스 검색이 복구되면 상품 상세(또는 모델 검색 간편) 링크로 교체합니다. 그전까지는 일반 쿠팡 검색 URL로 연결. */
-    coupangUrlType: "search",
+    /* 2026-12-18 쿠팡 링크 전수 점검: 쿠팡 판매 상품 '뉴나 스위브 절충형 유모차'(productId 9511989382)의 상품 상세 딥링크.
+       (파트너스 상품 검색 장애 중이라 간편 링크 만들기로 발급. 기존 일반 검색 URL은 검색 장애 대비 폴백으로 남겨 둠.) */
+    coupangUrl: "https://link.coupang.com/a/jzpXtY4NFI",
+    coupangUrlType: "product",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%89%B4%EB%82%98%20%EC%9D%B5%EC%8B%B8%20%EC%8A%A4%EC%9C%84%EB%B8%8C%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 42.5×54×74cm(공식). 무게 6.6kg(이너시트·안전가드 제외, 총중량 약 7.56kg). 4바퀴 360° 횡이동·양대면 초경량 절충형.",
     source: { label: "뉴나 공식(Nuna)", url: "https://nunababy.com/tw/ixxaswiv" },

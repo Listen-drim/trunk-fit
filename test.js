@@ -249,11 +249,12 @@ if (ixxa) {
   check("익싸 스위브 검색어에 브랜드 두 표기 모두 대응", ixxa.keyword.includes("뉴나") && /익싸|ixxa/i.test(ixxa.keyword), ixxa.keyword);
   check("익싸 스위브는 판매 중 모델", STF.isBuyable(ixxa));
   check("익싸 스위브 부가 설명(횡이동·양대면)", /360/.test(ixxa.note) && /양대면/.test(ixxa.note), ixxa.note);
-  eq("익싸 스위브 링크는 검색형", ixxa.coupangUrlType, "search");
-  check("익싸 스위브 파트너스 딥링크는 미발급(검색 장애)", !ixxa.coupangUrl);
-  check("익싸 스위브 검색 URL 형식", /^https:\/\/www\.coupang\.com\/np\/search\?q=[^\s]+$/.test(ixxa.coupangSearchUrl || ""), ixxa.coupangSearchUrl);
-  check("익싸 스위브 CTA는 '최저가'를 약속하지 않음",
-    /쿠팡에서 검색하기/.test(STF.coupangButtonHTML(ixxa)) && !/최저가/.test(STF.coupangButtonHTML(ixxa)),
+  eq("익싸 스위브 링크는 상품 상세형", ixxa.coupangUrlType, "product");
+  check("익싸 스위브 파트너스 상품 딥링크 발급(2026-12-18 전수 점검)",
+    /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(ixxa.coupangUrl || ""), ixxa.coupangUrl);
+  check("익싸 스위브 검색 URL 형식(폴백)", /^https:\/\/www\.coupang\.com\/np\/search\?q=[^\s]+$/.test(ixxa.coupangSearchUrl || ""), ixxa.coupangSearchUrl);
+  check("익싸 스위브 CTA는 '쿠팡 최저가 보기'",
+    /쿠팡 최저가 보기/.test(STF.coupangButtonHTML(ixxa)) && /href="https:\/\/link\.coupang\.com\/a\//.test(STF.coupangButtonHTML(ixxa)),
     STF.coupangButtonHTML(ixxa));
   check("익싸 스위브 id 중복 없음", DATA.strollers.filter((s) => s.id === "nuna-ixxa-swiv").length === 1);
 }
@@ -1315,11 +1316,33 @@ newSearchStrollers.forEach((s) => {
   check("검색 링크 형식: " + s.id, COUPANG_SEARCH_RE.test(s.coupangSearchUrl || ""), s.coupangSearchUrl);
   if (s.coupangSearchUrl) searchUrls.push(s.coupangSearchUrl);
 });
-check("쿠팡 파트너스 딥링크 32종(기존 29 + 신규 3)", couponUrls.length === 32, couponUrls.length + "개");
-/* 검색 링크만 있는 모델 = 단종·품절 19종 + 판매 중 검색 전용(익싸 스위브) */
+check("쿠팡 파트너스 딥링크 33종(2026-12-18 익싸 스위브 추가)", couponUrls.length === 33, couponUrls.length + "개");
+/* 검색 링크만 있는 모델 = 파트너스 딥링크가 없는 구형 단종 19종 */
 const discontinuedSearch = newSearchStrollers.filter((s) => STF.purchaseState(s) !== "on");
-check("딥링크 없는 구형 19종은 검색 링크 보유", searchUrls.length === 20 && discontinuedSearch.length === 19,
+check("딥링크 없는 구형 19종은 검색 링크 보유", searchUrls.length === 19 && discontinuedSearch.length === 19,
   searchUrls.length + "/" + discontinuedSearch.length);
+/* ---------- 7.5-1. 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크 vs 검색형 ---------- */
+const PRODUCT_LINK_TOKENS = {
+  "bugaboo-butterfly2": "jzpvsgSHmu", "stokke-yoyo3": "jzpw4V7GEK", "stokke-xploryx": "jzpyvW8l9o",
+  "ryan-solo": "jzo0WlJmrA", "inglesina-quid3": "jzpBy87mxw", "joolz-aer2": "jzpC7LPyI8",
+  "joolz-hub2": "jzpEQGw0zs", "nuna-mixx-next": "jzpGpxPK8G", "nuna-trvl-lx": "jzpHRbyFdA",
+  "oyster4": "jzpJFukKrc", "joie-finiti": "jzpLcNxJnw", "maxicosi-oxford": "jzpMI4wG5I",
+  "inglesina-electa": "jzpPV5BFme", "joolz-day5": "jzpRmNBc8y", "whyup-genie-s3": "jzpSVOL7LM",
+  "ryan-nest-compact": "jzpUw7IfqS", "nuna-triv-next": "jx2rz8sw3g", "nuna-ixxa-swiv": "jzpXtY4NFI"
+};
+const productTyped = DATA.strollers.filter((s) => s.coupangUrlType === "product");
+check("상품 상세 딥링크 18종(coupangUrlType: product)", productTyped.length === 18, productTyped.length + "개");
+check("상품 상세 딥링크 토큰 18종 일치", Object.keys(PRODUCT_LINK_TOKENS).every((id) =>
+  st(id) && st(id).coupangUrl === "https://link.coupang.com/a/" + PRODUCT_LINK_TOKENS[id] && st(id).coupangUrlType === "product"),
+  Object.keys(PRODUCT_LINK_TOKENS).filter((id) => !st(id) || st(id).coupangUrl !== "https://link.coupang.com/a/" + PRODUCT_LINK_TOKENS[id]).join(","));
+const searchTyped = DATA.strollers.filter((s) => s.coupangUrlType === "search");
+check("검색형 파트너스 링크 15종(coupangUrlType: search)", searchTyped.length === 15 && searchTyped.every((s) => /^https:\/\/link\.coupang\.com\/a\//.test(s.coupangUrl || "")), searchTyped.length + "개");
+check("coupangUrl 있는 33종은 모두 product/search 타입 지정", DATA.strollers.filter((s) => s.coupangUrl).every((s) => s.coupangUrlType === "product" || s.coupangUrlType === "search"));
+check("익싸 스위브·트리브 넥스트는 상품 상세 버튼", ["nuna-ixxa-swiv", "nuna-triv-next"].every((id) => /쿠팡 최저가 보기/.test(STF.coupangButtonHTML(st(id)))));
+check("폭스 5 리뉴는 일시품절 확인 후 검색형 유지", (() => {
+  const s = st("bugaboo-fox5");
+  return s.coupangUrlType === "search" && s.coupangUrl === "https://link.coupang.com/a/jxFs8VOrZY";
+})(), JSON.stringify({ t: st("bugaboo-fox5").coupangUrlType, u: st("bugaboo-fox5").coupangUrl }));
 check("신규 3종(오이스터 미니 플러스·조이 팩트·누나 트리브 넥스트) 파트너스 딥링크",
   ["oyster-mini-plus", "joie-pact", "nuna-triv-next"].every((id) => /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(st(id).coupangUrl || "")),
   ["oyster-mini-plus", "joie-pact", "nuna-triv-next"].map((id) => st(id).coupangUrl).join(","));
