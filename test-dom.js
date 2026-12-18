@@ -957,6 +957,25 @@ setTimeout(() => {
     sel.dispatchEvent(new win.Event("change", { bubbles: true }));
     check("시트 모드 없는 차종은 칩 없음", qsa("#car-info .chip--seat").length === 0 && !doc.querySelector("#car-info .seatmode"));
 
+    /* ---------- v3.29 커버 아래 높이 → 개구부·천장 높이 교정 ---------- */
+    const pick = (id) => { sel.value = id; sel.dispatchEvent(new win.Event("change", { bubbles: true })); };
+    pick("hyundai-santafe-dm");
+    check("v3.29 싼타페 DM 카드 높이 74.3cm(커버 아래 41 아님)", dimVals() === "112/100/74.3", dimVals());
+    check("v3.29 싼타페 DM 요약 줄도 74.3cm", /112 × 100 × 74\.3/.test(subTxt()), subTxt());
+    pick("vw-tiguan-mk2");
+    check("v3.29 티구안 2세대 천장까지 76cm", dimVals() === "101/79/76", dimVals());
+    pick("audi-q2");
+    check("v3.29 Q2 내측 최대 75cm", dimVals() === "100/74/75", dimVals());
+    pick("volvo-xc90-2");
+    check("v3.29 XC90 3열 폴딩 113/127/80.1", dimVals() === "113/127/80.1", dimVals());
+    click(qsa("#car-info .chip--seat")[1]);
+    check("v3.29 XC90 3열 세움도 높이 80.1cm", dimVals() === "113/58/80.1", dimVals());
+    pick("honda-crv-4");
+    check("v3.29 CR-V 4세대 개구부 실효 83.8cm", dimVals() === "97/91/83.8", dimVals());
+    pick("kia-sportage-sl");
+    check("v3.29 스포티지 R 세우기 판정이 살아남(높이 68.1cm)", /68\.1/.test(dimVals()) &&
+      !/높이 [\d.]+cm 부족/.test((qsa(".card")[0] || {}).textContent || ""), dimVals());
+
     /* ---------- 차종 검색 ↔ 선택칸 동기화 ---------- */
     const search = $("car-search");
     const typeSearch = (v) => {

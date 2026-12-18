@@ -577,7 +577,7 @@ const CARS = [
     openingW: null, openingH: 30,
     volumeL: null,
     quality: "measured",
-    note: "XM3 실측. 입구 쪽 가장 낮은 높이가 30cm라 세워 넣기가 어렵습니다. 2열 폴딩 시 159cm, 2단 적재함 15cm.",
+    note: "XM3 실측 — 적재함 높이 62cm(개구부 기준, 내측 천장 실측 없음). 입구 쪽 가장 낮은 높이가 30cm라 세워 넣기가 어렵습니다. 2열 폴딩 시 159cm, 2단 적재함 15cm.",
     source: { label: "마이라이드 실측 · XM3", url: "https://myride.tistory.com/733" }
   },
   {
@@ -731,11 +731,11 @@ const CARS = [
     brand: "폭스바겐",
     name: "티구안 (3세대)",
     segment: "준중형 SUV",
-    w: 101, d: 102, h: 61,
+    w: 101, d: 102, h: 70,
     openingW: 92, openingH: 70,
     volumeL: 530,
     quality: "mixed",
-    note: "km77 실측(휠하우스 사이 101cm·깊이 84~102cm·커버 아래 높이 45~61cm)과 ADAC 실측 개구부 92×70cm를 합쳤습니다. 천장까지 높이는 원문에 없어 커버 아래 최대값을 썼습니다.",
+    note: "km77 실측(휠하우스 사이 101cm·깊이 84~102cm·커버 아래 45~61cm)과 ADAC 실측 개구부 92×70cm를 합쳤습니다. 천장까지 높이는 원문에 없어 개구부 높이 70cm를 보수적인 실효 높이로 썼습니다(다른 독일 실측은 개구부 76cm).",
     source: { label: "km77·ADAC 실측 · Volkswagen Tiguan (2024~)", url: "https://www.km77.com/coches/volkswagen/tiguan/2024/estandar/mediciones-propias/detalle" }
   },
   {
@@ -767,11 +767,11 @@ const CARS = [
     brand: "렉서스",
     name: "NX (AZ20)",
     segment: "중형 SUV",
-    w: 102, d: 87, h: 42,
+    w: 102, d: 87, h: 64,
     openingW: 102, openingH: 64,
     volumeL: null,
     quality: "mixed",
-    note: "km77 자체 실측(휠하우스 사이 102cm·깊이 87cm·적재 커버 아래 높이 42cm). 개구부 102×64cm는 ADAC 실측 — 커버를 들어내면 천장까지 더 높게 쌓을 수 있습니다.",
+    note: "km77 자체 실측(휠하우스 사이 102cm·깊이 87cm — 적재 커버 아래 42cm, 천장까지는 미측정). 개구부 102×64cm는 ADAC 실측이며, 실측 개구부 높이 64cm를 보수적인 실효 높이로 썼습니다.",
     source: { label: "km77 실측 · Lexus NX (AZ20)", url: "https://www.km77.com/coches/lexus/nx/2022/estandar/mediciones-propias/detalle" }
   },
 
@@ -833,7 +833,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "르노 캡처(2020년식) 실측. 2열 시트 슬라이딩 범위 15cm, 2열 폴딩 시 깊이 130cm, 하단 트레이 깊이 18cm.",
+    note: "르노 캡처(2020년식) 실측 — 적재함 높이 63cm(개구부 기준). RiDC 실측 개구부 93.3×81.8cm(적재 턱 19.5cm → 실효 62.3cm)와 1cm 안에서 일치합니다. 2열 시트 슬라이딩 범위 15cm, 2열 폴딩 시 깊이 130cm, 하단 트레이 깊이 18cm.",
     source: { label: "마이라이드 실측 · 르노 캡처", url: "https://myride.tistory.com/816" }
   },
   {
@@ -865,11 +865,11 @@ const CARS = [
     brand: "아우디",
     name: "Q2 (더뉴Q2)",
     segment: "소형 SUV",
-    w: 100, d: 74, h: 42,
+    w: 100, d: 74, h: 75,
     openingW: 94.5, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "더뉴 Q2 실측. 높이 42cm는 상단 트레이 기준(하단 트레이를 내리면 67.5cm, 내측 최대 75cm). 입구 너비는 하단 94.5cm·상단 99cm. 2열 폴딩 시 깊이 137cm.",
+    note: "더뉴 Q2 실측 — 높이 75cm는 내측 가장 높은 공간 기준(하단 트레이 상단 위치). 상단 트레이를 끼우면 42cm, 하단 트레이를 내리면 67.5cm. 입구 너비는 하단 94.5cm·상단 99cm. 2열 폴딩 시 깊이 137cm.",
     source: { label: "마이라이드 실측 · 아우디 더뉴Q2", url: "https://myride.tistory.com/1932" }
   },
   {
@@ -889,11 +889,11 @@ const CARS = [
     brand: "현대",
     name: "아이오닉 (1세대)",
     segment: "준중형 해치백",
-    w: 100, d: 93, h: 51,
+    w: 100, d: 93, h: 76,
     openingW: 91, openingH: 85,
     volumeL: null,
     quality: "measured",
-    note: "km77 자체 실측(일렉트릭 시험차). 트레이 아래 높이 51cm, 천장까지는 76cm. 개구부 91×85cm. 2열 폴딩 시 158~181cm.",
+    note: "km77 자체 실측(일렉트릭 시험차). 천장까지 높이 76cm(트레이 아래는 51cm), 개구부 91×85cm. 2열 폴딩 시 158~181cm.",
     source: { label: "km77 실측 · Hyundai IONIQ (2016)", url: "https://www.km77.com/coches/hyundai/ioniq/2016/estandar/mediciones-propias/detalle" }
   },
   {
@@ -901,11 +901,11 @@ const CARS = [
     brand: "현대",
     name: "투싼 ix (LM)",
     segment: "준중형 SUV",
-    w: 101, d: 87, h: 43,
+    w: 101, d: 87, h: 74.5,
     openingW: 98, openingH: 74.5,
     volumeL: null,
-    quality: "mixed",
-    note: "km77 자체 실측(휠하우스 사이 101cm·깊이 87cm·커버 아래 높이 43cm) + RiDC 실측 개구부 98×74.5cm. 2열 폴딩 시 164.5cm. 국내명 투싼 ix(2세대).",
+    quality: "measured",
+    note: "km77 자체 실측(휠하우스 사이 101cm·깊이 87cm) + RiDC 실측 개구부 98×74.5cm. km77은 커버 아래 43cm만 재고 천장까지는 재지 않아, 실측 개구부 높이 74.5cm를 보수적인 실효 높이로 썼습니다. 2열 폴딩 시 164.5cm. 국내명 투싼 ix(2세대).",
     source: { label: "km77 실측 · Hyundai ix35 (2010)", url: "https://www.km77.com/coches/hyundai/ix35/2010/estandar/tecno/mediciones-propias/detalle" }
   },
   {
@@ -913,11 +913,11 @@ const CARS = [
     brand: "기아",
     name: "스포티지 R (SL)",
     segment: "준중형 SUV",
-    w: 107, d: 89, h: 52,
+    w: 107, d: 89, h: 68.1,
     openingW: 103.9, openingH: 68.1,
     volumeL: null,
-    quality: "mixed",
-    note: "km77 자체 실측(휠하우스 사이 107cm·깊이 89~104cm·높이 52cm) + RiDC 실측 개구부 103.9×68.1cm. 2열 폴딩 시 159cm. 국내명 스포티지 R(3세대).",
+    quality: "measured",
+    note: "km77 자체 실측(휠하우스 사이 107cm·깊이 89~104cm) + RiDC 실측 개구부 103.9×68.1cm. km77은 커버 아래 52cm만 재고 천장까지는 재지 않아, 실측 개구부 높이 68.1cm를 보수적인 실효 높이로 썼습니다. 2열 폴딩 시 159cm. 국내명 스포티지 R(3세대).",
     source: { label: "km77 실측 · KIA Sportage (2010)", url: "https://www.km77.com/coches/kia/sportage/2010/estandar/mediciones-propias/detalle" }
   },
   {
@@ -925,11 +925,11 @@ const CARS = [
     brand: "현대",
     name: "싼타페 (DM)",
     segment: "중형 SUV",
-    w: 112, d: 100, h: 41,
+    w: 112, d: 100, h: 74.3,
     openingW: 107.8, openingH: 74.3,
     volumeL: null,
-    quality: "mixed",
-    note: "km77 자체 실측(112cm·100cm·높이 41cm) + RiDC 개구부 107.8×74.3cm. 2열 폴딩 시 183.4cm. 3세대 싼타페(5인승 기준)이며 3열 사양은 깊이가 더 짧습니다.",
+    quality: "measured",
+    note: "km77 자체 실측(휠하우스 사이 112cm·깊이 100cm) + RiDC 실측 개구부 107.8×74.3cm. km77은 커버 아래 41cm만 재고 천장까지는 재지 않아, 실측 개구부 높이 74.3cm를 보수적인 실효 높이로 썼습니다(커버를 들어내면 내측은 이보다 높음). 2열 폴딩 시 183.4cm. 3세대 싼타페(5인승 기준)이며 3열 사양은 깊이가 더 짧습니다.",
     source: { label: "km77 실측 · Hyundai Santa Fe (2013)", url: "https://www.km77.com/coches/hyundai/santa-fe/2013/estandar/mediciones-propias/detalle" }
   },
   {
@@ -953,7 +953,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "partial",
-    note: "km77 자체 실측(휠하우스 사이 103cm·깊이 72cm·트레이 아래 높이 55cm). 개구부 치수는 확인하지 못해 판정에서 제외했습니다. 2세대 i30(GD) 기준.",
+    note: "km77 자체 실측(휠하우스 사이 103cm·깊이 72cm·트레이 아래 55cm, 천장까지는 미측정) + RiDC 실측 개구부 102.4×72cm(적재 턱 15.7cm → 실효 56.3cm). 해치백이라 파슬 아래 값과 개구부 실효값이 사실상 같아 55cm를 유지합니다. 2세대 i30(GD) 기준.",
     source: { label: "km77 실측 · Hyundai i30 5도어 (2015)", url: "https://www.km77.com/coches/hyundai/i30/2015/5-puertas/mediciones-propias/detalle" }
   },
   {
@@ -961,11 +961,11 @@ const CARS = [
     brand: "기아",
     name: "스팅어",
     segment: "중형 해치백",
-    w: 91, d: 101, h: 37,
+    w: 91, d: 101, h: 63,
     openingW: 90, openingH: 87,
     volumeL: null,
     quality: "measured",
-    note: "km77 자체 실측. 휠하우스 사이 91cm(최대 130cm)·깊이 101~102cm·트레이 아래 높이 37cm(천장까지 63cm). 개구부 90×87cm. 2열 폴딩 시 176cm.",
+    note: "km77 자체 실측. 휠하우스 사이 91cm(최대 130cm)·깊이 101~102cm·천장까지 63cm(트레이 아래는 37~40cm). 개구부 90×87cm. 2열 폴딩 시 176cm.",
     source: { label: "km77 실측 · KIA Stinger (2018)", url: "https://www.km77.com/coches/kia/stinger/2018/estandar/mediciones-propias/detalle" }
   },
   {
@@ -985,11 +985,11 @@ const CARS = [
     brand: "폭스바겐",
     name: "티구안 (2세대)",
     segment: "준중형 SUV",
-    w: 101, d: 79, h: 47,
+    w: 101, d: 79, h: 76,
     openingW: 95, openingH: 85,
     volumeL: null,
     quality: "measured",
-    note: "km77 자체 실측(휠하우스 사이 101cm·깊이 79~84cm·트레이 아래 47cm, 천장까지 최대 92cm). 개구부 95×85cm. 2열 폴딩 시 158~183cm. 2세대(2016) 기준.",
+    note: "km77 자체 실측(휠하우스 사이 101cm·깊이 79~84cm). 천장까지 높이는 92cm(바닥 하단 위치)와 76cm(바닥 상단 위치)로 나뉘어, 기본(상단) 위치 76cm를 썼습니다. 트레이 아래는 47~61cm, 개구부 95×85cm. 2열 폴딩 시 158~183cm. 2세대(2016) 기준.",
     source: { label: "km77 실측 · Volkswagen Tiguan (2016)", url: "https://www.km77.com/coches/volkswagen/tiguan/2016/estandar/mediciones-propias/detalle" }
   },
   {
@@ -997,11 +997,11 @@ const CARS = [
     brand: "볼보",
     name: "V60 (1세대)",
     segment: "중형 왜건",
-    w: 103, d: 108, h: 38,
+    w: 103, d: 108, h: 66,
     openingW: null, openingH: null,
     volumeL: null,
-    quality: "partial",
-    note: "km77 자체 실측(휠하우스 사이 103cm·깊이 108cm·트레이 아래 38cm). 개구부 치수는 원문에 없습니다. 1세대 V60(2011) 기준.",
+    quality: "measured",
+    note: "km77 자체 실측(휠하우스 사이 103cm·깊이 108cm, 트레이 아래 38cm·천장 미측정) + RiDC 실측 개구부 105×66cm(적재 턱 0). 실측 개구부 높이 66cm를 보수적인 실효 높이로 썼습니다. 1세대 V60(2011) 기준.",
     source: { label: "km77 실측 · Volvo V60 (2011)", url: "https://www.km77.com/coches/volvo/v60/2011/estandar/mediciones-propias/detalle" }
   },
   {
@@ -1009,14 +1009,14 @@ const CARS = [
     brand: "볼보",
     name: "XC90 (2세대)",
     segment: "대형 SUV",
-    w: 113, d: 127, h: 44,
+    w: 113, d: 127, h: 80.1,
     openingW: null, openingH: null,
     volumeL: null,
-    quality: "partial",
-    note: "km77 자체 실측(휠하우스 사이 113cm·트레이 아래 높이 44cm). 3열 폴딩 시 깊이 127cm, 3열 세움 시 58cm. 2열까지 폴딩하면 204.5cm(RiDC).",
+    quality: "measured",
+    note: "km77 자체 실측(휠하우스 사이 113cm, 트레이 아래 44cm·천장 미측정) + RiDC 실측 개구부 116×80.1cm(적재 턱 0). 실측 개구부 높이 80.1cm를 보수적인 실효 높이로 썼습니다. 3열 폴딩 시 깊이 127cm, 3열 세움 시 58cm. 2열까지 폴딩하면 204.5cm(RiDC).",
     seatModes: [
-      { id: "row3-fold", label: "3열 폴딩", w: 113, d: 127, h: 44, note: "3열 시트를 접은 5인승 상태 — 유모차 적재 기본 구성. 2열 등받이까지 127cm." },
-      { id: "row3-up", label: "3열 세움", w: 113, d: 58, h: 44, note: "3열에 사람이 타는 7인승 상태. 3열 뒤 트렁크 깊이가 58cm로 줄어듭니다." },
+      { id: "row3-fold", label: "3열 폴딩", w: 113, d: 127, h: 80.1, note: "3열 시트를 접은 5인승 상태 — 유모차 적재 기본 구성. 2열 등받이까지 127cm." },
+      { id: "row3-up", label: "3열 세움", w: 113, d: 58, h: 80.1, note: "3열에 사람이 타는 7인승 상태. 3열 뒤 트렁크 깊이가 58cm로 줄어듭니다." },
     ],
     source: { label: "km77 실측 · Volvo XC90 (2015)", url: "https://www.km77.com/coches/volvo/xc90/2015/estandar/mediciones-propias/detalle" }
   },
@@ -1037,11 +1037,11 @@ const CARS = [
     brand: "혼다",
     name: "CR-V (4세대)",
     segment: "준중형 SUV",
-    w: 97, d: 91, h: 54,
+    w: 97, d: 91, h: 83.8,
     openingW: null, openingH: null,
     volumeL: null,
-    quality: "partial",
-    note: "km77 자체 실측(휠하우스 사이 97cm·깊이 91cm·트레이 아래 높이 54cm). 개구부 치수는 원문에 없습니다. 4세대 CR-V(2013) 기준.",
+    quality: "measured",
+    note: "km77 자체 실측(휠하우스 사이 97cm·깊이 91cm, 트레이 아래 54cm·천장 미측정) + RiDC 실측 개구부 107.8×91cm(적재 턱 7.2cm). 턱 높이를 뺀 83.8cm를 실효 높이로 썼습니다. 4세대 CR-V(2013) 기준.",
     source: { label: "km77 실측 · Honda CR-V (2013)", url: "https://www.km77.com/coches/honda/cr-v/2013/estandar/mediciones-propias/detalle" }
   },
   {

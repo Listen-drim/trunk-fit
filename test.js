@@ -207,8 +207,8 @@ check("2차 차종 출처는 마이라이드·km77 실측", CARS_2.every((id) =>
   CARS_2.filter((id) => !/^https:\/\/(myride\.tistory\.com\/\d+|www\.km77\.com\/coches\/.+\/mediciones-propias\/detalle)$/.test(car(id).source.url)).map((id) => id + ":" + car(id).source.url).join(","));
 eq("코나 1세대 실측 101 × 70 × 70", [car("kona-1").w, car("kona-1").d, car("kona-1").h].join("/"), "101/70/70");
 eq("투싼 ix(ix35) 개구부 98 × 74.5", [car("hyundai-ix35").openingW, car("hyundai-ix35").openingH].join("/"), "98/74.5");
-eq("스포티지 R 실측 107 × 89 × 52", [car("kia-sportage-sl").w, car("kia-sportage-sl").d, car("kia-sportage-sl").h].join("/"), "107/89/52");
-eq("싼타페 DM 실측 112 × 100 × 41", [car("hyundai-santafe-dm").w, car("hyundai-santafe-dm").d, car("hyundai-santafe-dm").h].join("/"), "112/100/41");
+eq("스포티지 R 실측 107 × 89 × 68.1", [car("kia-sportage-sl").w, car("kia-sportage-sl").d, car("kia-sportage-sl").h].join("/"), "107/89/68.1");
+eq("싼타페 DM 실측 112 × 100 × 74.3", [car("hyundai-santafe-dm").w, car("hyundai-santafe-dm").d, car("hyundai-santafe-dm").h].join("/"), "112/100/74.3");
 eq("K5 2세대 실측 109 × 113 × 54", [car("kia-k5-jf").w, car("kia-k5-jf").d, car("kia-k5-jf").h].join("/"), "109/113/54");
 eq("티구안 2세대 개구부 95 × 85", [car("vw-tiguan-mk2").openingW, car("vw-tiguan-mk2").openingH].join("/"), "95/85");
 eq("XC90 2세대 시트 모드 2개", STF.seatModesOf(car("volvo-xc90-2")).length, 2);
@@ -383,7 +383,7 @@ console.log("== 치수 감사 정정 ==");
 eq("투싼 NX4 개구부 104 × 66", [car("tucson-nx4").openingW, car("tucson-nx4").openingH].join("/"), "104/66");
 check("투싼 NX4 note 에 TL 수치 혼입 없음", /104×66/.test(car("tucson-nx4").note) &&
   /3세대 투싼\(TL\)/.test(car("tucson-nx4").note), car("tucson-nx4").note);
-check("NX 내부 높이 42 · 개구부 64", car("lexus-nx-az20").h === 42 && car("lexus-nx-az20").openingH === 64,
+check("NX 내부 높이 64 · 개구부 64", car("lexus-nx-az20").h === 64 && car("lexus-nx-az20").openingH === 64,
   car("lexus-nx-az20").h + "/" + car("lexus-nx-az20").openingH);
 check("캐러·EV6 출처 URL 인코딩 정상", ["carnival-ka4", "ev6"].every((id) =>
   car(id).source.url.includes("%ED%8A%B8%EB%A0%81%ED%81%AC") && !car(id).source.url.includes("%EB%9F%81")),
@@ -3219,7 +3219,7 @@ console.log("\n== v3.28 탑뷰 적재 불가 사유 스탬프 ==");
       if (pc3.includes("plan-reason")) noCompact++;
     });
   });
-  check("v3.28 적재 불가 조합 전수(252개)에 스탬프가 정확히 1쌍", noCount > 200 && noPairBad === 0, noCount + "개 / 실패 " + noPairBad);
+  check("v3.28 적재 불가 조합 전수(" + noCount + "개)에 스탬프가 정확히 1쌍", noCount > 150 && noPairBad === 0, noCount + "개 / 실패 " + noPairBad);
   check("v3.28 전 조합 스탬프 배경 폭·높이·여백이 글자를 감싼다", noWidthBad === 0, noWidthBad + "개 실패");
   check("v3.28 전 조합 스탬프가 도면 캔버스 밖으로 나가지 않는다", noBoxOut === 0, noBoxOut + "개 실패");
   check("v3.28 전 조합 스탬프 문구 형식(폭/깊이/높이 + cm 부족)", noTextBad === 0 && axisSeen["높이"] > 0 && axisSeen["깊이"] > 0 && axisSeen["폭"] > 0,
