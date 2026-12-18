@@ -864,10 +864,6 @@
       freeRects.push({ x: 0, y: 0, w: round2(trunk.w), d: frontD, zone: "front" });
     }
 
-    var placed = [];
-    var unplaced = [];
-    var stackCount = 0;
-
     function betterFloor(a, b) {
       if (!b) return true;
       if (a.zoneRank !== b.zoneRank) return a.zoneRank < b.zoneRank;      // 유모차 옆(side) 우선
@@ -886,7 +882,14 @@
       return a.supportIdx < b.supportIdx;
     }
 
-    ordered.forEach(function (inst, idx) {
+    /** 한 순서(order)로 탐색·적재한 결과 — freeRects 를 새로 복사해 독립적으로 계산한다 */
+    function packOrder(order) {
+      var rects = freeRects.map(function (r) { return { x: r.x, y: r.y, w: r.w, d: r.d, zone: r.zone }; });
+      var placed = [];
+      var unplaced = [];
+      var stackCount = 0;
+
+      order.forEach(function (inst, idx) {
       var box = inst.box;
       var dims = [box.w, box.d, box.h];
       var meta = inst.meta;
@@ -895,8 +898,8 @@
       var bestRectIdx = -1;
 
       /* (A) 바닥(z=0) 우선 탐색 */
-      for (var ri = 0; ri < freeRects.length; ri++) {
-        var R = freeRects[ri];
+      for (var ri = 0; ri < rects.length; ri++) {
+        var R = rects[ri];
         for (var pi = 0; pi < PERM_INDEX.length; pi++) {
           var p = PERM_INDEX[pi];
           var fw = dims[p[0]], fd = dims[p[1]], fh = dims[p[2]];
@@ -927,7 +930,7 @@
           tier: 0, support: null, hasTop: false
         });
         placed.push(item0);
-        freeRects = subtractUsedRect(freeRects, { x: item0.x, y: item0.y, w: best.fw, d: best.fd });
+        rects = subtractUsedRect(rects, { x: item0.x, y: item0.y, w: best.fw, d: best.fd });
         return;
       }
 
@@ -981,8 +984,8 @@
           if (!bestDef || sh < bestDef.raw - 1e-9) bestDef = { raw: sh, deficit: round1(sh), axis: axis };
         }
       }
-      for (var fi = 0; fi < freeRects.length; fi++) {
-        considerDef(freeRects[fi].w, freeRects[fi].d, trunk.h);
+      for (var fi = 0; fi < rects.length; fi++) {
+        considerDef(rects[fi].w, rects[fi].d, trunk.h);
       }
       for (var sj = 0; sj < placed.length; sj++) {
         var SP = placed[sj];
@@ -1002,17 +1005,34 @@
         uid: uid, deficit: deficit, deficitAxis: deficitAxis,
         reason: deficit != null && deficitAxis ? (AXIS_KO[deficitAxis] + " " + fmtNum(deficit) + "cm 부족") : "공간 부족"
       }));
-    });
+      });
 
+      return {
+        items: placed,
+        unplaced: unplaced,
+        total: totalN,
+        placedCount: placed.length,
+        stackCount: stackCount
+      };
+    }
+
+    /* 기본은 부피 내림차순. 일부가 못 들어가면 작은 것부터의 역순도 한 번 시도해
+       더 많이 들어가는 쪽을 고른다 — 큰 짐 하나가 앞 공간을 차지해 작은 짐 2개가 밀리는
+       비단조(3개 적재 → 큰 짐 추가 시 2개 적재)를 막기 위해서다. */
+    var packed = packOrder(ordered);
+    if (packed.unplaced.length && totalN > 1) {
+      var alt = packOrder(ordered.slice().reverse());
+      if (alt.placedCount > packed.placedCount) packed = alt;
+    }
     return {
-      status: unplaced.length ? "no" : "fit",
-      items: placed,
-      unplaced: unplaced,
+      status: packed.unplaced.length ? "no" : "fit",
+      items: packed.items,
+      unplaced: packed.unplaced,
       total: totalN,
-      placedCount: placed.length,
-      stackCount: stackCount,
-      hasStack: stackCount > 0,
-      maxTier: stackCount > 0 ? 1 : 0
+      placedCount: packed.placedCount,
+      stackCount: packed.stackCount,
+      hasStack: packed.stackCount > 0,
+      maxTier: packed.stackCount > 0 ? 1 : 0
     };
   }
 

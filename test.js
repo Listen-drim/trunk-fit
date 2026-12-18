@@ -3273,6 +3273,10 @@ check("v3.31 적층 지지면은 유모차·웨건이 아니다", svR2.items.fil
   const sup = svR2.items.find((x) => x.uid === i.support);
   return sup && sup.cargoId !== "wagon";
 }));
+const svR4 = STF.evaluateCargos(svT2, svF2.perm, [{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }, { id: "carry24", qty: 1 }], 2.5);
+check("v3.31 큰 짐 추가로 적재 수가 줄지 않음(역순 후보 포함): 4개 중 3개", svR4.status === "no" &&
+  svR4.placedCount === 3 && svR4.unplaced.length === 1 && svR4.unplaced[0].cargoId === "carry24" &&
+  svR4.unplaced[0].deficit > 0, JSON.stringify({ p: svR4.placedCount, u: svR4.unplaced.map((x) => x.cargoId) }));
 
 const avT2 = { w: 105, d: 100, h: 55, openingW: null, openingH: null, segment: "준중형 세단" };
 const avF2 = STF.evaluateFit(avT2, st("oyster4"));
