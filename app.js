@@ -1563,7 +1563,8 @@
     van: { src: "assets/trunk-van.webp", w: 866, h: 997, open: { x: 0.1595, y: 0.2899, w: 0.6882, h: 0.4725 } },
     kei: { src: "assets/trunk-kei.webp", w: 731, h: 986, open: { x: 0.1155, y: 0.3048, w: 0.7424, h: 0.4081 } }
   };
-  /* 적재물 컷아웃 — 접은 유모차(뒤에서·정면) · 하드캐리어 · 기저귀 가방 · 접이식 웨건 */
+  /* 적재물 컷아웃 — 하드캐리어 · 기저귀 가방 · 접이식 웨건.
+     유모차는 v3.22부터 STROLLER_CUTOUT(타입별 9종)을 쓰므로 stroller/strollerFront 는 옛 경로(미사용)입니다. */
   var ITEM_PHOTO = {
     stroller: "assets/stroller-rear.webp",
     strollerFront: "assets/stroller-front.webp",
