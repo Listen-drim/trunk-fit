@@ -1618,6 +1618,58 @@ setTimeout(() => {
       check("PNG 카드 하단에 점선 범례(시트·바퀴 여유)", /점선=시트·바퀴 여유\(\+(3|5)cm\)/.test(cardText), cardText.slice(-240));
       click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry20"));
 
+      /* ---------- v3.22 유모차 타입별 실사 컷아웃 (화면) ---------- */
+      {
+        const nine = /assets\/stroller-(deluxe|mid|compact)-(front|side|flat)\.webp/;
+        const planImg = doc.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-photo"]');
+        const planGroup = doc.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
+        check("위에서 보기: 실사 컷아웃 <image> 가 있다", !!planImg && nine.test(planImg.getAttribute("href") || ""),
+          planImg && planImg.getAttribute("href"));
+        check("위에서 보기: 컷 종류·타입·자세를 데이터로 남긴다", !!planGroup &&
+          /^(flat|front|side)$/.test(planGroup.getAttribute("data-cutout") || "") &&
+          /^(deluxe|mid|compact)$/.test(planGroup.getAttribute("data-stroller-type") || "") &&
+          /^(flat|mid|upright)$/.test(planGroup.getAttribute("data-stance") || ""),
+          planGroup && [planGroup.getAttribute("data-cutout"), planGroup.getAttribute("data-stroller-type"),
+            planGroup.getAttribute("data-stance")].join("/"));
+        check("위에서 보기: 컷 경로 타입 = 그룹 타입", !!planImg && !!planGroup &&
+          (planImg.getAttribute("href") || "").includes("-" + planGroup.getAttribute("data-stroller-type") + "-"));
+        check("위에서 보기: 배치 박스·버퍼·치수 칩 그대로", !!doc.querySelector('.diag-slide[data-slide="top"] [data-box="plan-stroller"]') &&
+          !!doc.querySelector('.diag-slide[data-slide="top"] [data-el="real-buffer"]') &&
+          !!doc.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-dims"]'));
+        const rearImg = doc.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+        check("뒤에서 보기: 타입별 실사 컷 + 늘리지 않음(meet)", !!rearImg && nine.test(rearImg.getAttribute("href") || "") &&
+          rearImg.getAttribute("preserveAspectRatio") === "xMidYMax meet" &&
+          /^(deluxe|mid|compact)$/.test(rearImg.getAttribute("data-type") || ""),
+          rearImg && [rearImg.getAttribute("href"), rearImg.getAttribute("preserveAspectRatio")].join(" / "));
+
+        /* 공유 카드용 인라인 — fetch 를 흉내 내 모든 assets/stroller-* 가 data URI 로 바뀐다 */
+        const planSvg = doc.querySelector('.diag-slide[data-slide="top"] .diag-panel__plan svg');
+        const rearSvg = doc.querySelector('.diag-slide[data-slide="rear"] svg[data-view="rear"]');
+        if (planSvg && rearSvg && typeof win.STF.svgWithInlineAssets === "function") {
+          const origFetch = win.fetch;
+          win.fetch = () => Promise.resolve({
+            ok: true,
+            blob: () => Promise.resolve(new win.Blob([new Uint8Array([82, 73, 70, 70])], { type: "image/webp" }))
+          });
+          try {
+            const before = (planSvg.outerHTML.match(/href="assets\/stroller-/g) || []).length +
+              (rearSvg.outerHTML.match(/href="assets\/stroller-/g) || []).length;
+            const inlinedPlan = await win.STF.svgWithInlineAssets(planSvg.outerHTML);
+            const inlinedRear = await win.STF.svgWithInlineAssets(rearSvg.outerHTML);
+            const left = (inlinedPlan.match(/href="assets\//g) || []).length + (inlinedRear.match(/href="assets\//g) || []).length;
+            const dataUris = (inlinedPlan.match(/href="data:/g) || []).length + (inlinedRear.match(/href="data:/g) || []).length;
+            check("공유 카드: 새 컷아웃이 모두 data URI 로 인라인된다", before >= 2 && left === 0 && dataUris >= before,
+              before + "개 중 남은 외부 " + left + " · data URI " + dataUris);
+          } catch (e) {
+            check("공유 카드: 새 컷아웃이 모두 data URI 로 인라인된다", false, String(e && e.message || e));
+          } finally {
+            if (origFetch === undefined) delete win.fetch; else win.fetch = origFetch;
+          }
+        } else {
+          check("공유 카드: 새 컷아웃이 모두 data URI 로 인라인된다", false, "도면 SVG 또는 인라인 함수 없음");
+        }
+      }
+
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
         failures.forEach((f) => console.log("  - " + f));
