@@ -642,7 +642,7 @@ v3.22에서 실사 컷아웃을 넣은 직후 사용자가 스크린샷을 짚�
 - **② 검색 별칭**: `data.js` 차종에 `aliases: ["랭클러", "wrangler", "jeep", "언리미티드", "루비콘", "사하라", "4도어", "JL"]`을 넣고, `app.js` `renderCarOptions()` 차종 검색 문자열에 `c.aliases`를 포함했습니다(제보 표기 **`랭클러`** · 영문 **`jeep`/`wrangler`** · 트림 **`루비콘`** 모두 자동 선택).
 - **③ 2도어 제외**: 2도어 JL은 오너 실측(뒷좌석 제거 96×101·높이 100 등)은 있으나 2열 세운 상태의 3변·개구부 실측이 신뢰할 수준으로 확인되지 않아 넣지 않았습니다(추정 금지).
 - **④ 표기·검증**: `index.html` 배지 `차 116종 · 유모차 62종`, `README.md` 3-1 표·파일 표·테스트 개수 갱신. `node test.js` **3,281개**(+23) · `node test-dom.js` **709개**(+10) 전부 통과 — 랭글러 실측·개구부·출처·note 근거(롤바/천장 구분)·별칭·`suvM`·탑뷰 `3hr`·요요3/폭스5 여유·익스플로리 X 불가(폭 3cm 부족)·62종 도면 NaN 0, DOM 실화면 딥링크 `?car=jeep-wrangler-jl` 102/90/90.2 · 카드 · 공식 제원 출처 링크 · 목록 행 · 배지 · 검색 별칭 4종.
-- **⑤ 배포·라이브 확인**: (배포 후 기재)
+- **⑤ 배포·라이브 확인**: GitHub `Listen-drim/trunk-fit` `main` 커밋 **`8ef4386`**(작성자 `Listen-drim <Listen-drim@users.noreply.github.com>`) · GitHub Pages 빌드 완료 · 라이브(`https://listen-drim.github.io/trunk-fit/`) md5 일치 — index.html `990fc744` · app.js `0304787a` · data.js `c40c3f9a` · styles.css `a5e06bbf`(불변) · test.js `17ab75be` · test-dom.js `b7a5572d`. 라이브 390×844 캡처 2장(페이지 에러 0 · 가로 넘침 없음 `docScrollW 390` · 로컬 캡처와 **2장 모두 바이트 동일**) — `browser/v347-live-01-jeep-yoyo3.png`(지프 랭글러 JL 4도어 + 스토케 요요3 뒤에서 보기: 차종 102×90×90.2 · 휠하우스 102cm · 높이 90.2cm · 배지 `차 116종 · 유모차 62종` · md5 `a22c5bc3`), `v347-live-02-jeep-fox5-top.png`(부가부 폭스5 위에서 보기: 깊이 90cm · 바닥 폭 102cm · 박스 90×60 · md5 `155036bf`), 계측 `browser/v347-live-report.json`(로컬 `v347-local-*.png` · `browser/v347-local-report.json`). 미니앱 `9cbac994-3a97-4941-b5d6-4762dacaac24` `tools/sync-mini-app.sh` 후 `mini-app update` 성공 — **42개 파일** 업로드·저장 바이트 검증 통과(기존과 같은 `network_blocked`·`clipboard_blocked` 경고 2건).
 
 ---
 
