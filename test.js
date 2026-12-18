@@ -888,7 +888,7 @@ check("프레임 종류 판정", STF.frameKindFor("경차 SUV") === "kei" && STF
 
 /* ---------- 6-c-2. 차체 타입 5종 배경 일러스트 ---------- */
 console.log("== 차체 타입 일러스트 ==");
-check("차급 → 차체 타입 5종 분류",
+check("차급 → 차체 타입 6종 분류",
   STF.bodyTypeFor({ segment: "준중형 SUV" }) === "suvS" &&
   STF.bodyTypeFor({ segment: "소형 SUV" }) === "suvS" &&
   STF.bodyTypeFor({ segment: "중형 SUV" }) === "suvM" &&
@@ -897,8 +897,9 @@ check("차급 → 차체 타입 5종 분류",
   STF.bodyTypeFor({ segment: "경차" }) === "kei" &&
   STF.bodyTypeFor({ segment: "경차 SUV" }) === "kei" &&
   STF.bodyTypeFor({ segment: "중형 세단 (EV)" }) === "sedan" &&
-  STF.bodyTypeFor({ segment: "준중형 해치백" }) === "sedan",
-  ["준중형 SUV", "MPV", "경차", "중형 세단 (EV)"].map((x) => STF.bodyTypeFor({ segment: x })).join(","));
+  STF.bodyTypeFor({ segment: "준중형 해치백" }) === "hatch" &&
+  STF.bodyTypeFor({ segment: "중형 왜건" }) === "hatch",
+  ["준중형 SUV", "MPV", "경차", "중형 세단 (EV)", "준중형 해치백", "중형 왜건"].map((x) => STF.bodyTypeFor({ segment: x })).join(","));
 check("차급이 없으면 트렁크 높이로 추정",
   STF.bodyTypeFor({ w: 100, h: 52 }) === "sedan" && STF.bodyTypeFor({ w: 100, h: 78 }) === "suvM" &&
   STF.bodyTypeFor({ w: 120, h: 108 }) === "van" && STF.bodyTypeFor({}) === "suvM");
@@ -1008,8 +1009,7 @@ console.log("\n== 스튜디오 라이트 일러스트 ==");
   check("뒤에서 보기: 차체는 AI 일러스트(테일게이트·램프 포함)",
     /<image href="assets\/trunk-[a-zA-Z]+\.webp"/.test(rear) && rear.includes('data-el="body-photo"'));
   check("5가지 차체 타입 모두 자기 사진을 쓴다",
-    ["sedan", "suvS", "suvM", "van", "kei"].every((k) => btSvg[k].includes('href="assets/trunk-' + k + '.webp"')));
-  check("뒤에서 보기: 개구부 기준선 + 그라운드 섀도", rear.includes('data-el="cavity"') && rear.includes('data-el="ground-shadow"'));
+    ["sedan", "suvS", "suvM", "van", "kei"].every((k) => btSvg[k].includes('href="assets/trunk-' + k + '.webp"')));  check("뒤에서 보기: 개구부 기준선 + 그라운드 섀도", rear.includes('data-el="cavity"') && rear.includes('data-el="ground-shadow"'));
   check("뒤에서 보기: 유모차는 타입별 실사 컷아웃", /href="assets\/stroller-(deluxe|mid|compact)-(front|side|flat)\.webp"/.test(rear) &&
     rear.includes('data-el="stroller-photo"'));
   check("뒤에서 보기: 캐리어 손잡이·바퀴 달린 하드캐리어", /data-el="carrier"[^>]*data-cargo-id="carry20"/.test(rear));
@@ -4907,6 +4907,104 @@ console.log("\n== v3.47 지프 랭글러 4도어(JL) 실측 추가 ==");
     if (!rp || !pp || /NaN|undefined|null/.test(rp + pp)) jwBad++;
   });
   eq("v3.47 랭글러 × 유모차 62종 도면 NaN/undefined 없음", jwBad, 0);
+}
+
+/* ---------- 12. v3.48 해치백·왜건 전용 트렁크 이미지(trunk-hatch.webp) ---------- */
+console.log("\n== v3.48 해치백·왜건 전용 트렁크 이미지 ==");
+{
+  const HATCH_IDS = ["aveo-hatch", "vw-golf8", "hyundai-ioniq", "hyundai-i30-gd", "kia-stinger", "volvo-v60-1", "mini-clubman"];
+  eq("v3.48 해치백·왜건 차급 차종 = 7종(아베오·골프·아이오닉·i30·스팅어·V60·클럽맨)",
+    DATA.cars.filter((c) => /해치백|왜건/.test(String(c.segment))).map((c) => c.id).sort().join(","),
+    HATCH_IDS.slice().sort().join(","));
+  HATCH_IDS.forEach((id) => eq("v3.48 " + id + " 차체 타입 = hatch", STF.bodyTypeFor(car(id)), "hatch"));
+  check("v3.48 bodyTypeFor 우선순위 — 경차·MPV·SUV가 해치백·왜건보다 먼저, 세단은 그대로",
+    STF.bodyTypeFor({ segment: "경차 해치백" }) === "kei" &&
+    STF.bodyTypeFor({ segment: "MPV 해치백" }) === "van" &&
+    STF.bodyTypeFor({ segment: "중형 SUV" }) === "suvM" &&
+    STF.bodyTypeFor({ segment: "준중형 해치백" }) === "hatch" &&
+    STF.bodyTypeFor({ segment: "중형 왜건" }) === "hatch" &&
+    STF.bodyTypeFor({ segment: "중형 세단 (EV)" }) === "sedan");
+  check("v3.48 frameKindFor 해치백·왜건 = hatch (기존 차급 불변)",
+    STF.frameKindFor("준중형 해치백") === "hatch" && STF.frameKindFor("중형 왜건") === "hatch" &&
+    STF.frameKindFor("중형 세단 (EV)") === "sedan" && STF.frameKindFor("대형 SUV") === "suv" &&
+    STF.frameKindFor("MPV") === "van" && STF.frameKindFor("경차 SUV") === "kei" && STF.frameKindFor(null) === "suv");
+  const hp48 = STF.TRUNK_PHOTO.hatch;
+  check("v3.48 TRUNK_PHOTO.hatch — trunk-hatch.webp 854×997 · 개구부 정규화 좌표(0.137, 0.3521, 0.7237, 0.3501)",
+    !!hp48 && hp48.src === "assets/trunk-hatch.webp" && hp48.w === 854 && hp48.h === 997 &&
+    Math.abs(hp48.open.x - 0.1370) < 1e-6 && Math.abs(hp48.open.y - 0.3521) < 1e-6 &&
+    Math.abs(hp48.open.w - 0.7237) < 1e-6 && Math.abs(hp48.open.h - 0.3501) < 1e-6,
+    hp48 && JSON.stringify(hp48));
+  check("v3.48 TRUNK_PHOTO 6종 — 파일 존재·개구부 사각형이 이미지 안쪽",
+    ["suvM", "suvS", "sedan", "van", "kei", "hatch"].every((k) => {
+      const p = STF.TRUNK_PHOTO[k];
+      if (!p) return false;
+      const file = path.join(__dirname, p.src);
+      return fs.existsSync(file) && fs.statSync(file).size > 1000 &&
+        p.open.x > 0 && p.open.y > 0 && p.open.w > 0 && p.open.h > 0 &&
+        p.open.x + p.open.w <= 1 && p.open.y + p.open.h <= 1;
+    }));
+  const hbuf48 = fs.readFileSync(path.join(__dirname, "assets/trunk-hatch.webp"));
+  check("v3.48 assets/trunk-hatch.webp — RIFF/WEBP 헤더",
+    hbuf48.slice(0, 4).toString() === "RIFF" && hbuf48.slice(8, 12).toString() === "WEBP");
+  /* 골프(해치백)·V60(왜건) 뒤에서 보기 — trunk-hatch.webp · hatch · 개구부 1:1 매핑 */
+  const golf48 = car("vw-golf8");
+  const fGolf48 = STF.evaluateFit(golf48, st("stokke-yoyo3"));
+  const rGolf48 = STF.renderRearSVG(golf48, st("stokke-yoyo3"), fGolf48, {});
+  check("v3.48 골프(해치백) 뒤에서 보기 — trunk-hatch.webp · data-body-type=hatch · data-open",
+    rGolf48.includes('href="assets/trunk-hatch.webp"') && rGolf48.includes('data-body-type="hatch"') &&
+    rGolf48.includes('data-open="0.137,0.3521,0.7237,0.3501"') && !/NaN|undefined/.test(rGolf48),
+    (rGolf48.match(/<image href="[^"]*"[^>]*data-body-type="[^"]*"/) || [""])[0].slice(0, 140));
+  check("v3.48 골프 캡션 = 해치백(차급명만)",
+    /<text[^>]*font-size="9"[^>]*>해치백<\/text>/.test(rGolf48) && !/뒤에서<\/text>/.test(rGolf48),
+    (rGolf48.match(/<text[^>]*font-size="9"[^>]*>[^<]*/) || [""])[0]);
+  const v6048 = car("volvo-v60-1");
+  const fV6048 = STF.evaluateFit(v6048, st("stokke-yoyo3"));
+  const rV6048 = STF.renderRearSVG(v6048, st("stokke-yoyo3"), fV6048, {});
+  check("v3.48 V60(왜건) 뒤에서 보기 — trunk-hatch.webp · hatch",
+    rV6048.includes('href="assets/trunk-hatch.webp"') && rV6048.includes('data-body-type="hatch"') && !/NaN|undefined/.test(rV6048));
+  /* 개구부 → 캐비티 1:1 — 사진 폭×open.w = 캐비티 폭, open 상단 = 캐비티 상단(fy(h)), 높이는 ±14% 클램프 안 */
+  const gph48 = /<image href="([^"]+)" x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="body-photo"[^>]*data-body-type="hatch"[^>]*data-open="([\d.]+),([\d.]+),([\d.]+),([\d.]+)"/.exec(rGolf48);
+  const gcav48 = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="cavity" data-cm-w="([\d.]+)"/.exec(rGolf48);
+  check("v3.48 골프 개구부 1:1 매핑 — 좌우·상단 정확, 높이 ±14% 이내", (() => {
+    if (!gph48 || !gcav48) return false;
+    const ix = +gph48[2], iy = +gph48[3], iw = +gph48[4], ih = +gph48[5];
+    const ox = +gph48[6], oy = +gph48[7], ow = +gph48[8], oh = +gph48[9];
+    const cx = +gcav48[1], cy = +gcav48[2], cw = +gcav48[3], ch = +gcav48[4];
+    return Math.abs(ix + ox * iw - cx) < 0.3 && Math.abs(iy + oy * ih - cy) < 0.3 &&
+      Math.abs(iw * ow - cw) < 0.3 && Math.abs((ih * oh) / ch - 1) <= 0.1401;
+  })(), gph48 && gcav48 ? [gph48[4], gph48[5], gcav48[3], gcav48[4]].join("/") : "none");
+  /* 기존 세단·SUV 불변 */
+  const sonata48 = STF.renderRearSVG(car("sonata"), st("stokke-yoyo3"), STF.evaluateFit(car("sonata"), st("stokke-yoyo3")), {});
+  check("v3.48 기존 세단(쏘나타) 불변 — trunk-sedan.webp · sedan",
+    sonata48.includes('href="assets/trunk-sedan.webp"') && sonata48.includes('data-body-type="sedan"') &&
+    !sonata48.includes('trunk-hatch'));
+  const sportage48 = STF.renderRearSVG(car("sportage-nq5"), st("stokke-yoyo3"), STF.evaluateFit(car("sportage-nq5"), st("stokke-yoyo3")), {});
+  check("v3.48 기존 SUV 불변 — trunk-suvS.webp · suvS",
+    sportage48.includes('href="assets/trunk-suvS.webp"') && sportage48.includes('data-body-type="suvS"'));
+  /* 공유 카드 인라인 대상 — 해치백 도면에 trunk-hatch.webp <image> 가 실린다 */
+  check("v3.48 공유 카드 인라인 대상 — 골프 도면에 trunk-hatch.webp <image>",
+    /<image href="assets\/trunk-hatch\.webp"[^>]*preserveAspectRatio="none"/.test(rGolf48));
+  /* 해치백·왜건 7종 탑뷰 사진 키 = 3hr (세단 격벽 아님) */
+  HATCH_IDS.forEach((id) => eq("v3.48 " + id + " 탑뷰 사진 키 = 3hr", STF.planPhotoKey(car(id)), "3hr"));
+  /* 7종 × 유모차 62종 도면 NaN/undefined 0 */
+  let h48Bad = 0, h48N = 0;
+  HATCH_IDS.forEach((id) => {
+    const c = car(id);
+    DATA.strollers.forEach((s) => {
+      const f = STF.evaluateFit(c, s);
+      const rp = STF.renderRearSVG(c, s, f, {});
+      const pp = STF.renderPlanSVG(c, s, f, {});
+      h48N++;
+      if (!rp || !pp || /NaN|undefined/.test(rp + pp) || !rp.includes("trunk-hatch.webp")) h48Bad++;
+    });
+  });
+  eq("v3.48 해치백·왜건 7종 × 유모차 62종 도면 NaN/undefined 없음", h48Bad, 0);
+  check("v3.48 7종 조합 수", h48N === 7 * DATA.strollers.length, h48N);
+  /* REAR_BODY_STYLE · GATE_STYLE · REAR_SEGMENTS 에 hatch 정의 */
+  check("v3.48 hatch 배경·게이트 스타일 정의(sedan/kei와 다른 값)",
+    !!STF.REAR_BODY_STYLE.hatch && STF.REAR_BODY_STYLE.hatch.ko === "해치백" &&
+    STF.REAR_BODY_STYLE.hatch.roof !== STF.REAR_BODY_STYLE.sedan.roof &&
+    /hatch:\s*\{[^}]*hinge:\s*"strut"/.test(fs.readFileSync(path.join(__dirname, "app.js"), "utf8")));
 }
 
 /* ---------- 결과 ---------- */

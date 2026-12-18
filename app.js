@@ -2291,12 +2291,13 @@
     sedan: { ko: "세단", label: "트렁크 리드", radius: 2.4 },
     suv: { ko: "SUV", label: "테일게이트", radius: 3.2 },
     van: { ko: "MPV", label: "테일게이트", radius: 3.6 },
-    kei: { ko: "경차", label: "해치", radius: 2.6 }
+    kei: { ko: "경차", label: "해치", radius: 2.6 },
+    hatch: { ko: "해치백", label: "해치 게이트", radius: 3.0 }
   };
 
   /*
-   * 차체 타입 5종 — 실제 차의 뒷모습은 차급마다 다릅니다.
-   *   세단(해치백·왜건 포함) / 소형 SUV / 중형·대형 SUV / MPV / 경차
+   * 차체 타입 6종 — 실제 차의 뒷모습은 차급마다 다릅니다.
+   *   세단 / 해치백·왜건(hatch, v3.48) / 소형 SUV / 중형·대형 SUV / MPV / 경차
    * data.js 의 차급(segment)을 먼저 쓰고, 차급이 없는 직접 입력 차량은 트렁크 높이(h)로 추정합니다.
    * 여기 값들은 모두 배경 일러스트용 비율·cm 이며, 실측 적재 좌표(캐비티·유모차 박스·점선 버퍼)와는
    * 무관합니다. 적재 판정·치수는 data.js 실측값만 씁니다.
@@ -2351,6 +2352,17 @@
       lamp: { kind: "round", h: 0.26, y: 0.36 },
       seat: { rows: 2, top: 0.76, head: 0.11, split: 0.5, matFar: 0.40 },
       bumperKind: "round"
+    },
+    /* 해치백·왜건(v3.48) — 열린 해치게이트 뒤로 개구부가 크게 트인 차체.
+       실루엣 값은 세단에 가깝게 두되 루프·범퍼 여유를 조금 더 잡는다(사진 배치·캔버스 여백용). */
+    hatch: {
+      ko: "해치백", label: "해치 게이트",
+      side: 11, roof: 9.5, bumper: 7.5,
+      roofInset: 7, topR: 10, botR: 4.5, shoulderY: 0.50,
+      glass: { inset: 1.5, topInset: 9 },
+      lamp: { kind: "wide", h: 9.5, y: 0.30 },
+      seat: { rows: 3, top: 0.80, head: 0.11, split: 0.6, matFar: 0.36 },
+      bumperKind: "chrome"
     }
   };
 
@@ -2365,22 +2377,27 @@
     suvS: { h: 28, flare: 3.4, topInset: 7.5, r: 3.0, glass: true, hinge: "strut" },
     suvM: { h: 31, flare: 3.8, topInset: 8.5, r: 3.2, glass: true, hinge: "strut" },
     van: { h: 35, flare: 2.6, topInset: 5.5, r: 2.6, glass: true, hinge: "strut" },
-    kei: { h: 17, flare: 2.6, topInset: 5, r: 3.4, glass: true, hinge: "strut" }
+    kei: { h: 17, flare: 2.6, topInset: 5, r: 3.4, glass: true, hinge: "strut" },
+    /* 해치백·왜건(v3.48) — 해치 리프트게이트: SUV보다 낮고 각지며, 유리창은 문과 함께 올라간다 */
+    hatch: { h: 24, flare: 3.0, topInset: 6.0, r: 3.2, glass: true, hinge: "strut" }
   };
   var GATE_MAX_H = 35;   // 캔버스 위쪽에 미리 비워 두는 최대 문 높이(cm)
 
   /*
-   * AI 스튜디오 일러스트(assets/trunk-*.webp) — 뒤에서 본 빈 트렁크 5종.
+   * AI 스튜디오 일러스트(assets/trunk-*.webp) — 뒤에서 본 빈 트렁크 6종.
    * open 은 이미지 안에서 '실제 적재 개구부'가 차지하는 정규화 사각형(0~1, 좌상단 기준)이며,
    * 개구부가 (cavL, fy(h), bodyW·s, h·s) cm 좌표와 1:1 로 겹치도록 이미지를 역산 배치한다.
    * 측정: tools/prep-assets.py(누끼·크롭) → tools/trunk-openings(Grid 육안 확인) 2026−12−18.
+   * v3.48 — 해치백·왜건 전용 hatch 추가(downloads/trunk-hatch.png → assets/trunk-hatch.webp 854×997,
+   *   열린 해치게이트 뒤에서 본 개구부 Grid 실측: 픽셀 [117, 351]–[735, 700] → x .1370 y .3521 w .7237 h .3501).
    */
   var TRUNK_PHOTO = {
     suvM: { src: "assets/trunk-suvM.webp", w: 882, h: 999, open: { x: 0.2039, y: 0.2904, w: 0.5944, h: 0.4459 } },
     suvS: { src: "assets/trunk-suvS.webp", w: 856, h: 999, open: { x: 0.1710, y: 0.3426, w: 0.6699, h: 0.3588 } },
     sedan: { src: "assets/trunk-sedan.webp", w: 881, h: 937, open: { x: 0.1658, y: 0.4532, w: 0.6579, h: 0.2273 } },
     van: { src: "assets/trunk-van.webp", w: 866, h: 997, open: { x: 0.1595, y: 0.2899, w: 0.6882, h: 0.4725 } },
-    kei: { src: "assets/trunk-kei.webp", w: 731, h: 986, open: { x: 0.1155, y: 0.3048, w: 0.7424, h: 0.4081 } }
+    kei: { src: "assets/trunk-kei.webp", w: 731, h: 986, open: { x: 0.1155, y: 0.3048, w: 0.7424, h: 0.4081 } },
+    hatch: { src: "assets/trunk-hatch.webp", w: 854, h: 997, open: { x: 0.1370, y: 0.3521, w: 0.7237, h: 0.3501 } }
   };
   /* 적재물 컷아웃 — 하드캐리어 · 기저귀 가방 · 접이식 웨건.
      유모차는 v3.22부터 STROLLER_CUTOUT(타입별 9종)을 쓰므로 stroller/strollerFront 는 옛 경로(미사용)입니다. */
@@ -2633,7 +2650,7 @@
     return "suitcase";
   }
 
-  /** 차급(segment) → 차체 타입 5종 */
+  /** 차급(segment) → 차체 타입 6종 */
   function bodyTypeFor(trunk) {
     trunk = trunk || {};
     var seg = String(trunk.segment == null ? "" : trunk.segment);
@@ -2642,6 +2659,8 @@
     if (seg.indexOf("SUV") !== -1 || seg.indexOf("RV") !== -1) {
       return (seg.indexOf("소형") !== -1 || seg.indexOf("준중형") !== -1) ? "suvS" : "suvM";
     }
+    /* v3.48 — 해치백·왜건은 세단과 다른 전용 뒤모습(trunk-hatch.webp)을 쓴다 */
+    if (seg.indexOf("해치백") !== -1 || seg.indexOf("왜건") !== -1) return "hatch";
     if (seg) return "sedan";
     /* 차급이 없는 직접 입력 차량 — 트렁크 높이로 추정 (세단 55cm 안팎 / SUV 70cm 이상) */
     var h = trunk.h;
@@ -2659,6 +2678,7 @@
     if (s.indexOf("경차") !== -1) return "kei";
     if (s.indexOf("세단") !== -1) return "sedan";
     if (s.indexOf("MPV") !== -1 || s.indexOf("미니밴") !== -1) return "van";
+    if (s.indexOf("해치백") !== -1 || s.indexOf("왜건") !== -1) return "hatch";
     return "suv";
   }
 
@@ -3227,7 +3247,7 @@
     });
     var bst = REAR_BODY_STYLE[bodyType] || REAR_BODY_STYLE.suvM;
     /* 해치백·왜건은 세단 실루엣을 그대로 쓰되 글래스가 더 서 있다 */
-    var hatch = bodyType === "sedan" && /해치|왜건/.test(String(trunk.segment || opts.segment || ""));
+    var hatch = bodyType === "hatch" || (bodyType === "sedan" && /해치|왜건/.test(String(trunk.segment || opts.segment || "")));
 
     var w = trunk.w, h = trunk.h;
     var aw = g.archW, archTop = g.archTop;

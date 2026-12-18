@@ -3279,6 +3279,80 @@ setTimeout(() => {
         w47.close();
       }
 
+      /* ---------- v3.48 해치백·왜건 전용 트렁크 이미지(trunk-hatch.webp) ---------- */
+      {
+        const mk48 = (carId) => {
+          const dm = new JSDOM(html, { url: "https://example.com/?car=" + carId + "&q=" + encodeURIComponent("요요3"),
+            runScripts: "dangerously", pretendToBeVisual: true });
+          const w = dm.window, d = w.document;
+          const put = (src) => { const el = d.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d.body.appendChild(el); };
+          put("data.js"); put("app.js");
+          d.dispatchEvent(new w.Event("DOMContentLoaded", { bubbles: true }));
+          return { w, d };
+        };
+        /* ① 폭스바겐 골프 8세대(해치백) — 뒤에서 보기 trunk-hatch.webp */
+        const golf48 = mk48("vw-golf8");
+        const heroG48 = golf48.d.querySelector(".stroller--hero");
+        const rearG48 = heroG48 && heroG48.querySelector('.diag-slide[data-slide="rear"]');
+        const imgG48 = rearG48 && rearG48.querySelector('[data-el="body-photo"]');
+        check("v3.48 화면 ①: 골프(해치백) 딥링크 ?car=vw-golf8 → 차량 정보 103/75/68",
+          (() => {
+            const dims = Array.from(golf48.d.querySelectorAll("#car-info .info__dims b")).map((e) => e.textContent).join("/");
+            return dims === "103/75/68" && /골프/.test(golf48.d.getElementById("result-title").textContent);
+          })(), Array.from(golf48.d.querySelectorAll("#car-info .info__dims b")).map((e) => e.textContent).join("/"));
+        check("v3.48 화면 ①: 골프 뒤에서 보기 → assets/trunk-hatch.webp · data-body-type=hatch · data-open",
+          !!heroG48 && heroG48.dataset.id === "stokke-yoyo3" && !!rearG48 && !!imgG48 &&
+          /assets\/trunk-hatch\.webp$/.test(imgG48.getAttribute("href") || "") &&
+          imgG48.getAttribute("data-body-type") === "hatch" &&
+          imgG48.getAttribute("data-open") === "0.137,0.3521,0.7237,0.3501" &&
+          !/NaN|undefined/.test(heroG48.innerHTML),
+          imgG48 && [imgG48.getAttribute("href"), imgG48.getAttribute("data-body-type"), imgG48.getAttribute("data-open")].join(" / "));
+        check("v3.48 화면 ①: 골프 캡션 해치백 · 히어로 카드 렌더",
+          !!rearG48 && /<text[^>]*font-size="9"[^>]*>해치백<\/text>/.test(rearG48.innerHTML) &&
+          /여유|적재 가능/.test(heroG48.textContent),
+          (rearG48 && (rearG48.innerHTML.match(/<text[^>]*font-size="9"[^>]*>[^<]*/) || [""])[0]));
+        /* ② 볼보 V60 1세대(왜건) — 뒤에서 보기 trunk-hatch.webp */
+        const v6048 = mk48("volvo-v60-1");
+        const heroV48 = v6048.d.querySelector(".stroller--hero");
+        const rearV48 = heroV48 && heroV48.querySelector('.diag-slide[data-slide="rear"]');
+        const imgV48 = rearV48 && rearV48.querySelector('[data-el="body-photo"]');
+        check("v3.48 화면 ②: V60(왜건) 딥링크 ?car=volvo-v60-1 → 뒤에서 보기 trunk-hatch.webp · hatch",
+          !!heroV48 && heroV48.dataset.id === "stokke-yoyo3" && !!rearV48 && !!imgV48 &&
+          /assets\/trunk-hatch\.webp$/.test(imgV48.getAttribute("href") || "") &&
+          imgV48.getAttribute("data-body-type") === "hatch" &&
+          !/NaN|undefined/.test(heroV48.innerHTML),
+          imgV48 && [imgV48.getAttribute("href"), imgV48.getAttribute("data-body-type")].join(" / "));
+        /* ③ 기존 세단(쏘나타) 불변 — trunk-sedan.webp */
+        const sonata48 = mk48("sonata");
+        const heroS48 = sonata48.d.querySelector(".stroller--hero");
+        const rearS48 = heroS48 && heroS48.querySelector('.diag-slide[data-slide="rear"]');
+        const imgS48 = rearS48 && rearS48.querySelector('[data-el="body-photo"]');
+        check("v3.48 화면 ③: 기존 세단(쏘나타) 뒤에서 보기 불변 — trunk-sedan.webp · sedan",
+          !!imgS48 && /assets\/trunk-sedan\.webp$/.test(imgS48.getAttribute("href") || "") &&
+          imgS48.getAttribute("data-body-type") === "sedan" && !/trunk-hatch/.test(heroS48.innerHTML),
+          imgS48 && [imgS48.getAttribute("href"), imgS48.getAttribute("data-body-type")].join(" / "));
+        /* ④ 공유 카드 인라인 — trunk-hatch.webp 가 data URI 로 치환된다 */
+        const origFetch48 = golf48.w.fetch;
+        golf48.w.fetch = () => Promise.resolve({ ok: true,
+          blob: () => Promise.resolve(new golf48.w.Blob([new Uint8Array([82, 73, 70, 70])], { type: "image/webp" })) });
+        try {
+          const svgSrc48 = heroG48 ? heroG48.querySelector(".diag-slide[data-slide=\"rear\"]").innerHTML : "";
+          const inl48 = await golf48.w.STF.svgWithInlineAssets("<svg xmlns=\"http://www.w3.org/2000/svg\">" + svgSrc48 + "</svg>");
+          check("v3.48 공유 카드 인라인: trunk-hatch.webp 가 data URI 로 치환",
+            /trunk-hatch\.webp/.test(svgSrc48) && !/href="assets\//.test(inl48) && /href="data:/.test(inl48),
+            "남은 외부 " + ((inl48.match(/href="assets\//g) || []).length) + " · data URI " + ((inl48.match(/href="data:/g) || []).length));
+        } catch (e) {
+          check("v3.48 공유 카드 인라인: trunk-hatch.webp 가 data URI 로 치환", false, String(e && e.message || e));
+        } finally {
+          if (origFetch48 === undefined) delete golf48.w.fetch; else golf48.w.fetch = origFetch48;
+        }
+        /* ⑤ 차종 목록 — 해치백·왜건 7종의 차체 타입 매핑(화면 상태) */
+        check("v3.48 화면: hatch 타입 7종 매핑",
+          ["aveo-hatch", "vw-golf8", "hyundai-ioniq", "hyundai-i30-gd", "kia-stinger", "volvo-v60-1", "mini-clubman"]
+            .every((id) => golf48.w.STF.bodyTypeFor(golf48.w.STF_DATA.cars.filter((c) => c.id === id)[0]) === "hatch"));
+        golf48.w.close(); v6048.w.close(); sonata48.w.close();
+      }
+
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
         failures.forEach((f) => console.log("  - " + f));
