@@ -5220,14 +5220,26 @@
     return typeof v === "number" ? fmtNum(v) : "미확인";
   }
 
-  /* ---------- v3.45 유모차 유형 가이드 + 내 차 적재 요약 ---------- */
+  /* ---------- v3.45.1 유모차 유형 가이드: 4칸 미니 수치표 · 제목+기간칩+문장 ---------- */
 
-  /* 유형별 초보자 한 줄 가이드 — 사용 시기 · 특징 */
+  /* 유형별 초보자 가이드 — 작은 기간 칩(period) + 자연스러운 문장 1줄(sentence) */
   var TYPE_GUIDE = {
-    "디럭스": "신생아~12개월 · 주행감 최고 / 크고 무거움",
-    "절충형": "신생아~36개월 · 첫 유모차로 무난",
-    "휴대용": "6개월~48개월 · 가볍고 기내반입 가능",
-    "트라이크": "12개월~5세 · 걷기 시작할 때 가벼운 외출용"
+    "디럭스": {
+      period: "신생아~12개월",
+      sentence: "주행감과 안정감이 가장 좋지만 크고 무거워요."
+    },
+    "절충형": {
+      period: "신생아~36개월",
+      sentence: "디럭스보다 가볍고 휴대용보다 안정적이라 첫 유모차로 무난해요."
+    },
+    "휴대용": {
+      period: "6개월~48개월",
+      sentence: "가볍고 작게 접혀 세단·경차나 여행용으로 좋아요."
+    },
+    "트라이크": {
+      period: "12개월~5세",
+      sentence: "걷기 시작하는 시기에 가벼운 동네 외출용으로 좋아요."
+    }
   };
 
   /** 내 차 표시 이름 — '스포티지 (NQ5)' → '스포티지 NQ5' */
@@ -5256,26 +5268,48 @@
   }
 
   /**
-   * v3.45 — 유형 칩 아래 가이드 두 줄.
-   *  - 전체: `내 차(스포티지 NQ5) 적재 가능 · 디럭스 13/15 · 절충형 18/18 · 휴대용 19/19 · 트라이크 10/10`
-   *  - 유형 선택: 1줄 `절충형 · 신생아~36개월 · 첫 유모차로 무난` / 2줄 `내 차(...) 적재 가능 18종 (전체 18종 중)`
+   * v3.45.1 — 유형 칩 아래 가이드 데이터.
+   *  - 전체: `{차량명} 적재 가능` 헤더 + 4칸 미니 수치표(`디럭스 13/15` …), 내 차 미선택이면 안내 문구만
+   *  - 유형 선택: 제목(`절충형`) + 기간 칩(`신생아~36개월`) + 자연스러운 문장 1줄 + 오른쪽 `18/18종 가능`
    */
   function typeGuideLines(trunk, type, carName, pose, rotated) {
     type = type || "전체";
     var hasTrunk = hasDims(trunk);
     var sum = typeFitSummary(trunk, pose, rotated);
     if (type !== "전체" && TYPE_GUIDE[type]) {
-      var main = type + " · " + TYPE_GUIDE[type];
-      var sub = hasTrunk
-        ? "내 차(" + (carName || "내 차") + ") 적재 가능 " + sum.fit[type] + "종 (전체 " + sum.total[type] + "종 중)"
-        : "내 차를 고르면 적재 가능 수를 알려 드려요";
-      return { main: main, sub: sub };
+      var guide = TYPE_GUIDE[type];
+      var fit = hasTrunk ? sum.fit[type] : null;
+      var total = hasTrunk ? sum.total[type] : null;
+      var name = hasTrunk ? (carName || "내 차") : "";
+      return {
+        mode: "type",
+        type: type,
+        title: type,
+        period: guide.period,
+        sentence: guide.sentence,
+        fit: fit,
+        total: total,
+        count: hasTrunk ? fit + "/" + total + "종 가능" : "",
+        carName: name,
+        countAria: hasTrunk ? (name ? name + " 기준 " : "") + fit + "/" + total + "종 적재 가능" : "",
+        header: "",
+        main: "",
+        sub: hasTrunk ? "" : "내 차를 고르면 적재 가능 수를 알려 드려요",
+        cells: []
+      };
     }
     if (!hasTrunk) {
-      return { main: "내 차를 고르면 유형별 적재 가능 개수를 보여 드려요", sub: "" };
+      var msg = "내 차를 고르면 유형별 적재 가능 개수를 보여 드려요";
+      return { mode: "none", header: msg, main: msg, sub: "", cells: [] };
     }
-    var parts = TYPE_ORDER.map(function (t) { return t + " " + sum.fit[t] + "/" + sum.total[t]; });
-    return { main: "내 차(" + (carName || "내 차") + ") 적재 가능 · " + parts.join(" · "), sub: "" };
+    var header = carName === "직접 입력"
+      ? "직접 입력 트렁크 적재 가능"
+      : (carName || "내 차") + " 적재 가능";
+    var cells = TYPE_ORDER.map(function (t) {
+      var f = sum.fit[t], tot = sum.total[t];
+      return { type: t, fit: f, total: tot, text: f + "/" + tot, zero: f === 0 };
+    });
+    return { mode: "all", header: header, main: header, sub: "", cells: cells };
   }
 
   /* 상세 필터(무게·가격·기내캐리어) 중 기본값이 아닌 조건 개수 */
@@ -5318,17 +5352,52 @@
     }
   }
 
-  /** v3.45 — 유형 칩 바로 아래 가이드 박스: 전체=4유형 적재 요약 · 유형 선택=한 줄 가이드 + 적재 가능 수 */
+  /** v3.45.1 — 유형 칩 바로 아래 가이드 박스: 전체=4칸 미니 수치표 · 유형 선택=제목+기간 칩+문장 1줄 */
   function renderTypeGuide() {
     if (!els || !els.typeGuide) return;
     var car = state.carId ? carById(state.carId) : null;
     var hasTrunk = !!state.trunk && hasDims(state.trunk);
     var carName = car ? guideCarDisplayName(car) : (hasTrunk ? "직접 입력" : "");
-    var lines = typeGuideLines(state.trunk, state.filters.type, carName, state.pose, state.rotated);
-    els.typeGuideMain.textContent = lines.main || "";
-    els.typeGuideSub.textContent = lines.sub || "";
-    els.typeGuideSub.hidden = !lines.sub;
-    els.typeGuide.hidden = !lines.main && !lines.sub;
+    var g = typeGuideLines(state.trunk, state.filters.type, carName, state.pose, state.rotated);
+    var isAll = g.mode === "all";
+    var isType = g.mode === "type";
+    if (els.typeGuideMain) {
+      els.typeGuideMain.textContent = g.header || "";
+      els.typeGuideMain.hidden = !g.header;
+    }
+    if (els.typeGuideGrid) {
+      els.typeGuideGrid.hidden = !(isAll && g.cells && g.cells.length);
+      if (isAll && g.cells && g.cells.length) {
+        els.typeGuideGrid.innerHTML = g.cells.map(function (c) {
+          return '<div class="tgcell' + (c.zero ? " is-zero" : "") + '" data-type="' + escAttr(c.type) + '">' +
+            '<span class="tgcell__label">' + escapeHtml(c.type) + '</span>' +
+            '<b class="tgcell__num">' + escapeHtml(c.text) + '</b></div>';
+        }).join("");
+      }
+    }
+    if (els.typeGuideType) {
+      els.typeGuideType.hidden = !isType;
+      if (isType) {
+        if (els.typeGuideTitle) els.typeGuideTitle.textContent = g.title || "";
+        if (els.typeGuidePeriod) els.typeGuidePeriod.textContent = g.period || "";
+        if (els.typeGuideCar) {
+          els.typeGuideCar.textContent = g.carName || "";
+          els.typeGuideCar.hidden = !g.carName;
+        }
+        if (els.typeGuideCountNum) els.typeGuideCountNum.textContent = g.count || "";
+        if (els.typeGuideCount) {
+          els.typeGuideCount.hidden = !g.count;
+          els.typeGuideCount.setAttribute("aria-label", g.countAria || "");
+          els.typeGuideCount.setAttribute("title", g.countAria || "");
+        }
+        if (els.typeGuideSentence) els.typeGuideSentence.textContent = g.sentence || "";
+      }
+    }
+    if (els.typeGuideSub) {
+      els.typeGuideSub.textContent = g.sub || "";
+      els.typeGuideSub.hidden = !g.sub;
+    }
+    els.typeGuide.hidden = !g.header && !isType && !g.sub;
   }
 
   function renderFilterChips() {
@@ -7292,6 +7361,14 @@
       filterMoreMeta: $("filter-more-meta"),
       typeGuide: $("type-guide"),
       typeGuideMain: $("type-guide-main"),
+      typeGuideGrid: $("type-guide-grid"),
+      typeGuideType: $("type-guide-type"),
+      typeGuideTitle: $("type-guide-title"),
+      typeGuidePeriod: $("type-guide-period"),
+      typeGuideCount: $("type-guide-count"),
+      typeGuideCar: $("type-guide-car"),
+      typeGuideCountNum: $("type-guide-countnum"),
+      typeGuideSentence: $("type-guide-sentence"),
       typeGuideSub: $("type-guide-sub"),
       filterHint: $("filter-hint"),
       results: $("results"),

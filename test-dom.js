@@ -2906,7 +2906,7 @@ setTimeout(() => {
         w344.close();
       }
 
-      /* ---------- v3.45 유모차 선택창 슬림 리디자인 — 유형 가이드 + 세부 필터 아코디언 ---------- */
+      /* ---------- v3.45.1 유형 가이드 — 4칸 미니 수치표 · 제목+기간칩+문장 1줄 (+ v3.45 세부 필터 아코디언) ---------- */
       {
         const dm45 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5",
           runScripts: "dangerously", pretendToBeVisual: true });
@@ -2929,41 +2929,76 @@ setTimeout(() => {
           return out;
         };
         const ex45 = expect45(trunkOf45("sportage-nq5"), "auto");
-        const wantMain45 = "내 차(스포티지 NQ5) 적재 가능 · " + ["디럭스", "절충형", "휴대용", "트라이크"].map((t) => t + " " + ex45[t].fit + "/" + ex45[t].total).join(" · ");
-        check("v3.45 화면: 전체 선택 시 4개 유형 적재 요약(내 차 기준 동적 계산)",
-          $45("type-guide-main").textContent === wantMain45 && $45("type-guide-sub").hidden === true,
-          $45("type-guide-main").textContent + " | 기대 " + wantMain45);
+        const TYPES45 = ["디럭스", "절충형", "휴대용", "트라이크"];
+        const wantHeader45 = "스포티지 NQ5 적재 가능";
+        const wantCells45 = TYPES45.map((t) => ({ type: t, text: ex45[t].fit + "/" + ex45[t].total, zero: ex45[t].fit === 0 }));
+        const cells45 = () => q45("#type-guide-grid .tgcell");
+        const cellTexts45 = (cells) => cells.map((c) => (c.querySelector(".tgcell__num") || {}).textContent).join(",");
+
+        check("v3.45.1 화면: 전체 선택 → 헤더 1줄 + 4칸 미니 수치표(내 차 기준 동적 계산)",
+          $45("type-guide-main").textContent === wantHeader45 && $45("type-guide-main").hidden === false &&
+          $45("type-guide-grid").hidden === false && $45("type-guide-type").hidden === true && $45("type-guide-sub").hidden === true &&
+          cells45().length === 4 &&
+          cells45().every((c, i) => c.dataset.type === wantCells45[i].type &&
+            (c.querySelector(".tgcell__label") || {}).textContent === wantCells45[i].type &&
+            (c.querySelector(".tgcell__num") || {}).textContent === wantCells45[i].text &&
+            c.classList.contains("is-zero") === wantCells45[i].zero),
+          cells45().map((c) => c.dataset.type + " " + cellTexts45([c])).join(" | ") + " / " + $45("type-guide-main").textContent);
+        check("v3.45.1 화면: 4칸 수치표·헤더에 가운뎃점 나열 없음",
+          cells45().every((c) => !/·/.test(c.textContent)) && !/·/.test($45("type-guide-main").textContent));
+        check("v3.45.1 CSS: 4칸 가로 균등 그리드(repeat(4, 1fr)) · 숫자 강조(teal) · 0종 muted",
+          /\.typeguide__grid\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(4,\s*1fr\)/s.test(cssSrc) &&
+          /\.tgcell__num\s*\{[^}]*color:\s*var\(--teal\)/.test(cssSrc) &&
+          /\.tgcell\.is-zero\s+\.tgcell__num\s*\{[^}]*color:\s*var\(--muted-2\)/.test(cssSrc) &&
+          /\.tgcell\.is-zero\s+\.tgcell__num\s*\{[^}]*font-weight:\s*700/.test(cssSrc));
 
         click45($45("ctrl-filter"));
         check("v3.45 화면: 필터 시트 열림 · 세부 필터는 기본 접힘",
           $45("sheet-filter").hidden === false && $45("filter-more").open === false);
 
         click45(q45("#filter-type .chip").find((c) => c.dataset.type === "절충형"));
-        check("v3.45 화면: '절충형' 선택 → 한 줄 가이드",
-          $45("type-guide-main").textContent === "절충형 · 신생아~36개월 · 첫 유모차로 무난",
-          $45("type-guide-main").textContent);
-        const wantSub45 = "내 차(스포티지 NQ5) 적재 가능 " + ex45["절충형"].fit + "종 (전체 " + ex45["절충형"].total + "종 중)";
-        check("v3.45 화면: '절충형' 선택 → 적재 가능 수 (전체 N종 중)",
-          $45("type-guide-sub").textContent === wantSub45 && $45("type-guide-sub").hidden === false,
-          $45("type-guide-sub").textContent + " | 기대 " + wantSub45);
+        check("v3.45.1 화면: '절충형' 선택 → 제목 + 기간 칩 + 문장 1줄",
+          $45("type-guide-main").hidden === true && $45("type-guide-grid").hidden === true &&
+          $45("type-guide-type").hidden === false &&
+          $45("type-guide-title").textContent === "절충형" &&
+          $45("type-guide-period").textContent === "신생아~36개월" &&
+          $45("type-guide-sentence").textContent === "디럭스보다 가볍고 휴대용보다 안정적이라 첫 유모차로 무난해요." &&
+          $45("type-guide-sub").hidden === true,
+          [$45("type-guide-title").textContent, $45("type-guide-period").textContent, $45("type-guide-sentence").textContent].join(" / "));
+        const wantCount45 = ex45["절충형"].fit + "/" + ex45["절충형"].total + "종 가능";
+        check("v3.45.1 화면: '절충형' 오른쪽 `{차량명} N/M종 가능` + 기준 aria-label",
+          $45("type-guide-count").hidden === false &&
+          $45("type-guide-car").textContent === "스포티지 NQ5" && $45("type-guide-car").hidden === false &&
+          $45("type-guide-countnum").textContent === wantCount45 &&
+          $45("type-guide-count").getAttribute("aria-label") === "스포티지 NQ5 기준 " + ex45["절충형"].fit + "/" + ex45["절충형"].total + "종 적재 가능" &&
+          $45("type-guide-count").getAttribute("title") === $45("type-guide-count").getAttribute("aria-label"),
+          [$45("type-guide-car").textContent, $45("type-guide-countnum").textContent, $45("type-guide-count").getAttribute("aria-label")].join(" / "));
         check("v3.45 화면: 하단 버튼 'N종 결과 보기'는 유형 총수와 별개 문구",
           $45("apply-filter").textContent === ex45["절충형"].total + "종 결과 보기" &&
           !/적재 가능/.test($45("apply-filter").textContent), $45("apply-filter").textContent);
 
         const guides45 = {
-          "디럭스": "디럭스 · 신생아~12개월 · 주행감 최고 / 크고 무거움",
-          "휴대용": "휴대용 · 6개월~48개월 · 가볍고 기내반입 가능",
-          "트라이크": "트라이크 · 12개월~5세 · 걷기 시작할 때 가벼운 외출용"
+          "디럭스": { period: "신생아~12개월", sentence: "주행감과 안정감이 가장 좋지만 크고 무거워요." },
+          "휴대용": { period: "6개월~48개월", sentence: "가볍고 작게 접혀 세단·경차나 여행용으로 좋아요." },
+          "트라이크": { period: "12개월~5세", sentence: "걷기 시작하는 시기에 가벼운 동네 외출용으로 좋아요." }
         };
         Object.keys(guides45).forEach((t) => {
           click45(q45("#filter-type .chip").find((c) => c.dataset.type === t));
-          check("v3.45 화면: '" + t + "' 가이드 + 적재 가능 수", $45("type-guide-main").textContent === guides45[t] &&
-            $45("type-guide-sub").textContent === "내 차(스포티지 NQ5) 적재 가능 " + ex45[t].fit + "종 (전체 " + ex45[t].total + "종 중)",
-            $45("type-guide-main").textContent + " / " + $45("type-guide-sub").textContent);
+          check("v3.45.1 화면: '" + t + "' 제목 + 기간 칩 + 문장 + 적재 가능 수",
+            $45("type-guide-type").hidden === false &&
+            $45("type-guide-title").textContent === t &&
+            $45("type-guide-period").textContent === guides45[t].period &&
+            $45("type-guide-sentence").textContent === guides45[t].sentence &&
+            $45("type-guide-countnum").textContent === ex45[t].fit + "/" + ex45[t].total + "종 가능" &&
+            $45("type-guide-count").hidden === false,
+            [$45("type-guide-title").textContent, $45("type-guide-period").textContent, $45("type-guide-countnum").textContent].join(" / "));
         });
         click45(q45("#filter-type .chip").find((c) => c.dataset.type === "전체"));
-        check("v3.45 화면: '전체'로 돌아오면 4유형 요약 복귀",
-          $45("type-guide-main").textContent === wantMain45 && $45("type-guide-sub").hidden === true);
+        check("v3.45.1 화면: '전체'로 돌아오면 4칸 미니 수치표 복귀",
+          $45("type-guide-main").hidden === false && $45("type-guide-grid").hidden === false &&
+          $45("type-guide-type").hidden === true && cells45().length === 4 &&
+          $45("type-guide-main").textContent === wantHeader45 &&
+          cellTexts45(cells45()) === wantCells45.map((c) => c.text).join(","));
 
         /* 세부 필터 아코디언 접기/펼치기 */
         const fm45 = $45("filter-more");
@@ -2980,8 +3015,10 @@ setTimeout(() => {
           fm45.classList.contains("is-on") &&
           /1개 적용 중/.test(sum45.getAttribute("aria-label") || "") && /무게 ~9kg/.test(sum45.getAttribute("aria-label") || ""),
           $45("filter-more-label").textContent + " / " + sum45.getAttribute("aria-label"));
-        check("v3.45 화면: 세부 필터를 걸어도 유형 가이드 요약은 그대로",
-          $45("type-guide-main").textContent === wantMain45, $45("type-guide-main").textContent);
+        check("v3.45.1 화면: 세부 필터를 걸어도 유형 가이드 수치표는 그대로",
+          $45("type-guide-main").textContent === wantHeader45 && cells45().length === 4 &&
+          cellTexts45(cells45()) === wantCells45.map((c) => c.text).join(","),
+          cellTexts45(cells45()));
         click45($45("apply-filter"));
         check("v3.45 화면: 결과 보기 → 시트 닫힘", $45("sheet-filter").hidden === true);
         click45($45("ctrl-filter"));
@@ -3005,7 +3042,9 @@ setTimeout(() => {
           (q45("#filter-price .chip.is-active")[0] || {}).dataset.price === "" &&
           (q45("#filter-carrier .chip")[0] || { getAttribute: () => "false" }).getAttribute("aria-pressed") === "false",
           [$45("filter-more-label").textContent, fm45.open, $45("stroller-search").value].join(" / "));
-        check("v3.45 화면: 초기화 후 유형 가이드는 전체 요약", $45("type-guide-main").textContent === wantMain45);
+        check("v3.45.1 화면: 초기화 후 유형 가이드는 4칸 미니 수치표",
+          $45("type-guide-main").textContent === wantHeader45 && $45("type-guide-grid").hidden === false &&
+          $45("type-guide-type").hidden === true && cells45().length === 4);
         /* 시트 높이 축소 구조 — 바로 보이는 필터 행은 유형 1줄뿐, 무게·가격·추가는 접힌 아코디언 안 */
         check("v3.45 화면: 시트에 바로 보이는 필터 행은 유형 1줄뿐 · 무게·가격·추가는 접힌 아코디언 안",
           q45("#filter-step > .filter").length === 1 &&
@@ -3017,7 +3056,7 @@ setTimeout(() => {
           q45("#filter-type .chip").map((c) => c.dataset.type).join(",") === "전체,디럭스,절충형,휴대용,트라이크");
         w45.close();
 
-        /* 다른 차종(레이) — 요약 숫자가 그 차의 실제 판정으로 바뀜 */
+        /* 다른 차종(레이) — 헤더·4칸 수치가 그 차의 실제 판정으로 바뀜 */
         const dm45b = new JSDOM(html, { url: "https://example.com/?car=ray",
           runScripts: "dangerously", pretendToBeVisual: true });
         const w45b = dm45b.window, d45b = w45b.document;
@@ -3025,13 +3064,17 @@ setTimeout(() => {
         put45b("data.js"); put45b("app.js");
         d45b.dispatchEvent(new w45b.Event("DOMContentLoaded", { bubbles: true }));
         const ex45b = expect45(trunkOf45("ray"), "auto");
-        const wantRay45 = "내 차(레이 더뉴레이) 적재 가능 · " + ["디럭스", "절충형", "휴대용", "트라이크"].map((t) => t + " " + ex45b[t].fit + "/" + ex45b[t].total).join(" · ");
-        check("v3.45 화면: 차종을 레이로 바꾸면 유형 요약 숫자도 실제 판정으로 바뀜",
-          d45b.getElementById("type-guide-main").textContent === wantRay45 && wantRay45 !== wantMain45,
-          d45b.getElementById("type-guide-main").textContent + " | 기대 " + wantRay45);
+        const cellsB45 = Array.from(d45b.querySelectorAll("#type-guide-grid .tgcell"));
+        check("v3.45.1 화면: 차종을 레이로 바꾸면 헤더·4칸 수치도 실제 판정으로 바뀜",
+          d45b.getElementById("type-guide-main").textContent === "레이 더뉴레이 적재 가능" &&
+          cellsB45.length === 4 &&
+          cellsB45.every((c, i) => c.dataset.type === TYPES45[i] &&
+            c.querySelector(".tgcell__num").textContent === ex45b[TYPES45[i]].fit + "/" + ex45b[TYPES45[i]].total) &&
+          cellsB45.some((c, i) => c.querySelector(".tgcell__num").textContent !== wantCells45[i].text),
+          d45b.getElementById("type-guide-main").textContent + " / " + cellsB45.map((c) => c.querySelector(".tgcell__num").textContent).join(","));
         w45b.close();
 
-        /* 자세(세우기)를 바꾸면 요약 숫자도 같은 자세 기준으로 */
+        /* 자세(세우기)를 바꾸면 4칸 수치도 같은 자세 기준으로 */
         const dm45c = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&pose=upright",
           runScripts: "dangerously", pretendToBeVisual: true });
         const w45c = dm45c.window, d45c = w45c.document;
@@ -3039,10 +3082,38 @@ setTimeout(() => {
         put45c("data.js"); put45c("app.js");
         d45c.dispatchEvent(new w45c.Event("DOMContentLoaded", { bubbles: true }));
         const ex45c = expect45(trunkOf45("sportage-nq5"), "upright");
-        const wantUp45 = "내 차(스포티지 NQ5) 적재 가능 · " + ["디럭스", "절충형", "휴대용", "트라이크"].map((t) => t + " " + ex45c[t].fit + "/" + ex45c[t].total).join(" · ");
-        check("v3.45 화면: 자세(세우기) 기준으로 유형 요약 숫자 반영",
-          d45c.getElementById("type-guide-main").textContent === wantUp45, d45c.getElementById("type-guide-main").textContent + " | 기대 " + wantUp45);
+        const cellsC45 = Array.from(d45c.querySelectorAll("#type-guide-grid .tgcell"));
+        check("v3.45.1 화면: 자세(세우기) 기준으로 4칸 수치 반영",
+          cellsC45.length === 4 &&
+          cellsC45.every((c) => c.querySelector(".tgcell__num").textContent === ex45c[c.dataset.type].fit + "/" + ex45c[c.dataset.type].total),
+          cellsC45.map((c) => c.dataset.type + " " + c.querySelector(".tgcell__num").textContent).join(" · "));
         w45c.close();
+
+        /* 내 차 미선택 — 전체는 기존 안내 유지 · 유형 선택은 제목+기간칩+문장 + 수치 숨김 + 안내 */
+        const dm45d = new JSDOM(html, { url: "https://example.com/",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w45d = dm45d.window, d45d = w45d.document;
+        const put45d = (src) => { const el = d45d.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d45d.body.appendChild(el); };
+        put45d("data.js"); put45d("app.js");
+        d45d.dispatchEvent(new w45d.Event("DOMContentLoaded", { bubbles: true }));
+        const $45d = (id) => d45d.getElementById(id);
+        check("v3.45.1 화면: 내 차 미선택 전체 → 기존 안내 유지 · 4칸 수치표 숨김",
+          $45d("type-guide-main").textContent === "내 차를 고르면 유형별 적재 가능 개수를 보여 드려요" &&
+          $45d("type-guide-main").hidden === false && $45d("type-guide-grid").hidden === true && $45d("type-guide-type").hidden === true);
+        {
+          const chipMid = Array.from(d45d.querySelectorAll("#filter-type .chip")).find((c) => c.dataset.type === "절충형");
+          if (chipMid) chipMid.dispatchEvent(new w45d.MouseEvent("click", { bubbles: true, cancelable: true }));
+        }
+        check("v3.45.1 화면: 내 차 미선택 + 절충형 → 제목·기간칩·문장 · 수치 숨김 · 안내 문구",
+          $45d("type-guide-type").hidden === false &&
+          $45d("type-guide-title").textContent === "절충형" &&
+          $45d("type-guide-period").textContent === "신생아~36개월" &&
+          $45d("type-guide-sentence").textContent === "디럭스보다 가볍고 휴대용보다 안정적이라 첫 유모차로 무난해요." &&
+          $45d("type-guide-count").hidden === true &&
+          $45d("type-guide-sub").hidden === false &&
+          $45d("type-guide-sub").textContent === "내 차를 고르면 적재 가능 수를 알려 드려요",
+          [$45d("type-guide-title").textContent, $45d("type-guide-count").hidden, $45d("type-guide-sub").textContent].join(" / "));
+        w45d.close();
 
         /* HTML 기본 상태 — 아코디언 열린 속성 없음 · 가이드 박스가 유형 줄 바로 아래 */
         const fmTag45 = (html.match(/<details[^>]*id="filter-more"[^>]*>/) || [""])[0];
@@ -3054,10 +3125,18 @@ setTimeout(() => {
           html.indexOf('id="filter-carrier"') > moreIdx45 && html.indexOf('id="filter-carrier"') < moreEnd45 &&
           html.indexOf('id="type-guide"') > html.indexOf('id="filter-type"') && html.indexOf('id="type-guide"') < moreIdx45,
           fmTag45);
+        check("v3.45.1 마크업: 가이드 박스에 헤더·4칸 그리드·유형 블록(제목·기간칩·수치·문장) 골격",
+          ['type-guide-main', 'type-guide-grid', 'type-guide-type', 'type-guide-title', 'type-guide-period',
+            'type-guide-count', 'type-guide-car', 'type-guide-countnum', 'type-guide-sentence', 'type-guide-sub']
+            .every((id) => html.indexOf('id="' + id + '"') >= 0) &&
+          /<div class="typeguide__grid" id="type-guide-grid" hidden>/.test(html) &&
+          /<div class="typeguide__type" id="type-guide-type" hidden>/.test(html));
         check("v3.45 CSS: 가이드 박스·아코디언 스타일 정의(유형 줄 아래 간격·요약 행 42px 터치 하한)",
           /\.typeguide\s*\{[^}]*border-radius:\s*12px/.test(cssSrc) &&
           /\.filter-more\s*>\s*summary\s*\{[^}]*min-height:\s*42px/.test(cssSrc) &&
-          /\.typeguide__sub\s*\{[^}]*font-size:\s*11px/.test(cssSrc));
+          /\.typeguide__sub\s*\{[^}]*font-size:\s*11px/.test(cssSrc) &&
+          /\.typeguide__period\s*\{[^}]*border-radius:\s*999px/.test(cssSrc) &&
+          /\.typeguide__sentence\s*\{[^}]*font-size:\s*11px/.test(cssSrc));
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

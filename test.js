@@ -4590,15 +4590,24 @@ console.log("\n== v3.44 베이비하우스 인기 트라이크 3종 ==");
   }));
 }
 
-/* ---------- 12. v3.45 유모차 선택창 슬림 리디자인 — 유형 가이드 + 내 차 적재 요약 ---------- */
-console.log("\n== v3.45 유형 가이드 · 내 차 적재 요약 ==");
+/* ---------- 12. v3.45.1 유형 가이드 — 4칸 미니 수치표 · 제목+기간칩+문장 1줄 ---------- */
+console.log("\n== v3.45.1 유형 가이드 · 4칸 미니 수치표 · 문장형 ==");
 {
   const T45 = ["디럭스", "절충형", "휴대용", "트라이크"];
-  check("v3.45 TYPE_GUIDE 4개 유형 정의", !!STF.TYPE_GUIDE && T45.every((t) => typeof STF.TYPE_GUIDE[t] === "string" && STF.TYPE_GUIDE[t].length > 4));
-  eq("v3.45 디럭스 가이드", STF.TYPE_GUIDE["디럭스"], "신생아~12개월 · 주행감 최고 / 크고 무거움");
-  eq("v3.45 절충형 가이드", STF.TYPE_GUIDE["절충형"], "신생아~36개월 · 첫 유모차로 무난");
-  eq("v3.45 휴대용 가이드", STF.TYPE_GUIDE["휴대용"], "6개월~48개월 · 가볍고 기내반입 가능");
-  eq("v3.45 트라이크 가이드", STF.TYPE_GUIDE["트라이크"], "12개월~5세 · 걷기 시작할 때 가벼운 외출용");
+  const guide45 = {
+    "디럭스": { period: "신생아~12개월", sentence: "주행감과 안정감이 가장 좋지만 크고 무거워요." },
+    "절충형": { period: "신생아~36개월", sentence: "디럭스보다 가볍고 휴대용보다 안정적이라 첫 유모차로 무난해요." },
+    "휴대용": { period: "6개월~48개월", sentence: "가볍고 작게 접혀 세단·경차나 여행용으로 좋아요." },
+    "트라이크": { period: "12개월~5세", sentence: "걷기 시작하는 시기에 가벼운 동네 외출용으로 좋아요." }
+  };
+  check("v3.45.1 TYPE_GUIDE 4개 유형 = {period, sentence} 객체",
+    !!STF.TYPE_GUIDE && T45.every((t) => STF.TYPE_GUIDE[t] && typeof STF.TYPE_GUIDE[t].period === "string" && typeof STF.TYPE_GUIDE[t].sentence === "string"));
+  T45.forEach((t) => {
+    eq("v3.45.1 " + t + " 기간 칩", STF.TYPE_GUIDE[t].period, guide45[t].period);
+    eq("v3.45.1 " + t + " 문장형 가이드", STF.TYPE_GUIDE[t].sentence, guide45[t].sentence);
+  });
+  check("v3.45.1 가이드 문장은 마침표로 끝나는 자연스러운 한 문장",
+    T45.every((t) => /[가-힣].*요\.$/.test(STF.TYPE_GUIDE[t].sentence) && STF.TYPE_GUIDE[t].sentence.length >= 18));
 
   /* 유형별 적재 가능 개수 = evaluateFit(status==='fit', roomy+tight) 직접 계산값과 일치 */
   const sum45 = (trunk, pose, rotated) => {
@@ -4615,74 +4624,111 @@ console.log("\n== v3.45 유형 가이드 · 내 차 적재 요약 ==");
   const spTrunk45 = trunkOf45(car("sportage-nq5"));
   const s45 = STF.typeFitSummary(spTrunk45, "auto", false);
   const e45 = sum45(spTrunk45, "auto", false);
-  check("v3.45 typeFitSummary = evaluateFit 직접 계산과 동일(스포티지 NQ5)",
+  check("v3.45.1 typeFitSummary = evaluateFit 직접 계산과 동일(스포티지 NQ5)",
     T45.every((t) => s45.total[t] === e45.total[t] && s45.fit[t] === e45.fit[t]),
     T45.map((t) => t + " " + s45.fit[t] + "/" + s45.total[t]).join(" · "));
-  check("v3.45 유형별 전체 수 = 데이터의 유형별 수(15/18/19/10)",
+  check("v3.45.1 유형별 전체 수 = 데이터의 유형별 수(15/18/19/10)",
     s45.total["디럭스"] === 15 && s45.total["절충형"] === 18 && s45.total["휴대용"] === 19 && s45.total["트라이크"] === 10 &&
     T45.reduce((n, t) => n + s45.total[t], 0) === DATA.strollers.length,
     T45.map((t) => s45.total[t]).join("/"));
-  check("v3.45 적재 가능 수는 0~전체 범위", T45.every((t) => s45.fit[t] >= 0 && s45.fit[t] <= s45.total[t]));
+  check("v3.45.1 적재 가능 수는 0~전체 범위", T45.every((t) => s45.fit[t] >= 0 && s45.fit[t] <= s45.total[t]));
 
-  /* 전체 선택 — `내 차(...) 적재 가능 · 디럭스 N/15 · ...` 1줄 */
-  const wantAll45 = "내 차(스포티지 NQ5) 적재 가능 · " + T45.map((t) => t + " " + e45.fit[t] + "/" + e45.total[t]).join(" · ");
-  const linesAll45 = STF.typeGuideLines(spTrunk45, "전체", "스포티지 NQ5", "auto", false);
-  eq("v3.45 전체 선택 시 4유형 요약 1줄", linesAll45.main, wantAll45);
-  eq("v3.45 전체 선택 시 sub 비움", linesAll45.sub, "");
-  check("v3.45 전체 요약 = 4유형 전부 포함", T45.every((t) => linesAll45.main.includes(t + " " + e45.fit[t] + "/" + e45.total[t])));
+  /* 전체 선택 — `{차량명} 적재 가능` 헤더 + 4칸 미니 수치표 (`디럭스 13/15` …) */
+  const all45 = STF.typeGuideLines(spTrunk45, "전체", "스포티지 NQ5", "auto", false);
+  eq("v3.45.1 전체 선택 mode=all", all45.mode, "all");
+  eq("v3.45.1 전체 선택 헤더", all45.header, "스포티지 NQ5 적재 가능");
+  eq("v3.45.1 전체 선택 main = 헤더", all45.main, "스포티지 NQ5 적재 가능");
+  check("v3.45.1 전체 선택 4칸 셀 = 디럭스·절충형·휴대용·트라이크 순",
+    all45.cells.length === 4 && all45.cells.map((c) => c.type).join(",") === T45.join(","));
+  check("v3.45.1 4칸 수치 = evaluateFit 계산과 일치 · `N/M` 형식 · zero = (fit===0)",
+    all45.cells.every((c) => c.fit === e45.fit[c.type] && c.total === e45.total[c.type] &&
+      c.text === e45.fit[c.type] + "/" + e45.total[c.type] && c.zero === (e45.fit[c.type] === 0)),
+    all45.cells.map((c) => c.type + " " + c.text + (c.zero ? "(0)" : "")).join(" · "));
+  check("v3.45.1 전체 헤더·칸 텍스트에 가운뎃점 나열 없음",
+    !all45.header.includes("·") && all45.cells.every((c) => !c.text.includes("·") && !c.type.includes("·")));
+  eq("v3.45.1 전체 선택 sub 비움", all45.sub, "");
 
-  /* 유형 선택 — 1줄 가이드 / 2줄 `내 차(...) 적재 가능 N종 (전체 M종 중)` */
+  /* 유형 선택 — 제목 · 기간 칩 · 문장 1줄 · 오른쪽 `N/M종 가능` */
   T45.forEach((t) => {
     const l = STF.typeGuideLines(spTrunk45, t, "스포티지 NQ5", "auto", false);
-    eq("v3.45 " + t + " 가이드 1줄", l.main, t + " · " + STF.TYPE_GUIDE[t]);
-    eq("v3.45 " + t + " 적재 가능 2줄", l.sub,
-      "내 차(스포티지 NQ5) 적재 가능 " + e45.fit[t] + "종 (전체 " + e45.total[t] + "종 중)");
+    eq("v3.45.1 " + t + " mode=type", l.mode, "type");
+    eq("v3.45.1 " + t + " 제목", l.title, t);
+    eq("v3.45.1 " + t + " 기간 칩", l.period, guide45[t].period);
+    eq("v3.45.1 " + t + " 문장", l.sentence, guide45[t].sentence);
+    eq("v3.45.1 " + t + " 적재 가능 수", l.count, e45.fit[t] + "/" + e45.total[t] + "종 가능");
+    eq("v3.45.1 " + t + " 차량명", l.carName, "스포티지 NQ5");
+    eq("v3.45.1 " + t + " countAria", l.countAria, "스포티지 NQ5 기준 " + e45.fit[t] + "/" + e45.total[t] + "종 적재 가능");
+    eq("v3.45.1 " + t + " sub 비움", l.sub, "");
+    check("v3.45.1 " + t + " 가이드는 제목·기간·문장을 가운뎃점으로 이어 붙이지 않음",
+      !l.title.includes("·") && !l.period.includes("·") && !l.main.includes("·"));
   });
 
   /* 내 차 미선택 / 직접 입력 */
   const noneAll45 = STF.typeGuideLines(null, "전체", "", "auto", false);
-  check("v3.45 내 차 없을 때 전체 안내", /내 차를 고르면 유형별 적재 가능 개수/.test(noneAll45.main) && noneAll45.sub === "");
+  eq("v3.45.1 내 차 없을 때 mode=none", noneAll45.mode, "none");
+  eq("v3.45.1 내 차 없을 때 전체 안내", noneAll45.main, "내 차를 고르면 유형별 적재 가능 개수를 보여 드려요");
+  check("v3.45.1 내 차 없을 때 전체 셀 없음 · sub 비움", noneAll45.cells.length === 0 && noneAll45.sub === "");
   const noneType45 = STF.typeGuideLines(null, "절충형", "", "auto", false);
-  eq("v3.45 내 차 없을 때 유형 가이드", noneType45.main, "절충형 · " + STF.TYPE_GUIDE["절충형"]);
-  check("v3.45 내 차 없을 때 유형 sub 안내", /내 차를 고르면/.test(noneType45.sub));
-  const custom45 = STF.typeGuideLines(spTrunk45, "전체", "직접 입력", "auto", false);
-  check("v3.45 직접 입력 차량 요약", custom45.main.startsWith("내 차(직접 입력) 적재 가능 · "));
+  eq("v3.45.1 내 차 없을 때 유형 제목", noneType45.title, "절충형");
+  eq("v3.45.1 내 차 없을 때 유형 기간 칩", noneType45.period, "신생아~36개월");
+  eq("v3.45.1 내 차 없을 때 유형 문장", noneType45.sentence, guide45["절충형"].sentence);
+  check("v3.45.1 내 차 없을 때 유형 수치 비움 · 안내 sub", noneType45.count === "" && noneType45.carName === "" &&
+    noneType45.sub === "내 차를 고르면 적재 가능 수를 알려 드려요", noneType45.sub);
+  const customAll45 = STF.typeGuideLines(spTrunk45, "전체", "직접 입력", "auto", false);
+  eq("v3.45.1 직접 입력 차량 헤더", customAll45.header, "직접 입력 트렁크 적재 가능");
+  check("v3.45.1 직접 입력도 4칸 수치표 표시", customAll45.mode === "all" && customAll45.cells.length === 4);
+  const customType45 = STF.typeGuideLines(spTrunk45, "절충형", "직접 입력", "auto", false);
+  eq("v3.45.1 직접 입력 유형 차량명", customType45.carName, "직접 입력");
+  eq("v3.45.1 직접 입력 유형 countAria", customType45.countAria,
+    "직접 입력 기준 " + e45.fit["절충형"] + "/" + e45.total["절충형"] + "종 적재 가능");
 
   /* 차종을 바꾸면 숫자가 실제 판정으로 동적 반영 */
   const rayTrunk45 = trunkOf45(car("ray"));
-  const sRay45 = STF.typeFitSummary(rayTrunk45, "auto", false);
   const eRay45 = sum45(rayTrunk45, "auto", false);
-  check("v3.45 차종 변경(레이) → evaluateFit 계산과 일치", T45.every((t) => sRay45.fit[t] === eRay45.fit[t] && sRay45.total[t] === eRay45.total[t]));
-  const linesRay45 = STF.typeGuideLines(rayTrunk45, "전체", "레이 더뉴레이", "auto", false);
-  check("v3.45 차종 변경(레이) → 요약 숫자도 바뀐다", linesRay45.main !== linesAll45.main &&
-    linesRay45.main === "내 차(레이 더뉴레이) 적재 가능 · " + T45.map((t) => t + " " + eRay45.fit[t] + "/" + eRay45.total[t]).join(" · "),
-    linesRay45.main);
+  const allRay45 = STF.typeGuideLines(rayTrunk45, "전체", "레이 더뉴레이", "auto", false);
+  eq("v3.45.1 차종 변경(레이) → 헤더", allRay45.header, "레이 더뉴레이 적재 가능");
+  check("v3.45.1 차종 변경(레이) → 4칸 수치도 evaluateFit 계산과 일치",
+    allRay45.cells.every((c) => c.fit === eRay45.fit[c.type] && c.total === eRay45.total[c.type]),
+    allRay45.cells.map((c) => c.type + " " + c.text).join(" · "));
+  check("v3.45.1 차종 변경(레이) → 스포티지 수치와 다르다",
+    allRay45.cells.some((c, i) => c.text !== all45.cells[i].text));
 
   /* 자세·회전을 바꾸면 같은 기준으로 숫자 갱신 */
   const sUp45 = STF.typeFitSummary(spTrunk45, "upright", false);
   const eUp45 = sum45(spTrunk45, "upright", false);
-  check("v3.45 세우기 자세 요약 = evaluateFit 직접 계산", T45.every((t) => sUp45.fit[t] === eUp45.fit[t]));
-  check("v3.45 세우기 자세 → 자동과 숫자가 달라진다", T45.some((t) => sUp45.fit[t] !== s45.fit[t]),
-    T45.map((t) => t + " " + s45.fit[t] + "→" + sUp45.fit[t]).join(" · "));
-  const sRot45 = STF.typeFitSummary(spTrunk45, "auto", true);
+  check("v3.45.1 세우기 자세 요약 = evaluateFit 직접 계산", T45.every((t) => sUp45.fit[t] === eUp45.fit[t]));
+  check("v3.45.1 세우기 자세 → 자동과 숫자가 달라진다", T45.some((t) => sUp45.fit[t] !== s45.fit[t]));
+  const allUp45 = STF.typeGuideLines(spTrunk45, "전체", "스포티지 NQ5", "upright", false);
+  check("v3.45.1 세우기 자세 → 4칸 셀 반영",
+    allUp45.cells.every((c) => c.fit === eUp45.fit[c.type] && c.text === eUp45.fit[c.type] + "/" + eUp45.total[c.type]));
   const eRot45 = sum45(spTrunk45, "auto", true);
-  check("v3.45 90° 회전 요약 = evaluateFit 직접 계산", T45.every((t) => sRot45.fit[t] === eRot45.fit[t]));
-  check("v3.45 90° 회전 가이드 문구에도 반영", STF.typeGuideLines(spTrunk45, "전체", "스포티지 NQ5", "auto", true).main ===
-    "내 차(스포티지 NQ5) 적재 가능 · " + T45.map((t) => t + " " + eRot45.fit[t] + "/" + eRot45.total[t]).join(" · "));
+  const allRot45 = STF.typeGuideLines(spTrunk45, "전체", "스포티지 NQ5", "auto", true);
+  check("v3.45.1 90° 회전 → 4칸 셀 반영",
+    allRot45.cells.every((c) => c.fit === eRot45.fit[c.type] && c.total === eRot45.total[c.type]));
+
+  /* 0종 유형은 zero=true — 실제로 0인 차종·자세·회전 조합을 찾아 검증 */
+  let zeroCase45 = null;
+  ["auto", "upright", "flat"].forEach((pose) => {
+    [false, true].forEach((rot) => {
+      DATA.cars.forEach((c) => {
+        if (zeroCase45) return;
+        const tr = trunkOf45(c);
+        const z = STF.typeGuideLines(tr, "전체", STF.guideCarDisplayName(c), pose, rot);
+        const zc = z.cells.find((x) => x.zero);
+        if (zc) zeroCase45 = { car: c, pose: pose, rotated: rot, line: z, cell: zc };
+      });
+    });
+  });
+  check("v3.45.1 적재 가능 0종 유형은 zero=true · 나머지는 false (실제 차종)",
+    !!zeroCase45 && zeroCase45.cell.fit === 0 && zeroCase45.cell.total > 0 &&
+    zeroCase45.line.cells.every((c) => c.zero === (c.fit === 0)),
+    zeroCase45 ? zeroCase45.car.name + " " + zeroCase45.pose + (zeroCase45.rotated ? " rot90" : "") + " " + zeroCase45.cell.type + " " + zeroCase45.cell.text : "없음");
 
   /* 차량 표시 이름 — 괄호 제거 */
-  eq("v3.45 차량 표시 이름 괄호 제거(스포티지)", STF.guideCarDisplayName(car("sportage-nq5")), "스포티지 NQ5");
-  eq("v3.45 차량 표시 이름 괄호 제거(레이)", STF.guideCarDisplayName(car("ray")), "레이 더뉴레이");
-  eq("v3.45 차량 표시 이름(괄호 없는 차종)", STF.guideCarDisplayName(car("casper")), "캐스퍼");
-  eq("v3.45 차량 없음", STF.guideCarDisplayName(null), "");
-
-  /* 문구 길이/형식 — 버튼(`N종 결과 보기`)과 혼동되지 않게 '적재 가능 … (전체 … 중)' 형식 */
-  T45.forEach((t) => {
-    const l = STF.typeGuideLines(spTrunk45, t, "스포티지 NQ5", "auto", false);
-    check("v3.45 " + t + " 적재 가능 줄은 '적재 가능 N종 (전체 M종 중)' 형식",
-      /^내 차\(스포티지 NQ5\) 적재 가능 \d+종 \(전체 \d+종 중\)$/.test(l.sub));
-  });
-  check("v3.45 전체 요약은 2줄 이내 분량(90자 이하)", linesAll45.main.length <= 90, linesAll45.main.length + "자");
+  eq("v3.45.1 차량 표시 이름 괄호 제거(스포티지)", STF.guideCarDisplayName(car("sportage-nq5")), "스포티지 NQ5");
+  eq("v3.45.1 차량 표시 이름 괄호 제거(레이)", STF.guideCarDisplayName(car("ray")), "레이 더뉴레이");
+  eq("v3.45.1 차량 표시 이름(괄호 없는 차종)", STF.guideCarDisplayName(car("casper")), "캐스퍼");
+  eq("v3.45.1 차량 없음", STF.guideCarDisplayName(null), "");
 }
 
 /* ---------- 결과 ---------- */
