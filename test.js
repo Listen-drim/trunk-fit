@@ -532,8 +532,8 @@ check("단종 실버크로스 제트는 여유 목록에 있고 구매 불가", 
 
 /* CTA·배지는 판매 상태에 맞게 */
 check("단종 CTA는 '최저가'라고 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("silvercross-jet"))), STF.coupangButtonHTML(st("silvercross-jet")));
-check("단종 CTA 라벨", STF.coupangButtonHTML(st("silvercross-jet")).includes("국내 단종 · 오픈마켓 검색"));
-check("품절 CTA 라벨", STF.coupangButtonHTML(st("hamilton-x1plus")).includes("판매처 품절 · 검색해보기"));
+check("단종 CTA 라벨(v3.38 1줄 축약)", STF.coupangButtonHTML(st("silvercross-jet")).includes("단종 · 검색하기"));
+check("품절 CTA 라벨(v3.38 1줄 축약)", STF.coupangButtonHTML(st("hamilton-x1plus")).includes("품절 · 검색하기"));
 check("단종 CTA는 점선(약한) 스타일", /btn--coupang--off/.test(STF.coupangButtonHTML(st("silvercross-jet"))));
 check("판매 중 CTA는 그대로 쿠팡 최저가", STF.coupangButtonHTML(st("bugaboo-fox5")).includes("쿠팡 최저가 보기") &&
   !/btn--coupang--off/.test(STF.coupangButtonHTML(st("bugaboo-fox5"))));
@@ -1449,7 +1449,7 @@ check("검색 링크 없는 모델은 버튼(검색어 안내)으로 대체", ((
   return /<button[^>]*class="btn--coupang"/.test(html) && html.includes("data-keyword=\"테스트 유모차\"");
 })());
 check("검색 링크 모델은 앵커로 렌더", /^<a class="btn--coupang[^"]*" href="https:\/\/www\.coupang\.com\/np\/search\?q=/.test(STF.coupangButtonHTML(st("oyster3"))));
-check("단종 모델 검색 링크 CTA는 '최저가'를 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("oyster3"))) && /국내 단종 · 오픈마켓 검색/.test(STF.coupangButtonHTML(st("oyster3"))));
+check("단종 모델 검색 링크 CTA는 '최저가'를 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("oyster3"))) && /단종 · 검색하기/.test(STF.coupangButtonHTML(st("oyster3"))));
 check("판매 중 검색 링크 CTA는 '쿠팡에서 검색하기'", (() => {
   const html = STF.coupangButtonHTML({
     id: "x", keyword: "테스트 유모차", model: "x", brand: "x",
@@ -3464,12 +3464,12 @@ Array.from(rayRear33.matchAll(capRe)).forEach((m) => {
   const w = parseFloat(m[3]), fs = parseFloat(m[5]), txt = m[6];
   if (w < twK(txt, fs) + 8 - 0.01) capBad2++;
 });
-/* v3.38(115차종) — 세계 축척이 1.349 → 1.139 px/cm 로 작아져 레이+24인치 캡션은 실사 몸통보다 넓으므로
-   v3.33 규측대로 1줄 슬림 pill(이름만)로 그린다. 치수는 data-cargo-spec 속성에 남는다. */
-check("v3.33 뒤에서 보기: 큰 짐(레이+드래곤플라이+24인치) 캡션 — 115차종 축척에서는 슬림 pill + data-cargo-spec",
-  rayCr33.status === "fit" && capN2 === 0 &&
-  rayRear33.includes('data-el="cargo-slim-bg"') &&
-  rayRear33.includes('data-el="cargo-label" data-slim="1">24인치 중형</text>') &&
+/* v3.38 — 기준 축척을 v3.34 수준(1.349 px/cm)으로 되돌리니 레이+24인치 캡션도 2줄 캡션이 들어간다.
+   폭 = estSvgTextW + 8 이상(잘림 0) · 슬림 pill 아님 · 치수는 data-cargo-spec 속성에도 남는다. */
+check("v3.33/v3.38 뒤에서 보기: 큰 짐(레이+드래곤플라이+24인치) 캡션 — 복원된 축척에서 2줄 캡션·잘림 0·data-cargo-spec",
+  rayCr33.status === "fit" && capN2 === 1 && capBad2 === 0 &&
+  !rayRear33.includes('data-el="cargo-slim-bg"') &&
+  rayRear33.includes('data-el="cargo-label">24인치 중형</text>') &&
   rayRear33.includes('data-cargo-spec="67 × 45 × 27cm"'), capN2 + "개 / " + capBad2 + " 실패");
 
 /* 공유 카드 다중 요약 */
@@ -3966,6 +3966,115 @@ console.log("\n== v3.36 기저귀 가방 위 2단 금지·UI 다이어트 ==");
   check("v3.36 ② 개구부 안내 1줄 축약 — 개구부 45cm · 넣을 때 문 턱 걸림 주의",
     note36.includes("개구부 45cm · 넣을 때 문 턱 걸림 주의") && !note36.includes("본체가 들어가도") && !note36.includes("<br"), note36);
   check("v3.36 ② 개구부 안내 개구부 높이 없으면 그대로 없음", STF.openingNoteHTML({ w: 103, d: 100, h: 78, openingW: null, openingH: null }) === "");
+}
+
+/* ---------- 8-f. v3.38 판정기준 축약 · 단종 버튼 1줄 · 도면 축척 복원 ---------- */
+console.log("\n== v3.38 판정기준 4줄 · 단종·품절 버튼 · 도면 축척 복원 ==");
+{
+  /* ① details#method — 핵심 4개 항목 */
+  const html38 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const mBlock = /<details class="method" id="method">([\s\S]*?)<\/details>/.exec(html38);
+  const mLis = mBlock ? (mBlock[1].match(/<li>[\s\S]*?<\/li>/g) || []) : [];
+  check("v3.38 ① 판정 기준·한계: 핵심 4개 항목으로 축약",
+    mLis.length === 4 && /여유·빠듯함 기준/.test(mLis[0]) && /디럭스·절충형 \+5cm/.test(mLis[0]) &&
+    /상자 근사 ±2~3cm 오차/.test(mLis[1]) && /개구부\(문\) 높이/.test(mLis[1]) &&
+    /추가 짐·2단 적층/.test(mLis[2]) && /하드 캐리어 위에만/.test(mLis[2]) &&
+    /자세·시트 조절/.test(mLis[3]) && /90° 회전/.test(mLis[3]), mLis.length + "개");
+  check("v3.38 ① 판정 기준·한계: 삭제된 높이 게이지·장문 설명 제거",
+    !!mBlock && !/높이 게이지|배경 일러스트|뒤에서 보기<\/strong>|위에서 보기<\/strong>/.test(mBlock[1]));
+
+  /* ② 단종·품절 버튼 라벨 1줄 축약 · white-space: nowrap */
+  const dbtn38 = STF.coupangButtonHTML(st("silvercross-jet"));
+  const sbtn38 = STF.coupangButtonHTML(st("hamilton-x1plus"));
+  check("v3.38 ② 단종·품절 버튼 라벨 1줄 축약",
+    dbtn38.includes(">단종 · 검색하기 <span") && sbtn38.includes(">품절 · 검색하기 <span") &&
+    !/오픈마켓 검색|검색해보기/.test(dbtn38 + sbtn38), dbtn38 + " / " + sbtn38);
+  const css38 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+  check("v3.38 ② 쿠팡 버튼 1줄 고정(white-space: nowrap)",
+    /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css38));
+
+  /* ③ 기준 축척 복원 — v3.34 수준(뒤 1.349 · 위 1.704 px/cm) */
+  check("v3.38 ③ 기준 축척 복원: 뒤 1.349 · 위 1.704 px/cm",
+    Math.abs(REFS.rearScale - 1.349) < 0.002 && Math.abs(REFS.planScale - 1.704) < 0.002,
+    REFS.rearScale.toFixed(4) + " / " + REFS.planScale.toFixed(4));
+  check("v3.38 ③ 기준 캔버스 상한(일반 차급 v3.34 수준)",
+    REFS.rearW <= 222.45 && REFS.rearTop <= 218.25 && REFS.rearBot <= 80.05 &&
+    REFS.planW <= 184.35 && REFS.planD <= 132.05 && REFS.maxDefD === 127,
+    [REFS.rearW, REFS.rearTop, REFS.rearBot, REFS.planW, REFS.planD, REFS.maxDefD].join("/"));
+  check("v3.38 ③ 기준 캔버스가 예전(1.139 px/cm)보다 커졌다", REFS.rearScale > 1.34, REFS.rearScale.toFixed(3));
+
+  /* 일반 차종은 기준 캔버스 그대로(뒤 340 · 위 360)에 기준 배율로 그려진다 */
+  ["sportage-nq5", "sonata", "ray", "carnival-ka4", "palisade"].forEach((cid) => {
+    const d = drawBoth(cid, "bugaboo-fox5");
+    const vr = VB(d.rear), vp = VB(d.plan);
+    const sr = rearScaleOf(d.rear), sp = planScaleOf(d.plan);
+    check("v3.38 ③ 일반 차종 기준 캔버스·배율 유지: " + cid,
+      !!vr && !!vp && Math.abs(vr.w - 340) < 0.05 && Math.abs(vp.w - 360) < 0.05 &&
+      !!sr && !!sp && Math.abs(sr.s - REFS.rearScale) < 0.005 && Math.abs(sp.s - REFS.planScale) < 0.005 &&
+      !/NaN|undefined/.test(d.rear + d.plan),
+      (vr && vr.w) + "/" + (vp && vp.w) + " s=" + (sr && sr.s.toFixed(3)) + "/" + (sp && sp.s.toFixed(3)));
+  });
+
+  /* 초대형 차종(트래버스·모하비·폴스타 4) — 배율은 그대로, 캔버스만 넓혀 잘리지 않게 */
+  ["traverse", "mohave", "polestar-4"].forEach((cid) => {
+    const d = drawBoth(cid, "bugaboo-fox5");
+    const vr = VB(d.rear), sr = rearScaleOf(d.rear);
+    check("v3.38 ③ 초대형 차종 캔버스 확장(배율 유지·잘림 없음): " + cid,
+      !!vr && vr.w > 340.5 && vr.w <= 420 && !!sr && Math.abs(sr.s - REFS.rearScale) < 0.005 &&
+      sr.left >= 0 && sr.left + sr.w <= vr.w + 0.5 && !/NaN|undefined/.test(d.rear + d.plan),
+      (vr && vr.w.toFixed(2)) + " s=" + (sr && sr.s.toFixed(3)));
+  });
+  /* 스타리아(높이 128.1) — 배율 유지, 위에서 보기·뒤에서 보기 캔버스 안에 들어온다 */
+  {
+    const d = drawBoth("staria", "bugaboo-fox5");
+    const vr = VB(d.rear), vp = VB(d.plan), sr = rearScaleOf(d.rear), sp = planScaleOf(d.plan);
+    check("v3.38 ③ 스타리아 높이 도면 — 기준 배율 유지·캔버스 안에 수용",
+      !!vr && !!vp && Math.abs(sr.s - REFS.rearScale) < 0.005 && Math.abs(sp.s - REFS.planScale) < 0.005 &&
+      vr.h > 300 && vp.h > 250 && !/NaN|undefined/.test(d.rear + d.plan),
+      (vr && vr.h.toFixed(1)) + "×" + (vp && vp.h.toFixed(1)));
+  }
+
+  /* 전 차종×유모차 도면 — 클리핑(주요 도형이 viewBox 밖으로 나감) · NaN 없음 */
+  const fnum38 = (tag, names) => { const o = {}; names.forEach((n) => { const m = new RegExp(n + '="([-\\d.]+)"').exec(tag); if (m) o[n] = +m[1]; }); return o; };
+  const rect38 = (svg, attr, val) => { const m = new RegExp('<rect[^>]*' + attr + '="' + val + '"[^>]*>').exec(svg); return m ? fnum38(m[0], ["x", "y", "width", "height"]) : null; };
+  const img38 = (svg, val) => { const m = new RegExp('<image[^>]*data-el="' + val + '"[^>]*>').exec(svg); return m ? fnum38(m[0], ["x", "y", "width", "height"]) : null; };
+  let combos38 = 0, clip38 = 0, nan38 = 0, scaleBad38 = 0, wide38 = 0, firstClip38 = "";
+  const wideCars38 = {};
+  DATA.cars.filter((c) => STF.hasDims(c)).forEach((c38) => {
+    DATA.strollers.forEach((st38) => {
+      const f38 = STF.evaluateFit(c38, st38);
+      if (!f38.perm) return;
+      combos38++;
+      const p38 = STF.renderPlanSVG(c38, st38, f38, {});
+      const r38 = STF.renderRearSVG(c38, st38, f38, {});
+      if (!p38 || !r38 || /NaN|undefined/.test(p38 + r38)) { nan38++; return; }
+      const vp38 = VB(p38), vr38 = VB(r38);
+      const off38 = (() => { const m = /plan-canvas" transform="translate\(([-\d.]+) ([-\d.]+)\)"/.exec(p38); return m ? { tx: +m[1], ty: +m[2] } : { tx: 0, ty: 0 }; })();
+      const inPlan38 = (o) => o && o.x + off38.tx >= -0.6 && o.y + off38.ty >= -0.6 &&
+        o.x + o.width + off38.tx <= vp38.w + 0.6 && o.y + o.height + off38.ty <= vp38.h + 0.6;
+      const inRear38 = (o) => o && o.x >= -0.6 && o.y >= -0.6 && o.x + o.width <= vr38.w + 0.6 && o.y + o.height <= vr38.h + 0.6;
+      const clips = [];
+      if (!inPlan38(rect38(p38, "data-el", "floor"))) clips.push("plan-floor");
+      if (!inPlan38(rect38(p38, "data-box", "plan-stroller"))) clips.push("plan-box");
+      (p38.match(/<rect[^>]*data-el="plan-band-clip"[^>]*>/g) || []).forEach((t) => {
+        if (!inPlan38(fnum38(t, ["x", "y", "width", "height"]))) clips.push("plan-clip");
+      });
+      if (!inRear38(rect38(r38, "data-el", "cavity"))) clips.push("rear-cavity");
+      if (!inRear38(rect38(r38, "data-box", "stroller"))) clips.push("rear-box");
+      if (!inRear38(img38(r38, "body-photo"))) clips.push("rear-photo");
+      if (clips.length) { clip38++; if (!firstClip38) firstClip38 = c38.name + "/" + st38.model + ":" + clips[0]; }
+      const ps38 = planScaleOf(p38), rs38 = rearScaleOf(r38);
+      if (!ps38 || !rs38 || Math.abs(ps38.s - REFS.planScale) > 0.005 || Math.abs(rs38.s - REFS.rearScale) > 0.005) scaleBad38++;
+      if (vr38.w > 340.5) { wide38++; wideCars38[c38.id] = 1; }
+    });
+  });
+  check("v3.38 ③ 전 차종×유모차 도면: NaN/undefined 없음", combos38 > 5400 && nan38 === 0, combos38 + "조합 / " + nan38 + "건");
+  check("v3.38 ③ 전 차종×유모차 도면: 클리핑 없음(바닥·유모차 박스·사진 띠·캐비티·차체 사진이 viewBox 안)",
+    clip38 === 0, combos38 + "조합 / " + clip38 + "건" + (firstClip38 ? " (" + firstClip38 + ")" : ""));
+  check("v3.38 ③ 전 차종×유모차 도면: 모든 조합이 기준 배율(뒤 1.349 · 위 1.704) 유지", scaleBad38 === 0, scaleBad38 + "건");
+  const wideIds38 = Object.keys(wideCars38).sort().join(",");
+  check("v3.38 ③ 캔버스가 넓어진 차종은 초대형 3종(트래버스·모하비·폴스타 4)뿐",
+    wideIds38 === "mohave,polestar-4,traverse", wideIds38 + " / " + wide38 + "조합");
 }
 
 /* ---------- 9. 전체 차종 요약 ---------- */

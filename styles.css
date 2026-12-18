@@ -1201,6 +1201,7 @@ input[type="number"] { -moz-appearance: textfield; }
   padding: 12px;
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;      /* v3.38 — 단종·품절 라벨도 [이미지 저장] 옆에서 1줄 높이 유지 */
   text-decoration: none;
   cursor: pointer;
   transition: background .15s ease;

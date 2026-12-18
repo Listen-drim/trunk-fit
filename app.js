@@ -1459,6 +1459,18 @@
   var REAR_PAD = { l: 16, r: 24, t: 9, b: 34 };
   var REAR_MAXW = 340, REAR_MAXH = 560;
 
+  /* v3.38 — 기준 캔버스(v3.34 수준) 상한.
+   * v3.35 에서 스타리아(122.4×128.1)·트래버스(폭 134)·모하비·폴스타 4 처럼 기준 캔버스를 넘는
+   * 차종이 들어오면서 전 차종 고정 배율이 1.349 → 1.139 px/cm 로 15% 작아졌다.
+   * 2열 폴딩 깊이(187cm)를 worldRefs 밖에서 개별 캔버스로 처리하던 것과 같은 방식으로,
+   * 기준 캔버스는 일반 차급(카니발 KA4 폭·깊이, 레이 높이, XC90 폭·SM5 범퍼)의 v3.34 값에서
+   * 멈추고, 이를 넘는 차종은 renderPlanSVG / renderRearSVG 가 배율을 유지한 채
+   * 자기 SVG 캔버스(vw·vh·viewBox)만 넓혀서 잘리지 않게 그린다. */
+  var REF_CAP = {
+    planW: 184.3, planD: 132, maxDefD: 127,
+    rearW: 222.4, rearTop: 218.2, rearBot: 80
+  };
+
   var WORLD = null;
   function worldRefs() {
     if (WORLD) return WORLD;
@@ -1513,17 +1525,19 @@
     if (!(maxStrollerD > 0)) maxStrollerD = 105;
     if (!(maxStrollerH > 0)) maxStrollerH = 100;
 
+    /* v3.38 — 기준 캔버스 상한(REF_CAP)을 넘는 초대형 차종은 기준 계산에서 제외하고 개별 렌더에서 캔버스를 넓힌다 */
+    if (maxDefD > REF_CAP.maxDefD) maxDefD = REF_CAP.maxDefD;
     /* 위에서 보기 — 차체 외곽 폭(또는 AI 사진 전체 폭)과 기본 시트 상태 최대 깊이(+실사용 여유) */
-    var planW = Math.max(round1(maxOuterW + 5), round1(11 + maxStrollerW + 5 + 3), round1(maxPlanPhotoW + 2));
-    var planD = Math.max(round1(maxDefD + 5), round1(maxStrollerD + 5));
+    var planW = Math.min(Math.max(round1(maxOuterW + 5), round1(11 + maxStrollerW + 5 + 3), round1(maxPlanPhotoW + 2)), REF_CAP.planW);
+    var planD = Math.min(Math.max(round1(maxDefD + 5), round1(maxStrollerD + 5)), REF_CAP.planD);
     var planScale = Math.min(
       (PLAN_MAXW - PLAN_PAD.l - PLAN_PAD.r) / planW,
       (PLAN_MAXH - PLAN_PAD.t - PLAN_PAD.b) / planD
     );
     /* 뒤에서 보기 — 측면 라인까지 포함한 차체 폭, 루프·범퍼 높이 (AI 차체 사진 크기 포함) */
-    var rearW = Math.max(maxDrawW || round1(maxOuterW + wallT * 2 + 24), round1(wallT + 11 + maxStrollerW + 5 + 2), maxPhotoW);
-    var rearTop = Math.max(maxTop, round1(maxStrollerH + 5 + 1.8), maxPhotoTop);
-    var rearBot = Math.max(maxBot, maxPhotoBot);
+    var rearW = Math.min(Math.max(maxDrawW || round1(maxOuterW + wallT * 2 + 24), round1(wallT + 11 + maxStrollerW + 5 + 2), maxPhotoW), REF_CAP.rearW);
+    var rearTop = Math.min(Math.max(maxTop, round1(maxStrollerH + 5 + 1.8), maxPhotoTop), REF_CAP.rearTop);
+    var rearBot = Math.min(Math.max(maxBot, maxPhotoBot), REF_CAP.rearBot);
     var rearScale = Math.min(
       (REAR_MAXW - REAR_PAD.l - REAR_PAD.r) / rearW,
       (REAR_MAXH - REAR_PAD.t - REAR_PAD.b) / round1(rearTop + rearBot)
@@ -1883,8 +1897,12 @@
     var vw = PAD.l + PAD.r + W.planW * W.planScale;
     var s = W.planScale;
     var availW = vw - PAD.l - PAD.r;
-    /* 기준 캔버스를 넘는 입력(직접 입력한 특대 차량)만 배율을 줄여 안전하게 담는다 */
-    if (innerW * s > availW) s = availW / innerW;
+    /* v3.38 — 기준 캔버스(planW)를 넘는 입력(초대형 차종·직접 입력한 특대 차량)은
+       배율 s 를 유지한 채 캔버스 폭만 그만큼 넓혀 잘리지 않게 담는다(2열 폴딩 깊이와 같은 예외 방식). */
+    if (innerW * s > availW) {
+      vw = PAD.l + PAD.r + innerW * s;
+      availW = vw - PAD.l - PAD.r;
+    }
 
     var farD = innerD;
     var vh = PAD.t + farD * s + padB;
@@ -3185,7 +3203,11 @@
     var vw = PADR.l + PADR.r + WF.rearW * WF.rearScale;
     var s = WF.rearScale;
     var availW = vw - PADR.l - PADR.r;
-    if (contentW * s > availW) s = availW / contentW;
+    /* v3.38 — 기준 캔버스(rearW)를 넘는 초대형 차종은 배율 s 를 유지한 채 캔버스 폭만 넓힌다 */
+    if (contentW * s > availW) {
+      vw = PADR.l + PADR.r + contentW * s;
+      availW = vw - PADR.l - PADR.r;
+    }
     /* 열린 테일게이트와 차체 사진이 올라갈 자리 — 배율은 그대로 두고 캔버스 위·아래만 비운다 */
     var yBase = padTpx + yTop * s;
     var vh = yBase + Math.max(WF.rearBot, phBotCm) * s + padBpx;
@@ -5684,8 +5706,9 @@
 
   function coupangButtonHTML(s) {
     var st = purchaseState(s);
-    var label = st === "discontinued" ? "국내 단종 · 오픈마켓 검색"
-      : st === "soldout" ? "판매처 품절 · 검색해보기"
+    /* v3.38 — 긴 라벨이 390px 폰에서 [이미지 저장] 옆에서 2줄로 넘어가 버튼이 커지던 것을 1줄 높이로 통일 */
+    var label = st === "discontinued" ? "단종 · 검색하기"
+      : st === "soldout" ? "품절 · 검색하기"
       : (s.coupangUrl ? "쿠팡 최저가 보기" : "쿠팡에서 검색하기");
     var cls = "btn--coupang" + (st === "on" ? "" : " btn--coupang--off");
     var href = coupangHref(s);

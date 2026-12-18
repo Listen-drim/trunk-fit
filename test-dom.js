@@ -151,6 +151,13 @@ setTimeout(() => {
   check("판정 기준은 접힌 details", !!doc.querySelector("details.method") && doc.querySelector("details.method").open === false);
   check("판정 기준 요약 문구", doc.querySelector("details.method summary").textContent.includes("상자 근사"),
     doc.querySelector("details.method summary").textContent);
+  /* v3.38 — 판정 기준·한계 본문을 핵심 4개 항목으로 축약 */
+  const methodLis38 = qsa("details.method ul li");
+  check("v3.38 판정 기준·한계 핵심 4개 항목",
+    methodLis38.length === 4 && /여유·빠듯함 기준/.test(methodLis38[0].textContent) &&
+    /상자 근사 ±2~3cm/.test(methodLis38[1].textContent) && /추가 짐·2단 적층/.test(methodLis38[2].textContent) &&
+    /자세·시트 조절/.test(methodLis38[3].textContent) &&
+    !/높이 게이지/.test(doc.querySelector("details.method").textContent), methodLis38.length + "개");
   const reportLink = doc.querySelector("footer a[href*=\"docs.google.com/forms\"]");
   check("푸터 제보하기 링크는 Google 폼", /제보하기/.test(doc.querySelector("footer").textContent) &&
     !!reportLink && /\/forms\/d\/e\/[A-Za-z0-9_-]+\/viewform/.test(reportLink.getAttribute("href")),
