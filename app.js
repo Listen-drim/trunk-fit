@@ -1550,6 +1550,25 @@
     }
     return w;
   }
+
+  /* ---------- v3.33 추가 짐 캡션 정리 — 슬림 1줄 pill ----------
+     얇게 눕힌·낮은 짐 위에서 2줄 큰 캡션(이름+치수)이 실사 몸통을 가리지 않도록
+     이름만 담는 작은 1줄 흰 알약(pill)을 그린다. 치수는 data-cargo-spec 속성으로 남는다. */
+  var SLIM_PILL = { fs: 7, h: 11, padX: 4 };
+  function cargoSlimPillSize(name, opts) {
+    opts = opts || {};
+    var fs = opts.fs || SLIM_PILL.fs;
+    var h = opts.h || SLIM_PILL.h;
+    var padX = opts.padX != null ? opts.padX : SLIM_PILL.padX;
+    return { fs: fs, h: h, padX: padX, w: Math.round((estSvgTextW(name, fs) + padX * 2) * 10) / 10 };
+  }
+  function cargoSlimPillSVG(x, y, size, name) {
+    var cx = x + size.w / 2;
+    return '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(size.w) + '" height="' + f(size.h) +
+      '" rx="' + f(size.h / 2) + '" fill="rgba(255,255,255,.92)" stroke="rgba(180,83,9,.45)" stroke-width="0.6" data-el="cargo-slim-bg"/>' +
+      '<text x="' + f(cx) + '" y="' + f(y + size.h / 2 + size.fs * 0.36) + '" text-anchor="middle" font-size="' + f(size.fs) +
+      '" font-weight="700" fill="#1F2937" data-el="cargo-label" data-slim="1">' + escAttr(name) + '</text>';
+  }
   function escAttr(s) {
     return String(s).replace(/[&<>"]/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
@@ -2004,11 +2023,21 @@
           '" data-cargo-id="' + escAttr(carrier.cargoId || "") + '" data-cargo-name="' + escAttr(cargoName) +
           '" data-cargo-spec="' + escAttr(carrier.spec || "") + '" />');
         if (!compact && cw > 30 && ch > 20) {
-          out.push('<text x="' + f(cx + cw / 2) + '" y="' + f(cy + ch / 2 + (ch > 30 ? -1 : 3.2)) + '" text-anchor="middle" font-size="10.2" font-weight="800" fill="#FFFFFF" stroke="' +
-            DIAG.carrierLine + '" stroke-width="2.2" paint-order="stroke" data-el="cargo-label">' + escAttr(cargoName) + '</text>');
-          if (ch > 26) {
-            out.push('<text x="' + f(cx + cw / 2) + '" y="' + f(cy + ch / 2 + 8.4) + '" text-anchor="middle" font-size="7.4" font-weight="700" fill="#FFFFFF" stroke="' +
-              DIAG.carrierLine + '" stroke-width="1.8" paint-order="stroke" data-el="cargo-spec">' + escAttr(carrier.spec || "") + '</text>');
+          /* v3.33 — 깊이(세로)가 좁은 상자(pph<42px: 웨건 20cm 등)는 1줄 슬림 pill 로 실사 몸통을 덜 가리고,
+             큰 상자도 폰트·간격을 줄여 사진을 덜 덮는다 */
+          if (ch < 42) {
+            var psC = cargoSlimPillSize(cargoName, { fs: 6.8, h: 10.5, padX: 4 });
+            var pillXC = Math.min(Math.max(cx + cw / 2 - psC.w / 2, 2), Math.max(2, vbx - 2 - psC.w));
+            var pillYC = cy + ch + 1.6;                    /* 상자 아래 바깥 가장자리 */
+            if (pillYC + psC.h > vby - 2) pillYC = Math.max(2, cy - psC.h - 1.6);
+            out.push(cargoSlimPillSVG(pillXC, pillYC, psC, cargoName));
+          } else {
+            out.push('<text x="' + f(cx + cw / 2) + '" y="' + f(cy + ch / 2 + (ch > 30 ? -0.8 : 3.2)) + '" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FFFFFF" stroke="' +
+              DIAG.carrierLine + '" stroke-width="2" paint-order="stroke" data-el="cargo-label">' + escAttr(cargoName) + '</text>');
+            if (ch > 26) {
+              out.push('<text x="' + f(cx + cw / 2) + '" y="' + f(cy + ch / 2 + 7.2) + '" text-anchor="middle" font-size="6.8" font-weight="700" fill="#FFFFFF" stroke="' +
+                DIAG.carrierLine + '" stroke-width="1.6" paint-order="stroke" data-el="cargo-spec">' + escAttr(carrier.spec || "") + '</text>');
+            }
           }
         } else if (!planPhoto && cw > 10 && ch > 8) {
           out.push(carrierGlyph(cx + cw / 2, cy + ch / 2, Math.min(cw, ch) * 0.5, DIAG.carrier, 0.9));
@@ -2019,6 +2048,20 @@
       var planItems = cargoRes.items.slice().sort(function (a, b) {
         return (a.z - b.z) || (a.y - b.y) || (a.x - b.x);
       });
+      /* v3.33 — 2단 짐이 올라간 바닥 짐(hasTop)은 중앙 캡션을 생략해 2단 짐 뱃지·라벨과 겹치지 않게 */
+      var planHasTop = {};
+      cargoRes.items.forEach(function (it) { if (it.support) planHasTop[it.support] = true; });
+      function planPillBlocked(it, x, y, sz) {
+        var x0 = x, x1 = x + sz.w, y0 = y, y1 = y + sz.h;
+        for (var pk = 0; pk < planItems.length; pk++) {
+          var pb = planItems[pk];
+          if (pb === it) continue;
+          var bx0 = ux + px(pb.x), bx1 = bx0 + px(pb.fw);
+          var by0 = by + px(pb.y), by1 = by0 + px(pb.fd);
+          if (x0 < bx1 - 0.5 && x1 > bx0 + 0.5 && y0 < by1 - 0.5 && y1 > by0 + 0.5) return true;
+        }
+        return false;
+      }
       planItems.forEach(function (it) {
         var ppx = ux + px(it.x), ppy = by + px(it.y);
         var ppw = px(it.fw), pph = px(it.fd);
@@ -2049,13 +2092,27 @@
           out.push('<text x="' + f(tierX + tierW / 2) + '" y="' + f(tierY + 7.7) + '" text-anchor="middle" font-size="' + tierSize +
             '" font-weight="800" fill="#FFFFFF" data-el="cargo-tier-text">' + tierTxt + '</text>');
         }
-        if (!compact && ppw > 30 && pph > 20) {
-          var lblY = ppy + pph / 2 + (pph > 30 ? -1 : 3.2) + (it.tier > 0 ? 2.4 : 0);
-          out.push('<text x="' + f(ppx + ppw / 2) + '" y="' + f(lblY) + '" text-anchor="middle" font-size="9.6" font-weight="800" fill="#FFFFFF" stroke="' +
-            DIAG.carrierLine + '" stroke-width="2" paint-order="stroke" data-el="cargo-label">' + escAttr(pname) + '</text>');
-          if (pph > 28 && it.spec) {
-            out.push('<text x="' + f(ppx + ppw / 2) + '" y="' + f(lblY + 8.4) + '" text-anchor="middle" font-size="7" font-weight="700" fill="#FFFFFF" stroke="' +
-              DIAG.carrierLine + '" stroke-width="1.7" paint-order="stroke" data-el="cargo-spec">' + escAttr(it.spec || "") + '</text>');
+        if (!compact && !planHasTop[it.uid] && ppw > 30 && pph > 20) {
+          /* v3.33 — 2단 짐(tier>0)·낮은 상자(pph<42px)는 슬림 1줄 라벨, 나머지는 폰트·간격을 줄인 2줄 캡션 */
+          if (it.tier > 0 || pph < 42 || ppw < 42) {
+            var psM = cargoSlimPillSize(pname, { fs: 6.8, h: 10.5, padX: 4 });
+            var pillXM = Math.min(Math.max(ppx + ppw / 2 - psM.w / 2, 2), Math.max(2, vbx - 2 - psM.w));
+            var pillYM;
+            if (it.tier > 0) {
+              pillYM = ppy + pph - psM.h - 1.6;            /* `2단` 뱃지(오른쪽 위)와 겹치지 않게 안쪽 아래 */
+            } else {
+              pillYM = ppy + pph + 1.6;                    /* 낮은 상자: 상자 아래 바깥 */
+              if (pillYM + psM.h > vby - 2 || planPillBlocked(it, pillXM, pillYM, psM)) pillYM = ppy + pph - psM.h - 1.6;
+            }
+            out.push(cargoSlimPillSVG(pillXM, pillYM, psM, pname));
+          } else {
+            var lblY = ppy + pph / 2 + (pph > 30 ? -0.8 : 3.2);
+            out.push('<text x="' + f(ppx + ppw / 2) + '" y="' + f(lblY) + '" text-anchor="middle" font-size="8.8" font-weight="800" fill="#FFFFFF" stroke="' +
+              DIAG.carrierLine + '" stroke-width="1.9" paint-order="stroke" data-el="cargo-label">' + escAttr(pname) + '</text>');
+            if (pph > 28 && it.spec) {
+              out.push('<text x="' + f(ppx + ppw / 2) + '" y="' + f(lblY + 7.4) + '" text-anchor="middle" font-size="6.4" font-weight="700" fill="#FFFFFF" stroke="' +
+                DIAG.carrierLine + '" stroke-width="1.5" paint-order="stroke" data-el="cargo-spec">' + escAttr(it.spec || "") + '</text>');
+            }
           }
         } else if (!planPhotoM && ppw > 10 && pph > 8) {
           out.push(carrierGlyph(ppx + ppw / 2, ppy + pph / 2, Math.min(ppw, pph) * 0.5, DIAG.carrier, 0.9));
@@ -3196,8 +3253,14 @@
       out.push('<path d="M' + f(X(cavL - 1.4)) + " " + f(lidBot) + "H" + f(X(cavR + 1.4)) +
         '" stroke="' + DIAG.opening + '" stroke-width="1.1" stroke-dasharray="4 2.6"/>');
       if (!compact) {
-        out.push('<text x="' + f(X(cavR) - 2) + '" y="' + f(lidBot - 3.2) + '" text-anchor="end" font-size="8" font-weight="700" fill="' +
-          DIAG.opening + '">입구 ' + fmtNum(g.apertureH) + 'cm</text>');
+        /* v3.33 — 점선 오른쪽 끝 바깥에 붙여 2단 짐 캡션·높이 치수선과 겹치지 않게 한다 */
+        var openTxt = "입구 " + fmtNum(g.apertureH) + "cm";
+        var openX = X(cavR) + 3;
+        var openW = estSvgTextW(openTxt, 8);
+        var openLimit = (imgX + imgW + 6) - 1.5;        /* 높이 치수선(hxPx) 앞에서 멈춤 */
+        if (openX + openW > openLimit) openX = Math.max(X(cavR) + 2, openLimit - openW);
+        out.push('<text x="' + f(openX) + '" y="' + f(lidBot - 3.2) + '" text-anchor="start" font-size="8" font-weight="700" fill="' +
+          DIAG.opening + '" stroke="rgba(255,255,255,.88)" stroke-width="2.2" paint-order="stroke" data-el="opening-label">' + openTxt + '</text>');
       }
     }
 
@@ -3211,6 +3274,7 @@
     var multiItems = [];
     var multiBehind = {};
     var multiHasTop = {};
+    var multiOccluded = {};
     if (multiCargo) {
       multiItems = cargoRes.items.slice().sort(function (a, b) {
         return (a.z - b.z) || (a.y - b.y) || (a.x - b.x);
@@ -3220,6 +3284,33 @@
       cargoRes.items.forEach(function (it) {
         multiBehind[it.uid] = (it.y + it.fd / 2) < strollerFarY - 0.5;
       });
+      /* v3.33 — 앞(입구 쪽)에 같은 단면으로 완전히 가려지는 1층 짐은 캡션을 그리지 않는다 */
+      multiItems.forEach(function (a) {
+        if (a.tier !== 0) return;
+        multiOccluded[a.uid] = multiItems.some(function (b) {
+          if (b === a || b.tier !== 0) return false;
+          if (!(b.y > a.y + 0.01)) return false;
+          return b.x <= a.x + 0.01 && b.x + b.fw >= a.x + a.fw - 0.01 &&
+            b.z <= a.z + 0.01 && b.z + b.fh >= a.z + a.fh - 0.01;
+        });
+      });
+    }
+    /* 뒤에서 보기 — 나중에 그려지는(더 가깝거나 2층) 짐의 사각형과 겹치면 pill 을 그 자리에 놓지 않는다 */
+    function rearItemAfter(a, b) {
+      if (b.tier !== a.tier) return b.tier > a.tier;
+      return multiItems.indexOf(b) > multiItems.indexOf(a);
+    }
+    function rearPillBlocked(a, x, y, sz) {
+      var x0 = x, x1 = x + sz.w, y0 = y, y1 = y + sz.h;
+      for (var k = 0; k < multiItems.length; k++) {
+        var b = multiItems[k];
+        if (b === a || multiBehind[b.uid]) continue;
+        if (!rearItemAfter(a, b)) continue;
+        var bx0 = X(round1(bandL + b.x)), bx1 = bx0 + b.fw * s;
+        var by0 = fy(b.z + b.fh), by1 = fy(b.z);
+        if (x0 < bx1 - 0.5 && x1 > bx0 + 0.5 && y0 < by1 - 0.5 && y1 > by0 + 0.5) return true;
+      }
+      return false;
     }
     function rearMultiItemSVG(it) {
       var behind = !!multiBehind[it.uid];
@@ -3248,32 +3339,55 @@
         gg.push('<rect x="' + f(pxX + 1.2) + '" y="' + f(pxTop + 1.2) + '" width="' + f(Math.max(0, cW * s - 2.4)) +
           '" height="' + f(Math.max(0, cH * s - 2.4)) + '" fill="none" stroke="#7C2D12" stroke-width="0.8" stroke-dasharray="3 2" opacity=".7" data-el="cargo-stack-inner"/>');
       }
-      if (!compact && cW * s > 18) {
-        var nmSize = Math.min(7.6, Math.max(5.6, cH * s * 0.28));
-        var specSize = Math.max(5.2, nmSize * 0.82);
+      if (!compact && cW * s > 18 && !behind && !multiOccluded[it.uid]) {
         var nm = cargoCardName(it);
         var sp = String(it.spec || "");
+        var nmSize = Math.min(7.6, Math.max(5.6, cH * s * 0.28));
+        var specSize = Math.max(5.2, nmSize * 0.82);
         var nmW = estSvgTextW(nm, nmSize) + 8;
         var spW = sp ? estSvgTextW(sp, specSize) + 8 : 0;
         var capW = Math.max(nmW, spW);
         var capH = nmSize + (sp ? specSize : 0) + 4.4;
-        var capX = X(cx0 + cW / 2) - capW / 2;
-        var capY;
-        if (it.tier === 0 && multiHasTop[it.uid]) {
-          capY = pxBot - capH - 2.2;            /* 위에 2단 짐이 있으면 아래 짐 안쪽 아래에 */
+        var drawnW = Math.min(cW * s, cH * s * (cutM.ratio || 1));   /* meet 로 앉힌 실사 몸통의 가로 폭 */
+        /* v3.33 — 얇은 짐(cH*s<42px)·눕힌 짐(cH<=32cm)·몸통보다 넓은 캡션은 1줄 슬림 pill */
+        var slim = (cH * s < 42) || (cH <= 32) || (capW > drawnW);
+        if (slim) {
+          var ps = cargoSlimPillSize(nm);
+          var pillX = Math.min(Math.max(X(cx0 + cW / 2) - ps.w / 2, 2), Math.max(2, vw - 2 - ps.w));
+          var aboveTop = pxTop - ps.h - 1.5;
+          var belowTop = pxBot + 1.5;
+          var pillY;
+          if (it.tier > 0) {
+            pillY = (aboveTop >= 2 && !rearPillBlocked(it, pillX, aboveTop, ps)) ? aboveTop : pxTop + 1.6;
+          } else if (multiHasTop[it.uid]) {
+            pillY = (belowTop + ps.h <= vh - 2) ? belowTop : pxBot - ps.h - 1.6;   /* 위가 2단 짐 → 아래 가장자리 */
+          } else if (aboveTop >= 2 && !rearPillBlocked(it, pillX, aboveTop, ps)) {
+            pillY = aboveTop;
+          } else if (belowTop + ps.h <= vh - 2 && !rearPillBlocked(it, pillX, belowTop, ps)) {
+            pillY = belowTop;
+          } else {
+            pillY = pxTop + 1.6;
+          }
+          gg.push(cargoSlimPillSVG(pillX, pillY, ps, nm));
         } else {
-          capY = pxTop - capH - 1.6;            /* 기본: 짐 위쪽에 */
-          if (capY < 2) capY = pxTop + 2.2;     /* 천장에 붙었으면 박스 안쪽 위에 */
-        }
-        if (capX < 2) capX = 2;
-        if (capX + capW > vw - 2) capX = Math.max(2, vw - 2 - capW);
-        gg.push('<rect x="' + f(capX) + '" y="' + f(capY) + '" width="' + f(capW) + '" height="' + f(capH) +
-          '" rx="2.4" fill="rgba(255,255,255,.90)" stroke="rgba(180,83,9,.45)" stroke-width="0.6"/>');
-        gg.push('<text x="' + f(capX + capW / 2) + '" y="' + f(capY + nmSize + 1.4) + '" text-anchor="middle" font-size="' + f(nmSize) +
-          '" font-weight="700" fill="#1F2937" data-el="cargo-label">' + escAttr(nm) + '</text>');
-        if (sp) {
-          gg.push('<text x="' + f(capX + capW / 2) + '" y="' + f(capY + nmSize + specSize + 3) + '" text-anchor="middle" font-size="' +
-            f(specSize) + '" fill="#4B5563" data-el="cargo-spec">' + escAttr(sp) + '</text>');
+          var capX = X(cx0 + cW / 2) - capW / 2;
+          var capY;
+          if (it.tier === 0 && multiHasTop[it.uid]) {
+            capY = pxBot - capH - 2.2;            /* 위에 2단 짐이 있으면 아래 짐 안쪽 아래에 */
+          } else {
+            capY = pxTop - capH - 1.6;            /* 기본: 짐 위쪽에 */
+            if (capY < 2) capY = pxTop + 2.2;     /* 천장에 붙었으면 박스 안쪽 위에 */
+          }
+          if (capX < 2) capX = 2;
+          if (capX + capW > vw - 2) capX = Math.max(2, vw - 2 - capW);
+          gg.push('<rect x="' + f(capX) + '" y="' + f(capY) + '" width="' + f(capW) + '" height="' + f(capH) +
+            '" rx="2.4" fill="rgba(255,255,255,.90)" stroke="rgba(180,83,9,.45)" stroke-width="0.6"/>');
+          gg.push('<text x="' + f(capX + capW / 2) + '" y="' + f(capY + nmSize + 1.4) + '" text-anchor="middle" font-size="' + f(nmSize) +
+            '" font-weight="700" fill="#1F2937" data-el="cargo-label">' + escAttr(nm) + '</text>');
+          if (sp) {
+            gg.push('<text x="' + f(capX + capW / 2) + '" y="' + f(capY + nmSize + specSize + 3) + '" text-anchor="middle" font-size="' +
+              f(specSize) + '" fill="#4B5563" data-el="cargo-spec">' + escAttr(sp) + '</text>');
+          }
         }
       }
       return gg.join("");
@@ -3341,20 +3455,31 @@
         if (!compact && cW * s > 18) {
           var nmSize = Math.min(7.6, Math.max(6, cH * s * 0.28));
           var specSize = Math.max(5.4, nmSize * 0.82);
+          var spS = String(carrier.spec || "");
           /* v3.28 — 배경을 캐리어 박스 폭(cW*s-2)으로 자르면 좁게 선 캐리어(20인치 기내 등)에서
              이름·치수 글자가 흰 캡션 밖으로 넘쳤다. 실제 글자 폭(estSvgTextW) 기준으로 배경을 잡는다. */
           var nmW = estSvgTextW(cargoName, nmSize) + 8;
-          var spW = estSvgTextW(String(carrier.spec || ""), specSize) + 8;
+          var spW = estSvgTextW(spS, specSize) + 8;
           var capW = Math.max(nmW, spW);
           var capH = nmSize + specSize + 4.4;
-          var capX = X(cx0 + cW / 2) - capW / 2;
-          var capY = fy(0) - capH - 1.6;
-          out.push('<rect x="' + f(capX) + '" y="' + f(capY) + '" width="' + f(capW) + '" height="' + f(capH) +
-            '" rx="' + f(2.4) + '" fill="rgba(255,255,255,.90)" stroke="rgba(180,83,9,.45)" stroke-width="0.6"/>');
-          out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(capY + nmSize + 1.6) + '" text-anchor="middle" font-size="' + f(nmSize) +
-            '" font-weight="700" fill="#1F2937" data-el="cargo-label">' + escAttr(cargoName) + '</text>');
-          out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(capY + nmSize + specSize + 3) + '" text-anchor="middle" font-size="' +
-            f(specSize) + '" fill="#4B5563" data-el="cargo-spec">' + escAttr(carrier.spec || "") + '</text>');
+          var drawnWS = Math.min(cW * s, cH * s * (cutS.ratio || 1));   /* meet 로 앉힌 실사 몸통의 가로 폭 */
+          /* v3.33 — 얇은 짐·눕힌 짐·몸통보다 넓은 캡션은 1줄 슬림 pill(짐 아래 가장자리) */
+          var slimS = (cH * s < 42) || (cH <= 32) || (capW > drawnWS);
+          if (slimS) {
+            var psS = cargoSlimPillSize(cargoName);
+            var pillXS = Math.min(Math.max(X(cx0 + cW / 2) - psS.w / 2, 2), Math.max(2, vw - 2 - psS.w));
+            var pillYS = (fy(0) + 1.5 + psS.h <= vh - 2) ? fy(0) + 1.5 : fy(0) - psS.h - 1.6;
+            out.push(cargoSlimPillSVG(pillXS, pillYS, psS, cargoName));
+          } else {
+            var capX = X(cx0 + cW / 2) - capW / 2;
+            var capY = fy(0) - capH - 1.6;
+            out.push('<rect x="' + f(capX) + '" y="' + f(capY) + '" width="' + f(capW) + '" height="' + f(capH) +
+              '" rx="' + f(2.4) + '" fill="rgba(255,255,255,.90)" stroke="rgba(180,83,9,.45)" stroke-width="0.6"/>');
+            out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(capY + nmSize + 1.6) + '" text-anchor="middle" font-size="' + f(nmSize) +
+              '" font-weight="700" fill="#1F2937" data-el="cargo-label">' + escAttr(cargoName) + '</text>');
+            out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(capY + nmSize + specSize + 3) + '" text-anchor="middle" font-size="' +
+              f(specSize) + '" fill="#4B5563" data-el="cargo-spec">' + escAttr(spS) + '</text>');
+          }
         }
       }
     }

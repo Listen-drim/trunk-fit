@@ -1090,8 +1090,9 @@ CARGO_IDS.forEach((id) => {
   check("도면 추가 짐 " + id + ": 탑뷰 data-cargo-id", plan.includes('data-el="carrier"') && plan.includes('data-cargo-id="' + id + '"'));
   check("도면 추가 짐 " + id + ": 이름 data 속성", rear.includes('data-cargo-name="' + nm + '"') && plan.includes('data-cargo-name="' + nm + '"'));
   check("도면 추가 짐 " + id + ": 치수 data 속성", rear.includes('data-cargo-spec="' + box.spec + '"') && plan.includes('data-cargo-spec="' + box.spec + '"'));
-  check("도면 추가 짐 " + id + ": 도면 안에 이름·치수 글자", rear.includes(">" + nm + "</text>") && plan.includes(">" + nm + "</text>") &&
-    rear.includes(">" + box.spec + "</text>") && plan.includes(">" + box.spec + "</text>"),
+  /* v3.33 — 얇은/눕힌 짐은 슬림 1줄 pill(이름만, data-slim="1")이고 치수는 data-cargo-spec 속성에 남는다 */
+  const nameOnlyOk = (svg) => svg.includes(">" + nm + "</text>") && (svg.includes(">" + box.spec + "</text>") || svg.includes('data-slim="1"'));
+  check("도면 추가 짐 " + id + ": 도면 안에 이름·치수(슬림 pill 이면 이름 1줄) 글자", nameOnlyOk(rear) && nameOnlyOk(plan),
     (rear.match(/data-el="cargo-label"[^>]*>[^<]*/) || [])[0]);
   check("도면 추가 짐 " + id + ": 접근성 라벨에 이름", rear.includes(nm + " 함께 적재") && plan.includes(nm + " 함께 적재"));
   const compactRear = STF.renderRearSVG(svT, svS, svF, { compact: true, carrier: cr });
@@ -3357,7 +3358,24 @@ Array.from(multiRear.matchAll(capRe)).forEach((m) => {
   const w = parseFloat(m[3]), fs = parseFloat(m[5]), txt = m[6];
   if (w < twK(txt, fs) + 8 - 0.01) capBad++;
 });
-check("v3.31 다중 후면 캡션 배경 폭 = 글자 폭 추정 + 8", capN === 3 && capBad === 0, capN + "개 / " + capBad + " 실패");
+check("v3.33 뒤에서 보기: 안쪽(behind) 3개는 흰 캡션·슬림 pill 0 — 반투명 실사·점선 외곽만", capN === 0 &&
+  !multiRear.includes('data-el="cargo-slim-bg"') && (multiRear.match(/data-el="cargo-behind"/g) || []).length === 3 &&
+  (multiRear.match(/data-el="cargo-label"/g) || []).length === 0 && (multiRear.match(/data-el="cargo-spec"/g) || []).length === 0,
+  capN + "개");
+/* 2줄 캡션(세워서 큰 짐) 흰 배경 폭 = estSvgTextW + 8 (v3.28 규칙 유지, 잘림 0) */
+const rayT33 = (() => { const c = car("ray"); return { w: c.w, d: c.d, h: c.h, openingW: c.openingW ?? null, openingH: c.openingH ?? null, segment: c.segment }; })();
+const drag33 = st("bugaboo-dragonfly");
+const rayF33 = STF.evaluateFit(rayT33, drag33);
+const rayCr33 = STF.evaluateCarrier(rayT33, rayF33.perm, STF.cargoById("carry24"));
+const rayRear33 = STF.renderRearSVG(rayT33, drag33, rayF33, { carrier: rayCr33 });
+let capN2 = 0, capBad2 = 0;
+Array.from(rayRear33.matchAll(capRe)).forEach((m) => {
+  capN2++;
+  const w = parseFloat(m[3]), fs = parseFloat(m[5]), txt = m[6];
+  if (w < twK(txt, fs) + 8 - 0.01) capBad2++;
+});
+check("v3.33 뒤에서 보기: 큰 짐(레이+드래곤플라이+24인치)은 2줄 캡션 유지 + 배경 폭 = 글자 폭 추정 + 8",
+  rayCr33.status === "fit" && capN2 >= 1 && capBad2 === 0 && rayRear33.includes('data-el="cargo-spec"'), capN2 + "개 / " + capBad2 + " 실패");
 
 /* 공유 카드 다중 요약 */
 const svHeroRow = { stroller: st("bugaboo-fox5"), fit: svF2, carrier: STF.evaluateCarrier(svT2, svF2.perm),
@@ -3571,6 +3589,113 @@ console.log("\n== v3.32 추가 짐 실사 컷아웃·mid 가로 배치 ==");
   });
   check("v3.32 전 조합 mid 가로 배치(" + midLandN + "건): 모두 side+rot90", midLandBad.length === 0 && midLandN > 20,
     midLandBad.slice(0, 5).join(", "));
+}
+
+/* ---------- v3.33 도면 캡션 겹침·실사 가림 정리 ---------- */
+console.log("\n== v3.33 캡션 정리 ==");
+{
+  const t33 = (id) => { const c = car(id); return { w: c.w, d: c.d, h: c.h, openingW: c.openingW ?? null, openingH: c.openingH ?? null, segment: c.segment }; };
+  const pillsOf = (svg) => Array.from(svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="rgba\(255,255,255,\.92\)"[^>]*data-el="cargo-slim-bg"\/>/g))
+    .map((m) => ({ x: +m[1], y: +m[2], w: +m[3], h: +m[4] }));
+  const overlap = (a, b) => a.x < b.x + b.w - 0.5 && a.x + a.w > b.x + 0.5 && a.y < b.y + b.h - 0.5 && a.y + a.h > b.y + 0.5;
+
+  /* ① 쏘나타 디엣지 + 드래곤플라이 플러스 + 20인치×2 + 기저귀 가방 — 2단 적층 */
+  const soT33 = t33("sonata"), soS33 = st("bugaboo-dragonfly");
+  const soF33 = STF.evaluateFit(soT33, soS33);
+  const soR33 = STF.evaluateCargos(soT33, soF33.perm, [{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }], STF.fitMargin(soS33, soF33) / 2);
+  const soRear33 = STF.renderRearSVG(soT33, soS33, soF33, { cargos: soR33 });
+  const soPlan33 = STF.renderPlanSVG(soT33, soS33, soF33, { cargos: soR33 });
+  const soPillsRear33 = pillsOf(soRear33);
+  check("v3.33 ① 뒤에서 보기: 3개 중 완전히 가려진 1층 짐 캡션 생략 → 슬림 pill 2개(이름만)",
+    soR33.stackCount === 1 && (soRear33.match(/data-el="carrier"/g) || []).length === 3 &&
+    (soRear33.match(/data-el="cargo-label"/g) || []).length === 2 && (soRear33.match(/data-slim="1"/g) || []).length === 2 &&
+    (soRear33.match(/data-el="cargo-spec"/g) || []).length === 0 && soPillsRear33.length === 2 &&
+    soRear33.includes(">기내 캐리어</text>") && soRear33.includes(">기저귀 가방</text>"),
+    soPillsRear33.length + "개 / label " + (soRear33.match(/data-el="cargo-label"/g) || []).length);
+  const soCav33 = /<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)" rx="[\d.]+" fill="none" stroke="rgba\(148,163,184,\.42\)"[^>]*data-el="cavity"/.exec(soRear33);
+  const soFloorY33 = soCav33 ? +soCav33[1] + +soCav33[2] : 0;
+  const soBagImg33 = /<image[^>]*y="([\d.]+)"[^>]*data-el="carrier"[^>]*data-tier="1"[^>]*>/.exec(soRear33);
+  const soBagTop33 = soBagImg33 ? +soBagImg33[1] : 0;
+  const supPill33 = soPillsRear33.filter((p) => p.y >= soFloorY33 - 0.1);
+  const topPill33 = soPillsRear33.filter((p) => p.y + p.h <= soBagTop33 + 0.1);
+  check("v3.33 ① 뒤에서 보기: 2단 아래 짐 pill 은 바닥 아래 가장자리, 2단 짐 pill 은 짐 위 바깥(겹침 0)",
+    soFloorY33 > 0 && soBagTop33 > 0 && supPill33.length === 1 && topPill33.length === 1 &&
+    !overlap(supPill33[0], topPill33[0]) && topPill33[0].y >= 2,
+    JSON.stringify({ floor: soFloorY33, bagTop: soBagTop33, pills: soPillsRear33 }));
+  const soOpen33 = /<text x="([\d.]+)" y="([\d.]+)" text-anchor="start"[^>]*data-el="opening-label">입구 45cm<\/text>/.exec(soRear33);
+  const soOpenBox33 = soOpen33 ? { x: +soOpen33[1], y: +soOpen33[2] - 8, w: 39, h: 10.5 } : null;
+  check("v3.33 ① 뒤에서 보기: 입구 45cm 라벨이 점선 우측 끝 바깥(anchor start)으로 이동·어떤 pill 과도 겹침 0",
+    !!soOpenBox33 && +soOpen33[1] > 244 && +soOpen33[1] < 260 &&
+    soPillsRear33.every((p) => !overlap(p, soOpenBox33)), soOpen33 && soOpen33[1]);
+  const soBadge33 = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="3" fill="#B45309" data-el="cargo-tier-badge"\/>/.exec(soPlan33);
+  const soPillsTop33 = pillsOf(soPlan33);
+  check("v3.33 ① 위에서 보기: 2단 아래 1층 짐(hasTop) 캡션 생략 · 2단 짐은 뱃지 + 슬림 라벨",
+    soR33.hasStack && (soPlan33.match(/data-el="carrier"/g) || []).length === 3 &&
+    (soPlan33.match(/data-el="cargo-label"/g) || []).length === 2 && (soPlan33.match(/data-slim="1"/g) || []).length === 1 &&
+    (soPlan33.match(/data-el="cargo-spec"/g) || []).length === 1 && soPillsTop33.length === 1 &&
+    soPlan33.includes('data-slim="1">기저귀 가방</text>') && soPlan33.includes(">2단</text>") &&
+    soPlan33.includes('font-size="8.8"') && soPlan33.includes('font-size="6.4"'),
+    "label " + (soPlan33.match(/data-el="cargo-label"/g) || []).length + " / pill " + soPillsTop33.length);
+  const soBadgeBox33 = soBadge33 ? { x: +soBadge33[1], y: +soBadge33[2], w: +soBadge33[3], h: +soBadge33[4] } : null;
+  check("v3.33 ① 위에서 보기: 2단 짐 슬림 pill 이 2단 뱃지와 겹치지 않게 안쪽 아래",
+    !!soBadgeBox33 && soPillsTop33.length === 1 && !overlap(soPillsTop33[0], soBadgeBox33) && soPillsTop33[0].y > soBadgeBox33.y + soBadgeBox33.h,
+    JSON.stringify({ badge: soBadgeBox33, pill: soPillsTop33[0] }));
+
+  /* ② 스포티지(NQ5) + 폭스 5 + 접이식 웨건 — 단일 캐리어 슬림 pill(뒤·위) */
+  const svT33 = t33("sportage-nq5"), fox33 = st("bugaboo-fox5");
+  const svF33 = STF.evaluateFit(svT33, fox33);
+  const wgCr33 = STF.evaluateCarrier(svT33, svF33.perm, STF.cargoById("wagon"));
+  const wgRear33 = STF.renderRearSVG(svT33, fox33, svF33, { carrier: wgCr33 });
+  const wgPlan33 = STF.renderPlanSVG(svT33, fox33, svF33, { carrier: wgCr33 });
+  const wgPillRear33 = pillsOf(wgRear33);
+  const wgPillTop33 = pillsOf(wgPlan33);
+  const wgCav33 = /<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)" rx="[\d.]+" fill="none" stroke="rgba\(148,163,184,\.42\)"[^>]*data-el="cavity"/.exec(wgRear33);
+  const wgFloorY33 = wgCav33 ? +wgCav33[1] + +wgCav33[2] : 0;
+  const wgBoxTop33 = /<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)" rx="2\.5"[^>]*data-el="carrier"[^>]*data-cargo-id="wagon"/.exec(wgPlan33);
+  const wgVb33 = (/((?:viewBox))="0 0 ([\d.]+) ([\d.]+)"/.exec(wgRear33) || []).slice(2).map(Number);
+  check("v3.33 ② 뒤에서 보기 웨건: 1줄 슬림 pill(이름만) — 상자 아래 가장자리, 몸통 안 가림",
+    wgCr33.status === "fit" && wgPillRear33.length === 1 && wgRear33.includes('data-slim="1">접이식 웨건</text>') &&
+    !wgRear33.includes('data-el="cargo-spec"') && wgFloorY33 > 0 && wgPillRear33[0].y >= wgFloorY33 - 0.1 &&
+    wgVb33.length === 2 && wgPillRear33[0].y + wgPillRear33[0].h <= wgVb33[1] - 1,
+    JSON.stringify({ floor: wgFloorY33, pill: wgPillRear33[0] }));
+  check("v3.33 ② 위에서 보기 웨건: 낮은 상자(깊이 34px < 42) → 슬림 pill 을 상자 아래 바깥에",
+    wgPillTop33.length === 1 && wgPlan33.includes('data-slim="1">접이식 웨건</text>') && !wgPlan33.includes('data-el="cargo-spec"') &&
+    !!wgBoxTop33 && wgPillTop33[0].y >= (+wgBoxTop33[1] + +wgBoxTop33[2]) - 0.1,
+    JSON.stringify({ box: wgBoxTop33 && [+wgBoxTop33[1], +wgBoxTop33[2]], pill: wgPillTop33[0] }));
+
+  /* ③ 큰 짐(스포티지+폭스5 단일 20인치) 위에서 보기: 2줄 캡션은 폰트·간격을 줄여 유지 */
+  const cr20_33 = STF.evaluateCarrier(svT33, svF33.perm, STF.cargoById("carry20"));
+  const p20_33 = STF.renderPlanSVG(svT33, fox33, svF33, { carrier: cr20_33 });
+  check("v3.33 ③ 위에서 보기 큰 상자: 2줄 캡션 유지(폰트 9.2·6.8 로 축소) · 슬림 pill 아님",
+    p20_33.includes('data-el="cargo-label">기내 캐리어</text>') && p20_33.includes('data-el="cargo-spec">55 × 40 × 23cm</text>') &&
+    p20_33.includes('font-size="9.2"') && p20_33.includes('font-size="6.8"') && !p20_33.includes('data-slim="1"'),
+    (p20_33.match(/data-el="cargo-label"[^>]*>[^<]*/) || [])[0]);
+
+  /* ④ 전 조합 — 슬림 pill 은 상자·캔버스 밖으로 나가거나 글자보다 좁지 않다 */
+  let pillBad = 0, pillN = 0;
+  DATA.cars.forEach((cA) => {
+    if (!STF.hasDims(cA)) return;
+    DATA.strollers.forEach((sA) => {
+      const fA = STF.evaluateFit(cA, sA);
+      if (fA.status !== "fit") return;
+      [ [{ carrier: STF.evaluateCarrier(cA, fA.perm, STF.cargoById("wagon")) }],
+        [{ cargos: STF.evaluateCargos(cA, fA.perm, [{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }], STF.fitMargin(sA, fA) / 2) }]
+      ].forEach((optsA) => {
+        const oA = optsA[0];
+        if (oA.carrier && oA.carrier.status !== "fit") return;
+        [STF.renderRearSVG(cA, sA, fA, oA), STF.renderPlanSVG(cA, sA, fA, oA)].forEach((svgA) => {
+          if (!svgA) return;
+          const vbA = (/(?:viewBox)="0 0 ([\d.]+) ([\d.]+)"/.exec(svgA) || []).slice(1).map(Number);
+          if (vbA.length !== 2) { pillBad++; return; }
+          pillsOf(svgA).forEach((pA) => {
+            pillN++;
+            if (pA.w < 20 || pA.h < 8 || pA.x < 1 || pA.y < 1 || pA.x + pA.w > vbA[0] - 1 || pA.y + pA.h > vbA[1] - 1) pillBad++;
+          });
+        });
+      });
+    });
+  });
+  check("v3.33 전 조합 슬림 pill(" + pillN + "개): 캔버스 안·최소 폭/높이 충족", pillBad === 0 && pillN > 500, pillBad + " 실패");
 }
 
 /* ---------- 9. 전체 차종 요약 ---------- */

@@ -2277,9 +2277,12 @@ setTimeout(() => {
           qsa31('.diag-slide[data-slide="rear"] [data-el="cargo-behind"]', card31).length === 3 &&
           qsa31('.diag-slide[data-slide="rear"] [data-el="cargo-outline"]', card31).length === 3 &&
           (card31.querySelector('.diag-slide[data-slide="rear"] [data-el="cargo-behind"]') || {}).getAttribute("opacity") === "0.48");
-        check("v3.31 다중 도면 캡션 흰 배경(라벨·치수 3쌍)",
-          qsa31('.diag-slide[data-slide="rear"] [data-el="cargo-label"]', card31).length === 3 &&
-          qsa31('.diag-slide[data-slide="rear"] [data-el="cargo-spec"]', card31).length === 3);
+        /* v3.33 — 이 조합은 3개 모두 유모차보다 안쪽(반투명)이라 뒤에서 보기 흰 캡션을 그리지 않는다 */
+        check("v3.31 다중 도면: 안쪽 3개는 반투명만 — v3.33 뒤에서 보기 캡션 0(data 속성은 유지)",
+          qsa31('.diag-slide[data-slide="rear"] [data-el="cargo-label"]', card31).length === 0 &&
+          qsa31('.diag-slide[data-slide="rear"] [data-el="cargo-spec"]', card31).length === 0 &&
+          qsa31('.diag-slide[data-slide="rear"] [data-el="cargo-slim-bg"]', card31).length === 0 &&
+          rearC31.every((e) => e.getAttribute("data-cargo-name") && e.getAttribute("data-cargo-spec")));
 
         /* 최대 4개 상한 */
         click31(plus31("carry24"));
@@ -2380,6 +2383,52 @@ setTimeout(() => {
           if (origFetch32 === undefined) delete w32.fetch; else w32.fetch = origFetch32;
         }
         w32.close();
+      }
+
+      /* ---------- v3.33 도면 캡션 겹침·실사 가림 정리 ---------- */
+      {
+        const dm33 = new JSDOM(html, { url: "https://example.com/?car=sonata&cargos=carry20:2,diaper-bag:1&q=" + encodeURIComponent("드래곤플라이 플러스"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w33 = dm33.window, d33 = w33.document;
+        const put33 = (src) => { const el = d33.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d33.body.appendChild(el); };
+        put33("data.js"); put33("app.js");
+        d33.dispatchEvent(new w33.Event("DOMContentLoaded", { bubbles: true }));
+        const qsa33 = (sel, root = d33) => Array.from(root.querySelectorAll(sel));
+        const hero33 = d33.querySelector(".stroller--hero") || d33.querySelector(".stroller");
+        check("v3.33 실화면: 쏘나타+드래곤플라이+20×2+가방 2단 적재 카드", !!hero33 && hero33.dataset.id === "bugaboo-dragonfly" &&
+          !!hero33.querySelector('[data-el="cargo-tier-badge"]'), hero33 && hero33.dataset.id);
+        const rear33 = hero33 && hero33.querySelector('.diag-slide[data-slide="rear"]');
+        const top33 = hero33 && hero33.querySelector('.diag-slide[data-slide="top"]');
+        check("v3.33 실화면 뒤에서 보기: 슬림 pill 2개(가려진 짐 생략)·치수 글자 0·입구 라벨 점선 우측 바깥",
+          !!rear33 && qsa33('[data-el="cargo-label"]', rear33).length === 2 && qsa33('[data-el="cargo-label"][data-slim="1"]', rear33).length === 2 &&
+          qsa33('[data-el="cargo-spec"]', rear33).length === 0 && qsa33('[data-el="cargo-slim-bg"]', rear33).length === 2 &&
+          qsa33('[data-el="carrier"]', rear33).length === 3 && qsa33('[data-el="cargo-behind"]', rear33).length === 0 &&
+          (() => { const o = rear33 && rear33.querySelector('[data-el="opening-label"]');
+            return !!o && o.getAttribute("text-anchor") === "start" && +o.getAttribute("x") > 244 && /입구 45cm/.test(o.textContent); })(),
+          rear33 && qsa33('[data-el="cargo-label"]', rear33).map((e) => e.textContent).join(","));
+        check("v3.33 실화면 위에서 보기: 2단 아래 캡션 생략(라벨 2개) · 2단 짐 뱃지+슬림 pill · 치수 캡션 1개",
+          !!top33 && qsa33('[data-el="carrier"]', top33).length === 3 && qsa33('[data-el="cargo-label"]', top33).length === 2 &&
+          qsa33('[data-el="cargo-label"][data-slim="1"]', top33).length === 1 && qsa33('[data-el="cargo-spec"]', top33).length === 1 &&
+          (top33.querySelector('[data-el="cargo-tier-text"]') || {}).textContent === "2단" && qsa33('[data-el="cargo-slim-bg"]', top33).length === 1);
+        w33.close();
+
+        const dm33b = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&cargo=wagon&q=" + encodeURIComponent("폭스 5 리뉴"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w33b = dm33b.window, d33b = w33b.document;
+        const put33b = (src) => { const el = d33b.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d33b.body.appendChild(el); };
+        put33b("data.js"); put33b("app.js");
+        d33b.dispatchEvent(new w33b.Event("DOMContentLoaded", { bubbles: true }));
+        const hero33b = d33b.querySelector(".stroller--hero") || d33b.querySelector(".stroller");
+        const rear33b = hero33b && hero33b.querySelector('.diag-slide[data-slide="rear"]');
+        const top33b = hero33b && hero33b.querySelector('.diag-slide[data-slide="top"]');
+        check("v3.33 실화면 스포티지+폭스5+웨건: 뒤·위 모두 접이식 웨건 슬림 pill 1줄(치수 글자 없음)",
+          !!hero33b && (rear33b.querySelector('[data-el="cargo-label"]') || {}).textContent === "접이식 웨건" &&
+          rear33b.querySelector('[data-el="cargo-label"]').getAttribute("data-slim") === "1" &&
+          !rear33b.querySelector('[data-el="cargo-spec"]') && !!rear33b.querySelector('[data-el="cargo-slim-bg"]') &&
+          (top33b.querySelector('[data-el="cargo-label"]') || {}).textContent === "접이식 웨건" &&
+          top33b.querySelector('[data-el="cargo-label"]').getAttribute("data-slim") === "1" &&
+          !top33b.querySelector('[data-el="cargo-spec"]') && !!top33b.querySelector('[data-el="cargo-slim-bg"]'));
+        w33b.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
