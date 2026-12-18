@@ -171,7 +171,7 @@ setTimeout(() => {
   const disc = $("disclosure");
   check("광고 고지가 결과 안에 있음", !!disc && !!disc.closest("#results"));
   check("광고 고지 문구 원문 유지", !!disc &&
-    disc.textContent.includes("이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."));
+    disc.textContent.includes("쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다."));
   check("광고 고지는 요약(#summaryBar) 아래 · 첫 유모차 카드 바로 위", (() => {
     if (!disc) return false;
     const prev = disc.previousElementSibling;
@@ -1009,7 +1009,8 @@ setTimeout(() => {
       sel.selectedOptions[0].textContent);
 
     typeSearch("캐스퍼");
-    check("검색 '캐스퍼' → 드롭다운에 캐스퍼 동기화", sel.value === "casper", sel.value);
+    /* 115차종 — '캐스퍼'는 캐스퍼(내연, 폭 미확인)와 캐스퍼 일렉트릭 둘 다 걸리고, 치수 있는 캐스퍼 일렉트릭이 자동 선택된다 */
+    check("검색 '캐스퍼' → 치수 있는 캐스퍼 일렉트릭 자동 선택", sel.value === "casper-electric", sel.value);
     check("검색 '캐스퍼' → 입력 중 직접 입력 탭으로 강제 전환되지 않음", !$("car-picker").hidden && $("custom-panel").hidden);
     typeSearch("");
     sel.value = "sportage-nq5";
@@ -1424,7 +1425,7 @@ setTimeout(() => {
     check("data-wide 유지", html.includes("data-wide"));
     check("브랜드가 링크가 아님(링크 경고 방지)", !/<a[^>]*class="brand"/.test(html));
     check("쿠팡 버튼은 새 탭 앵커", qsa(".btn--coupang").every((b) => b.tagName === "A" && /^https:\/\/(link\.coupang\.com\/a\/|www\.coupang\.com\/np\/search\?q=)/.test(b.getAttribute("href") || "")));
-    check("대가성 문구 확정본", $("disclosure").textContent.includes("이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."));
+    check("대가성 문구 확정본", $("disclosure").textContent.includes("쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다."));
 
     /* ---------- OG·공유 메타 ---------- */
     const meta = (prop) => {
@@ -1830,8 +1831,8 @@ setTimeout(() => {
           /트렁크 치수:/.test(fsrc24.textContent));
         check("v3.24 ④ 푸터 제보하기 링크 유지", !!doc.querySelector('footer a[href*="docs.google.com/forms"]'));
         const disc24 = doc.getElementById("disclosure");
-        check("v3.24 ④ 쿠팡 파트너스 고지는 접히지 않고 본문에 보인다", !!disc24 && !disc24.closest("details") &&
-          /쿠팡 파트너스 활동의 일환으로/.test(disc24.textContent) && !!disc24.closest("#results"));
+        check("v3.24/v3.36 ④ 쿠팡 파트너스 고지는 접히지 않고 본문에 보인다", !!disc24 && !disc24.closest("details") &&
+          /쿠팡 파트너스 활동으로/.test(disc24.textContent) && !!disc24.closest("#results"));
 
         /* Bug B — 검색 후 차종을 탭하면 선택 + 시트가 닫힌다 */
         click($("ctrl-car"));
@@ -1843,8 +1844,11 @@ setTimeout(() => {
         srch24.value = "카니발";
         srch24.dispatchEvent(new win.Event("input", { bubbles: true }));
         const rowCarnival = doc.querySelector('#car-list [data-car-id="carnival-ka4"]');
-        check("v3.24 B 검색하면 목록이 그 차종만 남는다", qsa("#car-list [data-car-id]").length === 1 &&
-          !!rowCarnival && rowCarnival.getAttribute("aria-selected") === "true");
+        /* 115차종 — '카니발'은 카니발(KA4)과 카니발(YP) 2종이 걸리고 현재 선택(KA4)은 그대로 */
+        check("v3.24 B 검색하면 목록이 그 차종만 남는다(카니발 2종)", qsa("#car-list [data-car-id]").length === 2 &&
+          !!rowCarnival && rowCarnival.getAttribute("aria-selected") === "true" &&
+          !!doc.querySelector('#car-list [data-car-id="carnival-yp"]'),
+          qsa("#car-list [data-car-id]").map((r) => r.getAttribute("data-car-id")).join(","));
         click(rowCarnival);
         check("v3.24 B 이미 선택된 차종을 다시 탭해도 시트가 닫힌다", $("sheet-car").hidden === true &&
           $("car-select").value === "carnival-ka4" && /카니발/.test($("ctrl-car-value").textContent),
@@ -2406,7 +2410,7 @@ setTimeout(() => {
           qsa33('[data-el="cargo-spec"]', rear33).length === 0 && qsa33('[data-el="cargo-slim-bg"]', rear33).length === 2 &&
           qsa33('[data-el="carrier"]', rear33).length === 3 && qsa33('[data-el="cargo-behind"]', rear33).length === 0 &&
           (() => { const o = rear33 && rear33.querySelector('[data-el="opening-label"]');
-            return !!o && o.getAttribute("text-anchor") === "start" && +o.getAttribute("x") > 244 && /입구 45cm/.test(o.textContent); })(),
+            return !!o && o.getAttribute("text-anchor") === "start" && +o.getAttribute("x") > 225 && /입구 45cm/.test(o.textContent); })(),
           rear33 && qsa33('[data-el="cargo-label"]', rear33).map((e) => e.textContent).join(","));
         check("v3.33 실화면 위에서 보기: 2단 아래 캡션 생략(라벨 2개) · 2단 짐 뱃지+슬림 pill · 치수 캡션 1개",
           !!top33 && qsa33('[data-el="carrier"]', top33).length === 3 && qsa33('[data-el="cargo-label"]', top33).length === 2 &&
@@ -2455,7 +2459,7 @@ setTimeout(() => {
           img34 && (img34.getAttribute("href") + " / " + img34.getAttribute("data-cut")));
         w34.close();
 
-        /* ② 레이 + 드래곤플라이 + 20인치×2 + 기저귀 가방 → 바닥 가방(top) + 2단 캐리어(topStanding) */
+        /* ② v3.36 레이 + 드래곤플라이 + 20인치×2 + 기저귀 가방 → 가방 위 2단 금지(1개만·2단 0) + 단일 검색 베스트 매치 숨김 */
         const dm34b = new JSDOM(html, { url: "https://example.com/?car=ray&cargos=carry20:2,diaper-bag:1&q=" + encodeURIComponent("드래곤플라이"),
           runScripts: "dangerously", pretendToBeVisual: true });
         const w34b = dm34b.window, d34b = w34b.document;
@@ -2466,13 +2470,36 @@ setTimeout(() => {
         const hero34b = d34b.querySelector(".stroller--hero") || d34b.querySelector(".stroller");
         const top34b = hero34b && hero34b.querySelector('.diag-slide[data-slide="top"]');
         const imgs34b = qsa34b('[data-el="cargo-photo"]', top34b);
-        check("v3.34 실화면 레이+드래곤플라이+20×2+가방: 위에서 보기 가방 top + 2단 캐리어 topStanding",
-          imgs34b.length === 2 &&
-          imgs34b.some((e) => e.getAttribute("data-cut") === "top" && e.getAttribute("href") === "assets/cargo-bag-top.webp") &&
-          imgs34b.some((e) => e.getAttribute("data-cut") === "topStanding" && e.getAttribute("href") === "assets/cargo-suitcase-top-standing.webp") &&
-          !!top34b.querySelector('[data-el="cargo-tier-badge"]'),
-          imgs34b.map((e) => e.getAttribute("data-cut")).join(","));
+        check("v3.36 실화면 레이+드래곤플라이+20×2+가방: 가방 위 2단 금지 — 1개(topStanding)·2단 뱃지 0",
+          imgs34b.length === 1 &&
+          imgs34b[0].getAttribute("data-cut") === "topStanding" && imgs34b[0].getAttribute("href") === "assets/cargo-suitcase-top-standing.webp" &&
+          qsa34b('[data-el="carrier"]', top34b).length === 1 &&
+          !top34b.querySelector('[data-el="cargo-tier-badge"]') &&
+          !imgs34b.some((e) => /cargo-bag/.test(e.getAttribute("href") || "")),
+          imgs34b.map((e) => e.getAttribute("href") + ":" + e.getAttribute("data-cut")).join(","));
+        check("v3.36 실화면 단일 검색: 베스트 매치 배지 줄은 숨기고 비교 버튼은 배지 영역에 남긴다",
+          d34b.querySelectorAll(".stroller").length === 1 && !!hero34b && hero34b.classList.contains("stroller--hero") &&
+          !hero34b.querySelector(".flag") && !/베스트 매치/.test(hero34b.textContent) &&
+          !!hero34b.querySelector(".stroller__badges .cmp-btn"),
+          hero34b && [hero34b.querySelectorAll(".stroller").length, !!hero34b.querySelector(".flag")]);
         w34b.close();
+
+        /* ②-b v3.36 하드 캐리어 위 2단은 유지 — 레이 + 리베르 + 20인치×2 */
+        const dm36s = new JSDOM(html, { url: "https://example.com/?car=ray&cargos=carry20:2&q=" + encodeURIComponent("리베르"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w36s = dm36s.window, d36s = w36s.document;
+        const put36s = (src) => { const el = d36s.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d36s.body.appendChild(el); };
+        put36s("data.js"); put36s("app.js");
+        d36s.dispatchEvent(new w36s.Event("DOMContentLoaded", { bubbles: true }));
+        const hero36s = d36s.querySelector(".stroller--hero") || d36s.querySelector(".stroller");
+        const top36s = hero36s && hero36s.querySelector('.diag-slide[data-slide="top"]');
+        const imgs36s = Array.from(top36s ? top36s.querySelectorAll('[data-el="cargo-photo"]') : []);
+        check("v3.36 실화면 하드 캐리어 위 2단 허용: 레이+리베르+20×2 → topStanding 2개·2단 뱃지",
+          !!hero36s && hero36s.dataset.id === "cybex-libelle" && imgs36s.length === 2 &&
+          imgs36s.every((e) => e.getAttribute("data-cut") === "topStanding") &&
+          !!top36s.querySelector('[data-el="cargo-tier-badge"]'),
+          imgs36s.map((e) => e.getAttribute("data-cut")).join(","));
+        w36s.close();
 
         /* ③ 스포티지+폭스5+20인치 눕힘(55×40×23) → 기존 top 유지 */
         const dm34c = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&cargo=carry20&q=" + encodeURIComponent("폭스5"),
@@ -2492,6 +2519,69 @@ setTimeout(() => {
           !top34c.innerHTML.includes("top-standing"),
           img34c && (img34c.getAttribute("href") + " / " + img34c.getAttribute("data-cut")));
         w34c.close();
+      }
+
+      /* ---------- v3.36 기저귀 가방 위 2단 금지 · UI 3가지 다이어트 ---------- */
+      {
+        /* ① 검색 2종 — 베스트 매치 배지 줄 유지 · 광고 고지·개구부 안내 슬림 */
+        const dm36 = new JSDOM(html, { url: "https://example.com/?car=sonata&q=" + encodeURIComponent("요요"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w36 = dm36.window, d36 = w36.document;
+        const put36 = (src) => { const el = d36.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d36.body.appendChild(el); };
+        put36("data.js"); put36("app.js");
+        d36.dispatchEvent(new w36.Event("DOMContentLoaded", { bubbles: true }));
+        const qsa36 = (sel, root = d36) => Array.from(root.querySelectorAll(sel));
+        const cards36 = qsa36(".stroller");
+        const hero36 = d36.querySelector(".stroller--hero");
+        check("v3.36 ③ 검색 2종일 때는 첫 카드에 베스트 매치 배지 줄 표시",
+          cards36.length === 2 && !!hero36 && !!hero36.querySelector(".flag") &&
+          /베스트 매치/.test((hero36.querySelector(".flag__text") || {}).textContent || "") &&
+          !!hero36.querySelector(".flag .cmp-btn"),
+          cards36.length + " / " + (hero36 && hero36.querySelector(".flag__text") && hero36.querySelector(".flag__text").textContent));
+
+        const disc36 = d36.getElementById("disclosure");
+        check("v3.36 ① 광고 고지: 테두리/배경 박스 없이 [광고] 작은 회색 텍스트 마크업",
+          !!disc36 && disc36.tagName === "P" && disc36.classList.contains("disclosure") &&
+          /^\s*\[광고\]\s/.test(disc36.textContent) &&
+          disc36.textContent.includes("쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다.") &&
+          disc36.children.length === 1 && !disc36.querySelector("p") &&
+          !!disc36.closest("#results") && disc36.nextElementSibling && /herofit/.test(disc36.nextElementSibling.className),
+          disc36 && disc36.textContent.replace(/\s+/g, " ").trim());
+
+        const note36 = d36.querySelector(".openingnote");
+        check("v3.36 ② 개구부 안내 1줄 축약 문구(45cm · 넣을 때 문 턱 걸림 주의)",
+          !!note36 && /^⚠?\s*개구부 45cm · 넣을 때 문 턱 걸림 주의$/.test(note36.textContent.replace(/\s+/g, " ").trim()) &&
+          !/본체가 들어가도/.test(note36.textContent) && note36.children.length === 1 && !note36.querySelector("br"),
+          note36 && note36.textContent.replace(/\s+/g, " ").trim());
+
+        const css36 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+        const dblock36 = (css36.match(/\.disclosure\s*\{[^}]*\}/) || [""])[0];
+        check("v3.36 ① 광고 고지 CSS: 테두리·배경 없음·11px·납작한 줄간격",
+          !!dblock36 && !/border/.test(dblock36) && !/background/.test(dblock36) &&
+          /font-size:\s*11px/.test(dblock36) && /line-height:\s*1\.35/.test(dblock36) &&
+          !/\.disclosure p\s*\{/.test(css36), dblock36);
+        const oblock36 = (css36.match(/\.openingnote\s*\{[^}]*\}/) || [""])[0];
+        check("v3.36 ② 개구부 안내 CSS: 한 줄 가운데 정렬·납작한 줄간격",
+          !!oblock36 && /align-items:\s*center/.test(oblock36) && /line-height:\s*1\.35/.test(oblock36), oblock36);
+        w36.close();
+
+        /* ② 필터+검색으로 1종만 남았을 때 — 베스트 매치 줄 숨김, 비교 버튼은 배지 영역에 유지 */
+        const dm36b = new JSDOM(html, { url: "https://example.com/?car=sonata&q=" + encodeURIComponent("요요") + "&type=" + encodeURIComponent("휴대용") + "&weight=9&price=1000000",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w36b = dm36b.window, d36b = w36b.document;
+        const put36b = (src) => { const el = d36b.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d36b.body.appendChild(el); };
+        put36b("data.js"); put36b("app.js");
+        d36b.dispatchEvent(new w36b.Event("DOMContentLoaded", { bubbles: true }));
+        const cards36b = Array.from(d36b.querySelectorAll(".stroller"));
+        const hero36b = d36b.querySelector(".stroller--hero");
+        check("v3.36 ③ 검색·필터 1종일 때 베스트 매치 배지 줄 숨김(큰 도면·비교 버튼은 유지)",
+          cards36b.length === 1 && cards36b[0].dataset.id === "stokke-yoyo3" && !!hero36b &&
+          hero36b.classList.contains("stroller--hero") && !hero36b.querySelector(".flag") &&
+          !/베스트 매치/.test(hero36b.textContent) &&
+          !!hero36b.querySelector(".stroller__badges .cmp-btn") &&
+          !hero36b.querySelector(".diag-panel--compact"),
+          cards36b.length + " / flag=" + !!(hero36b && hero36b.querySelector(".flag")) + " / cmp=" + !!(hero36b && hero36b.querySelector(".cmp-btn")));
+        w36b.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

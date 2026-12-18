@@ -147,7 +147,7 @@ check("수입차 출처가 실측 기관·마이라이드", importCars.every((c)
   importCars.filter((c) => !/km77|RiDC|WillThisFitMyCar|ADAC|Ausfahrt|공식|마이라이드/.test(c.source.label + c.source.url)).map((c) => c.id).join(","));
 check("BMW 5시리즈 휠하우스 사이 폭 81cm", car("bmw-5-g30").w === 81, car("bmw-5-g30").w);
 check("볼보 XC60 천장 높이 76cm", car("volvo-xc60").h === 76, car("volvo-xc60").h);
-check("BMW 차종 6종(기존 5 + X1 F48)", DATA.cars.filter((c) => c.brand === "BMW").length === 6, DATA.cars.filter((c) => c.brand === "BMW").length);
+check("BMW 차종 7종(기존 6 + 5시리즈 G60)", DATA.cars.filter((c) => c.brand === "BMW").length === 7, DATA.cars.filter((c) => c.brand === "BMW").length);
 r = STF.evaluateFit(car("volvo-xc60"), st("joolz-day5"));
 eq("XC60 + 줄즈 데이5 = 적재 가능", r.status, "fit");
 r = STF.evaluateFit(car("bmw-5-g30"), st("bugaboo-fox5"));
@@ -174,7 +174,7 @@ check("신규 차종 모두 w·d·h 확보", OLD_CARS.every((id) => STF.hasDims(
   OLD_CARS.filter((id) => !STF.hasDims(car(id))).join(","));
 check("신규 차종 출처는 마이라이드 줄자 실측", OLD_CARS.every((id) => /myride\.tistory\.com\/\d+/.test(car(id).source.url)),
   OLD_CARS.filter((id) => !/myride\.tistory\.com\/\d+/.test(car(id).source.url)).map((id) => car(id).source.url).join(","));
-check("차종 수 85종", DATA.cars.length === 85, DATA.cars.length + "종");
+check("차종 수 115종", DATA.cars.length === 115, DATA.cars.length + "종");
 eq("아반떼 AD 실측 107 × 99 × 56", [car("avante-ad").w, car("avante-ad").d, car("avante-ad").h].join("/"), "107/99/56");
 eq("아반떼 AD 개구부 115 × 43", [car("avante-ad").openingW, car("avante-ad").openingH].join("/"), "115/43");
 eq("그랜저 IG 실측 109 × 109 × 50", [car("grandeur-ig").w, car("grandeur-ig").d, car("grandeur-ig").h].join("/"), "109/109/50");
@@ -278,8 +278,9 @@ check("검색 '요요' → 익싸 스위브는 제외", !STF.matchesFilters(st("
 
 /* ---------- 3-d. 시트 상태(3열 폴딩↔세움) 전환 ---------- */
 console.log("== 시트 상태 전환 ==");
-const SEAT_CARS = ["santafe-mx5", "santafe-tm", "sorento-mq4", "gv80", "palisade", "carnival-ka4", "ev9"];
-check("시트 모드 차량 7종", SEAT_CARS.every((id) => !!car(id) && Array.isArray(car(id).seatModes)),
+const SEAT_CARS = ["santafe-mx5", "santafe-tm", "sorento-mq4", "gv80", "palisade", "carnival-ka4", "ev9",
+  "ioniq9", "staria", "traverse", "benz-glb-x247", "benz-eqb-x243", "vw-tiguan-allspace"];
+check("시트 모드 차량 13종", SEAT_CARS.every((id) => !!car(id) && Array.isArray(car(id).seatModes)),
   SEAT_CARS.filter((id) => !car(id) || !Array.isArray(car(id).seatModes)).join(","));
 SEAT_CARS.forEach((id) => {
   const c = car(id);
@@ -377,6 +378,88 @@ check("시트 모드 없는 카드는 라벨 없음", avMetaLbl(STF.shareCardMet
   fit: STF.evaluateFit(car("avante"), st("bugaboo-fox5")),
   carrier: { status: "no" }, carrierAlt: false }, car("avante"), "현대 아반떼 (CN7)", {})));
 function avMetaLbl(m) { return m.trunkSpec === "트렁크 105 × 100 × 55cm" && !m.seatMode; }
+
+/* ---------- 3-d2. 30차종 확장 (2026-12-18, 85 → 115종) ---------- */
+console.log("== 30차종 확장 (85 → 115종) ==");
+const CARS_30 = ["ioniq6", "ioniq9", "casper-electric", "staria", "grandeur-hg", "k3-bd", "k5-dl3", "ev3", "ev5",
+  "carnival-yp", "mohave", "qm3", "grand-koleos", "torres", "actyon", "malibu", "traverse",
+  "benz-glc-x254", "benz-glb-x247", "benz-eqb-x243", "bmw-5-g60", "audi-a4-b9", "audi-q4-etron",
+  "polestar-2", "polestar-4", "vw-id4", "vw-tiguan-allspace", "toyota-rav4", "lexus-ux", "peugeot-3008"];
+check("신규 30차종 모두 있음", CARS_30.every((id) => !!car(id)), CARS_30.filter((id) => !car(id)).join(","));
+check("신규 30차종 id 중복 없음", new Set(CARS_30).size === 30 &&
+  CARS_30.every((id) => DATA.cars.filter((c) => c.id === id).length === 1), CARS_30.join(","));
+CARS_30.forEach((id) => {
+  const c = car(id);
+  ["w", "d", "h", "openingW", "openingH"].forEach((k) => check("신규 " + id + " " + k + " 양수 또는 null",
+    c[k] === null || (typeof c[k] === "number" && isFinite(c[k]) && c[k] > 20), c[k]));
+  check("신규 " + id + " quality measured/mixed/partial", ["measured", "mixed", "partial"].includes(c.quality), c.quality);
+  check("신규 " + id + " 출처 https", !!c.source && !!c.source.label && /^https:\/\//.test(c.source.url), c.source && c.source.url);
+  check("신규 " + id + " note 있음", typeof c.note === "string" && c.note.length >= 10, c.note && c.note.length);
+  /* v3.29 — 커버 높이를 천장 높이로 넣지 않았는지: SUV·해치백·왜건·MPV 의 h 는 55cm 이상
+     (천장 실측이 없어 개구부 높이를 보수적 상한으로 쓴 3종: Q4 e-tron 59.5 · 3008 57.4 · UX 55) */
+  if (/SUV|해치백|왜건|MPV|미니밴/.test(c.segment) && typeof c.h === "number") {
+    check("신규 " + id + " SUV/MPV h 55cm 이상", c.h >= 55, c.h);
+  }
+  if (/세단/.test(c.segment) && c.h !== null) {
+    check("신규 " + id + " 세단 h 40~70cm", c.h >= 40 && c.h <= 70, c.h);
+  }
+});
+const has3_30 = CARS_30.filter((id) => STF.hasDims(car(id)));
+check("신규 30종 중 w·d·h 모두 확보 25종", has3_30.length === 25, has3_30.length + "종 / " + CARS_30.length);
+const partial30 = CARS_30.filter((id) => car(id).quality === "partial").sort();
+check("신규 partial 5종 = 그랜저 HG·K3 BD·카니발 YP·액티언·말리부",
+  partial30.join(",") === ["grandeur-hg", "k3-bd", "carnival-yp", "actyon", "malibu"].sort().join(","), partial30.join(","));
+check("신규 partial 차종은 모두 3변 미확보(추정값 미기입)",
+  partial30.every((id) => !STF.hasDims(car(id))), partial30.filter((id) => STF.hasDims(car(id))).join(","));
+
+/* 체급(segment) → 차체 타입(bodyTypeFor) 매핑 */
+const BT30 = {
+  "ioniq6": "sedan", "ioniq9": "suvM", "casper-electric": "kei", "staria": "van", "grandeur-hg": "sedan",
+  "k3-bd": "sedan", "k5-dl3": "sedan", "ev3": "suvS", "ev5": "suvS", "carnival-yp": "van",
+  "mohave": "suvM", "qm3": "suvS", "grand-koleos": "suvM", "torres": "suvS", "actyon": "suvM",
+  "malibu": "sedan", "traverse": "suvM", "benz-glc-x254": "suvM", "benz-glb-x247": "suvM",
+  "benz-eqb-x243": "suvM", "bmw-5-g60": "sedan", "audi-a4-b9": "sedan", "audi-q4-etron": "suvS",
+  "polestar-2": "sedan", "polestar-4": "suvM", "vw-id4": "suvS", "vw-tiguan-allspace": "suvM",
+  "toyota-rav4": "suvS", "lexus-ux": "suvS", "peugeot-3008": "suvS"
+};
+Object.keys(BT30).forEach((id) => eq("신규 차체 타입 " + id + " = " + BT30[id], STF.bodyTypeFor(car(id)), BT30[id]));
+
+/* 실측값 회귀 방지 */
+eq("아이오닉 6 실측 97 × 110 × 45", [car("ioniq6").w, car("ioniq6").d, car("ioniq6").h].join("/"), "97/110/45");
+eq("아이오닉 9 3열 폴딩 깊이 123", STF.seatModeById(car("ioniq9"), "row3-fold").d, 123);
+eq("아이오닉 9 3열 세움 깊이 56.5", STF.seatModeById(car("ioniq9"), "row3-up").d, 56.5);
+eq("아이오닉 9 2열 폴딩 깊이 236", STF.seatModeById(car("ioniq9"), "row2-fold").d, 236);
+eq("스타리아 3열 폴딩 136 · 3열 세움 20.1", STF.seatModeById(car("staria"), "row3-fold").d + "/" + STF.seatModeById(car("staria"), "row3-up").d, "136/20.1");
+eq("K5 DL3 라스카도르 102.2 × 110.1 × 55.1", [car("k5-dl3").w, car("k5-dl3").d, car("k5-dl3").h].join("/"), "102.2/110.1/55.1");
+eq("EV3 천장 82.4 · 개구부 110×66", [car("ev3").h, car("ev3").openingW, car("ev3").openingH].join("/"), "82.4/110/66");
+eq("EV5 개구부 98×75", [car("ev5").openingW, car("ev5").openingH].join("/"), "98/75");
+eq("트래버스 개구부 122×81 · 3열 세움 60", [car("traverse").openingW, car("traverse").openingH, STF.seatModeById(car("traverse"), "row3-up").d].join("/"), "122/81/60");
+eq("폴스타 4 천장 70 · 개구부 49", [car("polestar-4").h, car("polestar-4").openingH].join("/"), "70/49");
+eq("QM3(캡처 1세대) 99 × 65 × 61.2", [car("qm3").w, car("qm3").d, car("qm3").h].join("/"), "99/65/61.2");
+eq("GLC X254 개구부 109.3×66", [car("benz-glc-x254").openingW, car("benz-glc-x254").openingH].join("/"), "109.3/66");
+eq("RAV4 개구부 104×86.5", [car("toyota-rav4").openingW, car("toyota-rav4").openingH].join("/"), "104/86.5");
+eq("부분(partial) 5종 중 실측값 있는 2종", [car("k3-bd").d, car("grandeur-hg").volumeL, car("actyon").volumeL, car("malibu").volumeL].join("/"), "99.5/487/668/447");
+
+/* 신규 30종(실측분) × 유모차 52종 도면 NaN 0 + 실제 판정이 나온다 */
+let n30Bad = 0, n30Count = 0, n30Fit = 0;
+has3_30.forEach((id) => {
+  const c = car(id);
+  DATA.strollers.forEach((s) => {
+    const fit = STF.evaluateFit(c, s);
+    const p = STF.renderPlanSVG(c, s, fit, {});
+    const r = STF.renderRearSVG(c, s, fit, {});
+    n30Count++;
+    if (fit.status === "fit") n30Fit++;
+    if (!p || !r || /NaN|undefined|null/.test(p + r)) n30Bad++;
+  });
+});
+eq("신규 실측 25종 × 유모차 52종 도면 NaN/undefined 없음", n30Bad, 0);
+check("신규 실측 25종 도면 조합 수 = 1,300", n30Count === 25 * 52, n30Count);
+check("신규 실측 25종에도 적재 가능 조합이 충분함", n30Fit > 300, n30Fit);
+/* 부분 차종(치수 미확보)은 판정 보류(unknown) */
+CARS_30.filter((id) => !STF.hasDims(car(id))).forEach((id) => {
+  check("부분 차종 " + id + " 판정 보류(unknown)", STF.evaluateFit(car(id), st("stokke-yoyo3")).status === "unknown");
+});
 
 /* ---------- 3-e. 치수 감사 정정(2026-12-17) ---------- */
 console.log("== 치수 감사 정정 ==");
@@ -1682,7 +1765,7 @@ check("검색창 마크업(플레이스홀더)", htmlSrc.includes('id="stroller-
 check("비교 버튼 문구(+ 비교 / ✓ 비교중)", appSrc2.includes("+ 비교") && appSrc2.includes("✓ 비교중"));
 check("compare_strollers 이벤트", /track\("compare_strollers"/.test(appSrc2));
 check("광고 고지는 요약 아래 · 첫 카드 앞에 렌더", /summaryHTML\(res\) \+ openingNoteHTML\(trunk\) \+ disclosureHTML\(\)/.test(appSrc2));
-check("광고 고지 문구 원문", STF.disclosureHTML().includes("이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."));
+check("광고 고지 문구 원문", STF.disclosureHTML().includes("쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다."));
 
 /* ---------- 10. v3.10 — 실사용 여유 마진 + 도면 점선 버퍼 ---------- */
 console.log("\n== v3.10 실사용 마진·도면 버퍼 ==");
@@ -2656,7 +2739,7 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
       });
     });
   });
-  check("85차종×52종×자세×회전 탑뷰 컷 = 자세별 매핑(upright→flat·flat→front·mid→side)", mixed.length === 0 && planCount > 20000,
+  check("115차종×52종×자세×회전 탑뷰 컷 = 자세별 매핑(upright→flat·flat→front·mid→side)", mixed.length === 0 && planCount > 20000,
     mixed.slice(0, 5).join(",") + " (검사 " + planCount + ")");
 
   /* 뒤에서 보기는 그대로 — 세우기=입면(front/side), 눕히기=flat */
@@ -2755,8 +2838,8 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
   check("v3.24 ④ 푸터 출처는 details 아코디언", /<details class="footer__src"/.test(html24) &&
     /<summary>상세 출처<\/summary>/.test(html24) && !/<details class="footer__src" open/.test(html24));
   check("v3.24 ④ 푸터에 제보하기 링크는 그대로", /footer[\s\S]*?제보하기/.test(html24));
-  check("v3.24 ④ 쿠팡 파트너스 고지는 접히지 않은 본문(결과 상단)", /function disclosureHTML/.test(app24) &&
-    /이 포스팅은 쿠팡 파트너스 활동의 일환으로/.test(app24) && !/footer__src[\s\S]{0,400}쿠팡 파트너스/.test(html24));
+  check("v3.24/v3.36 ④ 쿠팡 파트너스 고지는 접히지 않은 본문(결과 상단)", /function disclosureHTML/.test(app24) &&
+    /쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다/.test(app24) && !/footer__src[\s\S]{0,400}쿠팡 파트너스/.test(html24));
 
   /* ⑤ 위에서 보기 — 자세가 컷을 정하고, 컷 원본의 긴 축과 박스의 긴 축이 어긋날 때만 90° 돌린다 (v3.26) */
   const ka24 = { w: 127, d: 115, h: 108, segment: "MPV" };
@@ -2842,7 +2925,7 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
     });
     check("v3.26 ⑥ 2.6만 조합 모두 컷 원본 방향과 어긋날 때만 회전", bad.length === 0 && n > 20000,
       bad.slice(0, 5).join(", ") + " (" + bad.length + "/" + n + ")");
-    check("v3.26 ⑥ 85차종×52종 전 조합에서 컷 긴 축 = 박스 긴 축", badAxis.length === 0,
+    check("v3.26 ⑥ 115차종×52종 전 조합에서 컷 긴 축 = 박스 긴 축", badAxis.length === 0,
       badAxis.slice(0, 5).join(", ") + " (" + badAxis.length + ")");
   }
 
@@ -3270,14 +3353,16 @@ check("v3.31 2단 짐은 아래 짐 위(z=아래 높이)에 지지면 이하로 
   return !!sup && sup.tier === 0 && Math.abs(t.z - (sup.z + sup.fh)) < 0.01 &&
     t.fw <= sup.fw + 0.01 && t.fd <= sup.fd + 0.01 && t.z + t.fh <= svT2.h + 0.01;
 })(), JSON.stringify(svStacked));
-check("v3.31 적층 지지면은 유모차·웨건이 아니다", svR2.items.filter((i) => i.tier === 1).every((i) => {
+check("v3.31/v3.36 적층 지지면은 하드 캐리어만(유모차·웨건·기저귀 가방 제외)", svR2.items.filter((i) => i.tier === 1).every((i) => {
   const sup = svR2.items.find((x) => x.uid === i.support);
-  return sup && sup.cargoId !== "wagon";
+  return sup && /^carry(20|24|28)$/.test(sup.cargoId);
 }));
-const svR4 = STF.evaluateCargos(svT2, svF2.perm, [{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }, { id: "carry24", qty: 1 }], 2.5);
-check("v3.31 큰 짐 추가로 적재 수가 줄지 않음(역순 후보 포함): 4개 중 3개", svR4.status === "no" &&
-  svR4.placedCount === 3 && svR4.unplaced.length === 1 && svR4.unplaced[0].cargoId === "carry24" &&
-  svR4.unplaced[0].deficit > 0, JSON.stringify({ p: svR4.placedCount, u: svR4.unplaced.map((x) => x.cargoId) }));
+/* v3.36 — 스포티지 4개 조합은 가방 위 적층 금지로 2개만 가능. 역순 후보·최대 적재 검사는 하드 캐리어 위 적층이 가능한 아반떼+드래곤플라이 조합으로 유지한다. */
+const avBigT = car("avante"), avBigF = STF.evaluateFit(avBigT, st("bugaboo-dragonfly"));
+const avBigR = STF.evaluateCargos(avBigT, avBigF.perm, [{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }, { id: "carry24", qty: 1 }], STF.fitMargin(st("bugaboo-dragonfly"), avBigF) / 2);
+check("v3.31/v3.36 큰 짐 추가로 적재 수가 줄지 않음(하드 캐리어 위 2단 포함): 4개 중 3개", avBigR.status === "no" &&
+  avBigR.placedCount === 3 && avBigR.unplaced.length === 1 && avBigR.unplaced[0].cargoId === "diaper-bag" &&
+  avBigR.unplaced[0].deficit > 0 && avBigR.items.some((i) => i.tier === 1), JSON.stringify({ p: avBigR.placedCount, u: avBigR.unplaced.map((x) => x.cargoId) }));
 
 const avT2 = { w: 105, d: 100, h: 55, openingW: null, openingH: null, segment: "준중형 세단" };
 const avF2 = STF.evaluateFit(avT2, st("oyster4"));
@@ -3374,8 +3459,13 @@ Array.from(rayRear33.matchAll(capRe)).forEach((m) => {
   const w = parseFloat(m[3]), fs = parseFloat(m[5]), txt = m[6];
   if (w < twK(txt, fs) + 8 - 0.01) capBad2++;
 });
-check("v3.33 뒤에서 보기: 큰 짐(레이+드래곤플라이+24인치)은 2줄 캡션 유지 + 배경 폭 = 글자 폭 추정 + 8",
-  rayCr33.status === "fit" && capN2 >= 1 && capBad2 === 0 && rayRear33.includes('data-el="cargo-spec"'), capN2 + "개 / " + capBad2 + " 실패");
+/* v3.38(115차종) — 세계 축척이 1.349 → 1.139 px/cm 로 작아져 레이+24인치 캡션은 실사 몸통보다 넓으므로
+   v3.33 규측대로 1줄 슬림 pill(이름만)로 그린다. 치수는 data-cargo-spec 속성에 남는다. */
+check("v3.33 뒤에서 보기: 큰 짐(레이+드래곤플라이+24인치) 캡션 — 115차종 축척에서는 슬림 pill + data-cargo-spec",
+  rayCr33.status === "fit" && capN2 === 0 &&
+  rayRear33.includes('data-el="cargo-slim-bg"') &&
+  rayRear33.includes('data-el="cargo-label" data-slim="1">24인치 중형</text>') &&
+  rayRear33.includes('data-cargo-spec="67 × 45 × 27cm"'), capN2 + "개 / " + capBad2 + " 실패");
 
 /* 공유 카드 다중 요약 */
 const svHeroRow = { stroller: st("bugaboo-fox5"), fit: svF2, carrier: STF.evaluateCarrier(svT2, svF2.perm),
@@ -3429,7 +3519,7 @@ DATA.cars.forEach((c4) => {
       if (/NaN|undefined|null/.test(p4 + q4) || !p4 || !q4) multiBad++;
       r4.items.concat(r4.unplaced).forEach((i5) => { if (i5.tier === 1) {
         const sup = r4.items.find((x) => x.uid === i5.support);
-        if (!sup || sup.cargoId === "wagon" || Math.abs(i5.z - (sup.z + sup.fh)) > 0.01) multiBad++;
+        if (!sup || !/^carry(20|24|28)$/.test(sup.cargoId) || Math.abs(i5.z - (sup.z + sup.fh)) > 0.01) multiBad++;
       } });
     });
   });
@@ -3624,9 +3714,12 @@ console.log("\n== v3.33 캡션 정리 ==");
     JSON.stringify({ floor: soFloorY33, bagTop: soBagTop33, pills: soPillsRear33 }));
   const soOpen33 = /<text x="([\d.]+)" y="([\d.]+)" text-anchor="start"[^>]*data-el="opening-label">입구 45cm<\/text>/.exec(soRear33);
   const soOpenBox33 = soOpen33 ? { x: +soOpen33[1], y: +soOpen33[2] - 8, w: 39, h: 10.5 } : null;
+  /* v3.38(115차종) — 축척이 작아져 위치는 상대 비교로 바꾼다: 붉은 점선 끝(오른쪽)보다 살짝 오른쪽(anchor start) */
+  const soLine33 = /<path d="M[\d.]+ [\d.]+H([\d.]+)" stroke="#DC2626" stroke-width="1\.1" stroke-dasharray="4 2\.6"\/>/.exec(soRear33);
+  const soLineEnd33 = soLine33 ? +soLine33[1] : 0;
   check("v3.33 ① 뒤에서 보기: 입구 45cm 라벨이 점선 우측 끝 바깥(anchor start)으로 이동·어떤 pill 과도 겹침 0",
-    !!soOpenBox33 && +soOpen33[1] > 244 && +soOpen33[1] < 260 &&
-    soPillsRear33.every((p) => !overlap(p, soOpenBox33)), soOpen33 && soOpen33[1]);
+    !!soOpenBox33 && soLineEnd33 > 0 && +soOpen33[1] > soLineEnd33 && +soOpen33[1] - soLineEnd33 < 3 &&
+    soPillsRear33.every((p) => !overlap(p, soOpenBox33)), soOpen33 && soOpen33[1] + " / 선 " + soLineEnd33);
   const soBadge33 = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="3" fill="#B45309" data-el="cargo-tier-badge"\/>/.exec(soPlan33);
   const soPillsTop33 = pillsOf(soPlan33);
   check("v3.33 ① 위에서 보기: 2단 아래 1층 짐(hasTop) 캡션 생략 · 2단 짐은 뱃지 + 슬림 라벨",
@@ -3775,19 +3868,32 @@ console.log("\n== v3.34 캐리어 세우기 탑뷰 컷 ==");
     !/cargo-suitcase-top-standing/.test(svPlan20) && /data-rot90="1"/.test(svPlan20),
     (svPlan20.match(/data-cut="[^"]+"/g) || []).join(","));
 
-  /* ⑤ 다중 추가 짐 — 레이+드래곤플라이+20인치×2+기저귀 가방: 바닥 가방(top) + 2단 캐리어(topStanding) */
+  /* ⑤ 다중 추가 짐 — v3.36: 레이+드래곤플라이+20인치×2+기저귀 가방은 가방 위 2단 금지로 1개만 */
   const rayMulti = STF.evaluateCargos(rayT34, rayF34.perm, [{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }], STF.fitMargin(df34, rayF34) / 2);
   const rayMultiPlan = STF.renderPlanSVG(rayT34, df34, rayF34, { cargos: rayMulti });
   const rayMultiImgs = rayMultiPlan.match(/<image href="assets\/cargo-[^"]+"[^>]*data-el="cargo-photo"[^>]*>/g) || [];
-  const rayBagItem = rayMulti.items.find((x) => x.cargoId === "diaper-bag");
-  const raySuitItem = rayMulti.items.find((x) => x.cargoId === "carry20");
-  check("v3.34 다중 위에서 보기: 가방(top, 눕힘 42×32×22) + 2단 캐리어(topStanding 40×23×55)",
-    rayMulti.items.length === 2 && !!rayBagItem && !!raySuitItem && raySuitItem.fh === 55 && raySuitItem.tier === 1 &&
-    rayMultiImgs.length === 2 && rayMultiImgs.some((s) => /cargo-bag-top\.webp/.test(s) && /data-cut="top"/.test(s)) &&
-    rayMultiImgs.some((s) => /cargo-suitcase-top-standing\.webp/.test(s) && /data-cut="topStanding"/.test(s)) &&
-    !/NaN|undefined/.test(rayMultiPlan), rayMultiImgs.join(" | "));
+  check("v3.36 다중 위에서 보기: 레이+드래곤플라이+20×2+가방 — 가방 위 2단 금지(1개·2단 0·topStanding)",
+    rayMulti.status === "no" && rayMulti.placedCount === 1 && rayMulti.stackCount === 0 &&
+    rayMulti.items.length === 1 && rayMulti.items[0].cargoId === "carry20" && rayMulti.items[0].tier === 0 &&
+    rayMulti.unplaced.length === 2 && rayMultiImgs.length === 1 &&
+    /cargo-suitcase-top-standing\.webp/.test(rayMultiImgs[0]) && /data-cut="topStanding"/.test(rayMultiImgs[0]) &&
+    !/data-tier="1"/.test(rayMultiPlan) && !/cargo-tier-badge/.test(rayMultiPlan) && !/NaN|undefined/.test(rayMultiPlan),
+    rayMulti.items.map((x) => x.cargoId + ":t" + x.tier).join(",") + " / " + rayMultiImgs.join(" | "));
 
-  /* ⑥ 전 조합 — 단일 추가 짐: 캐리어가 세워졌으면 topStanding, 눕힘 top · 회전은 박스 긴 축과 일치 */
+  /* ⑥ v3.36 — 하드 캐리어 위 2단은 유지: 레이+리베르+20인치×2 → 2단 topStanding */
+  const lib34 = st("cybex-libelle"), libF34 = STF.evaluateFit(rayT34, lib34);
+  const rayStack = STF.evaluateCargos(rayT34, libF34.perm, [{ id: "carry20", qty: 2 }], STF.fitMargin(lib34, libF34) / 2);
+  const rayStackPlan = STF.renderPlanSVG(rayT34, lib34, libF34, { cargos: rayStack });
+  const rayStackImgs = rayStackPlan.match(/<image href="assets\/cargo-[^"]+"[^>]*data-el="cargo-photo"[^>]*>/g) || [];
+  const rayStackTop = rayStack.items.find((x) => x.tier === 1);
+  check("v3.36 다중 위에서 보기: 하드 캐리어 위 2단 허용 — 레이+리베르+20×2 두 개 모두 topStanding",
+    rayStack.status === "fit" && rayStack.placedCount === 2 && rayStack.hasStack && rayStack.stackCount === 1 &&
+    !!rayStackTop && rayStackTop.cargoId === "carry20" && rayStackTop.fh === 40 &&
+    rayStackImgs.length === 2 && rayStackImgs.every((s) => /cargo-suitcase-top-standing\.webp/.test(s) && /data-cut="topStanding"/.test(s)) &&
+    /data-tier="1"/.test(rayStackPlan) && /data-el="cargo-tier-badge"/.test(rayStackPlan) && !/NaN|undefined/.test(rayStackPlan),
+    rayStack.items.map((x) => x.cargoId + ":t" + x.tier + ":" + x.fh).join(",") + " / " + rayStackImgs.length);
+
+  /* ⑦ 전 조합 — 단일 추가 짐: 캐리어가 세워졌으면 topStanding, 눕힘 top · 회전은 박스 긴 축과 일치 */
   let st34N = 0, sit34N = 0, st34Bad = [];
   DATA.cars.forEach((cA) => {
     if (!STF.hasDims(cA)) return;
@@ -3819,6 +3925,44 @@ console.log("\n== v3.34 캐리어 세우기 탑뷰 컷 ==");
     sit34N > 5000 && st34N > 100 && st34Bad.length === 0, st34Bad.join(", "));
 }
 
+/* ---------- 8-e. v3.36 기저귀 가방 위 2단 금지 · UI 다이어트 ---------- */
+console.log("\n== v3.36 기저귀 가방 위 2단 금지·UI 다이어트 ==");
+{
+  /* ① 기저귀 가방은 2단 지지면이 될 수 없다 — 실제 회귀 사례(레이+드래곤플라이+20×2+가방) */
+  const rayCar36 = car("ray");
+  const rayT36 = { w: rayCar36.w, d: rayCar36.d, h: rayCar36.h, openingW: rayCar36.openingW ?? null, openingH: rayCar36.openingH ?? null, segment: rayCar36.segment };
+  const df36 = st("bugaboo-dragonfly"), rayF36 = STF.evaluateFit(rayT36, df36);
+  const rayR36 = STF.evaluateCargos(rayT36, rayF36.perm, [{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }], STF.fitMargin(df36, rayF36) / 2);
+  check("v3.36 회귀: 레이+드래곤플라이+20×2+가방 — 가방 위 2단 금지로 3개 중 1개만·2단 0",
+    rayR36.status === "no" && rayR36.placedCount === 1 && rayR36.stackCount === 0 && rayR36.items.length === 1 &&
+    rayR36.items[0].cargoId === "carry20" && rayR36.items[0].tier === 0 &&
+    rayR36.items.every((i) => i.tier === 0) && rayR36.unplaced.length === 2 &&
+    rayR36.unplaced.every((u) => u.deficit > 0 && ["w", "d", "h"].includes(u.deficitAxis)),
+    JSON.stringify({ p: rayR36.placedCount, st: rayR36.stackCount, i: rayR36.items.map((x) => x.cargoId + ":t" + x.tier), u: rayR36.unplaced.map((x) => x.cargoId + ":" + x.reason) }));
+
+  /* ② 합성 최소 트렁크 — 가방 2개는 쌓지 못하고, 부족 사유도 가방 위 높이(38cm)를 지지면으로 세지 않는다 */
+  const bagT36 = { w: 90, d: 24, h: 70, openingW: null, openingH: null };
+  const bagR36 = STF.evaluateCargos(bagT36, { w: 20, d: 24, h: 50 }, [{ id: "diaper-bag", qty: 2 }], 1);
+  check("v3.36 합성: 기저귀 가방×2 — 가방 위 가방 적층 금지(1개만·2단 0)",
+    bagR36.status === "no" && bagR36.placedCount === 1 && bagR36.stackCount === 0 &&
+    bagR36.items.length === 1 && bagR36.items[0].tier === 0 && bagR36.items[0].cargoId === "diaper-bag",
+    JSON.stringify({ p: bagR36.placedCount, st: bagR36.stackCount, i: bagR36.items.map((x) => x.cargoId + ":t" + x.tier) }));
+  check("v3.36 합성: 부족 안내(considerDef)도 가방 위를 지지면에서 제외 — 가방 높이 여유(38cm)가 아니라 바닥 폭 5cm 부족을 본다",
+    bagR36.unplaced.length === 1 && bagR36.unplaced[0].deficitAxis === "w" && bagR36.unplaced[0].deficit === 5,
+    JSON.stringify(bagR36.unplaced[0] && { axis: bagR36.unplaced[0].deficitAxis, d: bagR36.unplaced[0].deficit, reason: bagR36.unplaced[0].reason }));
+
+  /* ③ 광고 고지·개구부 안내 — 슬림 1줄 문구 */
+  const d36 = STF.disclosureHTML();
+  check("v3.36 ① 광고 고지: 테두리 박스·태그 pill 없이 [광고]+짧은 1줄 문구",
+    /^<p class="disclosure" id="disclosure">/.test(d36) && d36.includes("[광고]") &&
+    d36.includes("쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다.") &&
+    !d36.includes("이 포스팅은") && !d36.includes("광고 고지") && !d36.includes("<aside"), d36);
+  const note36 = STF.openingNoteHTML({ w: 102, d: 113, h: 52.5, openingW: 117, openingH: 45 });
+  check("v3.36 ② 개구부 안내 1줄 축약 — 개구부 45cm · 넣을 때 문 턱 걸림 주의",
+    note36.includes("개구부 45cm · 넣을 때 문 턱 걸림 주의") && !note36.includes("본체가 들어가도") && !note36.includes("<br"), note36);
+  check("v3.36 ② 개구부 안내 개구부 높이 없으면 그대로 없음", STF.openingNoteHTML({ w: 103, d: 100, h: 78, openingW: null, openingH: null }) === "");
+}
+
 /* ---------- 9. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");
 const rows = [];
@@ -3831,7 +3975,7 @@ DATA.cars.forEach((c2) => {
 rows.forEach(([n, v]) => console.log("  " + n.padEnd(18, " ") + v));
 
 const unknownCars = DATA.cars.filter((c2) => !STF.hasDims(c2)).length;
-check("치수 미확인 차종은 2종 이하", unknownCars <= 2, unknownCars + "종");
+check("치수 미확인 차종은 6종 이하(캐스퍼 + 30차종 중 추정값 미기입 5종)", unknownCars <= 6, unknownCars + "종");
 
 /* ---------- 결과 ---------- */
 console.log("\n통과 " + pass + " / 실패 " + fail);

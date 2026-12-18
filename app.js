@@ -779,9 +779,14 @@
     return pruned;
   }
 
+  /** 2단 적층 지지면은 딱딱한 하드 캐리어(20·24·28인치)만 허용 — 웨건·기저귀 가방 위에는 쌓지 않는다(v3.36). */
+  function canSupportStack(cargoId) {
+    return cargoId === "carry20" || cargoId === "carry24" || cargoId === "carry28";
+  }
+
   /**
    * v3.31 — 추가 짐 여러 개(최대 4개)를 트렁크 바닥(z=0)에 먼저 배치하고,
-   * 바닥에 안 들어가면 이미 놓인 캐리어 위(2단, z = 아래 짐 높이)에 올려 본다.
+   * 바닥에 안 들어가면 이미 놓인 하드 캐리어 위(2단, z = 아래 짐 높이)에 올려 본다.
    *
    * @param {object} trunk  {w,d,h,openingW?,openingH?}
    * @param {object} perm   유모차 배치 {w,d,h}
@@ -934,12 +939,12 @@
         return;
       }
 
-      /* (B) 2단 적층 — 바닥에 놓인 캐리어·가방 위(유모차·웨건 제외). 한 지지면 위에는 1개만 */
+      /* (B) 2단 적층 — 바닥에 놓인 하드 캐리어 위만(유모차·웨건·기저귀 가방 제외). 한 지지면 위에는 1개만 */
       var bestS = null;
       for (var si = 0; si < placed.length; si++) {
         var S = placed[si];
         if (S.tier !== 0 || S.hasTop) continue;
-        if (S.cargoId === "wagon") continue;
+        if (!canSupportStack(S.cargoId)) continue;
         for (var pj = 0; pj < PERM_INDEX.length; pj++) {
           var q = PERM_INDEX[pj];
           var sfw = dims[q[0]], sfd = dims[q[1]], sfh = dims[q[2]];
@@ -989,7 +994,7 @@
       }
       for (var sj = 0; sj < placed.length; sj++) {
         var SP = placed[sj];
-        if (SP.tier !== 0 || SP.hasTop || SP.cargoId === "wagon") continue;
+        if (SP.tier !== 0 || SP.hasTop || !canSupportStack(SP.cargoId)) continue;
         considerDef(SP.fw, SP.fd, Math.max(0, trunk.h - (SP.z + SP.fh)));
       }
       var deficit = bestDef ? bestDef.deficit : null;
@@ -5606,10 +5611,9 @@
   }
 
   function disclosureHTML() {
-    return '<aside class="disclosure" id="disclosure">' +
-      '<span class="disclosure__tag">광고 고지</span>' +
-      '<p>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>' +
-      '</aside>';
+    return '<p class="disclosure" id="disclosure">' +
+      '<span class="disclosure__tag">[광고]</span> ' +
+      '쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다.</p>';
   }
 
   /* ---------- 카드 ---------- */
@@ -5743,7 +5747,7 @@
 
     return '<article class="stroller stroller--' + meta.cls + (hero ? " stroller--hero" : "") +
       '" data-id="' + s.id + '" data-avail="' + purchaseState(s) + '">' +
-      (hero ? '<div class="flag"><span class="flag__dot"></span><span class="flag__text">' + escapeHtml(heroFlagText(row)) +
+      (hero && !opts.hideFlag ? '<div class="flag"><span class="flag__dot"></span><span class="flag__text">' + escapeHtml(heroFlagText(row)) +
         "</span>" + compareButtonHTML(s) + "</div>" : "") +
       '<div class="stroller__top">' +
         '<div class="stroller__ident">' +
@@ -5754,7 +5758,7 @@
         '<div class="stroller__badges"><span class="verdict verdict--' + meta.cls + '"' +
           (meta.note ? ' title="' + escAttr(meta.note) + '"' : "") + '>' + meta.text + "</span>" +
           (meta.note ? '<span class="verdict-note">' + escAttr(meta.note) + "</span>" : "") +
-          badges + (hero ? "" : compareButtonHTML(s)) + "</div>" +
+          badges + ((hero && !opts.hideFlag) ? "" : compareButtonHTML(s)) + "</div>" +
       "</div>" +
       (comment ? '<p class="comment">' + escapeHtml(comment) + "</p>" : "") +
       figureHTML(trunk, s, fit, { compact: !hero, carrier: showCarrier ? row.carrier : null, cargos: showCargos, pose: state.pose, rotated: state.rotated, view: state.view }) +
@@ -5808,7 +5812,7 @@
   function openingNoteHTML(trunk) {
     if (!trunk || typeof trunk.openingH !== "number" || trunk.openingH >= trunk.h - 0.05) return "";
     return '<p class="openingnote"><span aria-hidden="true">⚠</span>' +
-      "개구부 높이 " + fmtNum(trunk.openingH) + "cm · 본체가 들어가도 문으로 넣을 때 걸릴 수 있어요</p>";
+      "개구부 " + fmtNum(trunk.openingH) + "cm · 넣을 때 문 턱 걸림 주의</p>";
   }
 
   /* 처음에는 상위 추천만 보여 주고, 나머지는 "더 보기"로 펼칩니다 */
@@ -5905,7 +5909,9 @@
     var hiddenCount = Math.max(0, fitTotal - picksShown.length);
 
     if (best) {
-      html += '<section class="herofit">' + strollerCardHTML(best, trunk, { hero: true }) + "</section>";
+      /* v3.36 — 검색·필터로 유모차가 1종만 남으면 베스트 매치 배지 줄을 숨긴다(2종 이상일 때만 표시). */
+      var shownTotal = res.roomy.length + res.tight.length + res.no.length + res.unknown.length;
+      html += '<section class="herofit">' + strollerCardHTML(best, trunk, { hero: true, hideFlag: shownTotal <= 1 }) + "</section>";
     }
 
     if (picksShown.length) {
