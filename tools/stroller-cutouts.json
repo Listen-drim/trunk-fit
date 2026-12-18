@@ -1,0 +1,83 @@
+{
+  "stroller-deluxe-front": {
+    "src": "assets/stroller-deluxe-front.webp",
+    "w": 330,
+    "h": 462,
+    "ratio": 0.7143,
+    "ko": "디럭스",
+    "view": "front",
+    "type": "deluxe"
+  },
+  "stroller-deluxe-side": {
+    "src": "assets/stroller-deluxe-side.webp",
+    "w": 223,
+    "h": 474,
+    "ratio": 0.4705,
+    "ko": "디럭스",
+    "view": "side",
+    "type": "deluxe"
+  },
+  "stroller-deluxe-flat": {
+    "src": "assets/stroller-deluxe-flat.webp",
+    "w": 405,
+    "h": 260,
+    "ratio": 1.5577,
+    "ko": "디럭스",
+    "view": "flat",
+    "type": "deluxe"
+  },
+  "stroller-mid-front": {
+    "src": "assets/stroller-mid-front.webp",
+    "w": 247,
+    "h": 389,
+    "ratio": 0.635,
+    "ko": "절충형",
+    "view": "front",
+    "type": "mid"
+  },
+  "stroller-mid-side": {
+    "src": "assets/stroller-mid-side.webp",
+    "w": 163,
+    "h": 398,
+    "ratio": 0.4095,
+    "ko": "절충형",
+    "view": "side",
+    "type": "mid"
+  },
+  "stroller-mid-flat": {
+    "src": "assets/stroller-mid-flat.webp",
+    "w": 342,
+    "h": 224,
+    "ratio": 1.5268,
+    "ko": "절충형",
+    "view": "flat",
+    "type": "mid"
+  },
+  "stroller-compact-front": {
+    "src": "assets/stroller-compact-front.webp",
+    "w": 165,
+    "h": 313,
+    "ratio": 0.5272,
+    "ko": "휴대용",
+    "view": "front",
+    "type": "compact"
+  },
+  "stroller-compact-side": {
+    "src": "assets/stroller-compact-side.webp",
+    "w": 129,
+    "h": 323,
+    "ratio": 0.3994,
+    "ko": "휴대용",
+    "view": "side",
+    "type": "compact"
+  },
+  "stroller-compact-flat": {
+    "src": "assets/stroller-compact-flat.webp",
+    "w": 314,
+    "h": 178,
+    "ratio": 1.764,
+    "ko": "휴대용",
+    "view": "flat",
+    "type": "compact"
+  }
+}

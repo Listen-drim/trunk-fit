@@ -990,13 +990,39 @@
   }
 
   /**
-   * 위에서 본 접힌 유모차 (v3.20)
+   * 위에서 본 유모차 — 타입별 실사 컷아웃(v3.22).
+   *  · 눕히기(flat)  → 가로로 넓은 '눕힌 모습' 컷
+   *  · 세우기(upright)·중간(mid) → 세운 정면 / 측면 중 바닥 비율(가로:세로)에 가까운 컷
+   *  · 90° 회전이면 박스 중심 기준 rotate(90) 안에서 같은 규칙으로 그린다(로컬 박스 lw×lh).
+   * opts.vector 면 예전 SVG 벡터(planStrollerTopVector)로 되돌린다 — 백업 경로.
+   */
+  function planStrollerTop(cx, cy, cw, ch, compact, opts) {
+    opts = opts || {};
+    if (opts.item && !opts.vector) {
+      var rotated0 = !!opts.rotated;
+      var stance0 = opts.stance === "upright" ? "upright" : (opts.stance === "mid" ? "mid" : "flat");
+      var lw0 = rotated0 ? ch : cw, lh0 = rotated0 ? cw : ch;
+      var cut0 = strollerCutout(opts.item, lw0, lh0, stance0);
+      var b = [];
+      b.push('<g data-el="plan-stroller" data-stance="' + stance0 + '" data-rotated="' + (rotated0 ? "1" : "0") +
+        '" data-cutout="' + cut0.key + '" data-stroller-type="' + cut0.type + '" data-cutout-ratio="' + f(cut0.ratio) + '"' +
+        (rotated0 ? ' transform="rotate(90 ' + f(cx) + " " + f(cy) + ')"' : "") + ">");
+      b.push('<image href="' + cut0.src + '" x="' + f(cx - lw0 / 2) + '" y="' + f(cy - lh0 / 2) + '" width="' + f(lw0) +
+        '" height="' + f(lh0) + '" preserveAspectRatio="xMidYMid meet" data-el="plan-stroller-photo"/>');
+      b.push("</g>");
+      return b.join("");
+    }
+    return planStrollerTopVector(cx, cy, cw, ch, compact, opts);
+  }
+
+  /**
+   * 위에서 본 접힌 유모차 — 벡터 도형(백업, v3.20). 실사 컷아웃이 없을 때만 쓴다.
    *  - flat   : 눕혔을 때 — 캐노피·시트가 넓게 누운 윗면 + 네 바퀴가 네 모서리에 퍼진 모습
    *  - upright : 세웠을 때 — 접힌 프레임 두 줄 + 위에서 본 U자 손잡이 아치 + 모인 바퀴 네 짝
    *  - mid   : 그 사이(중간 변을 높이로) — 눕힘보다 좁은 캐노피·덜 퍼진 바퀴
    * opts.rotated 면 박스 중심으로 90° 돌려 그려서 손잡이·프레임·바퀴 방향이 함께 돌아간다.
    */
-  function planStrollerTop(cx, cy, cw, ch, compact, opts) {
+  function planStrollerTopVector(cx, cy, cw, ch, compact, opts) {
     opts = opts || {};
     var C = CARC;
     var stance = opts.stance === "upright" ? "upright" : (opts.stance === "mid" ? "mid" : "flat");
@@ -1352,9 +1378,10 @@
     /* 유모차 */
     out.push('<rect x="' + f(boxX) + '" y="' + f(boxY) + '" width="' + f(pw) + '" height="' + f(pd) +
       '" rx="3" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.2" data-box="plan-stroller" data-cm-x="' + f(round1((boxX - ux) / s)) + '" />');
-    /* 컬러 유모차 윗면 — 자세(눕힘/세움)·90° 회전을 그대로 반영 */
+    /* 실사 컷아웃 — 유모차 타입 × 자세(눕힘/세움) × 90° 회전을 그대로 반영 */
     if (pw > 10 && pd > 10) {
       out.push(planStrollerTop(boxX + pw / 2, boxY + pd / 2, pw, pd, compact, {
+        item: item,
         stance: stanceOf(item, perm),
         rotated: !!fit.rotated
       }));
@@ -1544,6 +1571,71 @@
     bag: "assets/bag.webp",
     wagon: "assets/wagon.webp"
   };
+
+  /*
+   * 유모차 타입(디럭스/절충형/휴대용) × 뷰(정면/측면/눕힘) 실사 컷아웃 9종 (v3.22).
+   * 3×3 스튜디오 원본 한 장을 9등분해 누끼를 딴 것 — tools/prep-stroller-types.py.
+   *   ratio: 실제 픽셀 비율(가로/세로). 배치 박스 비율과 비교해 가장 덜 찌그러지는 컷을 고른다.
+   *   front = 세운 정면, side = 세운 측면(좁고 김), flat = 눕힌 모습(가로로 넓음)
+   */
+  var STROLLER_CUTOUT = {
+    deluxe: {
+      ko: "디럭스",
+      front: { src: "assets/stroller-deluxe-front.webp", ratio: 0.714 },
+      side: { src: "assets/stroller-deluxe-side.webp", ratio: 0.470 },
+      flat: { src: "assets/stroller-deluxe-flat.webp", ratio: 1.558 }
+    },
+    mid: {
+      ko: "절충형",
+      front: { src: "assets/stroller-mid-front.webp", ratio: 0.635 },
+      side: { src: "assets/stroller-mid-side.webp", ratio: 0.410 },
+      flat: { src: "assets/stroller-mid-flat.webp", ratio: 1.527 }
+    },
+    compact: {
+      ko: "휴대용",
+      front: { src: "assets/stroller-compact-front.webp", ratio: 0.527 },
+      side: { src: "assets/stroller-compact-side.webp", ratio: 0.399 },
+      flat: { src: "assets/stroller-compact-flat.webp", ratio: 1.764 }
+    }
+  };
+  var STROLLER_TYPE_KEYS = { "디럭스": "deluxe", "절충형": "mid", "휴대용": "compact" };
+
+  /** 유모차 item.type("디럭스"/"절충형"/"휴대용") → 컷아웃 세트 키. 표기 흔들림·미지정은 크기로 보정 */
+  function strollerTypeKey(item) {
+    var t = String((item && item.type) || "").trim();
+    if (STROLLER_TYPE_KEYS[t]) return STROLLER_TYPE_KEYS[t];
+    if (t.indexOf("디럭스") !== -1) return "deluxe";
+    if (t.indexOf("절충") !== -1) return "mid";
+    if (t.indexOf("휴대") !== -1) return "compact";
+    /* 타입 표기가 없는 직접 입력 — 가장 긴 접이 변으로 대략 판정(90cm↑ 디럭스, 60cm↓ 휴대용) */
+    var dim = function (v) { v = typeof v === "number" ? v : parseFloat(v); return isFinite(v) ? v : 0; };
+    var longest = Math.max(dim(item && item.w), dim(item && item.d), dim(item && item.h));
+    if (longest >= 85) return "deluxe";
+    if (longest <= 60) return "compact";
+    return "mid";
+  }
+
+  /**
+   * 배치 박스(가로×세로)에 가장 잘 맞는 컷아웃 — 같은 자세의 후보 중 비율 차이가 가장 작은 것.
+   * stance 'flat' → 눕힌 컷 / 'upright'·'mid' → 세운 정면·측면 중 박스 비율에 가까운 쪽.
+   * 이미지는 항상 비율 그대로(meet) 그리므로 늘어나지 않고, 이 선택이 여백만 줄인다.
+   */
+  function strollerCutout(item, boxW, boxH, stance) {
+    var tkey = strollerTypeKey(item);
+    var set = STROLLER_CUTOUT[tkey] || STROLLER_CUTOUT.mid;
+    var st = stance === "flat" ? "flat" : (stance === "upright" ? "upright" : "mid");
+    var want = (boxW > 0 && boxH > 0) ? boxW / boxH : 1;
+    var keys = st === "flat" ? ["flat"] : ["front", "side"];
+    var best = keys[0], bestErr = Infinity;
+    keys.forEach(function (k) {
+      var c = set[k];
+      if (!c) return;
+      var err = Math.abs(Math.log(want) - Math.log(c.ratio));
+      if (err < bestErr) { bestErr = err; best = k; }
+    });
+    var cut = set[best];
+    return { key: best, src: cut.src, ratio: cut.ratio, type: tkey, typeKo: set.ko, stance: st, fit: bestErr };
+  }
 
   function trunkPhoto(bodyType) {
     return TRUNK_PHOTO[bodyType] || TRUNK_PHOTO.suvM;
@@ -2290,10 +2382,13 @@
     out.push('<rect x="' + f(X(boxL)) + '" y="' + f(fy(shownH)) + '" width="' + f(perm.w * s) + '" height="' + f(shownH * s) +
       '" rx="' + f(2.2 * s) + '" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.7"' +
       (toneKey === "no" ? ' stroke-dasharray="5 3"' : "") + ' data-box="stroller" data-cm-x="' + f(round1(boxL - bandL)) + '"/>');
+    /* 유모차 실사 컷아웃 — 타입(디럭스/절충형/휴대용) × 자세. 비율 그대로(meet) 바닥에 앉히고,
+       천장을 넘는 경우엔 클립이 위쪽만 잘라 낸다(늘려 그리지 않으므로 찌그러지지 않는다). */
+    var cut = strollerCutout(item, perm.w, perm.h, stanceOf(item, perm));
     out.push('<g clip-path="url(#' + idClipBox + ')">' +
-      '<image href="' + ITEM_PHOTO.stroller + '" x="' + f(X(boxL)) + '" y="' + f(fy(shownH)) + '" width="' + f(perm.w * s) +
-      '" height="' + f(shownH * s) + '" preserveAspectRatio="none" opacity="' + (toneKey === "no" ? "0.72" : "1") +
-      '" data-el="stroller-photo"/></g>');
+      '<image href="' + cut.src + '" x="' + f(X(boxL)) + '" y="' + f(fy(perm.h)) + '" width="' + f(perm.w * s) +
+      '" height="' + f(perm.h * s) + '" preserveAspectRatio="xMidYMax meet" opacity="' + (toneKey === "no" ? "0.72" : "1") +
+      '" data-el="stroller-photo" data-cutout="' + cut.key + '" data-type="' + cut.type + '" data-stance="' + cut.stance + '"/></g>');
     if (!compact && perm.w * s > 44 && shownH * s > 30) {
       /* 흰 캡션 칩 위에 치수를 적어 사진 위에서도 읽히게 */
       var stTxt = fmtNum(perm.w) + " × " + fmtNum(perm.h);
@@ -5430,6 +5525,13 @@
     svgWithInlineAssets: svgWithInlineAssets,
     TRUNK_PHOTO: TRUNK_PHOTO,
     ITEM_PHOTO: ITEM_PHOTO,
+    STROLLER_CUTOUT: STROLLER_CUTOUT,
+    STROLLER_TYPE_KEYS: STROLLER_TYPE_KEYS,
+    strollerTypeKey: strollerTypeKey,
+    strollerCutout: strollerCutout,
+    stanceOf: stanceOf,
+    planStrollerTop: planStrollerTop,
+    planStrollerTopVector: planStrollerTopVector,
     cardImageFit: cardImageFit,
     renderShareCard: renderShareCard,
     paintShareCard: paintShareCard,

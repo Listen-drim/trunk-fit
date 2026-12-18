@@ -914,13 +914,14 @@ console.log("\n== 스튜디오 라이트 일러스트 ==");
   check("5가지 차체 타입 모두 자기 사진을 쓴다",
     ["sedan", "suvS", "suvM", "van", "kei"].every((k) => btSvg[k].includes('href="assets/trunk-' + k + '.webp"')));
   check("뒤에서 보기: 개구부 기준선 + 그라운드 섀도", rear.includes('data-el="cavity"') && rear.includes('data-el="ground-shadow"'));
-  check("뒤에서 보기: 유모차는 AI 컷아웃(접은 유모차 뒷모습)", rear.includes('href="assets/stroller-rear.webp"') &&
+  check("뒤에서 보기: 유모차는 타입별 실사 컷아웃", /href="assets\/stroller-(deluxe|mid|compact)-(front|side|flat)\.webp"/.test(rear) &&
     rear.includes('data-el="stroller-photo"'));
   check("뒤에서 보기: 캐리어 손잡이·바퀴 달린 하드캐리어", /data-el="carrier"[^>]*data-cargo-id="carry20"/.test(rear));
   check("뒤에서 보기: 캐리어는 AI 컷아웃", rear.includes('href="assets/suitcase.webp"') && rear.includes('data-el="carrier"'));
-  check("위에서 보기: 스튜디오 배경 + AI 차체 사진 + 컬러 윗면",
+  check("위에서 보기: 스튜디오 배경 + AI 차체 사진 + 유모차 실사 컷아웃",
     plan.includes('data-el="studio"') && plan.includes('data-el="plan-body-photo"') &&
-    plan.includes('data-el="plan-stroller-canopy"') && (plan.includes(CARC_SAGE) || plan.includes(CARC_GOLD)));
+    plan.includes('data-el="plan-stroller-photo"') &&
+    /href="assets\/stroller-(deluxe|mid|compact)-(front|side|flat)\.webp"/.test(plan));
   check("위에서 보기: AI 사진이 헤드레스트·범퍼를 그린다(벡터 덩어리 없음)",
     plan.includes('data-headrests="3"') && !plan.includes('data-el="plan-headrest"') && !plan.includes('data-el="plan-seat"'));
   check("위에서 보기: 사진 3단 슬라이스", (plan.match(/data-el="plan-band"/g) || []).length === 3);
@@ -2132,7 +2133,8 @@ check("기준 캔버스: 위에서 보기 배율·깊이가 기본 시트 상태
     p.indexOf('data-el="floor"') < p.indexOf('data-el="real-buffer"') &&
     p.indexOf('data-el="real-buffer"') < p.indexOf('data-box="plan-stroller"'));
   check("탑뷰: 방향 라벨", p.includes("▲ 2열 등받이") && p.includes("▼ 트렁크 입구 (뒤)") && sedan.includes("▲ 트렁크 안쪽 격벽"));
-  check("탑뷰: 컬러 유모차 윗면 포함", p.includes('data-el="plan-stroller-canopy"'));
+  check("탑뷰: 유모차 실사 컷아웃 포함", p.includes('data-el="plan-stroller-photo"') &&
+    /href="assets\/stroller-(deluxe|mid|compact)-(front|side|flat)\.webp"/.test(p));
   check("탑뷰: NaN/undefined 없음", !/NaN|undefined/.test(p + kei + van + sedan));
   /* 내부 적재 좌표(판정)는 그대로 — 유모차 박스는 왼쪽 벽에서 margin/2 안쪽 */
   const box = strollerBoxOf(p, "plan-stroller");
@@ -2331,12 +2333,16 @@ console.log("\n== v3.18~3.20 자세·회전 · 탑뷰 AI 에셋 ==");
   /* ⑤-b v3.20 탑뷰 유모차 모양 — 눕힘 vs 세움 구분 + 90° 회전 반영 */
   const planFlatTop = STF.renderPlanSVG(rotCarn, oyster, oFlat, {});
   check("탑뷰: 눕힘 자세 표시(data-stance=flat)", /data-el="plan-stroller" data-stance="flat" data-rotated="0"/.test(planFlatTop));
-  check("탑뷰 눕힘: 캐노피 넓은 윗면 + 바퀴 4짝", (planFlatTop.match(/data-el="plan-wheel"/g) || []).length === 4 &&
-    planFlatTop.includes('data-el="plan-stroller-canopy"') && !planFlatTop.includes('data-el="plan-frame"'));
-  check("탑뷰 세움: 프레임 두 줄 + U자 손잡이 아치", /data-el="plan-stroller" data-stance="upright"/.test(planUp) &&
-    planUp.includes('data-el="plan-frame"') && planUp.includes('data-el="plan-stroller-handle"') &&
-    (planUp.match(/data-el="plan-wheel"/g) || []).length === 4);
-  check("탑뷰 눕힘/세움 그림이 서로 다르다", !planFlatTop.includes('data-el="plan-frame"') && planUp.includes('data-el="plan-frame"'));
+  check("탑뷰 눕힘: 눕힌 모습(flat) 컷아웃", planFlatTop.includes('data-el="plan-stroller-photo"') &&
+    /data-el="plan-stroller" data-stance="flat"[^>]*data-cutout="flat"/.test(planFlatTop),
+    (planFlatTop.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("탑뷰 세움: 세운 정면/측면(front·side) 컷아웃", /data-el="plan-stroller" data-stance="upright"[^>]*data-cutout="(front|side)"/.test(planUp) &&
+    planUp.includes('data-el="plan-stroller-photo"') && !planUp.includes('data-cutout="flat"'),
+    (planUp.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("탑뷰 눕힘/세움 그림이 서로 다르다", (() => {
+    const src = (svg) => (/<image href="([^"]+)"[^>]*data-el="plan-stroller-photo"/.exec(svg) || [])[1];
+    return !!src(planFlatTop) && !!src(planUp) && src(planFlatTop) !== src(planUp);
+  })());
   const planRot = STF.renderPlanSVG(rotCarn, oyster, oUpRot, {});
   check("탑뷰 90° 회전: 그룹이 중심 기준 90° 돈다", /data-el="plan-stroller"[^>]*data-rotated="1"[^>]*transform="rotate\(90 [\d.]+ [\d.]+\)"/.test(planRot),
     (planRot.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
