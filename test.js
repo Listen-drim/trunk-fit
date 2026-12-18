@@ -918,7 +918,7 @@ console.log("\n== 스튜디오 라이트 일러스트 ==");
   check("뒤에서 보기: 유모차는 타입별 실사 컷아웃", /href="assets\/stroller-(deluxe|mid|compact)-(front|side|flat)\.webp"/.test(rear) &&
     rear.includes('data-el="stroller-photo"'));
   check("뒤에서 보기: 캐리어 손잡이·바퀴 달린 하드캐리어", /data-el="carrier"[^>]*data-cargo-id="carry20"/.test(rear));
-  check("뒤에서 보기: 캐리어는 AI 컷아웃", rear.includes('href="assets/suitcase.webp"') && rear.includes('data-el="carrier"'));
+  check("뒤에서 보기: 캐리어는 AI 컷아웃", /href="assets\/cargo-suitcase-(front|side|flat)\.webp"/.test(rear) && rear.includes('data-el="carrier"'));
   check("위에서 보기: 스튜디오 배경 + AI 차체 사진 + 유모차 실사 컷아웃",
     plan.includes('data-el="studio"') && plan.includes('data-el="plan-body-photo"') &&
     plan.includes('data-el="plan-stroller-photo"') &&
@@ -3418,6 +3418,160 @@ DATA.cars.forEach((c4) => {
 });
 check("v3.31 전 차종×유모차 다중 도면 NaN 없음·2단 규칙 유지(" + multiN + "조합)", multiBad === 0 && multiN > 10000 && multiStack > 0,
   multiN + "조합 / 실패 " + multiBad + " / 2단 " + multiStack);
+
+/* ---------- 8-c. v3.32 추가 짐 실사 컷아웃 12종 + 뒤에서 보기 mid 가로 배치 수정 ---------- */
+console.log("\n== v3.32 추가 짐 실사 컷아웃·mid 가로 배치 ==");
+{
+  /* ① 12종 컷아웃 등록 — 서로 다른 파일 12개가 실제로 있고 비율이 파일 치수와 맞는다 */
+  const meta = JSON.parse(fs.readFileSync(path.join(__dirname, "tools", "cargo-cutouts.json"), "utf8"));
+  const kinds = ["suitcase", "bag", "wagon"], views = ["front", "side", "flat", "top"];
+  const srcs = new Set();
+  let assetBad = 0;
+  kinds.forEach((k) => views.forEach((v) => {
+    const c = STF.CARGO_CUTOUT[k] && STF.CARGO_CUTOUT[k][v];
+    if (!c) { assetBad++; return; }
+    srcs.add(c.src);
+    const f = path.join(__dirname, c.src);
+    if (!fs.existsSync(f) || fs.statSync(f).size < 2000) assetBad++;
+    const m = Object.values(meta).find((x) => x.src === c.src);
+    if (!m || Math.abs(m.ratio - c.ratio) > 0.002) assetBad++;
+    if (!/^assets\/cargo-(suitcase|bag|wagon)-(front|side|flat|top)\.webp$/.test(c.src)) assetBad++;
+  }));
+  check("v3.32 추가 짐 컷아웃 12종 등록·파일 존재·비율 일치", assetBad === 0 && srcs.size === 12, assetBad + " / " + srcs.size);
+  check("v3.32 프리셋 → 컷 세트: 캐리어=suitcase · 기저귀 가방=bag · 웨건=wagon",
+    STF.cargoCutoutKind({ cargoId: "carry20" }) === "suitcase" &&
+    STF.cargoCutoutKind({ cargoId: "carry28" }) === "suitcase" &&
+    STF.cargoCutoutKind({ cargoId: "diaper-bag" }) === "bag" &&
+    STF.cargoCutoutKind({ cargoId: "wagon" }) === "wagon");
+
+  /* ② 뒤에서 보기 컷 선택 — 두께 축(fh 짧음=눕힘) · fw<fd=좁은 면 앞(side) · fw>=fd=넓은 면 앞(front) */
+  const rearSel = (id, fw, fd, fh) => STF.cargoRearCutout({ cargoId: id, fw, fd, fh });
+  const selCases = [
+    ["carry20", 55, 40, 23, "flat", "suitcase"],
+    ["carry20", 40, 23, 55, "front", "suitcase"],
+    ["carry20", 23, 40, 55, "side", "suitcase"],
+    ["diaper-bag", 42, 32, 22, "flat", "bag"],
+    ["diaper-bag", 42, 22, 32, "front", "bag"],
+    ["diaper-bag", 22, 32, 42, "side", "bag"],
+    ["wagon", 54, 76, 20, "flat", "wagon"],
+    ["wagon", 54, 20, 76, "front", "wagon"],
+    ["wagon", 20, 76, 54, "side", "wagon"]
+  ];
+  const selBad = [];
+  selCases.forEach(([id, fw, fd, fh, wantKey, wantKind]) => {
+    const c = rearSel(id, fw, fd, fh);
+    if (!c || c.key !== wantKey || c.kind !== wantKind || c.rot !== false ||
+      c.src !== "assets/cargo-" + wantKind + "-" + wantKey + ".webp") selBad.push(id + " " + fw + "×" + fd + "×" + fh + "→" + (c && c.key));
+  });
+  check("v3.32 뒤에서 보기 컷 선택 9종(눕힘→flat·좁은 면→side·넓은 면→front)", selBad.length === 0, selBad.join(", "));
+
+  /* ③ 위에서 보기 컷 선택 + 회전 — top 컷 방향이 박스와 어긋나면 rot */
+  const planSel = (id, fw, fd) => STF.cargoPlanCutout({ cargoId: id, fw, fd });
+  check("v3.32 위에서 보기: 기저귀 가방 42×32 → bag-top 회전 없음(가로 컷)",
+    planSel("diaper-bag", 42, 32).key === "top" && /cargo-bag-top\.webp$/.test(planSel("diaper-bag", 42, 32).src) &&
+    planSel("diaper-bag", 42, 32).rot === false);
+  check("v3.32 위에서 보기: 웨건 54×76(세로 박스) → wagon-top 90° 회전",
+    planSel("wagon", 54, 76).rot === true && /cargo-wagon-top\.webp$/.test(planSel("wagon", 54, 76).src));
+  check("v3.32 위에서 보기: 웨건 54×20(가로 긴 박스) → 회전 없음", planSel("wagon", 54, 20).rot === false);
+  check("v3.32 위에서 보기: 캐리어 55×40 → 세로 컷(top 0.714)을 90° 회전", planSel("carry20", 55, 40).rot === true);
+  check("v3.32 위에서 보기: 캐리어 40×55(세로 박스) → 회전 없음", planSel("carry20", 40, 55).rot === false);
+
+  /* ④ 렌더 — 뒤에서 보기 단일 캐리어: 새 컷 + meet(늘리지 않음) */
+  const t32 = { w: 103, d: 100, h: 78, openingW: null, openingH: null };
+  const fox32 = st("bugaboo-fox5");
+  const f32 = STF.evaluateFit(t32, fox32);
+  const cr20 = STF.evaluateCarrier(t32, f32.perm, STF.cargoById("carry20"));
+  const rear20 = STF.renderRearSVG(t32, fox32, f32, { carrier: cr20 });
+  const rImg20 = /<image href="(assets\/cargo-[^"]+)"[^>]*preserveAspectRatio="([^"]+)"[^>]*data-el="carrier"[^>]*data-cut="([a-z]+)"[^>]*>/.exec(rear20);
+  check("v3.32 뒤에서 보기 단일 캐리어: cargo-suitcase 컷 + 비율 유지(meet)",
+    !!rImg20 && /assets\/cargo-suitcase-(front|side|flat)\.webp$/.test(rImg20[1]) && rImg20[2] === "xMidYMax meet" &&
+    rImg20[3] === STF.cargoRearCutout({ cargoId: "carry20", fw: cr20.footprint.w, fd: cr20.footprint.d, fh: cr20.footprint.h }).key &&
+    !/preserveAspectRatio="none"[^>]*data-el="carrier"/.test(rear20),
+    rImg20 && rImg20[1] + " " + rImg20[2] + " " + rImg20[3]);
+
+  /* ⑤ 렌더 — 위에서 보기 단일 캐리어: 실사 컷(top) + 점선 테두리·캡션 유지, 벡터 글리프 없음 */
+  const plan20 = STF.renderPlanSVG(t32, fox32, f32, { carrier: cr20 });
+  const pImg20 = /<image href="(assets\/cargo-[^"]+)"[^>]*preserveAspectRatio="([^"]+)"[^>]*data-el="cargo-photo"/.exec(plan20);
+  check("v3.32 위에서 보기 단일 캐리어: cargo-suitcase-top 실사 컷", !!pImg20 &&
+    /assets\/cargo-suitcase-top\.webp$/.test(pImg20[1]) && pImg20[2] === "xMidYMid meet", pImg20 && pImg20[1]);
+  check("v3.32 위에서 보기 단일: 점선 테두리(data-el=carrier)·이름·치수 유지",
+    /data-el="carrier"[^>]*data-cargo-id="carry20"/.test(plan20) && plan20.includes('data-cargo-name="기내 캐리어"') &&
+    plan20.includes(">기내 캐리어</text>") && plan20.includes(">55 × 40 × 23cm</text>"));
+  check("v3.32 위에서 보기 단일: 예전 벡터 골드 캐리어(#E9B63C) 글리프 없음", !plan20.includes("#E9B63C"));
+
+  /* ⑥ 다중 추가 짐 — 후면 3개 모두 새 실사 컷, 탑뷰 3개 모두 top 컷 + 2단 뱃지 유지 */
+  const svT32 = { w: 103, d: 100, h: 78, openingW: null, openingH: null, segment: "준중형 SUV" };
+  const svF32 = STF.evaluateFit(svT32, fox32);
+  const list32 = [{ id: "carry20", qty: 2 }, { id: "diaper-bag", qty: 1 }];
+  const ev32 = STF.evaluateCargos(svT32, svF32.perm, list32, 2.5);
+  const mRear32 = STF.renderRearSVG(svT32, fox32, svF32, { cargos: ev32 });
+  const mPlan32 = STF.renderPlanSVG(svT32, fox32, svF32, { cargos: ev32 });
+  const mImgs = mRear32.match(/<image href="assets\/cargo-[^"]+"[^>]*data-el="carrier"[^>]*>/g) || [];
+  check("v3.32 다중 후면 3개 모두 새 실사 컷 + meet + data-cut",
+    mImgs.length === 3 && mImgs.every((s) => /preserveAspectRatio="xMidYMax meet"/.test(s) && /data-cut="(front|side|flat)"/.test(s)),
+    mImgs.length + "개");
+  check("v3.32 다중 후면: 캐리어=suitcase·가방=bag 컷을 섞어 쓴다",
+    mImgs.some((s) => /cargo-suitcase-/.test(s)) && mImgs.some((s) => /cargo-bag-/.test(s)));
+  const mpImgs = mPlan32.match(/<image href="assets\/cargo-[^"]+"[^>]*data-el="cargo-photo"[^>]*>/g) || [];
+  check("v3.32 다중 탑뷰 3개 모두 실사 top 컷", mpImgs.length === 3 &&
+    mpImgs.every((s) => /preserveAspectRatio="xMidYMid meet"/.test(s)) &&
+    mpImgs.some((s) => /cargo-suitcase-top/.test(s)) && mpImgs.some((s) => /cargo-bag-top/.test(s)),
+    mpImgs.length + "개");
+  check("v3.32 다중 탑뷰: 점선 테두리·2단 뱃지·이름 유지",
+    (mPlan32.match(/data-el="carrier"/g) || []).length === 3 && mPlan32.includes('data-el="cargo-tier-badge"') &&
+    mPlan32.includes('data-el="cargo-stack-inner"') && mPlan32.includes(">2단</text>"));
+
+  /* ⑦ 웨건 — 눕힘 컷 · wagon.webp 는 접힌 정면(cargo-wagon-front)과 같은 그림 */
+  const cvT32 = trunk(127, 115, 108);
+  const cvF32 = STF.evaluateFit(cvT32, st("oyster4"));
+  const wgCr = STF.evaluateCarrier(cvT32, cvF32.perm, STF.cargoById("wagon"));
+  const wgRear = STF.renderRearSVG(cvT32, st("oyster4"), cvF32, { carrier: wgCr });
+  const wgImg = /<image href="(assets\/cargo-wagon-[^"]+)"[^>]*data-el="carrier"[^>]*>/.exec(wgRear);
+  check("v3.32 웨건 뒤에서 보기: 눕힘(54×76×20) → cargo-wagon-flat 컷", !!wgImg && /cargo-wagon-flat\.webp$/.test(wgImg[1]) &&
+    wgCr.footprint.h === 20, wgImg && wgImg[1]);
+  check("v3.32 wagon.webp 는 접힌 정면(cargo-wagon-front)과 같은 파일",
+    fs.readFileSync(path.join(__dirname, "assets", "wagon.webp")).equals(fs.readFileSync(path.join(__dirname, "assets", "cargo-wagon-front.webp"))));
+
+  /* ⑧ 뒤에서 보기 mid + 가로 배치(v3.32 수정) — flat(손잡이) 컷이 아니라 side 컷을 90° 회전 */
+  const oys32 = st("oyster4");
+  const ml = STF.rearCutout(oys32, { w: 70, d: 37, h: 57 }, "mid");
+  check("v3.32 rearCutout(mid, 가로 70×57): side 컷 + rot:true (flat 아님)",
+    !!ml && ml.rot === true && ml.cut.key === "side" && ml.cut.stance === "mid" && /stroller-mid-side\.webp$/.test(ml.cut.src),
+    JSON.stringify(ml && { key: ml.cut.key, rot: ml.rot }));
+  const bee32 = st("bugaboo-bee5"), ray32 = car("ray");
+  const rayF32 = STF.evaluateFit(ray32, bee32, {});
+  const rayP32 = rayF32.perm || rayF32.missPerm;
+  const rayRear32 = STF.renderRearSVG(ray32, bee32, rayF32, {});
+  check("v3.32 실제 사례 레이+비5(90×32×46.5, mid 가로): side 컷을 rot90 으로 그린다",
+    STF.stanceOf(bee32, rayP32) === "mid" && rayP32.w > rayP32.h * 1.08 &&
+    /data-el="stroller-photo" data-cutout="side" data-type="mid" data-stance="mid" data-align="rot90"/.test(rayRear32) &&
+    /<g transform="rotate\(90 [\d.]+ [\d.]+\)">/.test(rayRear32) && /stroller-mid-side\.webp/.test(rayRear32),
+    (rayRear32.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
+
+  /* ⑨ 전 조합 — mid 가로 배치도 side+rot90 으로 그린다(flat 사용 0) */
+  let midLandN = 0;
+  const midLandBad = [];
+  DATA.cars.forEach((c9) => {
+    if (!STF.hasDims(c9)) return;
+    DATA.strollers.forEach((s9) => {
+      ["auto", "flat", "upright"].forEach((pose) => {
+        [false, true].forEach((rot) => {
+          const f9 = STF.evaluateFit(c9, s9, { pose, rotated: rot });
+          const p9 = f9.perm || f9.missPerm;
+          if (!p9) return;
+          if (STF.stanceOf(s9, p9) !== "mid" || !(p9.w > p9.h * 1.08)) return;
+          midLandN++;
+          const svg9 = STF.renderRearSVG(c9, s9, f9, {});
+          const cut9 = /data-el="stroller-photo" data-cutout="([a-z]+)"/.exec(svg9);
+          const align9 = /data-align="([a-z0-9-]+)"/.exec(svg9);
+          if (!cut9 || cut9[1] !== "side" || !align9 || align9[1] !== "rot90") midLandBad.push(c9.id + "/" + s9.id + "/" + pose + ":" + (cut9 && cut9[1]));
+        });
+      });
+    });
+  });
+  check("v3.32 전 조합 mid 가로 배치(" + midLandN + "건): 모두 side+rot90", midLandBad.length === 0 && midLandN > 20,
+    midLandBad.slice(0, 5).join(", "));
+}
 
 /* ---------- 9. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");

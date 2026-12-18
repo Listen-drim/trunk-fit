@@ -1725,7 +1725,24 @@
     return a.join("");
   }
 
-  /** 위에서 본 추가 짐 — 골드 하드캐리어(리브) · 네이비 기저귀 가방 · 올리브 웨건 */
+  /**
+   * 위에서 보기 추가 짐 실사 컷아웃(v3.32) — fw × fd 박스 안에 비율 그대로(xMidYMid meet) 앉히고,
+   * 컷의 긴 축이 박스와 어긋나면(rot) 박스 중심으로 90° 돌려 그린다.
+   */
+  function planCargoPhoto(x, y, w, h, cut) {
+    if (!cut || w < 5 || h < 5) return "";
+    var cx = x + w / 2, cy = y + h / 2;
+    var lw = cut.rot ? h : w, lh = cut.rot ? w : h;
+    return '<g data-el="cargo-photo-wrap" data-cut="' + cut.key + '" data-cargo-kind="' + cut.kind +
+      '" data-rot90="' + (cut.rot ? "1" : "0") + '"' +
+      (cut.rot ? ' transform="rotate(90 ' + f(cx) + " " + f(cy) + ')"' : "") + '>' +
+      '<image href="' + cut.src + '" x="' + f(cx - lw / 2) + '" y="' + f(cy - lh / 2) + '" width="' + f(lw) +
+      '" height="' + f(lh) + '" preserveAspectRatio="xMidYMid meet" data-el="cargo-photo" data-cut="' + cut.key +
+      '" data-cargo-kind="' + cut.kind + '"/>' +
+      "</g>";
+  }
+
+  /** 위에서 본 추가 짐(벡터 백업) — 골드 하드캐리어(리브) · 네이비 기저귀 가방 · 올리브 웨건 */
   function planCarrierTop(cx, cy, cw, ch, cargo, compact) {
     var C = CARC;
     var id = cargo ? cargo.cargoId : "";
@@ -1977,7 +1994,10 @@
         var cx = ux + px(place.x), cy = by + px(place.y);
         var cw = px(place.w), ch = px(place.d);
         var cargoName = cargoCardName(carrier);
-        out.push(planCarrierTop(cx + cw / 2, cy + ch / 2, cw, ch, carrier, compact));
+        /* v3.32 — 벡터 그림 대신 실사 컷아웃(top)을 박스 안에 비율 그대로 앉힌다 */
+        var planCut = cargoPlanCutout({ cargoId: carrier.cargoId, name: cargoName, fw: place.w, fd: place.d });
+        var planPhoto = planCargoPhoto(cx, cy, cw, ch, planCut);
+        if (planPhoto) out.push(planPhoto);
         out.push('<rect x="' + f(cx) + '" y="' + f(cy) + '" width="' + f(cw) + '" height="' + f(ch) +
           '" rx="2.5" fill="none" stroke="' + DIAG.carrier + '" stroke-width="1.1" stroke-dasharray="4 2.5" opacity=".75"' +
           ' data-el="carrier" data-cm-x="' + f(round1(place.x)) + '" data-cm-y="' + f(round1(place.y)) +
@@ -1990,7 +2010,7 @@
             out.push('<text x="' + f(cx + cw / 2) + '" y="' + f(cy + ch / 2 + 8.4) + '" text-anchor="middle" font-size="7.4" font-weight="700" fill="#FFFFFF" stroke="' +
               DIAG.carrierLine + '" stroke-width="1.8" paint-order="stroke" data-el="cargo-spec">' + escAttr(carrier.spec || "") + '</text>');
           }
-        } else if (cw > 10 && ch > 8) {
+        } else if (!planPhoto && cw > 10 && ch > 8) {
           out.push(carrierGlyph(cx + cw / 2, cy + ch / 2, Math.min(cw, ch) * 0.5, DIAG.carrier, 0.9));
         }
       }
@@ -2003,7 +2023,9 @@
         var ppx = ux + px(it.x), ppy = by + px(it.y);
         var ppw = px(it.fw), pph = px(it.fd);
         var pname = cargoCardName(it);
-        out.push(planCarrierTop(ppx + ppw / 2, ppy + pph / 2, ppw, pph, { cargoId: it.cargoId }, compact));
+        /* v3.32 — 다중 추가 짐도 벡터 대신 실사 컷아웃(top)을 fw × fd 박스에 맞춰 그린다 */
+        var planPhotoM = planCargoPhoto(ppx, ppy, ppw, pph, cargoPlanCutout(it));
+        if (planPhotoM) out.push(planPhotoM);
         out.push('<rect x="' + f(ppx) + '" y="' + f(ppy) + '" width="' + f(ppw) + '" height="' + f(pph) +
           '" rx="2.5" fill="none" stroke="' + DIAG.carrier + '" stroke-width="1.1" stroke-dasharray="4 2.5" opacity=".75"' +
           ' data-el="carrier" data-cm-x="' + f(round1(it.x)) + '" data-cm-y="' + f(round1(it.y)) +
@@ -2035,7 +2057,7 @@
             out.push('<text x="' + f(ppx + ppw / 2) + '" y="' + f(lblY + 8.4) + '" text-anchor="middle" font-size="7" font-weight="700" fill="#FFFFFF" stroke="' +
               DIAG.carrierLine + '" stroke-width="1.7" paint-order="stroke" data-el="cargo-spec">' + escAttr(it.spec || "") + '</text>');
           }
-        } else if (ppw > 10 && pph > 8) {
+        } else if (!planPhotoM && ppw > 10 && pph > 8) {
           out.push(carrierGlyph(ppx + ppw / 2, ppy + pph / 2, Math.min(ppw, pph) * 0.5, DIAG.carrier, 0.9));
         }
       });
@@ -2246,6 +2268,86 @@
   };
 
   /*
+   * 추가 짐 실사 컷아웃 12종(v3.32) — 2×2 시트 3장(캐리어·기저귀 가방·접이식 웨건)을 4등분해
+   * 누끼를 딴 것 — tools/prep-cargo.py.
+   *   front = 세운 정면 · side = 세운 측면(좁고 김) · flat = 눕힌 모습(가로로 넓음) · top = 위에서 본 모습
+   *   ratio : 실제 픽셀 비율(가로/세로). 도면에서는 preserveAspectRatio="…meet" 로 그려 늘어나지 않는다.
+   */
+  var CARGO_CUTOUT = {
+    suitcase: {
+      front: { src: "assets/cargo-suitcase-front.webp", ratio: 0.721 },
+      side: { src: "assets/cargo-suitcase-side.webp", ratio: 0.429 },
+      flat: { src: "assets/cargo-suitcase-flat.webp", ratio: 1.995 },
+      top: { src: "assets/cargo-suitcase-top.webp", ratio: 0.714 }
+    },
+    bag: {
+      front: { src: "assets/cargo-bag-front.webp", ratio: 0.902 },
+      side: { src: "assets/cargo-bag-side.webp", ratio: 0.526 },
+      flat: { src: "assets/cargo-bag-flat.webp", ratio: 1.963 },
+      top: { src: "assets/cargo-bag-top.webp", ratio: 1.161 }
+    },
+    wagon: {
+      front: { src: "assets/cargo-wagon-front.webp", ratio: 0.455 },
+      side: { src: "assets/cargo-wagon-side.webp", ratio: 0.304 },
+      flat: { src: "assets/cargo-wagon-flat.webp", ratio: 2.591 },
+      top: { src: "assets/cargo-wagon-top.webp", ratio: 1.108 }
+    }
+  };
+
+  /** 추가 짐 프리셋 → 컷아웃 세트 키(suitcase | bag | wagon) */
+  function cargoCutoutKind(cargo) {
+    if (!cargo) return "suitcase";
+    var id = String(cargo.cargoId || cargo.id || "");
+    if (id === "diaper-bag") return "bag";
+    if (id === "wagon") return "wagon";
+    if (cargo.cutoutKind && CARGO_CUTOUT[cargo.cutoutKind]) return cargo.cutoutKind;
+    var nm = String(cargo.name || cargo.card || cargo.label || "");
+    if (/가방/.test(nm)) return "bag";
+    if (/웨건/.test(nm)) return "wagon";
+    return "suitcase";
+  }
+
+  /**
+   * 뒤에서 보기 추가 짐 컷아웃 선택(v3.32) — 배치 치수 fw(가로) × fd(깊이) × fh(높이)로 판별:
+   *  · fh 가 가장 짧은 변(눕혀진 상태)            → flat (가로로 긴 눕힌 모습)
+   *  · 세워져 있고 fw < fd (좁은 면이 앞)         → side
+   *  · 세워져 있고 fw >= fd (넓은 면이 앞)        → front
+   *  눕혀서 fw < fd(끝면이 앞)인 경우에도 flat 컷을 비율 그대로(meet) 앉혀 찌그러지지 않게 한다.
+   * @returns {{key:string, kind:string, src:string, ratio:number, rot:boolean}|null}
+   */
+  function cargoRearCutout(it) {
+    if (!it) return null;
+    var kind = cargoCutoutKind(it);
+    var set = CARGO_CUTOUT[kind] || CARGO_CUTOUT.suitcase;
+    var fw = Number(it.fw), fd = Number(it.fd), fh = Number(it.fh);
+    if (!(fw > 0) || !(fd > 0) || !(fh > 0)) return null;
+    var key;
+    if (fh <= fw + 1e-6 && fh <= fd + 1e-6) key = "flat";
+    else if (fw < fd - 1e-6) key = "side";
+    else key = "front";
+    var cut = set[key] || set.front;
+    return { key: key, kind: kind, src: cut.src, ratio: cut.ratio, rot: false };
+  }
+
+  /**
+   * 위에서 보기 추가 짐 컷아웃 선택(v3.32) — 위에서 본 top 컷을 fw × fd 박스에 맞춘다.
+   * 컷 원본의 긴 축(가로/세로)과 박스의 긴 축이 어긋나면 90° 돌려(rot) 그린다.
+   * @returns {{key:string, kind:string, src:string, ratio:number, rot:boolean}|null}
+   */
+  function cargoPlanCutout(it) {
+    if (!it) return null;
+    var kind = cargoCutoutKind(it);
+    var set = CARGO_CUTOUT[kind] || CARGO_CUTOUT.suitcase;
+    var cut = set.top || set.front;
+    var fw = Number(it.fw), fd = Number(it.fd);
+    if (!(fw > 0) || !(fd > 0)) return null;
+    var boxLand = fw > fd * 1.08, boxPort = fd > fw * 1.08;
+    var cutLand = cut.ratio > 1.08, cutPort = cut.ratio < 1 / 1.08;
+    var rot = (boxLand && cutPort) || (boxPort && cutLand);
+    return { key: "top", kind: kind, src: cut.src, ratio: cut.ratio, rot: rot };
+  }
+
+  /*
    * 유모차 타입(디럭스/절충형/휴대용) × 뷰(정면/측면/눕힘) 실사 컷아웃 9종 (v3.22).
    * 3×3 스튜디오 원본 한 장을 9등분해 누끼를 딴 것 — tools/prep-stroller-types.py.
    *   ratio: 실제 픽셀 비율(가로/세로). 배치 박스 비율과 비교해 가장 덜 찌그러지는 컷을 고른다.
@@ -2348,8 +2450,9 @@
     }
 
     if (st === "mid" && landscape) {
-      /* 가로로 넓적한 중간 자세 — 세로 컷을 넣으면 여백만 커져서 박스 모양을 우선한다 */
-      return { cut: strollerCutout(item, w, h, "flat"), rot: false };
+      /* v3.32 — 가로로 긴 중간(옆세움) 배치는 긴 옆면이 시청자를 향한다 → side 컷을 90° 눕혀 그린다.
+         (이전에는 flat(위에서 본 손잡이·캐노피) 컷이 나와 뒤에서 보기에 손잡이만 보였다) */
+      return { cut: strollerCutout(item, h, w, "mid", "side"), rot: true };
     }
 
     /* 세우기·중간 — 넓은 면이 앞이면 정면(front), 좁은 면이 앞이면 옆면(side). 회전해서 그릴 필요는 없다 */
@@ -3125,8 +3228,11 @@
       var pxX = X(cx0);
       var pxTop = fy(it.z + cH);
       var pxBot = fy(it.z);
-      var img = '<image href="' + ITEM_PHOTO[cargoPhotoKey({ cargoId: it.cargoId })] + '" x="' + f(pxX) + '" y="' + f(pxTop) +
-        '" width="' + f(cW * s) + '" height="' + f(cH * s) + '" preserveAspectRatio="none" data-el="carrier" data-w="' + f(cW) +
+      /* v3.32 — 눕힘/세움·앞면 방향에 맞는 실사 컷(front/side/flat)을 비율 그대로(xMidYMax meet) 앉힌다 */
+      var cutM = cargoRearCutout(it) || { key: "front", kind: cargoCutoutKind(it), src: ITEM_PHOTO[cargoPhotoKey({ cargoId: it.cargoId })], ratio: 1 };
+      var img = '<image href="' + cutM.src + '" x="' + f(pxX) + '" y="' + f(pxTop) +
+        '" width="' + f(cW * s) + '" height="' + f(cH * s) + '" preserveAspectRatio="xMidYMax meet" data-el="carrier"' +
+        ' data-cut="' + cutM.key + '" data-cargo-kind="' + cutM.kind + '" data-cut-ratio="' + f(cutM.ratio) + '" data-w="' + f(cW) +
         '" data-h="' + f(cH) + '" data-cm-x="' + f(round1(it.x)) + '" data-cm-y="' + f(round1(it.y)) +
         '" data-z="' + f(round1(it.z)) + '" data-tier="' + it.tier + '" data-cargo-id="' + escAttr(it.cargoId || "") +
         '" data-cargo-name="' + escAttr(cargoCardName(it)) + '" data-cargo-spec="' + escAttr(it.spec || "") + '"/>';
@@ -3224,8 +3330,12 @@
         var cW = fp.w, cH = Math.min(fp.h, h);
         var cx0 = round1(bandL + carrierSpot.x);
         var cargoName = cargoCardName(carrier);
-        out.push('<image href="' + ITEM_PHOTO[cargoPhotoKey(carrier)] + '" x="' + f(X(cx0)) + '" y="' + f(fy(cH)) +
-          '" width="' + f(cW * s) + '" height="' + f(cH * s) + '" preserveAspectRatio="none" data-el="carrier" data-w="' + f(cW) +
+        /* v3.32 — 눕힘/세움·앞면 방향에 맞는 실사 컷(front/side/flat)을 비율 그대로(xMidYMax meet) 앉힌다 */
+        var cutS = cargoRearCutout({ cargoId: carrier.cargoId, name: cargoName, fw: fp.w, fd: fp.d, fh: fp.h }) ||
+          { key: "front", kind: cargoCutoutKind(carrier), src: ITEM_PHOTO[cargoPhotoKey(carrier)], ratio: 1 };
+        out.push('<image href="' + cutS.src + '" x="' + f(X(cx0)) + '" y="' + f(fy(cH)) +
+          '" width="' + f(cW * s) + '" height="' + f(cH * s) + '" preserveAspectRatio="xMidYMax meet" data-el="carrier"' +
+          ' data-cut="' + cutS.key + '" data-cargo-kind="' + cutS.kind + '" data-cut-ratio="' + f(cutS.ratio) + '" data-w="' + f(cW) +
           '" data-h="' + f(cH) + '" data-cm-x="' + f(round1(carrierSpot.x)) + '" data-cargo-id="' + escAttr(carrier.cargoId || "") +
           '" data-cargo-name="' + escAttr(cargoName) + '" data-cargo-spec="' + escAttr(carrier.spec || "") + '"/>');
         if (!compact && cW * s > 18) {
@@ -3908,6 +4018,8 @@
   function svgWithInlineAssets(svg) {
     if (!svg) return Promise.resolve(svg);
     var paths = [];
+    /* href="assets/…" 를 가진 모든 <image> 를 치환한다 — v3.32 추가 짐 컷아웃 cargo-*.webp 12종도
+       별도 목록 없이 여기서 함께 data URI 로 인라인된다(공유 카드용). */
     String(svg).replace(/href="(assets\/[^"]+)"/g, function (m, p) {
       if (paths.indexOf(p) < 0) paths.push(p);
       return m;
@@ -6989,6 +7101,12 @@
     svgWithInlineAssets: svgWithInlineAssets,
     TRUNK_PHOTO: TRUNK_PHOTO,
     ITEM_PHOTO: ITEM_PHOTO,
+    CARGO_CUTOUT: CARGO_CUTOUT,
+    cargoCutoutKind: cargoCutoutKind,
+    cargoRearCutout: cargoRearCutout,
+    cargoPlanCutout: cargoPlanCutout,
+    planCargoPhoto: planCargoPhoto,
+    rearCutout: rearCutout,
     STROLLER_CUTOUT: STROLLER_CUTOUT,
     STROLLER_TYPE_KEYS: STROLLER_TYPE_KEYS,
     strollerTypeKey: strollerTypeKey,

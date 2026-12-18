@@ -1,0 +1,98 @@
+{
+  "cargo-suitcase-front": {
+    "src": "assets/cargo-suitcase-front.webp",
+    "w": 307,
+    "h": 426,
+    "ratio": 0.7207,
+    "kind": "suitcase",
+    "view": "front"
+  },
+  "cargo-suitcase-side": {
+    "src": "assets/cargo-suitcase-side.webp",
+    "w": 182,
+    "h": 424,
+    "ratio": 0.4292,
+    "kind": "suitcase",
+    "view": "side"
+  },
+  "cargo-suitcase-flat": {
+    "src": "assets/cargo-suitcase-flat.webp",
+    "w": 429,
+    "h": 215,
+    "ratio": 1.9953,
+    "kind": "suitcase",
+    "view": "flat"
+  },
+  "cargo-suitcase-top": {
+    "src": "assets/cargo-suitcase-top.webp",
+    "w": 300,
+    "h": 420,
+    "ratio": 0.7143,
+    "kind": "suitcase",
+    "view": "top"
+  },
+  "cargo-bag-front": {
+    "src": "assets/cargo-bag-front.webp",
+    "w": 413,
+    "h": 458,
+    "ratio": 0.9017,
+    "kind": "bag",
+    "view": "front"
+  },
+  "cargo-bag-side": {
+    "src": "assets/cargo-bag-side.webp",
+    "w": 242,
+    "h": 460,
+    "ratio": 0.5261,
+    "kind": "bag",
+    "view": "side"
+  },
+  "cargo-bag-flat": {
+    "src": "assets/cargo-bag-flat.webp",
+    "w": 420,
+    "h": 214,
+    "ratio": 1.9626,
+    "kind": "bag",
+    "view": "flat"
+  },
+  "cargo-bag-top": {
+    "src": "assets/cargo-bag-top.webp",
+    "w": 411,
+    "h": 354,
+    "ratio": 1.161,
+    "kind": "bag",
+    "view": "top"
+  },
+  "cargo-wagon-front": {
+    "src": "assets/cargo-wagon-front.webp",
+    "w": 225,
+    "h": 495,
+    "ratio": 0.4545,
+    "kind": "wagon",
+    "view": "front"
+  },
+  "cargo-wagon-side": {
+    "src": "assets/cargo-wagon-side.webp",
+    "w": 150,
+    "h": 493,
+    "ratio": 0.3043,
+    "kind": "wagon",
+    "view": "side"
+  },
+  "cargo-wagon-flat": {
+    "src": "assets/cargo-wagon-flat.webp",
+    "w": 425,
+    "h": 164,
+    "ratio": 2.5915,
+    "kind": "wagon",
+    "view": "flat"
+  },
+  "cargo-wagon-top": {
+    "src": "assets/cargo-wagon-top.webp",
+    "w": 236,
+    "h": 213,
+    "ratio": 1.108,
+    "kind": "wagon",
+    "view": "top"
+  }
+}

@@ -2335,6 +2335,53 @@ setTimeout(() => {
         w31b.close();
       }
 
+      /* ---------- v3.32 추가 짐 실사 컷아웃 12종 ---------- */
+      {
+        const dm32 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&cargos=carry20:2,diaper-bag:1&q=" + encodeURIComponent("폭스5"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w32 = dm32.window, d32 = w32.document;
+        const put32 = (src) => { const el = d32.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d32.body.appendChild(el); };
+        put32("data.js"); put32("app.js");
+        d32.dispatchEvent(new w32.Event("DOMContentLoaded", { bubbles: true }));
+        const qsa32 = (sel, root = d32) => Array.from(root.querySelectorAll(sel));
+        const hero32 = d32.querySelector('.stroller[data-id="bugaboo-fox5"]') || d32.querySelector(".stroller--hero");
+        const rearImg32 = qsa32('.diag-slide[data-slide="rear"] [data-el="carrier"]', hero32);
+        const planImg32 = qsa32('.diag-slide[data-slide="top"] [data-el="cargo-photo"]', hero32);
+        check("v3.32 화면: 뒤에서 보기 추가 짐 3개 모두 cargo-*.webp 실사 컷",
+          rearImg32.length === 3 && rearImg32.every((e) =>
+            /^assets\/cargo-(suitcase|bag|wagon)-(front|side|flat)\.webp$/.test(e.getAttribute("href") || "") &&
+            e.getAttribute("preserveAspectRatio") === "xMidYMax meet" && /^(front|side|flat)$/.test(e.getAttribute("data-cut") || "")),
+          rearImg32.map((e) => e.getAttribute("href")).join(", "));
+        check("v3.32 화면: 위에서 보기 추가 짐 3개 모두 cargo-*-top 실사 컷 + 점선 박스·2단 뱃지 유지",
+          planImg32.length === 3 && planImg32.every((e) =>
+            /^assets\/cargo-(suitcase|bag|wagon)-top\.webp$/.test(e.getAttribute("href") || "") &&
+            e.getAttribute("preserveAspectRatio") === "xMidYMid meet") &&
+          qsa32('.diag-slide[data-slide="top"] [data-el="carrier"]', hero32).length === 3 &&
+          !!hero32.querySelector('.diag-slide[data-slide="top"] [data-el="cargo-tier-badge"]'),
+          planImg32.map((e) => e.getAttribute("href")).join(", "));
+
+        /* svgWithInlineAssets — cargo-*.webp 12종이 모두 data URI 로 인라인 */
+        const origFetch32 = w32.fetch;
+        w32.fetch = () => Promise.resolve({ ok: true,
+          blob: () => Promise.resolve(new w32.Blob([new Uint8Array([82, 73, 70, 70])], { type: "image/webp" })) });
+        try {
+          const allCuts = [];
+          Object.keys(w32.STF.CARGO_CUTOUT).forEach((k) => Object.keys(w32.STF.CARGO_CUTOUT[k]).forEach((v) => allCuts.push(w32.STF.CARGO_CUTOUT[k][v].src)));
+          const svg32 = '<svg xmlns="http://www.w3.org/2000/svg">' +
+            allCuts.map((s) => '<image href="' + s + '" width="10" height="10"/>').join("") + "</svg>";
+          const inl32 = await w32.STF.svgWithInlineAssets(svg32);
+          const left32 = (inl32.match(/href="assets\//g) || []).length;
+          const data32 = (inl32.match(/href="data:/g) || []).length;
+          check("v3.32 공유 카드 인라인: cargo-*.webp 12종 모두 data URI 로 치환", allCuts.length === 12 && left32 === 0 && data32 === 12,
+            "남은 외부 " + left32 + " · data URI " + data32);
+        } catch (e) {
+          check("v3.32 공유 카드 인라인: cargo-*.webp 12종 모두 data URI 로 치환", false, String(e && e.message || e));
+        } finally {
+          if (origFetch32 === undefined) delete w32.fetch; else w32.fetch = origFetch32;
+        }
+        w32.close();
+      }
+
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
         failures.forEach((f) => console.log("  - " + f));
