@@ -1399,7 +1399,11 @@ setTimeout(() => {
       const el = doc.querySelector('meta[property="' + prop + '"]') || doc.querySelector('meta[name="' + prop + '"]');
       return el && el.getAttribute("content");
     };
-    check("og:image 절대 URL", meta("og:image") === "https://listen-drim.github.io/trunk-fit/og-image.png", meta("og:image"));
+    /* v3.25 — og-image.png 를 새로 구우며 캐시 무효화 ?v=325 를 붙인다(경로·파일명은 그대로) */
+    check("og:image 절대 URL", /^https:\/\/listen-drim\.github\.io\/trunk-fit\/og-image\.png(\?v=\d+)?$/.test(meta("og:image") || ""),
+      meta("og:image"));
+    check("og:image·twitter:image 가 같은 파일을 가리킨다", meta("og:image") === meta("twitter:image") &&
+      meta("og:image:secure_url") === meta("og:image"), meta("og:image") + " / " + meta("twitter:image"));
     check("og:image 크기 메타", meta("og:image:width") === "1200" && meta("og:image:height") === "630");
     check("og:url", meta("og:url") === "https://listen-drim.github.io/trunk-fit/", meta("og:url"));
     check("og:site_name", meta("og:site_name") === "트렁크핏");
@@ -1942,6 +1946,44 @@ setTimeout(() => {
         click($("reset-filter"));
         check("v3.25 필터 초기화도 자세 자동", activePose() === "auto" && !url25().includes("pose=") &&
           search25.value === "", url25());
+
+        /* ⑦ 뒤에서 보기 — 90° 회전하면 2열 옆면(side) 컷으로 바뀐다 */
+        type25("오이스터4");
+        const rearCut25 = () => {
+          const img = doc.querySelector('.stroller--hero .diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+          const g = img && img.closest("g[transform]");
+          return img && {
+            cut: img.getAttribute("data-cutout"),
+            align: img.getAttribute("data-align"),
+            rot: !!(g && /rotate\(90/.test(g.getAttribute("transform") || ""))
+          };
+        };
+        const poseClick25 = (p) => { const b = doc.querySelector('.stroller--hero [data-pose="' + p + '"]'); if (b) click(b); };
+        const rotClick25 = () => { const b = doc.querySelector(".stroller--hero [data-rot]"); if (b) click(b); };
+        check("v3.25 뒤에서 보기 기준: 오이스터4 자동(세우기 배치 57×37×70)은 정면 컷", !!rearCut25() &&
+          rearCut25().cut === "front" && qsa(".stroller").length === 1, JSON.stringify(rearCut25()));
+        poseClick25("upright");
+        const rUp = rearCut25();
+        check("v3.25 오이스터4 세우기 → 정면(front) 컷", !!rUp && rUp.cut === "front" && rUp.rot === false, JSON.stringify(rUp));
+        rotClick25();
+        const rUpRot = rearCut25();
+        check("v3.25 오이스터4 세우기+90° 회전 → 옆면(side) 컷", !!rUpRot && rUpRot.cut === "side" && rUpRot.rot === false,
+          JSON.stringify(rUpRot));
+        rotClick25();
+        poseClick25("flat");
+        const rFlat = rearCut25();
+        check("v3.25 오이스터4 눕히기 → 눕힌(flat) 컷", !!rFlat && rFlat.cut === "flat" && rFlat.rot === false, JSON.stringify(rFlat));
+        rotClick25();
+        const rFlatRot = rearCut25();
+        check("v3.25 오이스터4 눕히기+90° 회전 → side 컷을 90° 눕혀(rot90)", !!rFlatRot && rFlatRot.cut === "side" &&
+          rFlatRot.rot === true && rFlatRot.align === "rot90", JSON.stringify(rFlatRot));
+        check("v3.25 회전을 바꿔도 결과 카드는 오이스터4 하나", qsa(".stroller").length === 1 &&
+          qsa(".stroller")[0].dataset.id === "oyster4", qsa(".stroller").map((c) => c.dataset.id).join(","));
+        rotClick25();
+        poseClick25("auto");
+        check("v3.25 오이스터4 자동으로 복귀(정면·회전 없음)", rearCut25() && rearCut25().cut === "front" &&
+          rearCut25().rot === false, JSON.stringify(rearCut25()));
+        type25("");
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

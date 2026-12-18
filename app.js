@@ -1739,12 +1739,17 @@
    * 배치 박스(가로×세로)에 가장 잘 맞는 컷아웃 — 같은 자세의 후보 중 비율 차이가 가장 작은 것.
    * stance 'flat' → 눕힌 컷 / 'upright'·'mid' → 세운 정면·측면 중 박스 비율에 가까운 쪽.
    * 이미지는 항상 비율 그대로(meet) 그리므로 늘어나지 않고, 이 선택이 여백만 줄인다.
+   * forceKey(v3.25) — 'front'/'side'/'flat' 을 주면 비율 비교 없이 그 컷을 쓴다(보는 면이 정해진 경우).
    */
-  function strollerCutout(item, boxW, boxH, stance) {
+  function strollerCutout(item, boxW, boxH, stance, forceKey) {
     var tkey = strollerTypeKey(item);
     var set = STROLLER_CUTOUT[tkey] || STROLLER_CUTOUT.mid;
     var st = stance === "flat" ? "flat" : (stance === "upright" ? "upright" : "mid");
     var want = (boxW > 0 && boxH > 0) ? boxW / boxH : 1;
+    if (forceKey && set[forceKey]) {
+      var forced = set[forceKey];
+      return { key: forceKey, src: forced.src, ratio: forced.ratio, type: tkey, typeKo: set.ko, stance: st, fit: 0 };
+    }
     var keys = st === "flat" ? ["flat"] : ["front", "side"];
     var best = keys[0], bestErr = Infinity;
     keys.forEach(function (k) {
@@ -1755,6 +1760,43 @@
     });
     var cut = set[best];
     return { key: best, src: cut.src, ratio: cut.ratio, type: tkey, typeKo: set.ko, stance: st, fit: bestErr };
+  }
+
+  /**
+   * 뒤에서 보기 컷아웃 선택 (v3.25) — 컷은 '박스 비율'이 아니라 **시청자를 향한 면**이 정한다.
+   *  · perm.w: 트렁크 폭 방향(화면 가로) / perm.d: 깊이(시청자 반대쪽) / perm.h: 높이(화면 세로)
+   *  · 90° 회전하면 perm.w ↔ perm.d 가 바뀌므로, **perm.w < perm.d 면 좁은 면(옆면)이 앞을 향한 것** → `side`.
+   *    (v3.24까지는 perm.w/perm.h 비율만 봐서, 오이스터4 세우기+회전(37×57×70)이 `front`로 남는 버그가 있었다:
+   *     37/70=0.529 가 side(0.413)보다 front(0.637)에 더 가까웠음)
+   *  · 누움(flat)에서 옆면이 앞을 향하면 `side` 컷을 **90° 눕혀** 가로로 그린다(rot).
+   *  · 가로로 넓적한 중간(mid) 박스는 모양을 우선해 기존처럼 눕힌(flat) 컷을 쓴다.
+   * @returns {{cut: object, rot: boolean}}
+   */
+  function rearCutout(item, perm, stance) {
+    if (!item || !perm) return null;
+    var st = stance === "flat" ? "flat" : (stance === "upright" ? "upright" : "mid");
+    var w = perm.w, h = perm.h;
+    var d = typeof perm.d === "number" && isFinite(perm.d) ? perm.d : w;
+    var sideFacing = w < d - 1e-6;        // 좁은 면(옆면)이 시청자를 향함
+    var landscape = w > h * 1.08;
+
+    if (st === "flat") {
+      /* 누움 — 옆면이 앞이면 side 를 90° 눕혀 가로로, 아니면 위에서 본 눕힌 컷 */
+      if (sideFacing) {
+        if (w > h * 1.08) return { cut: strollerCutout(item, h, w, "flat", "side"), rot: true };
+        return { cut: strollerCutout(item, w, h, "flat", "side"), rot: false };
+      }
+      return { cut: strollerCutout(item, w, h, "flat"), rot: false };
+    }
+
+    if (st === "mid" && landscape) {
+      /* 가로로 넓적한 중간 자세 — 세로 컷을 넣으면 여백만 커져서 박스 모양을 우선한다 */
+      return { cut: strollerCutout(item, w, h, "flat"), rot: false };
+    }
+
+    /* 세우기·중간 — 넓은 면이 앞이면 정면(front), 좁은 면이 앞이면 옆면(side). 회전해서 그릴 필요는 없다 */
+    var key = sideFacing ? "side" : "front";
+    return { cut: strollerCutout(item, w, h, st, key), rot: false };
   }
 
   function trunkPhoto(bodyType) {
@@ -2504,22 +2546,14 @@
       (toneKey === "no" ? ' stroke-dasharray="5 3"' : "") + ' data-box="stroller" data-cm-x="' + f(round1(boxL - bandL)) + '"/>');
     /* 유모차 실사 컷아웃 — 타입(디럭스/절충형/휴대용) × 자세. 비율 그대로(meet) 바닥에 앉히고,
        천장을 넘는 경우엔 클립이 위쪽만 잘라 낸다(늘려 그리지 않으므로 찌그러지지 않는다).
-       v3.24 — 박스 모양과 컷 방향이 어긋나면(가로로 긴 박스에 세로 컷) 눕힌(가로) 컷으로 바꿔 박스를 채우고,
-       세로 박스에 가로 컷이 들어가는 경우엔 그룹째 90° 돌려 긴 축을 맞춘다. */
+       v3.25 — 컷은 박스 비율이 아니라 '시청자를 향한 면'이 정한다(rearCutout):
+         · 90° 회전으로 좁은 면(옆면)이 앞을 향하면 side, 넓은 면이 앞이면 front
+         · 누움에서 옆면이 앞이면 side 컷을 90° 눕혀(rotR) 가로로 그린다 */
     var stanceR = stanceOf(item, perm);
-    var cut = strollerCutout(item, perm.w, perm.h, stanceR);
+    var pick = rearCutout(item, perm, stanceR) || { cut: strollerCutout(item, perm.w, perm.h, stanceR), rot: false };
+    var cut = pick.cut;
     var boxLandR = perm.w > perm.h * 1.08;
-    var boxPortR = perm.w < perm.h * 0.92;
-    var cutLandR = cut.ratio > 1.08;
-    var rotR = false;
-    if (boxLandR && !cutLandR) {
-      /* 가로로 긴 박스인데 세로 컷 — 눕힌(가로) 컷이 있으면 그것으로 박스를 채운다 */
-      var flatR = strollerCutout(item, perm.w, perm.h, "flat");
-      if (flatR && flatR.ratio > 1.08) cut = flatR;
-    } else if (boxPortR && cutLandR) {
-      /* 세로로 긴 박스에 가로 컷 — 박스 중심으로 90° 돌린다 */
-      rotR = true;
-    }
+    var rotR = !!pick.rot;
     var cutGroupOpen = rotR
       ? '<g transform="rotate(90 ' + f(X(boxL + perm.w / 2)) + " " + f(fy(perm.h / 2)) + ')">'
       : "";
@@ -2530,7 +2564,7 @@
       '<image href="' + cut.src + '" x="' + f(cutX) + '" y="' + f(cutY) + '" width="' + f((rotR ? perm.h : perm.w) * s) +
       '" height="' + f((rotR ? perm.w : perm.h) * s) + '" preserveAspectRatio="xMidYMax meet" opacity="' + (toneKey === "no" ? "0.72" : "1") +
       '" data-el="stroller-photo" data-cutout="' + cut.key + '" data-type="' + cut.type + '" data-stance="' + cut.stance +
-      '" data-align="' + (boxLandR ? "horizontal" : (rotR ? "vertical-rot90" : "vertical")) + '"/>' + cutGroupClose + "</g>");
+      '" data-align="' + (rotR ? "rot90" : (boxLandR ? "horizontal" : "vertical")) + '"/>' + cutGroupClose + "</g>");
     if (!compact && perm.w * s > 44 && shownH * s > 30) {
       /* 흰 캡션 칩 위에 치수를 적어 사진 위에서도 읽히게 */
       var stTxt = fmtNum(perm.w) + " × " + fmtNum(perm.h);

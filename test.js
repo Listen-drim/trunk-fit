@@ -2785,38 +2785,56 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
       bad.slice(0, 5).join(", ") + " (" + bad.length + "/" + n + ")");
   }
 
-  /* ⑦ 뒤에서 보기 — 박스 모양과 컷 방향이 어긋나지 않는다 */
+  /* ⑦ 뒤에서 보기 — 그려진 컷 방향이 배치 박스 방향과 맞는다 (v3.25: 컷은 '앞을 향한 면'이 정한다) */
   {
     const badRear = [];
+    const badFace = [];
     let nRear = 0;
     DATA.cars.forEach((c5) => {
       if (!STF.hasDims(c5)) return;
       DATA.strollers.forEach((s5) => {
         ["auto", "flat", "upright"].forEach((pose) => {
-          const f5 = STF.evaluateFit(c5, s5, { pose: pose });
-          const perm5 = f5.perm || f5.missPerm;
-          if (!perm5) return;
-          const svg5 = STF.renderRearSVG(c5, s5, f5, {});
-          const cut5 = /data-el="stroller-photo" data-cutout="([a-z]+)"/.exec(svg5);
-          if (!cut5) return;
-          nRear++;
-          const r5 = perm5.w / perm5.h;
-          if (r5 > 1.08 && cut5[1] !== "flat") badRear.push(c5.id + "/" + s5.id + "/" + pose + ":" + perm5.w + "×" + perm5.h + " cut=" + cut5[1]);
-          if (r5 < 0.92 && cut5[1] === "flat") badRear.push(c5.id + "/" + s5.id + "/" + pose + ":" + perm5.w + "×" + perm5.h + " cut=" + cut5[1]);
+          [false, true].forEach((rot) => {
+            const f5 = STF.evaluateFit(c5, s5, { pose: pose, rotated: rot });
+            const perm5 = f5.perm || f5.missPerm;
+            if (!perm5) return;
+            const svg5 = STF.renderRearSVG(c5, s5, f5, {});
+            const cut5 = /data-el="stroller-photo" data-cutout="([a-z]+)"/.exec(svg5);
+            if (!cut5) return;
+            nRear++;
+            const r5 = perm5.w / perm5.h;
+            const nearSquare = r5 >= 0.92 && r5 <= 1.08;
+            const cutLand = cut5[1] === "flat";            // flat 컷 = 가로로 긴 그림
+            const rotated5 = /data-align="rot90"/.test(svg5);
+            const drawnLand = cutLand !== rotated5;         // 그려진 그림의 방향
+            const tag = c5.id + "/" + s5.id + "/" + pose + "/rot" + (rot ? 1 : 0);
+            if (!nearSquare && drawnLand !== (r5 > 1)) {
+              badRear.push(tag + ":" + perm5.w + "×" + perm5.h + " cut=" + cut5[1] + (rotated5 ? " rot90" : ""));
+            }
+            /* 세우기·중간(가로 박스 제외)은 앞을 향한 면이 컷을 정한다: 좁은 면이 앞 → side, 넓은 면 → front */
+            const st5 = STF.stanceOf(s5, perm5);
+            const sideFacing = perm5.w < perm5.d - 1e-6;
+            if (st5 === "upright" || (st5 === "mid" && perm5.w <= perm5.h * 1.08)) {
+              const want = sideFacing ? "side" : "front";
+              if (cut5[1] !== want) badFace.push(tag + ":" + perm5.w + "×" + perm5.d + "×" + perm5.h + " cut=" + cut5[1] + " want=" + want);
+            }
+          });
         });
       });
     });
-    check("v3.24 ⑦ 뒤에서 보기도 박스 모양과 컷 방향이 일치", badRear.length === 0 && nRear > 3000,
+    check("v3.25 ⑦ 뒤에서 보기 컷 방향이 배치 박스 방향과 일치", badRear.length === 0 && nRear > 8000,
       badRear.slice(0, 5).join(", ") + " (" + badRear.length + "/" + nRear + ")");
+    check("v3.25 ⑦ 세우기·중간은 앞을 향한 면으로 컷 선택(좁은 면=side·넓은 면=front)", badFace.length === 0,
+      badFace.slice(0, 5).join(", ") + " (" + badFace.length + ")");
   }
-  /* 실제 사례: 레이(경차)+비5 처럼 가로로 긴 배치(90×46.5)는 세로 컷 대신 눕힌 컷을 쓴다 */
+  /* 실제 사례: 레이(경차)+비5처럼 가로로 긴 배치(90×46.5)는 방향이 맞는 컷을 쓴다 */
   const rayT = { w: 90, d: 60, h: 65, segment: "경차" };
   const bee5 = st("bugaboo-bee5");
   const fBee = STF.evaluateFit(rayT, bee5, {});
   const rearBee = STF.renderRearSVG(rayT, bee5, fBee, {});
   const permBee = fBee.perm || fBee.missPerm;
-  check("v3.24 ⑦ 가로 박스(90×46.5)엔 눕힌(가로) 컷", permBee.w > permBee.h * 1.08
-    ? /data-el="stroller-photo" data-cutout="flat"/.test(rearBee)
+  check("v3.24 ⑦ 가로 박스(90×46.5)의 컷 방향이 박스와 맞는다", permBee.w > permBee.h * 1.08
+    ? (/data-cutout="flat"/.test(rearBee) || /data-align="rot90"/.test(rearBee))
     : true, permBee.w + "×" + permBee.h + " " + (rearBee.match(/data-el="stroller-photo" data-cutout="[a-z]+"/) || [])[0]);
   /* 세로 박스(세우기)는 그대로 입면 컷 */
   const rearUp24 = STF.renderRearSVG(ka24, oys24, fitKaUp24, {});
@@ -2911,6 +2929,49 @@ console.log("\n== v3.25 유모차 검색 UX ==");
     resTight.total + " / " + STF.strollerQueryMatches("요요").length);
   const resOpen = STF.buildResults(avante, DATA.strollers, { query: "요요", type: "전체" });
   check("v3.25 필터를 풀면 같은 검색이 결과에 나온다", resOpen.total === 2, resOpen.total + "종");
+}
+
+/* ---------- 8.6. v3.25 뒤에서 보기 — 90° 회전하면 옆면(side) 컷으로 바뀐다 ---------- */
+console.log("\n== v3.25 뒤에서 보기 컷 전환 ==");
+{
+  const cutOf = (carObj, strollerObj, opts) => {
+    const fit = STF.evaluateFit(carObj, strollerObj, opts || {});
+    const perm = fit.perm || fit.missPerm;
+    const svg = STF.renderRearSVG(carObj, strollerObj, fit, {});
+    const m = /data-el="stroller-photo" data-cutout="([a-z]+)"[^>]*data-stance="([a-z]+)"[^>]*data-align="([a-z0-9-]+)"/.exec(svg);
+    return { cut: m && m[1], stance: m && m[2], align: m && m[3], perm: perm, svg: svg };
+  };
+  const ka = car("carnival-ka4");
+  const oys = st("oyster4");            // 57 × 37 × 70 (절충형)
+  const cases = [
+    ["세우기", { pose: "upright" }, "front"],
+    ["세우기 + 90° 회전", { pose: "upright", rotated: true }, "side"],
+    ["눕히기", { pose: "flat" }, "flat"],
+    ["눕히기 + 90° 회전", { pose: "flat", rotated: true }, "side"]
+  ];
+  cases.forEach(([label, opts, want]) => {
+    const r = cutOf(ka, oys, opts);
+    check("v3.25 오이스터4 " + label + " → " + want + " 컷", r.cut === want,
+      (r.perm && r.perm.w + "×" + r.perm.d + "×" + r.perm.h) + " cut=" + r.cut + " align=" + r.align);
+  });
+  /* 누운 채 옆면이 보이면 side 컷을 90° 눕혀(rot90) 가로로 그린다 */
+  const fr = cutOf(ka, oys, { pose: "flat", rotated: true });
+  check("v3.25 눕히기+회전은 side 컷을 90° 눕혀 그린다", fr.cut === "side" && fr.align === "rot90" &&
+    /<g transform="rotate\(90 /.test(fr.svg), fr.cut + " / " + fr.align);
+  /* 세우기+회전은 돌릴 필요가 없다 — 옆면이 이미 세로로 긴 그림 */
+  const up = cutOf(ka, oys, { pose: "upright", rotated: true });
+  check("v3.25 세우기+회전은 side 컷을 그대로(회전 없이)", up.cut === "side" && up.align === "vertical",
+    up.cut + " / " + up.align);
+  /* 같은 규칙이 다른 차·유모차에도 적용된다 — 앞을 향한 면이 바뀌면 컷도 바뀐다 */
+  const flip = [];
+  [["sportage-nq5", "bugaboo-fox5"], ["avante", "stokke-yoyo3"], ["ray", "ryan-gramplus"],
+    ["santafe-mx5", "nuna-ixxa-swiv"], ["model-3", "bugaboo-butterfly2"]].forEach(([cid, sid]) => {
+    const c6 = car(cid), s6 = st(sid);
+    const a = cutOf(c6, s6, { pose: "upright" });
+    const b = cutOf(c6, s6, { pose: "upright", rotated: true });
+    if (a.cut !== "front" || b.cut !== "side") flip.push(cid + "/" + sid + ": " + a.cut + "→" + b.cut);
+  });
+  check("v3.25 세우기→회전 시 정면→옆면 전환(다른 차·유모차 5쌍)", flip.length === 0, flip.join(", "));
 }
 
 /* ---------- 9. 전체 차종 요약 ---------- */
