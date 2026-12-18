@@ -2591,6 +2591,43 @@ setTimeout(() => {
         w36b.close();
       }
 
+      /* ---------- v3.40 추가 짐 바텀시트 문구 다이어트 · 절충형 새 정면 컷 ---------- */
+      {
+        const dm40 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("익싸 스위브") + "&pose=upright",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w40 = dm40.window, d40 = w40.document;
+        const put40 = (src) => { const el = d40.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d40.body.appendChild(el); };
+        put40("data.js"); put40("app.js");
+        d40.dispatchEvent(new w40.Event("DOMContentLoaded", { bubbles: true }));
+        const $40 = (id) => d40.getElementById(id);
+        const qsa40 = (sel, root = d40) => Array.from(root.querySelectorAll(sel));
+        const click40 = (el) => el && el.dispatchEvent(new w40.MouseEvent("click", { bubbles: true, cancelable: true }));
+        const sheet40 = $40("sheet-cargo"), chips40 = $40("cargo-chips");
+        check("v3.40 #sheet-cargo 2줄 안내문 삭제(hint 없음)", !!sheet40 && !sheet40.querySelector("p.hint") &&
+          !/유모차와 함께 실을 짐을/.test(d40.body.textContent) && !/2단 적층까지 같이 판정/.test(d40.body.textContent),
+          sheet40 && sheet40.textContent.replace(/\s+/g, " ").trim().slice(0, 100));
+        check("v3.40 중복 라벨 #cargo-label 삭제 · #cargo-chips aria-labelledby=cargo-title",
+          $40("cargo-label") === null && !sheet40.querySelector(".cargopick__label") &&
+          !!chips40 && chips40.getAttribute("aria-labelledby") === "cargo-title" &&
+          !!$40("cargo-title") && $40("cargo-title").textContent.trim() === "추가 짐",
+          chips40 && chips40.getAttribute("aria-labelledby"));
+        const css40 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+        check("v3.40 삭제한 라벨 CSS(.cargopick__label)도 제거", !/cargopick__label/.test(css40));
+        click40($40("ctrl-cargo"));
+        check("v3.40 추가 짐 버튼 → 시트 열림 · 칩 6개·총 수량 그대로", $40("sheet-cargo").hidden === false &&
+          qsa40("#cargo-chips .cargo-chip").length === 6 && !!$40("cargo-total") &&
+          $40("cargo-total").textContent.trim() === "1/4개 선택됨",
+          $40("cargo-total") && $40("cargo-total").textContent.trim());
+        const hero40 = d40.querySelector(".stroller--hero");
+        const img40 = hero40 && hero40.querySelector('[data-el="stroller-photo"]');
+        check("v3.40 스포티지+익싸 스위브 세우기 — 새 절충형 정면 컷(ratio 0.736)",
+          !!hero40 && hero40.dataset.id === "nuna-ixxa-swiv" && !!img40 &&
+          /assets\/stroller-mid-front\.webp$/.test(img40.getAttribute("href") || "") &&
+          img40.getAttribute("data-cutout") === "front" && img40.getAttribute("data-type") === "mid",
+          img40 && (img40.getAttribute("href") + " / " + img40.getAttribute("data-cutout")));
+        w40.close();
+      }
+
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
         failures.forEach((f) => console.log("  - " + f));

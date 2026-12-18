@@ -4092,13 +4092,44 @@ console.log("\n== v3.39 휴대용 정면 컷아웃 교체 ==");
   const yoyo39 = st("stokke-yoyo3"), fly39 = st("bugaboo-butterfly2");
   check("v3.39 휴대용 세우기(넓은 박스) → 새 정면 컷", STF.strollerCutout(yoyo39, 45, 60, "upright").key === "front" &&
     STF.strollerCutout(fly39, 45, 60, "upright").key === "front");
-  check("v3.39 다른 8종 컷아웃은 그대로(디럭스 0.716 · 절충형 0.637 · 휴대용 측면 0.403)",
-    STF.STROLLER_CUTOUT.deluxe.front.ratio === 0.716 && STF.STROLLER_CUTOUT.mid.front.ratio === 0.637 &&
-    STF.STROLLER_CUTOUT.compact.side.ratio === 0.403 && STF.STROLLER_CUTOUT.compact.flat.ratio === 1.756);
+  check("v3.39 다른 컷아웃은 그대로(디럭스 0.716 · 절충형 측면 0.413 · 휴대용 측면 0.403)",
+    STF.STROLLER_CUTOUT.deluxe.front.ratio === 0.716 && STF.STROLLER_CUTOUT.mid.side.ratio === 0.413 &&
+    STF.STROLLER_CUTOUT.mid.flat.ratio === 1.522 && STF.STROLLER_CUTOUT.compact.side.ratio === 0.403 &&
+    STF.STROLLER_CUTOUT.compact.flat.ratio === 1.756);
   const t39 = car("sportage-nq5");
   const svg39 = STF.renderRearSVG({ w: t39.w, d: t39.d, h: t39.h, openingW: t39.openingW, openingH: t39.openingH, segment: t39.segment },
     yoyo39, STF.evaluateFit(t39, yoyo39, { pose: "upright" }), {});
   check("v3.39 스포티지+요요3 뒤에서 보기 — 새 휴대용 정면 컷 사용", /href="assets\/stroller-compact-front\.webp"/.test(svg39));
+}
+
+/* ---------- 8-h. v3.40 절충형 정면 컷아웃 교체(넓은 정면 시안) ---------- */
+console.log("\n== v3.40 절충형 정면 컷아웃 교체 ==");
+{
+  const meta40 = JSON.parse(fs.readFileSync(path.join(__dirname, "tools", "stroller-cutouts.json"), "utf8"));
+  const cut40 = STF.STROLLER_CUTOUT.mid.front;
+  const m40 = meta40["stroller-mid-front"];
+  const f40 = path.join(__dirname, cut40.src);
+  check("v3.40 절충형 정면: 넓은 정면 컷으로 교체(312×424 · ratio 0.7358) · 파일·JSON 일치",
+    !!m40 && m40.w === 312 && m40.h === 424 && Math.abs(m40.ratio - 0.7358) < 0.001 &&
+    Math.abs(cut40.ratio - 0.7358) < 0.005 && cut40.src === "assets/stroller-mid-front.webp" &&
+    fs.existsSync(f40) && fs.statSync(f40).size > 15000,
+    cut40.ratio + " / " + (m40 && m40.w + "×" + m40.h));
+  const ixxa40 = st("nuna-ixxa-swiv"), oys40 = st("oyster4");
+  const pick40 = STF.strollerCutout(ixxa40, 54, 74, "upright");
+  check("v3.40 절충형 세우기(54×74) → 새 정면 컷(ratio 0.736)",
+    pick40.key === "front" && pick40.ratio === 0.736 && pick40.src === "assets/stroller-mid-front.webp",
+    pick40.key + " / " + pick40.ratio);
+  check("v3.40 절충형 좁은 박스(30×74) → 측면 컷 유지",
+    STF.strollerCutout(ixxa40, 30, 74, "upright").key === "side" &&
+    STF.strollerCutout(oys40, 37, 70, "upright").key === "side");
+  check("v3.40 다른 절충형 측면·눕힘 컷은 그대로(0.413 · 1.522), 디럭스·휴대용 정면도 그대로(0.716 · 0.740)",
+    STF.STROLLER_CUTOUT.mid.side.ratio === 0.413 && STF.STROLLER_CUTOUT.mid.flat.ratio === 1.522 &&
+    STF.STROLLER_CUTOUT.deluxe.front.ratio === 0.716 && STF.STROLLER_CUTOUT.compact.front.ratio === 0.740);
+  const t40 = car("sportage-nq5");
+  const svg40 = STF.renderRearSVG({ w: t40.w, d: t40.d, h: t40.h, openingW: t40.openingW, openingH: t40.openingH, segment: t40.segment },
+    ixxa40, STF.evaluateFit(t40, ixxa40, { pose: "upright" }), {});
+  check("v3.40 스포티지+익싸 스위브 뒤에서 보기 — 새 절충형 정면 컷 사용(front)",
+    /href="assets\/stroller-mid-front\.webp"/.test(svg40) && /data-el="stroller-photo" data-cutout="front" data-type="mid"/.test(svg40));
 }
 
 /* ---------- 9. 전체 차종 요약 ---------- */

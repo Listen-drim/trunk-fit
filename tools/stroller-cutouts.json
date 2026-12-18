@@ -28,9 +28,9 @@
   },
   "stroller-mid-front": {
     "src": "assets/stroller-mid-front.webp",
-    "w": 249,
-    "h": 391,
-    "ratio": 0.6368,
+    "w": 312,
+    "h": 424,
+    "ratio": 0.7358,
     "ko": "절충형",
     "view": "front",
     "type": "mid"

@@ -2456,7 +2456,7 @@
     },
     mid: {
       ko: "절충형",
-      front: { src: "assets/stroller-mid-front.webp", ratio: 0.637 },
+      front: { src: "assets/stroller-mid-front.webp", ratio: 0.736 },
       side: { src: "assets/stroller-mid-side.webp", ratio: 0.413 },
       flat: { src: "assets/stroller-mid-flat.webp", ratio: 1.522 }
     },
