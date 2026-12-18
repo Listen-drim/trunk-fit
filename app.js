@@ -585,19 +585,115 @@
     return { x: x2, y: y2, w: fp.w, d: fp.d };
   }
 
-  /** 유모차 이름 검색 — 모델명·브랜드명에 검색어(띄어쓰기 토큰 모두)가 들어 있으면 매칭 */
+  /**
+   * v3.25 — 브랜드 영문 표기. `bugaboo`·`joolz`·`nuna` 처럼 영문으로 쳐도 같은 유모차가 걸리게
+   * app.js 안에서만 매핑합니다(data.js 는 건드리지 않음). 한 브랜드에 여러 표기가 있으면 모두 넣습니다
+   * (누나 ↔ 뉴나 ↔ nuna, 스토케 요요 ↔ babyzen yoyo).
+   */
+  var BRAND_EN = {
+    "부가부": ["bugaboo"],
+    "스토케": ["stokke", "babyzen", "yoyo"],
+    "리안": ["ryan", "rhean"],
+    "잉글레시나": ["inglesina"],
+    "에그": ["egg"],
+    "줄즈": ["joolz"],
+    "싸이벡스": ["cybex"],
+    "누나": ["nuna"],
+    "실버크로스": ["silvercross"],
+    "오이스터": ["oyster"],
+    "조이": ["joie"],
+    "맥시코시": ["maxi cosi", "maxicosi"],
+    "해밀턴": ["hamilton"],
+    "와이업": ["whyup", "why up"],
+    "페도라": ["fedora"],
+    "업패베이비": ["uppababy"]
+  };
+
+  /**
+   * 검색용 문자열 — 브랜드·모델·별칭 + 영문 브랜드 + id 영문 슬러그(bugaboo-fox5 → "bugaboo fox5").
+   * 슬러그를 같이 넣어 두면 `fox5`·`dragonfly`·`aer2` 같은 영문 모델명도 모델마다 따로 적지 않아도 걸립니다.
+   */
+  function strollerHaystack(stroller) {
+    if (!stroller) return "";
+    var brand = String(stroller.brand || "");
+    var en = BRAND_EN[brand] || [];
+    var slug = String(stroller.id || "").replace(/-/g, " ");
+    var aliases = Array.isArray(stroller.aliases) ? stroller.aliases.join(" ") : "";
+    return (brand + " " + (stroller.model || "") + " " + aliases + " " + slug + " " + en.join(" "))
+      .toLowerCase();
+  }
+
+  /** 검색어를 공백·하이픈 없이 붙인 한 덩어리 — "줄즈에어2" ↔ "줄즈 에어 2", "maxi-cosi" ↔ "maxi cosi" */
+  function compactSearch(s) {
+    return String(s == null ? "" : s).toLowerCase().replace(/[\s\-]+/g, "");
+  }
+
+  /**
+   * 유모차 이름 검색 — ① 모델명·브랜드명에 검색어 토큰이 모두 들어 있거나
+   * ② 띄어쓰기를 지운 문자열이 통째로 들어 있으면 매칭(v3.25).
+   * ② 덕분에 "줄즈에어2", "오이스터 4", "트래블LX" 처럼 띄어쓰기가 달라도 같은 유모차가 잡힙니다.
+   */
   function strollerMatchesQuery(stroller, q) {
     q = String(q == null ? "" : q).trim().toLowerCase();
     if (!q) return true;
     if (!stroller) return false;
     /* aliases: 브랜드/모델의 다른 표기(예: 누나 ↔ 뉴나, 영문명)도 같은 결과로 잇습니다. */
-    var aliases = Array.isArray(stroller.aliases) ? stroller.aliases.join(" ") : "";
-    var hay = (stroller.brand + " " + stroller.model + " " + aliases).toLowerCase();
-    var tokens = q.split(/\s+/);
+    var hay = strollerHaystack(stroller);
+    var words = null;
+    var tokens = q.split(/\s+/).filter(Boolean);
+    var all = true;
     for (var i = 0; i < tokens.length; i++) {
-      if (tokens[i] && hay.indexOf(tokens[i]) === -1) return false;
+      var tok = tokens[i];
+      var hit;
+      if (/^[a-z0-9]$/.test(tok)) {
+        /* 한 글자 영문·숫자는 단어 단위로만 — '익스플로리 X' 가 'xplory' 의 x 에 걸리지 않게 */
+        if (!words) words = hay.split(" ");
+        hit = words.indexOf(tok) !== -1;
+      } else {
+        hit = hay.indexOf(tok) !== -1;
+      }
+      if (!hit) { all = false; break; }
     }
-    return true;
+    if (all) return true;
+    var cq = compactSearch(q);
+    if (!cq) return false;
+    return compactSearch(hay).indexOf(cq) !== -1;
+  }
+
+  /** 검색어만으로 매칭되는 유모차(다른 필터는 무시) — 시트 목록과 안내가 함께 씁니다 */
+  function strollerQueryMatches(q) {
+    var s = String(q == null ? "" : q).trim();
+    if (!s) return [];
+    return DATA.strollers.filter(function (x) { return strollerMatchesQuery(x, s); });
+  }
+
+  /**
+   * 목록에서 고른 유모차의 검색어 — 보통 "브랜드 모델"이지만, 모델명이 이미 브랜드로 시작하면
+   * 모델만 쓴다(오이스터 · "오이스터 오이스터4" 같은 겹침을 만들지 않음).
+   */
+  function strollerQueryLabel(stroller) {
+    if (!stroller) return "";
+    var brand = String(stroller.brand || "").trim();
+    var model = String(stroller.model || "").trim();
+    if (!brand) return model;
+    if (!model) return brand;
+    if (compactSearch(model).indexOf(compactSearch(brand)) === 0) return model;
+    return brand + " " + model;
+  }
+
+  /**
+   * 이 유모차를 결과에서 가리는 필터 이름들 — 시트 목록의 `필터 풀고 찾기` 판단에 씁니다.
+   * 캐리어(추가 짐) 필터는 트렁크 판정이 필요해서 여기서는 다루지 않고, 실제 결과 집합으로 따로 봅니다.
+   */
+  function filtersBlockingStroller(stroller, filters) {
+    var f = filters || {};
+    var out = [];
+    if (!stroller) return out;
+    if (f.type && f.type !== "전체" && stroller.type !== f.type) out.push("유형");
+    if (typeof f.maxWeight === "number" && stroller.weight > f.maxWeight) out.push("무게");
+    if (typeof f.maxPrice === "number" &&
+        (typeof stroller.price !== "number" || stroller.price > f.maxPrice)) out.push("가격");
+    return out;
   }
 
   function matchesFilters(stroller, filters) {
@@ -4234,6 +4330,7 @@
     } else if (name === "filter") {
       renderFilterChips();
       renderSearchHint();
+      renderStrollerList();
       updateFilterFoot();
     } else if (name === "cargo") {
       renderCargoChips();
@@ -4272,9 +4369,12 @@
     state.filters = { type: "전체", maxWeight: null, maxPrice: null, carrierOnly: false };
     state.query = "";
     state.expanded = false;
+    /* v3.25 — 필터를 초기화해 다른 유모차 무리로 가므로 자세도 자동(최적)·회전 해제로 */
+    resetPoseForStrollerChange();
     if (els.strollerSearch) els.strollerSearch.value = "";
     renderFilterChips();
     renderSearchHint();
+    renderStrollerList();
     updateFilterFoot();
     syncUrl();
     renderResults();
@@ -4358,6 +4458,20 @@
 
   function toggleRotated() {
     return setRotated(!state.rotated);
+  }
+
+  /**
+   * v3.25 — 유모차를 바꾸면(검색어 변경 · 목록에서 고르기 · 유형/무게/가격/추가 필터 · 필터 초기화)
+   * 자세를 `자동(최적)`으로, 90° 회전을 풀어 놓는다. 처음 보는 유모차라면 가장 유리한 배치부터 보는 게 맞고,
+   * 앞 유모차에 맞춰 둔 세우기·회전이 다음 유모차에 그대로 남으면 헷갈리기 때문입니다.
+   * 시트 상태·추가 짐·보기 탭만 바꿀 때는 부르지 않는다(같은 유모차를 계속 보는 중이므로 자세 유지).
+   * @returns {boolean} 실제로 자세·회전을 되돌렸는지
+   */
+  function resetPoseForStrollerChange() {
+    var changed = normalizePose(state.pose) !== "auto" || !!state.rotated;
+    state.pose = "auto";
+    state.rotated = false;
+    return changed;
   }
 
   function disclosureHTML() {
@@ -5255,49 +5369,76 @@
       if (!btn) return;
       setActive(els.filterType, btn);
       state.filters.type = btn.dataset.type;
+      /* v3.25 — 유형을 바꾸면 다른 유모차 무리로 간다: 자세도 자동(최적)으로 */
+      if (resetPoseForStrollerChange()) notePoseReset();
       syncUrl();
       renderResults();
+      renderStrollerList();
     });
     els.filterWeight.addEventListener("click", function (e) {
       var btn = e.target.closest(".chip");
       if (!btn) return;
       setActive(els.filterWeight, btn);
       state.filters.maxWeight = btn.dataset.weight ? parseFloat(btn.dataset.weight) : null;
+      if (resetPoseForStrollerChange()) notePoseReset();
       updateFilterMore();
       syncUrl();
       renderResults();
+      renderStrollerList();
     });
     els.filterPrice.addEventListener("click", function (e) {
       var btn = e.target.closest(".chip");
       if (!btn) return;
       setActive(els.filterPrice, btn);
       state.filters.maxPrice = btn.dataset.price ? parseFloat(btn.dataset.price) : null;
+      if (resetPoseForStrollerChange()) notePoseReset();
       updateFilterMore();
       syncUrl();
       renderResults();
+      renderStrollerList();
     });
     if (els.filterCarrier) {
       els.filterCarrier.addEventListener("click", function (e) {
         var btn = e.target.closest(".chip");
         if (!btn) return;
         state.filters.carrierOnly = !state.filters.carrierOnly;
+        if (resetPoseForStrollerChange()) notePoseReset();
         syncUrl();
         renderFilterChips();
         renderResults();
+        renderStrollerList();
       });
     }
 
-    /* 유모차 이름 검색 — 29종 중 모델명·브랜드명으로 즉시 필터 (검색 중에는 접지 않음) */
+    /*
+     * 유모차 이름 검색 — 29종 중 모델명·브랜드명으로 즉시 필터 (검색 중에는 접지 않음)
+     * v3.25 — 검색어를 치는 순간 시트 안 목록이 같이 갱신되고, 유모차가 바뀌면 자세는 자동(최적)으로.
+     * Enter 는 매칭이 있을 때 결과로 바로 닫는다(applyFilterSheet = closeSheet + 결과로 스크롤).
+     */
     if (els.strollerSearch) {
       var onStrollerSearch = function () {
-        state.query = (els.strollerSearch.value || "").trim();
-        state.expanded = false;
-        renderSearchHint();
-        syncUrl();
-        renderResults();
+        applyStrollerQuery(els.strollerSearch.value);
       };
       els.strollerSearch.addEventListener("input", onStrollerSearch);
       els.strollerSearch.addEventListener("search", onStrollerSearch);
+      els.strollerSearch.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.keyCode !== 13) return;
+        e.preventDefault();
+        applyStrollerQuery(els.strollerSearch.value);
+        var q = (state.query || "").trim();
+        if (!q || strollerQueryMatches(q).length) applyFilterSheet();
+      });
+    }
+    /* 시트 안 목록의 한 줄 탭 — 그 유모차로 맞추고 바로 닫힌다 */
+    if (els.strollerList) {
+      els.strollerList.addEventListener("click", function (e) {
+        var row = e.target.closest("[data-stroller-id]");
+        if (!row) return;
+        pickStroller(row.getAttribute("data-stroller-id"));
+      });
+    }
+    if (els.strollerClearFilters) {
+      els.strollerClearFilters.addEventListener("click", clearStrollerFilters);
     }
 
     $("apply-custom").addEventListener("click", function () {
@@ -5457,6 +5598,187 @@
     els.strollerSearchHint.textContent = n ? n + "종" : "없음";
   }
 
+  /* ---------- v3.25 유모차 검색 UX (시트 안 목록 · 필터 충돌 안내 · 0건 제보) ---------- */
+
+  /**
+   * 지금 검색어로 매칭되는 유모차와, 그중 필터를 통과해 결과에 실제로 남는 유모차.
+   * - matches: 검색어만 본 매칭(필터 무관)
+   * - visible: 그중 유형/무게/가격·추가 쩸 필터를 통과한 것
+   * - blockedBy: 가리고 있는 필터 이름
+   */
+  function strollerSearchInfo() {
+    var q = (state.query || "").trim();
+    var info = { q: q, matches: [], visible: [], hidden: [], blockedBy: [] };
+    if (!q) return info;
+    info.matches = strollerQueryMatches(q);
+    /* 캐리어 필터는 트렁크 판정이 필요해서, 이미 그려 둔 결과 집합으로 확인한다 */
+    var inResults = null;
+    if (state.trunk && state.results) {
+      inResults = {};
+      ["roomy", "tight", "no", "unknown"].forEach(function (k) {
+        (state.results[k] || []).forEach(function (row) { inResults[row.stroller.id] = true; });
+      });
+    }
+    info.matches.forEach(function (s) {
+      var blocked = filtersBlockingStroller(s, state.filters);
+      if (!blocked.length && state.filters.carrierOnly && inResults && !inResults[s.id]) blocked = ["추가 짐"];
+      if (blocked.length) {
+        info.hidden.push(s);
+        blocked.forEach(function (b) { if (info.blockedBy.indexOf(b) === -1) info.blockedBy.push(b); });
+      } else {
+        info.visible.push(s);
+      }
+    });
+    return info;
+  }
+
+  /**
+   * 검색어를 입력하면 바로 아래에 매칭 유모차 목록을 그린다 — 브랜드·모델명·유형·치수
+   * 한 줄 탭 → 그 유모차로 검색어를 맞추고 시트를 닫는다. 필터 때문에 가려진 종이 있으면
+   * `필터 풀고 찾기` 버튼을, 필터를 풀어도 0건이면 `유모차 제보하기` 를 띄운다.
+   */
+  function renderStrollerList() {
+    var list = els.strollerList;
+    if (!list) return;
+    var info = strollerSearchInfo();
+    var hint = els.strollerFilterHint;
+    var report = els.strollerReport;
+
+    function hideAll() {
+      list.hidden = true;
+      list.innerHTML = "";
+      if (hint) hint.hidden = true;
+      if (report) report.hidden = true;
+    }
+
+    if (!info.q || !info.matches.length) {
+      hideAll();
+      /* 필터를 풀어도 매칭이 0건이면 제보로 바로 이어진다 */
+      if (info.q && report) {
+        if (els.strollerReportQ) els.strollerReportQ.textContent = info.q;
+        report.hidden = false;
+      }
+      return;
+    }
+
+    var single = info.matches.length === 1 ? info.matches[0].id : null;
+    list.innerHTML = info.matches.map(function (s) {
+      var blocked = filtersBlockingStroller(s, state.filters);
+      var cur = single === s.id;
+      var meta = s.type + " · " + fmtNum(s.w) + " × " + fmtNum(s.d) + " × " + fmtNum(s.h) + "cm · " +
+        fmtNum(s.weight) + "kg";
+      return '<button type="button" class="slist__row' + (cur ? " is-current" : "") +
+        (blocked.length ? " is-blocked" : "") + '" data-stroller-id="' + escAttr(s.id) + '"' +
+        ' role="option" aria-selected="' + (cur ? "true" : "false") + '">' +
+        '<span class="slist__ico" aria-hidden="true">' + typeIcon(s.type) + "</span>" +
+        '<span class="slist__text">' +
+          '<span class="slist__name">' + escapeHtml(s.brand + " " + s.model) + "</span>" +
+          '<span class="slist__meta">' + escapeHtml(meta) +
+            (blocked.length ? ' · <em>' + escapeHtml(blocked.join("·")) + " 필터 제외</em>" : "") +
+          "</span>" +
+        "</span>" +
+        (cur ? '<span class="slist__check" aria-hidden="true">✓</span>' : "") +
+        "</button>";
+    }).join("");
+    list.hidden = false;
+
+    var hiddenCount = info.matches.length - info.visible.length;
+    if (hint) {
+      hint.hidden = hiddenCount <= 0;
+      if (hiddenCount > 0) {
+        if (els.strollerFilterHintText) {
+          els.strollerFilterHintText.textContent = "적용된 필터(" + info.blockedBy.join("·") +
+            ") 때문에 " + hiddenCount + "종이 가려져 있어요";
+        }
+        if (els.strollerClearFilters) els.strollerClearFilters.textContent = "필터 풀고 찾기";
+      }
+    }
+    if (report) report.hidden = true;
+  }
+
+  /** 검색어를 상태·URL·목록·결과에 반영 (입력할 때마다) — 유모차가 바뀌면 자세도 자동(최적)으로 */
+  function applyStrollerQuery(raw) {
+    var next = String(raw == null ? "" : raw).trim();
+    if (next === state.query) return false;
+    state.query = next;
+    state.expanded = false;
+    var poseReset = resetPoseForStrollerChange();
+    syncUrl();
+    renderSearchHint();
+    renderResults();
+    renderStrollerList();
+    updateFilterFoot();
+    if (poseReset) notePoseReset();
+    return true;
+  }
+
+  /** 자세·회전을 되돌렸을 때만 짧게 알린다(사용자가 고른 자세가 사라진 이유) */
+  function notePoseReset() {
+    showToast("유모차를 바꿔 자세를 자동(최적)·회전 해제로 되돌렸어요.");
+  }
+
+  /**
+   * 시트 목록의 한 줄 탭 — 그 유모차로 검색어를 맞추고, 그 유모차를 가리던 필터만 풀고, 시트를 닫는다.
+   * (결과가 0건이 되는 필터를 남겨 두면 "골랐는데 안 보이는" 일이 생긴다)
+   */
+  function pickStroller(id) {
+    var s = strollerById(id);
+    if (!s) return false;
+    var label = strollerQueryLabel(s);
+    var blocked = filtersBlockingStroller(s, state.filters);
+    state.query = label;
+    if (els.strollerSearch) els.strollerSearch.value = label;
+    if (blocked.indexOf("유형") !== -1) state.filters.type = "전체";
+    if (blocked.indexOf("무게") !== -1) state.filters.maxWeight = null;
+    if (blocked.indexOf("가격") !== -1) state.filters.maxPrice = null;
+    state.expanded = false;
+    resetPoseForStrollerChange();
+    syncUrl();
+    renderFilterChips();
+    renderSearchHint();
+    renderResults();
+    /* 추가 짐(캐리어) 필터가 이 유모차를 결과에서 빼 버렸으면 그것도 풀고 다시 그린다 */
+    if (state.filters.carrierOnly && state.trunk) {
+      var shown = false;
+      ["roomy", "tight", "no", "unknown"].forEach(function (k) {
+        (state.results && state.results[k] || []).forEach(function (row) {
+          if (row.stroller.id === s.id) shown = true;
+        });
+      });
+      if (!shown) {
+        state.filters.carrierOnly = false;
+        blocked = blocked.concat(["추가 짐"]);
+        syncUrl();
+        renderFilterChips();
+        renderResults();
+      }
+    }
+    renderStrollerList();
+    updateFilterFoot();
+    track("select_stroller", { stroller_id: s.id, stroller_name: label, car_id: state.carId || "custom" });
+    closeSheet();
+    scrollToResults();
+    showToast((blocked.length ? "필터(" + blocked.join("·") + ")를 풀고 " : "") + label + " 결과를 보여 드립니다.");
+    return true;
+  }
+
+  /** `필터 풀고 찾기` — 유형/무게/가격/추가 필터만 초기화하고 검색어는 그대로 둔다 */
+  function clearStrollerFilters() {
+    var had = filterActiveCount();
+    state.filters = { type: "전체", maxWeight: null, maxPrice: null, carrierOnly: false };
+    state.expanded = false;
+    resetPoseForStrollerChange();
+    syncUrl();
+    renderFilterChips();
+    renderSearchHint();
+    renderResults();
+    renderStrollerList();
+    updateFilterFoot();
+    track("clear_stroller_filters", { query: state.query, removed: had });
+    showToast("필터를 풀고 ‘" + state.query + "’ 검색 결과를 보여 드립니다.");
+    return true;
+  }
+
   function restoreCustomDims() {
     var saved = loadCustomDims();
     if (!saved) return;
@@ -5489,6 +5811,7 @@
     if (q.compare.length) state.compare = q.compare.slice(0, COMPARE_MAX);
     renderFilterChips();
     renderSearchHint();
+    renderStrollerList();
     /* 링크로 들어온 화면에 상세 필터가 걸려 있으면 왜 결과가 좁은지 보이도록 펼쳐 둔다 */
     if (els.filterMore && detailFilterCount() > 0) els.filterMore.open = true;
 
@@ -5546,6 +5869,12 @@
       customOh: $("custom-oh"),
       strollerSearch: $("stroller-search"),
       strollerSearchHint: $("stroller-search-hint"),
+      strollerList: $("stroller-list"),
+      strollerFilterHint: $("stroller-filter-hint"),
+      strollerFilterHintText: $("stroller-filter-hint-text"),
+      strollerClearFilters: $("stroller-clear-filters"),
+      strollerReport: $("stroller-report"),
+      strollerReportQ: $("stroller-report-q"),
       filterType: $("filter-type"),
       filterWeight: $("filter-weight"),
       filterPrice: $("filter-price"),
@@ -5613,6 +5942,12 @@
     CUSTOM_STORE_KEY: CUSTOM_STORE_KEY,
     strollerById: strollerById,
     strollerMatchesQuery: strollerMatchesQuery,
+    strollerHaystack: strollerHaystack,
+    strollerQueryMatches: strollerQueryMatches,
+    strollerQueryLabel: strollerQueryLabel,
+    filtersBlockingStroller: filtersBlockingStroller,
+    BRAND_EN: BRAND_EN,
+    compactSearch: compactSearch,
     buildCompareRows: buildCompareRows,
     buildQueryFromState: buildQueryFromState,
     parseQuery: parseQuery,

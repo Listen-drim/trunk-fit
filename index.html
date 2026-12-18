@@ -239,6 +239,21 @@
             <span class="ssearch__hint" id="stroller-search-hint" aria-live="polite"></span>
           </div>
 
+          <!-- v3.25 — 검색어를 치면 바로 아래에 매칭 유모차 목록. 한 줄 탭 = 그 유모차로 보기 + 시트 닫힘 -->
+          <div class="slist" id="stroller-list" role="listbox" aria-label="유모차 검색 결과" hidden></div>
+
+          <!-- v3.25 — 적용된 필터 때문에 검색 결과가 가려졌을 때 1탭으로 필터만 푼다 -->
+          <div class="snotice" id="stroller-filter-hint" hidden>
+            <p class="snotice__text" id="stroller-filter-hint-text">적용된 필터 때문에 안 보일 수 있어요</p>
+            <button type="button" class="btn btn--ghost snotice__btn" id="stroller-clear-filters">필터 풀고 찾기</button>
+          </div>
+
+          <!-- v3.25 — 필터를 풀어도 0건이면 제보로 바로 이어진다 -->
+          <div class="snotice" id="stroller-report" hidden>
+            <p class="snotice__text">‘<b id="stroller-report-q"></b>’ 유모차가 아직 없어요</p>
+            <a class="btn btn--ghost snotice__btn" id="stroller-report-link" href="https://docs.google.com/forms/d/e/1FAIpQLSdXBH7cQmHCEjAA4JI7cijGn5XPDVZGAC9mFWQ9zf46iWLW5A/viewform" target="_blank" rel="noopener noreferrer">유모차 제보하기</a>
+          </div>
+
           <div class="filter">
             <span class="filter__label" id="label-type">유형</span>
             <div class="chiprow" id="filter-type" role="group" aria-labelledby="label-type"></div>
