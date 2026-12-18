@@ -1544,6 +1544,19 @@ const CARS = [
     note: "3세대(2024~) SUV 쿠페. km77 자체 실측: 깊이 88·폭 96cm, 적재 커버 아래 46cm, 적재 턱 78cm, VDA 520L. 라스카도르 레이저(2026): 가로 최대 116.3·최저 103.1cm, 깊이 86.8cm, 높이 57.4cm(바닥~입구 천장), 2열 접은 175.9cm. E-3008 듀얼모터는 470L.",
     source: { label: "km77 자체 실측 · 라스카도르", url: "https://www.km77.com/coches/peugeot/3008/2024/estandar/mediciones-propias" }
   },
+  {
+    id: "jeep-wrangler-jl",
+    brand: "지프",
+    name: "랭글러 (JL 4도어)",
+    segment: "중형 SUV",
+    w: 102, d: 90, h: 90.2,
+    openingW: 105.2, openingH: 90.8,
+    volumeL: 548,
+    quality: "measured",
+    aliases: ["랭클러", "wrangler", "jeep", "언리미티드", "루비콘", "사하라", "4도어", "JL"],
+    note: "2018~(JL) 4도어 언리미티드·사하라·루비콘. Jeep 공식 제원: 개구부 최소 폭 105.2cm(41.1in)·최소 높이 90.8cm(35.7in), 최대 높이 94.2cm, SAE 적재 31.7cu ft(898L). km77 자체 실측(5도어 사하라 2018): 깊이 94·최소 폭 102cm, VDA 533~548L — 적재 커버(롤스크린)가 없는 스윙게이트+플리퍼 글래스 구조라 km77 높이 값은 없습니다. 하드톱 천장 안쪽은 오너 실측 100~102cm지만(offroaderX 40.75in=103.5), 뒤쪽 크로스멤버(롤바) 하단 90.2cm(35.5in)·개구부 최소 높이 90.8cm가 실효 상한이라 h=90.2cm는 천장이 아니라 롤바 기준입니다. 깊이는 오너 줄자 85~90·JLWF 87.6(34.5in)·offroaderX 91.4(36in)로 갈려 보수적으로 90cm(km77 94cm), 2열 폴딩 시 160~188cm. 폭 102cm는 km77 최소 폭·JLWF 서브우퍼 반대편까지 102.2cm이며, 사하라·루비콘 우측 서브우퍼 돌출부에서는 89~95cm까지 좁아질 수 있습니다.",
+    source: { label: "Jeep 공식 제원 · km77 자체 실측 · JL Wrangler Forums 줄자 실측", url: "https://www.media.stellantis.com/uploads/me/ME/2018/Jeep/Technical-Sheet/1806_Jeep_Wrangler.pdf" }
+  },
 ];
 
 const STROLLERS = [

@@ -174,7 +174,7 @@ check("신규 차종 모두 w·d·h 확보", OLD_CARS.every((id) => STF.hasDims(
   OLD_CARS.filter((id) => !STF.hasDims(car(id))).join(","));
 check("신규 차종 출처는 마이라이드 줄자 실측", OLD_CARS.every((id) => /myride\.tistory\.com\/\d+/.test(car(id).source.url)),
   OLD_CARS.filter((id) => !/myride\.tistory\.com\/\d+/.test(car(id).source.url)).map((id) => car(id).source.url).join(","));
-check("차종 수 115종", DATA.cars.length === 115, DATA.cars.length + "종");
+check("차종 수 116종", DATA.cars.length === 116, DATA.cars.length + "종");
 eq("아반떼 AD 실측 107 × 99 × 56", [car("avante-ad").w, car("avante-ad").d, car("avante-ad").h].join("/"), "107/99/56");
 eq("아반떼 AD 개구부 115 × 43", [car("avante-ad").openingW, car("avante-ad").openingH].join("/"), "115/43");
 eq("그랜저 IG 실측 109 × 109 × 50", [car("grandeur-ig").w, car("grandeur-ig").d, car("grandeur-ig").h].join("/"), "109/109/50");
@@ -2780,7 +2780,7 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
       });
     });
   });
-  check("115차종×52종×자세×회전 탑뷰 컷 = 자세별 매핑(upright→flat·flat→front·mid→side)", mixed.length === 0 && planCount > 20000,
+  check("116차종×52종×자세×회전 탑뷰 컷 = 자세별 매핑(upright→flat·flat→front·mid→side)", mixed.length === 0 && planCount > 20000,
     mixed.slice(0, 5).join(",") + " (검사 " + planCount + ")");
 
   /* 뒤에서 보기는 그대로 — 세우기=입면(front/side), 눕히기=flat */
@@ -2968,7 +2968,7 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
     });
     check("v3.26 ⑥ 2.6만 조합 모두 컷 원본 방향과 어긋날 때만 회전", bad.length === 0 && n > 20000,
       bad.slice(0, 5).join(", ") + " (" + bad.length + "/" + n + ")");
-    check("v3.26 ⑥ 115차종×62종 전 조합에서 컷 긴 축 = 박스 긴 축", badAxis.length === 0,
+    check("v3.26 ⑥ 116차종×62종 전 조합에서 컷 긴 축 = 박스 긴 축", badAxis.length === 0,
       badAxis.slice(0, 5).join(", ") + " (" + badAxis.length + ")");
   }
 
@@ -4870,6 +4870,43 @@ console.log("\n== v3.46 트라이크 눕힘 90° 회전 끝면 컷 ==");
   check("v3.46 공유 카드용 뒤에서 보기 SVG 소스에 stroller-trike-flat-end.webp 포함",
     /href="assets\/stroller-trike-flat-end\.webp"/.test(svgRot46) &&
     /<image href="(assets\/[^"]+)"/.test(svgRot46));
+}
+
+/* ---------- 11. v3.47 지프 랭글러 4도어(JL) 실측 추가 (115 → 116종) ---------- */
+console.log("\n== v3.47 지프 랭글러 4도어(JL) 실측 추가 ==");
+{
+  const jw = car("jeep-wrangler-jl");
+  check("v3.47 지프 랭글러(JL 4도어) 데이터 있음", !!jw && jw.brand === "지프" && /랭글러/.test(jw.name) && /4도어/.test(jw.name), jw && (jw.brand + " " + jw.name));
+  eq("v3.47 랭글러 3변 102 × 90 × 90.2", [jw.w, jw.d, jw.h].join("/"), "102/90/90.2");
+  eq("v3.47 랭글러 개구부 105.2 × 90.8", [jw.openingW, jw.openingH].join("/"), "105.2/90.8");
+  eq("v3.47 랭글러 quality measured", jw.quality, "measured");
+  eq("v3.47 랭글러 적재 용량 548L(VDA)", jw.volumeL, 548);
+  check("v3.47 랭글러 출처 — Jeep 공식 제원 PDF + km77/JLWF 교차 표기",
+    /^https:\/\/www\.media\.stellantis\.com\/.+Wrangler\.pdf$/i.test(jw.source.url) && /공식/.test(jw.source.label) && /km77/.test(jw.source.label) && /JL Wrangler Forums/.test(jw.source.label), jw.source.url);
+  check("v3.47 랭글러 h=90.2 은 롤바/개구부 기준 — 하드톱 천장(100~102)을 넣지 않았고 note에 구분 기록",
+    jw.h > 85 && jw.h < 95 && /천장/.test(jw.note) && /롤바|크로스멤버/.test(jw.note) && /100~102/.test(jw.note) && /90\.8/.test(jw.note),
+    jw.h + " / " + jw.note.slice(0, 60));
+  check("v3.47 랭글러 note — 깊이 편차(85~91.4·km77 94)와 서브우퍼 좁아짐(89~95) 기록",
+    /85~90/.test(jw.note) && /87\.6/.test(jw.note) && /91\.4/.test(jw.note) && /94/.test(jw.note) && /서브우퍼/.test(jw.note) && /89~95/.test(jw.note));
+  check("v3.47 랭글러 차종 검색 별칭(랭클러·wrangler·jeep·루비콘·사하라·4도어)",
+    Array.isArray(jw.aliases) && ["랭클러", "wrangler", "jeep", "루비콘", "사하라", "4도어"].every((a) => jw.aliases.some((x) => String(x).toLowerCase() === a)));
+  eq("v3.47 랭글러 차체 타입 = suvM", STF.bodyTypeFor(jw), "suvM");
+  eq("v3.47 랭글러 탑뷰 사진 키 = 3hr", STF.planPhotoKey(jw), "3hr");
+  const fY = STF.evaluateFit(jw, st("stokke-yoyo3"));
+  eq("v3.47 랭글러 + 요요3 = 여유 적재", fY.rating, "roomy");
+  const fF = STF.evaluateFit(jw, st("bugaboo-fox5"));
+  eq("v3.47 랭글러 + 폭스5 = 여유 적재(세워서 60×45×90)", fF.rating, "roomy");
+  const fX = STF.evaluateFit(jw, st("stokke-xploryx"));
+  eq("v3.47 랭글러 + 익스플로리 X(높이 105) = 불가", fX.rating, "no");
+  check("v3.47 랭글러 + 익스플로리 X 불가 축 = 폭(w) 3cm 부족(최적 방향 105×56×48)", fX.missAxis === "w" && fX.deficit === 3, fX.missAxis + " " + fX.deficit);
+  let jwBad = 0;
+  DATA.strollers.forEach((s) => {
+    const f = STF.evaluateFit(jw, s);
+    const rp = STF.renderRearSVG(jw, s, f, {});
+    const pp = STF.renderPlanSVG(jw, s, f, {});
+    if (!rp || !pp || /NaN|undefined|null/.test(rp + pp)) jwBad++;
+  });
+  eq("v3.47 랭글러 × 유모차 62종 도면 NaN/undefined 없음", jwBad, 0);
 }
 
 /* ---------- 결과 ---------- */

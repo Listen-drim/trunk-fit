@@ -1045,6 +1045,22 @@ setTimeout(() => {
     sel.value = "sportage-nq5";
     sel.dispatchEvent(new win.Event("change", { bubbles: true }));
 
+    /* v3.47 — 제보 표기 '지프 랭클러'·영문 'jeep'·'wrangler' 검색 별칭 */
+    typeSearch("랭클러");
+    check("v3.47 검색 '랭클러'(제보 표기) → 지프 랭글러 자동 선택", sel.value === "jeep-wrangler-jl", sel.value);
+    typeSearch("jeep");
+    check("v3.47 검색 'jeep' → 지프 랭글러 자동 선택", sel.value === "jeep-wrangler-jl", sel.value);
+    typeSearch("wrangler");
+    check("v3.47 검색 'wrangler' → 지프 랭글러 자동 선택", sel.value === "jeep-wrangler-jl", sel.value);
+    typeSearch("루비콘");
+    check("v3.47 검색 '루비콘'(트림 별칭) → 지프 랭글러 자동 선택", sel.value === "jeep-wrangler-jl", sel.value);
+    check("v3.47 랭글러 선택 시 차량 정보·결과 제목 반영",
+      !$("car-info").hidden && /지프/.test($("car-info").textContent) && /랭글러/.test($("car-info").textContent) &&
+      /랭글러/.test($("result-title").textContent), $("result-title").textContent);
+    typeSearch("");
+    sel.value = "sportage-nq5";
+    sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+
     /* ---------- v3.8: 유모차 이름 검색 ---------- */
     const stSearch = $("stroller-search");
     check("유모차 검색창 존재·플레이스홀더", !!stSearch && stSearch.placeholder === "예: 요요, 에어2, 리베르", stSearch && stSearch.placeholder);
@@ -2766,7 +2782,7 @@ setTimeout(() => {
         d43.dispatchEvent(new w43.Event("DOMContentLoaded", { bubbles: true }));
         const q43 = (sel, root = d43) => Array.from(root.querySelectorAll(sel));
         const click43 = (el) => el.dispatchEvent(new w43.MouseEvent("click", { bubbles: true, cancelable: true }));
-        check("v3.44 화면: 상단 배지 '차 115종 · 유모차 62종'", d43.getElementById("data-badge").textContent === "차 115종 · 유모차 62종",
+        check("v3.44 화면: 상단 배지 '차 116종 · 유모차 62종'", d43.getElementById("data-badge").textContent === "차 116종 · 유모차 62종",
           d43.getElementById("data-badge").textContent);
         const chips43 = q43("#filter-type .chip");
         check("v3.43 화면: 유형 칩 5개(전체+4)에 '트라이크' + 아이콘", chips43.length === 5 &&
@@ -3224,6 +3240,43 @@ setTimeout(() => {
           if (origFetch46 === undefined) delete end46.w.fetch; else end46.w.fetch = origFetch46;
         }
         end46.w.close(); base46.w.close();
+      }
+
+      /* ---------- v3.47 지프 랭글러 4도어(JL) 실측 카드(실화면) ---------- */
+      {
+        const dm47 = new JSDOM(html, { url: "https://example.com/?car=jeep-wrangler-jl&q=" + encodeURIComponent("요요3"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w47 = dm47.window, d47 = w47.document;
+        const put47 = (src) => { const el = d47.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d47.body.appendChild(el); };
+        put47("data.js"); put47("app.js");
+        d47.dispatchEvent(new w47.Event("DOMContentLoaded", { bubbles: true }));
+        const q47 = (sel, root = d47) => Array.from(root.querySelectorAll(sel));
+        check("v3.47 화면: 딥링크 ?car=jeep-wrangler-jl → 차량 정보 102/90/90.2",
+          q47("#car-info .info__dims b").map((e) => e.textContent).join("/") === "102/90/90.2" &&
+          /지프/.test(d47.getElementById("result-title").textContent) && /랭글러/.test(d47.getElementById("result-title").textContent),
+          q47("#car-info .info__dims b").map((e) => e.textContent).join("/") + " / " + d47.getElementById("result-title").textContent);
+        check("v3.47 화면: 지프 랭글러 + 요요3 히어로 카드 렌더(여유 적재)·도면 NaN 없음",
+          (() => {
+            const hero = d47.querySelector(".stroller--hero");
+            if (!hero || hero.dataset.id !== "stokke-yoyo3") return false;
+            const rear = hero.querySelector('.diag-slide[data-slide="rear"]');
+            const top = hero.querySelector('.diag-slide[data-slide="top"]');
+            const svg = hero.querySelector("svg");
+            return !!rear && !!top && !!svg && !/NaN|undefined/.test(hero.innerHTML) &&
+              /여유|적재 가능/.test(hero.textContent);
+          })(), (d47.querySelector(".stroller--hero") || {}).dataset && d47.querySelector(".stroller--hero").dataset.id);
+        check("v3.47 화면: 차량 정보에 지프 공식 제원 출처 링크 표기",
+          (() => {
+            const src = d47.querySelector("#car-info .info__src a");
+            return !!src && /Jeep 공식 제원/.test(src.textContent) && /stellantis\.com.*Wrangler\.pdf$/i.test(src.getAttribute("href") || "");
+          })(), (d47.querySelector("#car-info .info__src") || {}).textContent);
+        check("v3.47 화면: 차종 목록에 지프 랭글러 행 + 검색어 '랭클러' 1건",
+          !!d47.querySelector('#car-list [data-car-id="jeep-wrangler-jl"]') &&
+          /지프 랭글러/.test(d47.querySelector('#car-list [data-car-id="jeep-wrangler-jl"]').textContent),
+          (d47.querySelector('#car-list [data-car-id="jeep-wrangler-jl"]') || {}).textContent);
+        check("v3.47 화면: 상단 배지 차 116종", d47.getElementById("data-badge").textContent === "차 116종 · 유모차 62종",
+          d47.getElementById("data-badge").textContent);
+        w47.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

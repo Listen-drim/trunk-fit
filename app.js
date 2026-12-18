@@ -4684,7 +4684,7 @@
     DATA.cars.forEach(function (c) {
       if (brand !== "전체" && c.brand !== brand) return;
       if (q) {
-        var hay = (c.brand + " " + c.name + " " + c.segment).toLowerCase();
+        var hay = (c.brand + " " + c.name + " " + c.segment + " " + (Array.isArray(c.aliases) ? c.aliases.join(" ") : "")).toLowerCase();
         if (hay.indexOf(q) === -1) return;
       }
       (groups[c.brand] = groups[c.brand] || []).push(c);
