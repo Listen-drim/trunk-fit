@@ -2570,13 +2570,15 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
   const TYPES = ["deluxe", "mid", "compact", "trike"], VIEWS = ["front", "side", "flat"];
   const files = [];
   TYPES.forEach((t) => VIEWS.forEach((v) => files.push({ t, v, cut: STF.STROLLER_CUTOUT[t][v] })));
+  /* v3.46 — 트라이크 눕힘 끝면 컷(flatEnd) 1종 추가 */
+  files.push({ t: "trike", v: "flat-end", cut: STF.STROLLER_CUTOUT.trike.flatEnd });
   const missing = files.filter((f) => !fs.existsSync(path.join(__dirname, f.cut.src)));
-  eq("컷아웃 12종 파일이 모두 있다", missing.length, 0, missing.map((f) => f.cut.src).join(","));
+  eq("컷아웃 13종 파일이 모두 있다", missing.length, 0, missing.map((f) => f.cut.src).join(","));
   const tiny = files.filter((f) => {
     const p = path.join(__dirname, f.cut.src);
     return fs.existsSync(p) && fs.statSync(p).size < 3000;
   });
-  eq("컷아웃 12종이 비어 있지 않다(3KB 이상)", tiny.length, 0, tiny.map((f) => f.cut.src).join(","));
+  eq("컷아웃 13종이 비어 있지 않다(3KB 이상)", tiny.length, 0, tiny.map((f) => f.cut.src).join(","));
   const ratioBad = [];
   files.forEach((f) => {
     const p = path.join(__dirname, f.cut.src);
@@ -2587,7 +2589,7 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
   });
   eq("컷아웃 비율 표 = 실제 픽셀 비율", ratioBad.length, 0, ratioBad.join(","));
   const json = JSON.parse(fs.readFileSync(path.join(__dirname, "tools", "stroller-cutouts.json"), "utf8"));
-  eq("stroller-cutouts.json 도 12종", Object.keys(json || {}).length, 12);
+  eq("stroller-cutouts.json 도 13종", Object.keys(json || {}).length, 13);
   check("컷아웃 경로는 assets/stroller-{타입}-{뷰}.webp 규격", files.every((f) =>
     f.cut.src === "assets/stroller-" + f.t + "-" + f.v + ".webp"));
 
@@ -2711,7 +2713,7 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
       });
     });
   });
-  eq("모든 도면의 유모차 컷 경로가 9종 안에 있다", Array.from(stray).join(","), "");
+  eq("모든 도면의 유모차 컷 경로가 13종 안에 있다", Array.from(stray).join(","), "");
 }
 
 /* ---------- 8-d. v3.23 — 위에서 보기는 자세와 무관하게 위에서 본 flat 컷 ---------- */
@@ -2987,13 +2989,13 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
             const perm5 = f5.perm || f5.missPerm;
             if (!perm5) return;
             const svg5 = STF.renderRearSVG(c5, s5, f5, {});
-            const cut5 = /data-el="stroller-photo" data-cutout="([a-z]+)"/.exec(svg5);
+            const cut5 = /data-el="stroller-photo" data-cutout="([A-Za-z]+)"/.exec(svg5);
             if (!cut5) return;
             nRear++;
             const r5 = perm5.w / perm5.h;
             const nearSquare = r5 >= 0.92 && r5 <= 1.08;
             /* v3.43 — 컷 방향은 컷 원본의 실제 ratio 로 판다(트라이크 flat 은 세로로 긴 윗모습) */
-            const cutKey5 = /data-el="stroller-photo" data-cutout="([a-z]+)" data-type="([a-z]+)"/.exec(svg5);
+            const cutKey5 = /data-el="stroller-photo" data-cutout="([A-Za-z]+)" data-type="([a-z]+)"/.exec(svg5);
             const cutLand = cutKey5 ? STF.STROLLER_CUTOUT[cutKey5[2]][cutKey5[1]].ratio > 1 : (cut5[1] === "flat");
             const rotated5 = /data-align="rot90"/.test(svg5);
             const drawnLand = cutLand !== rotated5;         // 그려진 그림의 방향
@@ -3008,12 +3010,14 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
               const want = sideFacing ? "side" : "front";
               if (cut5[1] !== want) badFace.push(tag + ":" + perm5.w + "×" + perm5.d + "×" + perm5.h + " cut=" + cut5[1] + " want=" + want);
             }
-            /* v3.27 누움(flat)은 긴 옆면이 가로로 놓이면(w>d) side(가로 박스면 90° 눕힘), 세로로 밀어 넣으면(w<=d) flat */
+            /* v3.27 누움(flat)은 긴 옆면이 가로로 놓이면(w>d) side(가로 박스면 90° 눕힘), 세로로 밀어 넣으면(w<=d) flat
+               v3.46 — 트라이크 w<=d 는 전용 끝면 컷(flatEnd, 회전 없음) */
             if (st5 === "flat") {
               nFlat++;
-              const wantFlat = perm5.w > perm5.d + 1e-6 ? "side" : "flat";
+              const isTrike5 = STF.strollerTypeKey(s5) === "trike";
+              const wantFlat = perm5.w > perm5.d + 1e-6 ? "side" : (isTrike5 ? "flatEnd" : "flat");
               /* v3.43 — flat 컷이 세로로 길면(트라이크 윗모습) 가로 박스(w>h×1.08)에서 90° 돌려 긴 축을 맞춘다 */
-              const flatRatio5 = STF.STROLLER_CUTOUT[STF.strollerTypeKey(s5)].flat.ratio;
+              const flatRatio5 = STF.STROLLER_CUTOUT[STF.strollerTypeKey(s5)][wantFlat === "flatEnd" ? "flatEnd" : "flat"].ratio;
               const wantRot = perm5.w > perm5.h * 1.08 && (wantFlat === "side" || !(flatRatio5 > 1));
               if (cut5[1] !== wantFlat) badFlat.push(tag + ":" + perm5.w + "×" + perm5.d + "×" + perm5.h + " cut=" + cut5[1] + " want=" + wantFlat);
               if (rotated5 !== wantRot) badFlatRot.push(tag + ":" + perm5.w + "×" + perm5.h + " cut=" + cut5[1] + " rot90=" + rotated5 + " wantRot=" + wantRot);
@@ -4276,9 +4280,9 @@ console.log("\n== v3.41 박스 시각화·배지·도면 여백 ==");
       const ri = (/<image[^>]*data-el="stroller-photo"[^>]*>/.exec(rsvg) || [""])[0];
       const pg = (/<g data-el="plan-stroller"[^>]*>/.exec(psvg) || [""])[0];
       const pi = (/<image[^>]*data-el="plan-stroller-photo"[^>]*>/.exec(psvg) || [""])[0];
-      const rc = (/data-cutout="([a-z]+)"[^>]*data-type="([a-z]+)"/.exec(ri) || []);
+      const rc = (/data-cutout="([A-Za-z]+)"[^>]*data-type="([a-z]+)"/.exec(ri) || []);
       const rr = rc[2] && STF.STROLLER_CUTOUT[rc[2]] && STF.STROLLER_CUTOUT[rc[2]][rc[1]];
-      const pc = (/data-cutout="([a-z]+)"[^>]*data-stroller-type="([a-z]+)"/.exec(pg) || []);
+      const pc = (/data-cutout="([A-Za-z]+)"[^>]*data-stroller-type="([a-z]+)"/.exec(pg) || []);
       const prc = pc[2] && STF.STROLLER_CUTOUT[pc[2]] && STF.STROLLER_CUTOUT[pc[2]][pc[1]];
       const pr = prc ? prc.ratio : 0;
       const rw = +(/ width="([\d.]+)"/.exec(ri) || [0, 0])[1], rh = +(/ height="([\d.]+)"/.exec(ri) || [0, 0])[1];
@@ -4488,7 +4492,9 @@ console.log("\n== v3.43~v3.44 트라이크 10종·필터·컷아웃 ==");
   /* 뒤에서 보기 — 트라이크 눕히기(w<d)에서 flat 컷(세로)을 90° 돌려 가로 박스에 맞춘다 */
   const doona = st("doona-liki-s5");
   const rFlatD = STF.rearCutout(doona, { w: 32, d: 59.5, h: 23.3 }, "flat");
-  check("두나 리키 S5 눕히기 w<d(32×23.3): flat 컷을 90° 돌린다(rot)", rFlatD.cut.key === "flat" && rFlatD.rot === true, JSON.stringify(rFlatD.rot));
+  check("v3.46 두나 리키 S5 눕히기 w<d(32×23.3): 전용 끝면 컷(flatEnd)을 회전 없이 쓴다",
+    rFlatD.cut.key === "flatEnd" && rFlatD.rot === false && /stroller-trike-flat-end\.webp$/.test(rFlatD.cut.src),
+    rFlatD.cut.key + "/" + rFlatD.rot);
   const rFlatW = STF.rearCutout(doona, { w: 59.5, d: 32, h: 23.3 }, "flat");
   check("두나 리키 S5 눕히기 w>d(59.5×23.3): side 컷을 90° 돌린다", rFlatW.cut.key === "side" && rFlatW.rot === true, JSON.stringify(rFlatW.rot));
   const rUp = STF.rearCutout(doona, { w: 32, d: 23.3, h: 59.5 }, "upright");
@@ -4523,7 +4529,7 @@ console.log("\n== v3.43~v3.44 트라이크 10종·필터·컷아웃 ==");
           const rear3 = STF.renderRearSVG(t3, s, f3, {});
           const plan3 = STF.renderPlanSVG(t3, s, f3, {});
           const ri3 = /<image href="(assets\/stroller-[^"]+)" x="[-\d.]+" y="[-\d.]+" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="stroller-photo" data-cutout="(\w+)" data-type="(\w+)" data-stance="(\w+)" data-align="(\w+)" data-fit-sx="([\d.]+)" data-fit-sy="([\d.]+)"/.exec(rear3);
-          if (!ri3 || !/^assets\/stroller-trike-(front|side|flat)\.webp$/.test(ri3[1]) || ri3[5] !== "trike") { badTrikeSrc.push(s.id + "/rear"); return; }
+          if (!ri3 || !/^assets\/stroller-trike-(front|side|flat|flat-end)\.webp$/.test(ri3[1]) || ri3[5] !== "trike") { badTrikeSrc.push(s.id + "/rear"); return; }
           const cutR3 = STF.STROLLER_CUTOUT.trike[ri3[4]].ratio;
           const rotR3 = ri3[7] === "rot90";
           const drawnR3 = rotR3 ? 1 / cutR3 : cutR3;
@@ -4729,6 +4735,141 @@ console.log("\n== v3.45.1 유형 가이드 · 4칸 미니 수치표 · 문장형
   eq("v3.45.1 차량 표시 이름 괄호 제거(레이)", STF.guideCarDisplayName(car("ray")), "레이 더뉴레이");
   eq("v3.45.1 차량 표시 이름(괄호 없는 차종)", STF.guideCarDisplayName(car("casper")), "캐스퍼");
   eq("v3.45.1 차량 없음", STF.guideCarDisplayName(null), "");
+}
+
+/* ---------- 13. v3.46 트라이크 눕힘 90° 회전 끝면 컷(flat-end) ---------- */
+console.log("\n== v3.46 트라이크 눕힘 90° 회전 끝면 컷 ==");
+{
+  const tc46 = STF.STROLLER_CUTOUT.trike;
+  check("v3.46 STROLLER_CUTOUT.trike.flatEnd 등록(가로 컷 · ratio 1.359)",
+    !!tc46.flatEnd && tc46.flatEnd.src === "assets/stroller-trike-flat-end.webp" &&
+    tc46.flatEnd.ratio > 1 && Math.abs(tc46.flatEnd.ratio - 1.359) < 0.01,
+    tc46.flatEnd ? tc46.flatEnd.src + " " + tc46.flatEnd.ratio : "missing");
+  const fePath = path.join(__dirname, "assets", "stroller-trike-flat-end.webp");
+  const feBuf = fs.existsSync(fePath) ? fs.readFileSync(fePath) : null;
+  let feSize = null;
+  if (feBuf) {
+    if (feBuf.toString("ascii", 12, 16) === "VP8X") feSize = { w: 1 + feBuf.readUIntLE(24, 3), h: 1 + feBuf.readUIntLE(27, 3) };
+    else if (feBuf.toString("ascii", 12, 16) === "VP8 ") feSize = { w: feBuf.readUInt16LE(26) & 0x3fff, h: feBuf.readUInt16LE(28) & 0x3fff };
+    else if (feBuf.toString("ascii", 12, 16) === "VP8L") { const b = feBuf.readUInt32LE(21); feSize = { w: 1 + (b & 0x3fff), h: 1 + ((b >> 14) & 0x3fff) }; }
+  }
+  check("v3.46 stroller-trike-flat-end.webp 파일·실제 비율 일치(382×281 · 1.359)",
+    !!feSize && feSize.w === 382 && feSize.h === 281 && Math.abs(feSize.w / feSize.h - tc46.flatEnd.ratio) < 0.005,
+    feSize ? feSize.w + "×" + feSize.h : "missing");
+  const cutJson46 = JSON.parse(fs.readFileSync(path.join(__dirname, "tools", "stroller-cutouts.json"), "utf8"));
+  check("v3.46 tools/stroller-cutouts.json 에 stroller-trike-flat-end 등록",
+    !!cutJson46["stroller-trike-flat-end"] && cutJson46["stroller-trike-flat-end"].w === 382 &&
+    cutJson46["stroller-trike-flat-end"].h === 281 && Math.abs(cutJson46["stroller-trike-flat-end"].ratio - 1.3594) < 0.002);
+
+  const TRIKES46 = DATA.strollers.filter((s) => s.type === "트라이크");
+  check("v3.46 트라이크 10종", TRIKES46.length === 10, TRIKES46.length);
+
+  /* 10종 전부 — 뒤에서 보기 눕히기: w<=d(끝면 앞) → flatEnd · rot:false / w>d(옆면 앞) → side 기존 그대로 */
+  const bad46 = [];
+  TRIKES46.forEach((s) => {
+    const sides = [s.w, s.d, s.h].slice().sort((a, b) => a - b);
+    const h = sides[0], a = sides[1], b = sides[2];
+    const end = STF.rearCutout(s, { w: a, d: b, h: h }, "flat");
+    if (!end || end.cut.key !== "flatEnd" || end.rot !== false || end.cut.stance !== "flat" ||
+        end.cut.src !== "assets/stroller-trike-flat-end.webp" || end.cut.type !== "trike" || end.cut.ratio !== tc46.flatEnd.ratio) {
+      bad46.push(s.id + ":end:" + (end && end.cut.key) + "/" + (end && end.rot));
+    }
+    const side = STF.rearCutout(s, { w: b, d: a, h: h }, "flat");
+    const wantSideRot = b > h * 1.08;
+    if (!side || side.cut.key !== "side" || side.rot !== wantSideRot || side.cut.src !== "assets/stroller-trike-side.webp") {
+      bad46.push(s.id + ":side:" + (side && side.cut.key) + "/" + (side && side.rot));
+    }
+    /* 위에서 보기(눕히기)는 기존 trike-front 컷 그대로 — flatEnd 를 쓰지 않는다 */
+    const fPlan = STF.evaluateFit(car("sportage-nq5"), s, { pose: "flat", rotated: true });
+    const planSvg = STF.renderPlanSVG(car("sportage-nq5"), s, fPlan, {});
+    if (/flatEnd|stroller-trike-flat-end/.test(planSvg) || !/data-cutout="front"/.test(planSvg) || !/stroller-trike-front\.webp/.test(planSvg)) {
+      bad46.push(s.id + ":plan");
+    }
+  });
+  check("v3.46 트라이크 10종 뒤에서 보기 눕히기 — w<=d 는 flatEnd·rot:false, w>d 는 side 유지", bad46.length === 0, bad46.slice(0, 6).join(", "));
+
+  /* 실제 도면 렌더 — 10종 × 차종 3 × 눕히기 × 회전: 90° 회전으로 w<=d 가 된 조합은 flat-end.webp + 회전 없음 */
+  const cars46 = ["sportage-nq5", "carnival-ka4", "ray"];
+  let n46 = 0, n46End = 0;
+  const bad46r = [];
+  TRIKES46.forEach((s) => {
+    cars46.forEach((cid) => {
+      const c46 = car(cid);
+      const t46 = { w: c46.w, d: c46.d, h: c46.h, openingW: c46.openingW, openingH: c46.openingH, segment: c46.segment };
+      [false, true].forEach((rot) => {
+        const f46 = STF.evaluateFit(t46, s, { pose: "flat", rotated: rot });
+        const p46 = f46.perm || f46.missPerm;
+        if (!p46) return;
+        n46++;
+        const svg46 = STF.renderRearSVG(t46, s, f46, {});
+        const img46 = /<image href="(assets\/stroller-[^"]+)"[^>]*data-el="stroller-photo" data-cutout="([A-Za-z]+)" data-type="([a-z]+)" data-stance="([a-z]+)" data-align="([a-z0-9]+)"/.exec(svg46);
+        const tag46 = s.id + "#" + cid + "#rot" + (rot ? 1 : 0) + ":" + p46.w + "×" + p46.d + "×" + p46.h;
+        if (!img46) { bad46r.push(tag46 + ":no-img"); return; }
+        if (p46.w <= p46.d + 1e-6) {
+          n46End++;
+          if (img46[1] !== "assets/stroller-trike-flat-end.webp" || img46[2] !== "flatEnd" || img46[5] === "rot90" || /<g transform="rotate\(90 /.test(svg46)) {
+            bad46r.push(tag46 + ":" + img46[1] + "/" + img46[2] + "/" + img46[5]);
+          }
+        } else if (img46[2] !== "side") {
+          bad46r.push(tag46 + ":want-side:" + img46[2]);
+        }
+      });
+    });
+  });
+  check("v3.46 실제 도면(10종×3차종×눕히기×회전 60조합): w<=d → flat-end.webp·flatEnd·회전 없음",
+    n46 === 60 && n46End > 0 && bad46r.length === 0, n46 + "조합 / flatEnd " + n46End + "건 / " + bad46r.slice(0, 5).join(", "));
+
+  /* 리키 S5 구체 사례 — 기본(눕히기)은 side(바퀴 왼쪽·손잡이 오른쪽), 90° 회전은 끝면(flatEnd) */
+  const doona46 = st("doona-liki-s5"), nq546 = car("sportage-nq5");
+  const t46d = { w: nq546.w, d: nq546.d, h: nq546.h, openingW: nq546.openingW, openingH: nq546.openingH, segment: nq546.segment };
+  const fBase46 = STF.evaluateFit(t46d, doona46, { pose: "flat" });
+  const fRot46 = STF.evaluateFit(t46d, doona46, { pose: "flat", rotated: true });
+  const svgBase46 = STF.renderRearSVG(t46d, doona46, fBase46, {});
+  const svgRot46 = STF.renderRearSVG(t46d, doona46, fRot46, {});
+  const pBase46 = fBase46.perm || fBase46.missPerm, pRot46 = fRot46.perm || fRot46.missPerm;
+  check("v3.46 스포티지 NQ5+리키 S5 눕히기(기본) — side 컷 rot90 유지(바퀴 왼쪽·손잡이 오른쪽)",
+    pBase46.w > pBase46.d && /stroller-trike-side\.webp/.test(svgBase46) && /data-cutout="side"/.test(svgBase46) &&
+    /data-align="rot90"/.test(svgBase46) && /<g transform="rotate\(90 /.test(svgBase46),
+    pBase46.w + "×" + pBase46.d + " " + (svgBase46.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
+  check("v3.46 스포티지 NQ5+리키 S5 눕히기+90° 회전 — flat-end.webp 컷을 회전 없이(data-align horizontal)",
+    pRot46.w <= pRot46.d && /stroller-trike-flat-end\.webp/.test(svgRot46) && /data-cutout="flatEnd"/.test(svgRot46) &&
+    /data-align="horizontal"/.test(svgRot46) && !/<g transform="rotate\(90 /.test(svgRot46) &&
+    /data-fit-sx="[\d.]+" data-fit-sy="[\d.]+"/.test(svgRot46),
+    pRot46.w + "×" + pRot46.d + " " + (svgRot46.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
+
+  /* 위에서 보기 트라이크 눕히기·세우기 불변 — flatEnd 미사용, 기존 flat(세우기)·front(눕히기) 그대로 */
+  const planInv = [];
+  TRIKES46.forEach((s) => {
+    cars46.forEach((cid) => {
+      const c = car(cid);
+      ["flat", "upright", "auto"].forEach((pose) => {
+        [false, true].forEach((rot) => {
+          const f = STF.evaluateFit(c, s, { pose: pose, rotated: rot });
+          if (!f.perm && !f.missPerm) return;
+          const ps = STF.renderPlanSVG(c, s, f, {});
+          if (/flatEnd|stroller-trike-flat-end/.test(ps)) planInv.push(s.id + "#" + cid + "#" + pose + "#rot" + (rot ? 1 : 0));
+        });
+      });
+    });
+  });
+  check("v3.46 위에서 보기에는 flatEnd 가 나오지 않는다(전 조합 불변)", planInv.length === 0, planInv.slice(0, 5).join(", "));
+  const pFlatT46 = STF.planStrollerTop(100, 100, 32, 59.5, true, { item: doona46, stance: "flat" });
+  check("v3.46 리키 S5 위에서 보기 눕히기+90° 회전 — 기존 front(front.webp) 그대로",
+    /data-cutout="front"/.test(pFlatT46) && /stroller-trike-front\.webp/.test(pFlatT46) && !/flat-end|flatEnd/.test(pFlatT46));
+
+  /* 다른 유형(디럭스·절충형·휴대용)은 기존 flat 컷 유지 — flatEnd 를 쓰지 않는다 */
+  const otherTypes46 = DATA.strollers.filter((s) => s.type !== "트라이크");
+  const badOther46 = otherTypes46.filter((s) => {
+    const dims = [s.w, s.d, s.h].slice().sort((a, b) => a - b);
+    const r = STF.rearCutout(s, { w: dims[1], d: dims[2], h: dims[0] }, "flat");
+    return !r || r.cut.key !== "flat" || r.rot !== false || r.cut.src !== STF.STROLLER_CUTOUT[STF.strollerTypeKey(s)].flat.src;
+  });
+  check("v3.46 기존 3유형(52종) 눕히기 w<=d 는 flat 컷 그대로(회귀 없음)", badOther46.length === 0, badOther46.slice(0, 5).map((s) => s.id).join(","));
+
+  /* 공유 카드(SVG 소스)에 flat-end.webp 가 인라인 대상으로 실린다 */
+  check("v3.46 공유 카드용 뒤에서 보기 SVG 소스에 stroller-trike-flat-end.webp 포함",
+    /href="assets\/stroller-trike-flat-end\.webp"/.test(svgRot46) &&
+    /<image href="(assets\/[^"]+)"/.test(svgRot46));
 }
 
 /* ---------- 결과 ---------- */

@@ -2491,6 +2491,9 @@
    *   front = 세운 정면, side = 세운 측면(좁고 김), flat = 눕힌 모습(가로로 넓음)
    *   ※ 트라이크의 flat 은 다른 3종과 달리 '위에서 본 윗모습'이며 세로로 길다(ratio 0.699).
    *     위에서 보기(세우기)에 쓰이고, 뒤에서 보기·위에서 보기의 회전(rot)은 컷 비율로 판단한다.
+   *   + 트라이크 눕힘 끝면 컷 flatEnd (v3.46) — downloads/stroller-trike-flat-end-v2.png 누끼
+   *     (tools/prep-stroller-trike-flat-end.py). 눕힌 트라이크를 끝면 쪽에서 본 모습(가로 1.359).
+   *     뒤에서 보기 눕히기에서 끝면이 앞을 향할 때(w <= d)만 쓴다 — 위에서 보기에는 쓰지 않는다.
    */
   var STROLLER_CUTOUT = {
     deluxe: {
@@ -2515,7 +2518,8 @@
       ko: "트라이크",
       front: { src: "assets/stroller-trike-front.webp", ratio: 0.590 },
       side: { src: "assets/stroller-trike-side.webp", ratio: 0.618 },
-      flat: { src: "assets/stroller-trike-flat.webp", ratio: 0.699 }
+      flat: { src: "assets/stroller-trike-flat.webp", ratio: 0.699 },
+      flatEnd: { src: "assets/stroller-trike-flat-end.webp", ratio: 1.359 }
     }
   };
   var STROLLER_TYPE_KEYS = { "디럭스": "deluxe", "절충형": "mid", "휴대용": "compact", "트라이크": "trike" };
@@ -2591,6 +2595,12 @@
       if (w > d + 1e-6) {
         if (w > h * 1.08) return { cut: strollerCutout(item, h, w, "flat", "side"), rot: true };
         return { cut: strollerCutout(item, w, h, "flat", "side"), rot: false };
+      }
+      /* v3.46 — 트라이크는 끝면이 앞을 향할 때(w <= d) 전용 끝면 컷(flatEnd)을 회전 없이 그린다.
+         v3.43~3.45 는 윗모습(flat, 세로 0.699)을 90° 돌려(rot) 그려서 눕힌 트라이크의 끝면이 아니었다.
+         다른 유형(디럭스·절충형·휴대용) flat 컷(ratio 1.5~1.76)은 기존 그대로다. */
+      if (strollerTypeKey(item) === "trike" && STROLLER_CUTOUT.trike.flatEnd) {
+        return { cut: strollerCutout(item, w, h, "flat", "flatEnd"), rot: false };
       }
       var cutFlat = strollerCutout(item, w, h, "flat");
       /* v3.43 — 기존 3종 flat 컷은 가로로 넓지만(ratio 1.5~1.76) 트라이크 flat(윗모습)은 세로로 길다(0.699).

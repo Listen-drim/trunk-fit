@@ -106,5 +106,14 @@
     "ko": "트라이크",
     "view": "flat",
     "type": "trike"
+  },
+  "stroller-trike-flat-end": {
+    "src": "assets/stroller-trike-flat-end.webp",
+    "w": 382,
+    "h": 281,
+    "ratio": 1.3594,
+    "ko": "트라이크",
+    "view": "flatEnd",
+    "type": "trike"
   }
 }

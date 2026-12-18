@@ -2795,7 +2795,7 @@ setTimeout(() => {
           const pg = c.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
           const box = c.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
           if (!rimg || !pimg || !pg || !box ||
-              !/assets\/stroller-trike-(front|side|flat)\.webp$/.test(rimg.getAttribute("href") || "") ||
+              !/assets\/stroller-trike-(front|side|flat|flat-end)\.webp$/.test(rimg.getAttribute("href") || "") ||
               rimg.getAttribute("data-type") !== "trike" || !/assets\/stroller-trike-/.test(pimg.getAttribute("href") || "") ||
               pg.getAttribute("data-stroller-type") !== "trike") { cutBad43.push(c.dataset.id + ":src"); return; }
           const key43 = rimg.getAttribute("data-cutout");
@@ -3137,6 +3137,93 @@ setTimeout(() => {
           /\.typeguide__sub\s*\{[^}]*font-size:\s*11px/.test(cssSrc) &&
           /\.typeguide__period\s*\{[^}]*border-radius:\s*999px/.test(cssSrc) &&
           /\.typeguide__sentence\s*\{[^}]*font-size:\s*11px/.test(cssSrc));
+      }
+
+      /* ---------- v3.46 트라이크 눕힘 90° 회전 끝면 컷(flat-end) ---------- */
+      {
+        const mk46 = (query) => {
+          const dm = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("리키") + query,
+            runScripts: "dangerously", pretendToBeVisual: true });
+          const w = dm.window, d = w.document;
+          const put = (src) => { const el = d.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d.body.appendChild(el); };
+          put("data.js"); put("app.js");
+          d.dispatchEvent(new w.Event("DOMContentLoaded", { bubbles: true }));
+          return { w, d };
+        };
+        /* ① 뒤에서 보기 + 눕히기 + 90° 회전 → flat-end.webp · flatEnd · 회전 없음 */
+        const end46 = mk46("&pose=flat&rot=1");
+        const heroEnd46 = end46.d.querySelector(".stroller--hero");
+        const rimgEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+        const boxEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
+        const slideEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"]');
+        check("v3.46 화면 ①: 리키 S5 뒤에서 보기+눕히기+90° 회전 → stroller-trike-flat-end.webp · data-cutout=flatEnd · 회전 없음",
+          !!heroEnd46 && heroEnd46.dataset.id === "doona-liki-s5" && !!rimgEnd46 && !!boxEnd46 &&
+          /assets\/stroller-trike-flat-end\.webp$/.test(rimgEnd46.getAttribute("href") || "") &&
+          rimgEnd46.getAttribute("data-cutout") === "flatEnd" &&
+          rimgEnd46.getAttribute("data-type") === "trike" &&
+          rimgEnd46.getAttribute("data-stance") === "flat" &&
+          rimgEnd46.getAttribute("data-align") !== "rot90" &&
+          rimgEnd46.getAttribute("data-align") === "horizontal" &&
+          !/<g transform="rotate\(90 /.test(slideEnd46 ? slideEnd46.innerHTML : "") &&
+          rimgEnd46.getAttribute("preserveAspectRatio") === "xMidYMid meet",
+          heroEnd46 && rimgEnd46 && [rimgEnd46.getAttribute("href"), rimgEnd46.getAttribute("data-cutout"),
+            rimgEnd46.getAttribute("data-align")].join(" / "));
+        check("v3.46 화면 ①: 박스는 32×23.3(가로) · 미세 비율 보정 1.15배 이하", (() => {
+          if (!boxEnd46 || !rimgEnd46) return false;
+          const bw = parseFloat(boxEnd46.getAttribute("width")), bh = parseFloat(boxEnd46.getAttribute("height"));
+          const sx = parseFloat(rimgEnd46.getAttribute("data-fit-sx") || "0"), sy = parseFloat(rimgEnd46.getAttribute("data-fit-sy") || "0");
+          return Math.abs(bw / bh - 32 / 23.3) < 0.03 && sx >= 1 && sy >= 1 && sx <= 1.1501 && sy <= 1.1501;
+        })(), boxEnd46 && [boxEnd46.getAttribute("width"), boxEnd46.getAttribute("height")].join("×"));
+
+        /* ② 뒤에서 보기 + 눕히기(기본) → 기존 side.webp · rot90 유지 */
+        const base46 = mk46("&pose=flat");
+        const heroBase46 = base46.d.querySelector(".stroller--hero");
+        const rimgBase46 = heroBase46 && heroBase46.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+        const slideBase46 = heroBase46 && heroBase46.querySelector('.diag-slide[data-slide="rear"]');
+        check("v3.46 화면 ②: 리키 S5 뒤에서 보기+눕히기(기본) → 기존 side.webp · rot90 유지",
+          !!heroBase46 && !!rimgBase46 &&
+          /assets\/stroller-trike-side\.webp$/.test(rimgBase46.getAttribute("href") || "") &&
+          rimgBase46.getAttribute("data-cutout") === "side" && rimgBase46.getAttribute("data-align") === "rot90" &&
+          !!slideBase46 && /<g transform="rotate\(90 /.test(slideBase46.innerHTML) &&
+          !/stroller-trike-flat-end/.test(slideBase46.innerHTML),
+          heroBase46 && rimgBase46 && [rimgBase46.getAttribute("href"), rimgBase46.getAttribute("data-cutout"),
+            rimgBase46.getAttribute("data-align")].join(" / "));
+
+        /* ③ 위에서 보기 + 눕히기 + 90° 회전 → 기존 front.webp 그대로(flat-end 미사용) */
+        const planTop46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="top"]');
+        const pg46 = planTop46 && planTop46.querySelector('[data-el="plan-stroller"]');
+        const pimg46 = planTop46 && planTop46.querySelector('[data-el="plan-stroller-photo"]');
+        check("v3.46 화면 ③: 리키 S5 위에서 보기+눕히기+90° 회전 → 기존 front.webp · data-cutout=front · 회전 없음",
+          !!pg46 && !!pimg46 &&
+          pg46.getAttribute("data-cutout") === "front" &&
+          pg46.getAttribute("data-stroller-type") === "trike" &&
+          /assets\/stroller-trike-front\.webp$/.test(pimg46.getAttribute("href") || "") &&
+          pg46.getAttribute("data-rot90") === "0" &&
+          !/flat-end|flatEnd/.test(planTop46.innerHTML),
+          pg46 && pimg46 && [pg46.getAttribute("data-cutout"), pg46.getAttribute("data-rot90"),
+            pimg46.getAttribute("href")].join(" / "));
+        /* 위에서 보기 + 눕히기(기본)도 front 컷 그대로 */
+        const planBase46 = heroBase46 && heroBase46.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
+        check("v3.46 화면 ③-2: 위에서 보기+눕히기(기본)도 front 컷 그대로(불변)",
+          !!planBase46 && planBase46.getAttribute("data-cutout") === "front" &&
+          /stroller-trike-front\.webp/.test((heroBase46.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-photo"]') || { getAttribute: () => "" }).getAttribute("href") || ""));
+
+        /* 공유 카드 인라인 — flat-end.webp 가 data URI 로 치환된다 */
+        const origFetch46 = end46.w.fetch;
+        end46.w.fetch = () => Promise.resolve({ ok: true,
+          blob: () => Promise.resolve(new end46.w.Blob([new Uint8Array([82, 73, 70, 70])], { type: "image/webp" })) });
+        try {
+          const rearSvg46 = slideEnd46 ? slideEnd46.innerHTML : "";
+          const inl46 = await end46.w.STF.svgWithInlineAssets("<svg xmlns=\"http://www.w3.org/2000/svg\">" + rearSvg46 + "</svg>");
+          check("v3.46 공유 카드 인라인: stroller-trike-flat-end.webp 가 data URI 로 치환",
+            /stroller-trike-flat-end\.webp/.test(rearSvg46) && !/href="assets\//.test(inl46) && /href="data:/.test(inl46),
+            "남은 외부 " + ((inl46.match(/href="assets\//g) || []).length) + " · data URI " + ((inl46.match(/href="data:/g) || []).length));
+        } catch (e) {
+          check("v3.46 공유 카드 인라인: stroller-trike-flat-end.webp 가 data URI 로 치환", false, String(e && e.message || e));
+        } finally {
+          if (origFetch46 === undefined) delete end46.w.fetch; else end46.w.fetch = origFetch46;
+        }
+        end46.w.close(); base46.w.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
