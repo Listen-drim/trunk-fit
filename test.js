@@ -3138,6 +3138,95 @@ console.log("\n== v3.26 탑뷰 자세별 컷 ==");
   })());
 }
 
+/* ---------- 8-e. v3.28 — 탑뷰 적재 불가 사유 스탬프 배경 잘림 수정 ---------- */
+console.log("\n== v3.28 탑뷰 적재 불가 사유 스탬프 ==");
+{
+  /* 계획서 기준 폭 추정 — 한글(비ASCII) 1.02em · 공백 0.35em · 영숫자·기호 0.62em */
+  const reasonW = (s, size) => {
+    let w = 0;
+    for (let i = 0; i < s.length; i++) {
+      const cc = s.charCodeAt(i);
+      w += cc > 127 ? size * 1.02 : (s.charAt(i) === " " ? size * 0.35 : size * 0.62);
+    }
+    return w;
+  };
+  const stampOf = (svg) => {
+    const r = /<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="plan-reason-bg"/.exec(svg);
+    const t = /<text x="([-\d.]+)" y="([-\d.]+)"[^>]*font-size="([\d.]+)"[^>]*data-el="plan-reason">([^<]*)<\/text>/.exec(svg);
+    if (!r || !t) return null;
+    return { x: +r[1], y: +r[2], w: +r[3], h: +r[4], tx: +t[1], ty: +t[2], size: +t[3], text: t[4],
+      anchor: (svg.match(/<text[^>]*data-el="plan-reason"/) || [""])[0].includes('text-anchor="end"') };
+  };
+  const stampOk = (st) => {
+    if (!st) return false;
+    const tw = reasonW(st.text, st.size);
+    const padL = st.tx - tw - st.x, padR = st.x + st.w - st.tx;
+    const top = st.ty - st.size * 0.80, bot = st.ty + st.size * 0.20;
+    return st.anchor && st.h === 16 && st.w >= tw + 12 - 0.01 && st.w <= tw + 13.01 &&
+      padL >= 5.9 && padR >= 5.9 && padR <= 6.1 &&
+      top >= st.y + 0.5 && bot <= st.y + st.h - 0.5 && st.tx <= st.x + st.w && st.tx - tw >= st.x;
+  };
+
+  /* ① 높이 부족 — 아반떼 CN7 + 오이스터4 세우기 (높이 15cm 부족) */
+  const avante = car("avante"), oys = st("oyster4");
+  const fitH = STF.evaluateFit(avante, oys, { pose: "upright" });
+  check("v3.28 아반떼+오이스터4 세우기 = 높이 부족", fitH.status === "no" && fitH.missAxis === "h" && fitH.deficit === 15,
+    fitH.status + " " + fitH.missAxis + " " + fitH.deficit);
+  const planH = STF.renderPlanSVG(avante, oys, fitH, {});
+  const stH = stampOf(planH);
+  check("v3.28 높이 부족 탑뷰에 사유 스탬프(배경 rect + 문구)가 있다", !!stH && stH.text === "높이 15cm 부족",
+    stH ? stH.text : "none");
+  check("v3.28 사유 스탬프 배경 폭 = 글자 폭 추정 + 좌우 12px (기존 6.4px/자 보다 넓다)", (() => {
+    if (!stH) return false;
+    const tw = reasonW(stH.text, 10.2);
+    return stH.w >= tw + 12 - 0.01 && stH.w > stH.text.length * 6.4 + 6 && stH.w - tw >= 12;
+  })(), stH && JSON.stringify({ w: stH.w, tw: reasonW(stH.text, 10.2), old: stH.text.length * 6.4 + 6 }));
+  check("v3.28 사유 스탬프 배경 높이 16·세로 여유(글자 상·하단이 배경 안)", !!stH && stampOk(stH),
+    stH && JSON.stringify(stH));
+  check("v3.28 사유 스탬프 배경 위·아래 여백(rect y = floor y + 3 · 글자 기준선 = rect y + 11.5)", (() => {
+    const fl = /<rect x="[-\d.]+" y="([-\d.]+)"[^>]*data-el="floor"/.exec(planH);
+    if (!fl || !stH) return false;
+    return Math.abs(stH.y - (+fl[1] + 3)) < 0.02 && Math.abs(stH.ty - (stH.y + 11.5)) < 0.02;
+  })(), stH && JSON.stringify({ y: stH.y, ty: stH.ty }));
+
+  /* ② 깊이 부족(레이 + 폭스5 → 깊이 8cm 부족) 도 같은 스탬프 규칙 */
+  const planD = STF.renderPlanSVG(car("ray"), st("bugaboo-fox5"), STF.evaluateFit(car("ray"), st("bugaboo-fox5"), {}), {});
+  const stD = stampOf(planD);
+  check("v3.28 깊이 부족 탑뷰 스탬프 문구·배경", !!stD && stD.text === "깊이 8cm 부족" && stampOk(stD),
+    stD && JSON.stringify(stD));
+
+  /* ③ 85차종×52유모차 적재 불가 전 조합 — 스탬프가 정확히 1쌍이고 배경이 글자를 감싼다 */
+  let noCount = 0, noPairBad = 0, noWidthBad = 0, noBoxOut = 0, noTextBad = 0, noCompact = 0;
+  const axisSeen = {};
+  DATA.cars.forEach((c3) => {
+    if (!STF.hasDims(c3)) return;
+    const t3 = { w: c3.w, d: c3.d, h: c3.h, openingW: c3.openingW, openingH: c3.openingH, segment: c3.segment };
+    DATA.strollers.forEach((s3) => {
+      const f3 = STF.evaluateFit(t3, s3, {});
+      if (f3.status !== "no") return;
+      noCount++;
+      const p3 = STF.renderPlanSVG(t3, s3, f3, {});
+      const nBg = (p3.match(/data-el="plan-reason-bg"/g) || []).length;
+      const nTx = (p3.match(/data-el="plan-reason"/g) || []).length;
+      if (nBg !== 1 || nTx !== 1) { noPairBad++; return; }
+      const st3 = stampOf(p3);
+      if (!stampOk(st3)) noWidthBad++;
+      const vb3 = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(p3);
+      if (!st3 || !vb3 || st3.x < 0 || st3.x + st3.w > parseFloat(vb3[1]) || st3.y < 0) noBoxOut++;
+      if (!st3 || !/^(폭|깊이|높이) [\d.]+cm 부족$/.test(st3.text)) noTextBad++;
+      if (st3) axisSeen[st3.text.slice(0, st3.text.indexOf(" "))] = (axisSeen[st3.text.slice(0, st3.text.indexOf(" "))] || 0) + 1;
+      const pc3 = STF.renderPlanSVG(t3, s3, f3, { compact: true });
+      if (pc3.includes("plan-reason")) noCompact++;
+    });
+  });
+  check("v3.28 적재 불가 조합 전수(252개)에 스탬프가 정확히 1쌍", noCount > 200 && noPairBad === 0, noCount + "개 / 실패 " + noPairBad);
+  check("v3.28 전 조합 스탬프 배경 폭·높이·여백이 글자를 감싼다", noWidthBad === 0, noWidthBad + "개 실패");
+  check("v3.28 전 조합 스탬프가 도면 캔버스 밖으로 나가지 않는다", noBoxOut === 0, noBoxOut + "개 실패");
+  check("v3.28 전 조합 스탬프 문구 형식(폭/깊이/높이 + cm 부족)", noTextBad === 0 && axisSeen["높이"] > 0 && axisSeen["깊이"] > 0 && axisSeen["폭"] > 0,
+    JSON.stringify(axisSeen));
+  check("v3.28 콤팩트 도면에는 사유 스탬프 없음", noCompact === 0, noCompact + "개");
+}
+
 /* ---------- 9. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");
 const rows = [];

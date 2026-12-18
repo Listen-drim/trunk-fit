@@ -29,6 +29,7 @@
   <!-- v3.26 — 위에서 보기 유모차 컷은 '자세'가 정한다: 세우기=3열 flat(위에서 본 상단) · 눕히기=1열 front(눕힌 앞면) · 중간=2열 side(옆면).
        회전은 컷 원본의 긴 축과 배치 박스의 긴 축이 어긋날 때만 붙는다(app.js PLAN_CUT_BY_STANCE · data-rot90). -->
   <!-- v3.27 — 뒤에서 보기 눕히기(flat) 컷: 긴 옆면이 가로로 놓이면(w>d) side 컷을 90° 눕혀(rot90), 세로로 밀어 넣으면(w<=d) flat 컷 (app.js rearCutout). -->
+  <!-- v3.28 — 탑뷰 적재 불가 사유 스탬프(plan-reason-bg/plan-reason): 글자 폭 추정(estSvgTextW) + 좌우 12px로 흰 배경을 잡아 문구 잘림 수정, 높이 16. 뒤에서 보기 캐리어 캡션도 글자 폭 기준. -->
 
   <!-- Google tag (gtag.js) — GA4. 미니앱(pickle://)·file:// 에서는 외부 스크립트가 막히므로 http(s)에서만 붙입니다. -->
   <script>

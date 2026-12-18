@@ -1055,6 +1055,18 @@
     return prefix + "-" + diagSeq;
   }
   function f(n) { return Math.round(n * 100) / 100; }
+  /* SVG 라벨 폭 추정(v3.28) — 한글(비ASCII) 1.02em · 공백 0.35em · 영숫자·기호 0.62em(bold 기준 여유값).
+     흰 배경 칩이 글자보다 짧아 문구가 잘리지 않도록 배경 폭 산출에 쓴다. */
+  function estSvgTextW(str, size) {
+    var w = 0;
+    for (var i = 0; i < str.length; i++) {
+      var code = str.charCodeAt(i);
+      if (code > 127) w += size * 1.02;
+      else if (str.charAt(i) === " ") w += size * 0.35;
+      else w += size * 0.62;
+    }
+    return w;
+  }
   function escAttr(s) {
     return String(s).replace(/[&<>"]/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
@@ -1566,10 +1578,14 @@
       // 안 들어갈 때 사유 (모서리 스탬프)
       if (fit.status === "no") {
         var rsn = AXIS_KO[fit.missAxis] + " " + fmtNum(fit.deficit) + "cm 부족";
-        var rw = rsn.length * 6.4 + 6;
-        out.push('<rect x="' + f(bx + fw - rw - 2) + '" y="' + f(by + 3) + '" width="' + f(rw) + '" height="13" rx="3" fill="#FFFFFF" stroke="' + tone.stroke + '" stroke-width="0.8"/>');
-        out.push('<text x="' + f(bx + fw - 5) + '" y="' + f(by + 12) + '" text-anchor="end" font-size="10.2" fill="' +
-          tone.stroke + '" font-weight="700">' + rsn + '</text>');
+        var rsnSize = 10.2, rsnPadX = 6;
+        /* v3.28 — 한글 폭을 글자 수 × 6.4px 로 잡던 탓에 흰 배경이 짧아 문구가 잘렸다.
+           실제 글자 폭 추정 + 좌우 여백 12px 로 배경을 잡고, 높이도 16으로 키워 위아래 여유를 둔다. */
+        var rw = Math.ceil(estSvgTextW(rsn, rsnSize) + rsnPadX * 2);
+        var rRight = bx + fw - 2;
+        out.push('<rect x="' + f(rRight - rw) + '" y="' + f(by + 3) + '" width="' + f(rw) + '" height="16" rx="3" fill="#FFFFFF" stroke="' + tone.stroke + '" stroke-width="0.8" data-el="plan-reason-bg"/>');
+        out.push('<text x="' + f(rRight - rsnPadX) + '" y="' + f(by + 14.5) + '" text-anchor="end" font-size="' + rsnSize + '" fill="' +
+          tone.stroke + '" font-weight="700" data-el="plan-reason">' + rsn + '</text>');
       }
     }
 
@@ -2597,9 +2613,11 @@
         if (!compact && cW * s > 18) {
           var nmSize = Math.min(7.6, Math.max(6, cH * s * 0.28));
           var specSize = Math.max(5.4, nmSize * 0.82);
-          var nmW = cargoName.length * nmSize * 0.92 + 7;
-          var spW = String(carrier.spec || "").length * specSize * 0.56 + 7;
-          var capW = Math.min(Math.max(nmW, spW), cW * s - 2);
+          /* v3.28 — 배경을 캐리어 박스 폭(cW*s-2)으로 자르면 좁게 선 캐리어(20인치 기내 등)에서
+             이름·치수 글자가 흰 캡션 밖으로 넘쳤다. 실제 글자 폭(estSvgTextW) 기준으로 배경을 잡는다. */
+          var nmW = estSvgTextW(cargoName, nmSize) + 8;
+          var spW = estSvgTextW(String(carrier.spec || ""), specSize) + 8;
+          var capW = Math.max(nmW, spW);
           var capH = nmSize + specSize + 4.4;
           var capX = X(cx0 + cW / 2) - capW / 2;
           var capY = fy(0) - capH - 1.6;

@@ -2046,6 +2046,43 @@ setTimeout(() => {
         type25("");
       }
 
+      /* ---------- v3.28 — 탑뷰 적재 불가 사유 스탬프 배경 잘림 수정 ---------- */
+      {
+        const dm28 = new JSDOM(html, { url: "https://example.com/?car=avante&q=" + encodeURIComponent("오이스터4"), runScripts: "dangerously", pretendToBeVisual: true });
+        const w28 = dm28.window, d28 = w28.document;
+        const put28 = (src) => { const el = d28.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d28.body.appendChild(el); };
+        put28("data.js"); put28("app.js");
+        d28.dispatchEvent(new w28.Event("DOMContentLoaded", { bubbles: true }));
+        const heroAuto = d28.querySelector('.stroller--hero[data-id="oyster4"]');
+        check("v3.28 기준: 아반떼 CN7+오이스터4 자동 자세는 적재 가능(히어로 카드)", !!heroAuto &&
+          !heroAuto.classList.contains("stroller--no"), heroAuto && heroAuto.className);
+        const poseUp28 = heroAuto && heroAuto.querySelector('[data-pose="upright"]');
+        if (poseUp28) poseUp28.dispatchEvent(new w28.MouseEvent("click", { bubbles: true }));
+        const hero28 = d28.querySelector('.stroller--hero[data-id="oyster4"]');
+        check("v3.28 아반떼 CN7+오이스터4 세우기 → 히어로 카드가 적재 불가로 남는다", !!hero28 && hero28.classList.contains("stroller--no"),
+          hero28 && hero28.className);
+        const top28 = hero28 && hero28.querySelector('.diag-slide[data-slide="top"]');
+        const bg28 = top28 && top28.querySelector('[data-el="plan-reason-bg"]');
+        const tx28 = top28 && top28.querySelector('[data-el="plan-reason"]');
+        check("v3.28 탑뷰 사유 스탬프 배경+문구가 화면에 있다", !!bg28 && !!tx28 && tx28.textContent === "높이 15cm 부족",
+          tx28 && tx28.textContent);
+        const tw28 = (s, size) => { let w = 0; for (let i = 0; i < s.length; i++) { const cc = s.charCodeAt(i); w += cc > 127 ? size * 1.02 : (s.charAt(i) === " " ? size * 0.35 : size * 0.62); } return w; };
+        const n28 = (el, k) => el ? parseFloat(el.getAttribute(k)) : NaN;
+        const wBg28 = n28(bg28, "width"), hBg28 = n28(bg28, "height"), xBg28 = n28(bg28, "x"), yBg28 = n28(bg28, "y");
+        const tW28 = tw28(tx28 ? tx28.textContent : "", 10.2), txX28 = n28(tx28, "x"), txY28 = n28(tx28, "y");
+        check("v3.28 스탬프 배경 높이 16", hBg28 === 16, hBg28);
+        check("v3.28 스탬프 배경 폭 ≥ 글자 폭 추정 + 12px (기존 6.4px/자 보다 넓다)", !!bg28 && wBg28 >= tW28 + 12 - 0.01 &&
+          wBg28 > tx28.textContent.length * 6.4 + 6, [wBg28, tW28.toFixed(1), tx28.textContent.length * 6.4 + 6].join(" / "));
+        check("v3.28 문구가 배경 안에 들어간다(text-anchor=end·좌우 6px·세로 중앙)", !!bg28 && !!tx28 &&
+          tx28.getAttribute("text-anchor") === "end" && txX28 <= xBg28 + wBg28 - 6 + 0.01 && txX28 - tW28 >= xBg28 + 6 - 0.01 &&
+          txY28 > yBg28 && txY28 < yBg28 + hBg28, [xBg28, wBg28, txX28, txY28, yBg28, hBg28].join(" / "));
+        const dbg28 = top28 && top28.querySelector('[data-el="plan-stroller-dims-bg"]');
+        const dt28 = top28 && top28.querySelector('[data-el="plan-stroller-dims"]');
+        check("v3.28 탑뷰 치수 칩(plan-stroller-dims-bg)도 글자를 감싼다", !!dbg28 && !!dt28 &&
+          n28(dbg28, "width") >= tw28(dt28.textContent, 9.4) + 6, [dbg28 && n28(dbg28, "width"), dt28 && tw28(dt28.textContent, 9.4).toFixed(1)].join(" / "));
+        w28.close();
+      }
+
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
         failures.forEach((f) => console.log("  - " + f));
