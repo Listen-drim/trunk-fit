@@ -5,7 +5,9 @@
 # 사용: bash tools/sync-mini-app.sh && mini-app update 9cbac994-… --file mini-apps/trunk-fit/index.html --seen <marker>
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DST="$ROOT/../mini-apps/trunk-fit"
+# 미니앱의 source_path 는 워크스페이스 기준 "mini-apps/trunk-fit" — 프로젝트 바로 옆(projects/mini-apps)이 아니다.
+# (v3.25 스크립트는 projects/mini-apps 에 복사해 mini-app update 가 'unchanged'로 끝나던 버그)
+DST="$(cd "$ROOT/../.." && pwd)/mini-apps/trunk-fit"
 mkdir -p "$DST/assets"
 cp "$ROOT/index.html" "$ROOT/app.js" "$ROOT/data.js" "$ROOT/styles.css" "$DST/"
 rm -f "$DST"/assets/*.webp
