@@ -602,7 +602,8 @@ v3.22에서 실사 컷아웃을 넣은 직후 사용자가 스크린샷을 짚�
 - **③ 검증**: `node test.js` **2,229개**(+5) · `node test-dom.js` **548개** 전부 통과
   - `test.js`: 뒤에서 보기 눕히기 w>d(90×60 → `side`+`rot90`)·w<d(60×90 → `flat`) 두 경우 · 카니발+오이스터4 눕히기 70×37 → `side`+`rot90` / 눕히기+90° 회전 57×37 → `flat`+회전 없음 · 85차종×52유모차×자세×회전 전 조합에서 눕히기 컷 선택(`w>d→side`·`w<=d→flat`)과 회전(`side`이고 `w>h×1.08`일 때만 rot90) 전수 검사(불일치 0)
   - `test-dom.js`: 실화면 카드에서 오이스터4 눕히기 → `side`·`rot90`·`rotate(90 …)`, 눕히기+90° 회전 → `flat`·회전 없음
-- **④ 라이브 캡처(390×844)**: `browser/v327-live-02-rear-flat.png`(카니발+오이스터4 뒤에서 보기 눕히기 70×37) · `browser/v327-live-03-rear-flat-rot90.png`(눕히기+90° 회전 57×37) 포함 4상태 + `browser/v327-live-report.json`. 재현 `tools/shot-v327.js`.
+- **④ 라이브 캡처(390×844)**: 카니발+오이스터4 `뒤에서 보기` 4상태 — `browser/v327-live-01-rear-upright.png`(세우기 57×70 · front), **`browser/v327-live-02-rear-flat.png`(눕히기 70×37 · side rot90)**, **`browser/v327-live-03-rear-flat-rot90.png`(눕히기+90° 회전 57×37 · flat)**, `browser/v327-live-04-rear-upright-rot90.png`(세우기+90° 회전 37×70 · side) + `browser/v327-live-report.json`. 로컬 캡처는 같은 이름의 `browser/v327-0*.png`·`browser/v327-report.json`, 라이브와 픽셀 md5 동일. 재현 `tools/shot-v327.js`.
+   (`browser/v327-01b-panel-*.png`는 도면 패널을 화면 위쪽에 정렬한 것 — `-0*-`과 같은 화면입니다.)
 
 ---
 
