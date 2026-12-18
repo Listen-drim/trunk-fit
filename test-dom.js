@@ -1636,6 +1636,46 @@ setTimeout(() => {
         check("위에서 보기: 배치 박스·버퍼·치수 칩 그대로", !!doc.querySelector('.diag-slide[data-slide="top"] [data-box="plan-stroller"]') &&
           !!doc.querySelector('.diag-slide[data-slide="top"] [data-el="real-buffer"]') &&
           !!doc.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-dims"]'));
+
+        /* ---------- v3.23 탑뷰 세우기 flat 컷 + 캐리어 옆(side) 나란히 (별도 화면) ---------- */
+        {
+          const dm3 = new JSDOM(html, { url: "https://example.com/?car=carnival-ka4&cargo=carry20&pose=upright", runScripts: "dangerously", pretendToBeVisual: true });
+          const w3 = dm3.window, d3 = w3.document;
+          const put3 = (src) => { const el = d3.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d3.body.appendChild(el); };
+          put3("data.js"); put3("app.js");
+          d3.dispatchEvent(new w3.Event("DOMContentLoaded", { bubbles: true }));
+          const s3 = d3.getElementById("stroller-search");
+          s3.value = "오이스터";
+          s3.dispatchEvent(new w3.Event("input", { bubbles: true }));
+          const hero3 = d3.querySelector('.stroller[data-id="oyster4"]');
+          const top3 = hero3 && hero3.querySelector('.diag-slide[data-slide="top"]');
+          check("v3.23 카니발+오이스터4 세우기: 카드가 오이스터4", !!hero3 && hero3.dataset.id === "oyster4",
+            hero3 && hero3.dataset.id);
+          const g3 = top3 && top3.querySelector('[data-el="plan-stroller"]');
+          const img3 = top3 && top3.querySelector('[data-el="plan-stroller-photo"]');
+          check("v3.23 탑뷰 세우기: 화면도 위에서 본 flat 컷", !!g3 && !!img3 &&
+            g3.getAttribute("data-stance") === "upright" && g3.getAttribute("data-cutout") === "flat" &&
+            /-flat\.webp$/.test(img3.getAttribute("href") || ""),
+            g3 && [g3.getAttribute("data-stance"), g3.getAttribute("data-cutout"), img3.getAttribute("href")].join("/"));
+          const cr3 = top3 && top3.querySelector('[data-el="carrier"]');
+          const box3 = top3 && top3.querySelector('[data-box="plan-stroller"]');
+          check("v3.23 카니발+오이스터4+20인치: 탑뷰에 캐리어가 그려진다", !!cr3 && !!box3);
+          if (cr3 && box3) {
+            const r3 = (r) => ({ x: +r.getAttribute("x"), y: +r.getAttribute("y"), w: +r.getAttribute("width"), h: +r.getAttribute("height") });
+            const c3 = r3(cr3), b3 = r3(box3);
+            check("v3.23 캐리어가 유모차 오른쪽에 붙어 있다", c3.x >= b3.x + b3.w - 0.5 && c3.x - (b3.x + b3.w) < 30,
+              [c3.x, b3.x + b3.w].join(" vs "));
+            check("v3.23 캐리어 y 가 유모차와 같은 입구 라인", Math.abs((c3.y + c3.h) - (b3.y + b3.h)) < 1.2,
+              [(c3.y + c3.h).toFixed(1), (b3.y + b3.h).toFixed(1)].join(" vs "));
+            check("v3.23 캐리어가 트렁크 바닥 안에 있다", c3.y >= 0 && c3.x + c3.w <= b3.x + b3.w + 400);
+          }
+          const car3 = w3.STF_DATA.cars.find((c4) => c4.id === "carnival-ka4");
+          const oys3 = w3.STF_DATA.strollers.find((s4) => s4.id === "oyster4");
+          const fit3 = w3.STF.evaluateFit(car3, oys3, { pose: "upright" });
+          const ev3 = w3.STF.evaluateCarrier(car3, fit3.perm, "carry20");
+          check("v3.23 판정도 strip=side", ev3.status === "fit" && ev3.strip === "side", ev3.status + "/" + ev3.strip);
+          w3.close();
+        }
         const rearImg = doc.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
         check("뒤에서 보기: 타입별 실사 컷 + 늘리지 않음(meet)", !!rearImg && nine.test(rearImg.getAttribute("href") || "") &&
           rearImg.getAttribute("preserveAspectRatio") === "xMidYMax meet" &&

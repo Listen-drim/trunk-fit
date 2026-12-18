@@ -1063,9 +1063,9 @@ const alRC = REAR_CARRIER.exec(alRear), alPC = PLAN_CARRIER.exec(alPlan);
 check("스포티지+폭스5: 두 뷰 캐리어 X 동일", !!alRC && !!alPC && alRC[3] === alPC[2],
   alRC && alPC ? alRC[3] + " vs " + alPC[2] : "none");
 
-/* 대표 예시 2: 앞 공간 캐리어 — 좁고 긴 트렁크(모델 3 + 요요3) */
-const frT = { w: 80.5, d: 106.5, h: 51.5, openingW: 98, openingH: 39, segment: "세단" };
-const frS = st("stokke-yoyo3");
+/* 대표 예시 2: 앞 공간 캐리어 — 옆 폭이 좁아 옆에 안 들어가는 트렁크(아반떼 + 사이벡스 프리암) */
+const frT = { w: 105, d: 100, h: 55, segment: "준중형 세단" };   // 옆 빈 폭 20cm < 캐리어 좁은 변 23cm
+const frS = st("cybex-priam");
 const frFit = STF.evaluateFit(frT, frS);
 const frCar = STF.evaluateCarrier(frT, frFit.perm);
 const frRear = STF.renderRearSVG(frT, frS, frFit, { carrier: frCar.status === "fit" ? frCar : null });
@@ -2336,13 +2336,14 @@ console.log("\n== v3.18~3.20 자세·회전 · 탑뷰 AI 에셋 ==");
   check("탑뷰 눕힘: 눕힌 모습(flat) 컷아웃", planFlatTop.includes('data-el="plan-stroller-photo"') &&
     /data-el="plan-stroller" data-stance="flat"[^>]*data-cutout="flat"/.test(planFlatTop),
     (planFlatTop.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
-  check("탑뷰 세움: 세운 정면/측면(front·side) 컷아웃", /data-el="plan-stroller" data-stance="upright"[^>]*data-cutout="(front|side)"/.test(planUp) &&
-    planUp.includes('data-el="plan-stroller-photo"') && !planUp.includes('data-cutout="flat"'),
+  check("탑뷰 세움(v3.23): 자세는 세우기지만 컷은 위에서 본 flat", /data-el="plan-stroller" data-stance="upright"[^>]*data-cutout="flat"/.test(planUp) &&
+    planUp.includes('data-el="plan-stroller-photo"') && !/data-cutout="(front|side)"/.test(planUp),
     (planUp.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
-  check("탑뷰 눕힘/세움 그림이 서로 다르다", (() => {
+  check("탑뷰 눕힘/세움 모두 flat 컷(같은 그림) — 위에서 보기 시점 통일", (() => {
     const src = (svg) => (/<image href="([^"]+)"[^>]*data-el="plan-stroller-photo"/.exec(svg) || [])[1];
-    return !!src(planFlatTop) && !!src(planUp) && src(planFlatTop) !== src(planUp);
-  })());
+    const flatSame = STF.renderPlanSVG(pT, pS, STF.evaluateFit(pT, pS, { pose: "flat" }), { pose: "flat" });
+    return !!src(planUp) && src(flatSame) === src(planUp) && /-flat\.webp$/.test(src(planUp));
+  })(), (planUp.match(/<image href="[^"]+" x="[^"]+"[^>]*plan-stroller-photo/) || [])[0]);
   const planRot = STF.renderPlanSVG(rotCarn, oyster, oUpRot, {});
   check("탑뷰 90° 회전: 그룹이 중심 기준 90° 돈다", /data-el="plan-stroller"[^>]*data-rotated="1"[^>]*transform="rotate\(90 [\d.]+ [\d.]+\)"/.test(planRot),
     (planRot.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
@@ -2496,8 +2497,23 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
   const pFlat = planOf(fox, { pose: "flat" }), pUp = planOf(fox, { pose: "upright" }), pRot = planOf(fox, { pose: "upright", rotated: true });
   check("위에서 보기: 실사 컷아웃 <image> 를 그린다", pFlat.includes('data-el="plan-stroller-photo"') &&
     /href="assets\/stroller-deluxe-flat\.webp"/.test(pFlat));
-  check("위에서 보기: 세우기는 정면/측면 컷", /data-cutout="(front|side)"/.test(pUp) &&
-    /href="assets\/stroller-deluxe-(front|side)\.webp"/.test(pUp));
+  check("위에서 보기(v3.23): 세우기도 위에서 본 flat 컷", /data-cutout="flat"/.test(pUp) &&
+    /href="assets\/stroller-deluxe-flat\.webp"/.test(pUp) && !/data-cutout="(front|side)"/.test(pUp));
+  check("위에서 보기: 자세 데이터는 실제 자세 그대로(upright) 남는다", /data-el="plan-stroller" data-stance="upright"[^>]*data-cutout="flat"/.test(pUp),
+    (pUp.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("뒤에서 보기는 자세별 입면 컷 그대로(세우기=front/side)", (() => {
+    const rearUp = STF.renderRearSVG(planT, fox, STF.evaluateFit(planT, fox, { pose: "upright" }), {});
+    return /data-cutout="(front|side)"/.test(rearUp) && !/data-cutout="flat"/.test(rearUp);
+  })());
+  check("위에서 보기: flat 컷이 박스 안에 비율 그대로 들어간다(찌그러짐 없음)", (() => {
+    const img = /<image href="[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="plan-stroller-photo"/.exec(pUp);
+    const ratio = /data-cutout-ratio="([\d.]+)"/.exec(pUp);
+    if (!img || !ratio) return false;
+    const bw = parseFloat(img[3]), bh = parseFloat(img[4]), r = parseFloat(ratio[1]);
+    const drawnW = Math.min(bw, bh * r), drawnH = drawnW / r;      // xMidYMid meet 이 실제로 그리는 크기
+    const fill = Math.max(drawnW / bw, drawnH / bh);                // 박스 대비 채움(둘 중 큰 변)
+    return Math.abs(drawnW / drawnH - r) < 0.01 && drawnW <= bw + 0.01 && drawnH <= bh + 0.01 && fill > 0.9;
+  })(), (pUp.match(/<image[^>]*data-el="plan-stroller-photo"[^>]*>/) || [])[0]);
   check("위에서 보기: 배치 박스·버퍼·치수 칩은 그대로", pUp.includes('data-box="plan-stroller"') &&
     pUp.includes('data-el="real-buffer"') && pUp.includes('data-el="plan-stroller-dims"'));
   check("위에서 보기 90° 회전: 그룹이 중심 기준으로 돌고 컷도 함께 들어 있다",
@@ -2536,6 +2552,117 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
     });
   });
   eq("모든 도면의 유모차 컷 경로가 9종 안에 있다", Array.from(stray).join(","), "");
+}
+
+/* ---------- 8-d. v3.23 — 위에서 보기는 자세와 무관하게 위에서 본 flat 컷 ---------- */
+console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
+{
+  const ka4 = { w: 127, d: 115, h: 108, segment: "MPV", seatMode: { id: "row3-fold", label: "7인승 폴딩" } };
+  const oys = st("oyster4");                                  // 절충형 57×37×70
+  const fitUp4 = STF.evaluateFit(ka4, oys, { pose: "upright" });
+  const fitUp4Rot = STF.evaluateFit(ka4, oys, { pose: "upright", rotated: true });
+  const fitFlat4 = STF.evaluateFit(ka4, oys, { pose: "flat" });
+  const planUp4 = STF.renderPlanSVG(ka4, oys, fitUp4, {});
+  const planUp4Rot = STF.renderPlanSVG(ka4, oys, fitUp4Rot, {});
+  const planFlat4 = STF.renderPlanSVG(ka4, oys, fitFlat4, {});
+  const imgOf = (svg) => /<image href="([^"]+)" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-el="plan-stroller-photo"/.exec(svg);
+
+  check("카니발+오이스터4 세우기: 자세는 upright·컷은 flat", /data-el="plan-stroller" data-stance="upright"[^>]*data-cutout="flat"[^>]*data-stroller-type="mid"/.test(planUp4),
+    (planUp4.match(/<g data-el="plan-stroller"[^>]*>/) || [])[0]);
+  check("카니발+오이스터4 세우기: mid-flat 한 장",
+    /href="assets\/stroller-mid-flat\.webp"/.test(planUp4) && !/stroller-mid-(front|side)\.webp/.test(planUp4));
+  check("탑뷰 세우기와 눕히기는 같은 컷(mid-flat)을 쓴다", (imgOf(planUp4) || [])[1] === (imgOf(planFlat4) || [])[1]);
+  check("탑뷰 세우기: 박스가 57×37 이고 컷이 박스 거의 꽉 채운다", (() => {
+    const b = strollerBoxOf(planUp4, "plan-stroller");
+    const img = imgOf(planUp4);
+    if (!b || !img) return false;
+    const bw = parseFloat(img[4]), bh = parseFloat(img[5]), r = 1.522;   // mid-flat 실비율
+    const drawnW = Math.min(bw, bh * r), drawnH = drawnW / r;
+    return Math.abs(b.w / b.h - 57 / 37) < 0.06 && Math.abs(parseFloat(img[4]) - b.w) < 0.6 &&
+      drawnW / b.w > 0.95 && drawnH / b.h > 0.95;
+  })(), JSON.stringify(strollerBoxOf(planUp4, "plan-stroller")) + " · " + (imgOf(planUp4) || [])[0]);
+  check("탑뷰 세우기 90° 회전: flat 컷이 그룹과 함께 돌고 로컬 박스(57×37)에 꽉 찬다", (() => {
+    const g = /<g data-el="plan-stroller"[^>]*data-rotated="1"[^>]*transform="rotate\(90 ([\d.]+) ([\d.]+)\)"/.exec(planUp4Rot);
+    const img = imgOf(planUp4Rot);
+    if (!g || !img) return false;
+    const cx = parseFloat(img[2]) + parseFloat(img[4]) / 2, cy = parseFloat(img[3]) + parseFloat(img[5]) / 2;
+    const drawnW = Math.min(parseFloat(img[4]), parseFloat(img[5]) * 1.522);
+    return /data-cutout="flat"/.test(planUp4Rot) && Math.abs(cx - parseFloat(g[1])) < 0.05 && Math.abs(cy - parseFloat(g[2])) < 0.05 &&
+      drawnW / parseFloat(img[4]) > 0.95;
+  })(), (planUp4Rot.match(/<image[^>]*>/) || [])[0]);
+  check("탑뷰 세우기 90° 회전: 화면 박스는 37×57(가로↔세로)", (() => {
+    const b = strollerBoxOf(planUp4Rot, "plan-stroller");
+    return b && Math.abs(b.w / b.h - 37 / 57) < 0.06;
+  })(), JSON.stringify(strollerBoxOf(planUp4Rot, "plan-stroller")));
+
+  /* 모든 차종×유모차×자세에서 탑뷰 컷은 flat 하나 - 입면 컷이 섞이지 않는다 */
+  const mixed = [];
+  let planCount = 0;
+  DATA.cars.forEach((c3) => {
+    if (!STF.hasDims(c3)) return;
+    DATA.strollers.forEach((s3) => {
+      ["auto", "flat", "upright"].forEach((pose) => {
+        [false, true].forEach((rot) => {
+          const fit3 = STF.evaluateFit(c3, s3, { pose: pose, rotated: rot });
+          if (!fit3.perm && !fit3.missPerm) return;
+          const svg3 = STF.renderPlanSVG(c3, s3, fit3, {});
+          const m = /<g data-el="plan-stroller"[^>]*data-cutout="([a-z]+)"/.exec(svg3);
+          if (!m) return;
+          planCount++;
+          if (m[1] !== "flat") mixed.push(c3.id + "/" + s3.id + "/" + pose + "/rot" + (rot ? 1 : 0) + ":" + m[1]);
+        });
+      });
+    });
+  });
+  check("85차종×52종×자세×회전 탑뷰 컷은 전부 flat", mixed.length === 0 && planCount > 20000, mixed.slice(0, 5).join(",") + " (검사 " + planCount + ")");
+
+  /* 뒤에서 보기는 그대로 — 세우기=입면(front/side), 눕히기=flat */
+  const rearUp4 = STF.renderRearSVG(ka4, oys, fitUp4, {});
+  check("뒤에서 보기 세우기: 입면 컷 유지", /data-cutout="(front|side)"/.test(rearUp4) && !/data-cutout="flat"/.test(rearUp4),
+    (rearUp4.match(/data-el="stroller-photo" data-cutout="[a-z]+"/) || [])[0]);
+  check("뒤에서 보기 눕히기: flat 컷 유지", /data-cutout="flat"/.test(STF.renderRearSVG(ka4, oys, fitFlat4, {})));
+
+  /* ---------- v3.23 추가 — 캐리어는 유모차 옐(side) 우선 + 입구 쪽 나란히 ---------- */
+  const car20 = STF.cargoById("carry20");
+  const crUp4 = STF.evaluateCarrier(ka4, fitUp4.perm, car20);
+  check("카니발+오이스터4+20인치: strip=side (앞 공간 대신 옐 우선)", crUp4.status === "fit" && crUp4.strip === "side",
+    crUp4.status + "/" + crUp4.strip + " room " + crUp4.roomW + "×" + crUp4.roomD);
+  check("카니발+오이스터4: 자세·회전 모두 side 우선", [fitFlat4, fitUp4, fitUp4Rot].every((f4) =>
+    STF.evaluateCarrier(ka4, f4.perm, car20).strip === "side"));
+  check("옐 공간이 없을 때만 front — 옐 20cm 아반예는 front", STF.evaluateCarrier(frT, frFit.perm, car20).strip === "front",
+    STF.evaluateCarrier(frT, frFit.perm, car20).strip);
+  const placeUp4 = STF.carrierPlace(ka4, fitUp4.perm, crUp4, fitUp4.margin / 2);
+  check("카니발+오이스터4: 캐리어가 유모차 오른쪽에 붙어 있다(겸치지 않음)", !!placeUp4 &&
+    placeUp4.x >= fitUp4.perm.w && placeUp4.x + placeUp4.w <= ka4.w + 0.01, JSON.stringify(placeUp4));
+  check("카니발+오이스터4: 캐리어 y 가 입구 쪽 — 유모차와 같은 바닥 라인", !!placeUp4 &&
+    Math.abs((placeUp4.y + placeUp4.d) - (ka4.d - fitUp4.margin / 2)) < 0.01,
+    JSON.stringify(placeUp4) + " vs 유모차 바닥 " + (ka4.d - fitUp4.margin / 2).toFixed(1));
+  check("카니발+오이스터4: 탑뷰 도면에서도 캐리어가 유모차 오른쪽·입구 쪽", (() => {
+    const planC = STF.renderPlanSVG(ka4, oys, fitUp4, { carrier: crUp4 });
+    const c = /data-el="carrier"[^>]*data-cm-x="([-\d.]+)" data-cm-y="([-\d.]+)"/.exec(planC);
+    const box = /data-box="plan-stroller" data-cm-x="([-\d.]+)"/.exec(planC);
+    if (!c || !box) return false;
+    const cx = parseFloat(c[1]), cy = parseFloat(c[2]), sx = parseFloat(box[1]);
+    return cx >= sx + fitUp4.perm.w - 0.01 && Math.abs((cy + crUp4.footprint.d) - (ka4.d - fitUp4.margin / 2)) < 0.05;
+  })(), (STF.renderPlanSVG(ka4, oys, fitUp4, { carrier: crUp4 }).match(/data-el="carrier"[^>]*data-cm-x="[-\d.]+" data-cm-y="[-\d.]+"/) || [])[0]);
+  check("옐 배치 캐리어는 유모차 박스와 x 구간이 겸치지 않는다(전 차종×유모차)", (() => {
+    const bad = [];
+    DATA.cars.forEach((c4) => {
+      if (!STF.hasDims(c4)) return;
+      DATA.strollers.forEach((s4) => {
+        const f4 = STF.evaluateFit(c4, s4);
+        const perm4 = f4.perm || f4.missPerm;
+        if (!perm4) return;
+        const cr4 = STF.evaluateCarrier(c4, perm4, car20);
+        if (cr4.status !== "fit" || cr4.strip !== "side") return;
+        const p4 = STF.carrierPlace(c4, perm4, cr4, f4.margin / 2);
+        if (!p4) { bad.push(c4.id + "/" + s4.id + ":null"); return; }
+        if (p4.x < perm4.w - 0.01) bad.push(c4.id + "/" + s4.id + ":x" + p4.x + "<" + perm4.w);
+        if (p4.y < -0.01 || p4.y + p4.d > c4.d + 0.01) bad.push(c4.id + "/" + s4.id + ":y" + p4.y);
+      });
+    });
+    return bad.length === 0;
+  })());
 }
 
 /* ---------- 9. 전체 차종 요약 ---------- */

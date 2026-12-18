@@ -428,9 +428,12 @@
 
   /**
    * 유모차를 perm 방향으로 놓았을 때 남는 "직사각형" 공간만으로 캐리어 적재를 보수적으로 판정.
-   *  - 옆 공간: (트렁크 폭 − 유모차 폭) × 트렁크 깊이  ← 유모차 옆 통로 전체
-   *  - 앞 공간: 트렁크 폭 × (트렁크 깊이 − 유모차 깊이) ← 유모차 앞쪽 전체
+   *  - 옆 공간(side): (트렁크 폭 − 유모차 폭) × 트렁크 깊이  ← 유모차 옆 통로 전체
+   *  - 앞 공간(front): 트렁크 폭 × (트렁크 깊이 − 유모차 깊이) ← 유모차 앞쪽 전체
    * 두 사각형 중 하나에 캐리어 바닥면이 (돌려서) 들어가고 높이도 남으면 적재 가능.
+   * v3.23: 옆에 들어가면 **항상 side 를 먼저** 고릅니다 — 깊은 차에서 옆자리가 남는데도
+   *        앞(2열 쪽 구석)으로 보내면 "유모차 옆에 나란히" 보이지 않아 자리가 남는 게 눈에 안 보였기 때문.
+   *        side 에 안 들어갈 때만 front 를 쓰고, 같은 공간 안에서는 낮게 놓는 배치를 선호합니다.
    */
   function evaluateCarrier(trunk, perm, box) {
     if (typeof box === "string") box = cargoById(box);
@@ -456,7 +459,8 @@
     ];
     var heightRoom = round1(trunk.h - perm.h);
     var orients = carrierOrientations(box);
-    var best = null;
+    /* 공간별 최적 배치를 따로 기억해 꼭지(항상 side 우선)를 나중에 고른다 */
+    var bestByStrip = { side: null, front: null };
     var tightest = null;
 
     strips.forEach(function (strip) {
@@ -477,11 +481,12 @@
               roomD: round1(strip.d - pair[1])
             };
             // 높이가 낮게 눕는 배치 → 여유가 큰 배치 순으로 선호
-            if (!best ||
-                cand.h < best.h - 1e-9 ||
-                (Math.abs(cand.h - best.h) < 1e-9 &&
-                 Math.min(cand.roomW, cand.roomD) > Math.min(best.roomW, best.roomD))) {
-              best = cand;
+            var cur = bestByStrip[strip.key];
+            if (!cur ||
+                cand.h < cur.h - 1e-9 ||
+                (Math.abs(cand.h - cur.h) < 1e-9 &&
+                 Math.min(cand.roomW, cand.roomD) > Math.min(cur.roomW, cur.roomD))) {
+              bestByStrip[strip.key] = cand;
             }
           } else if (!tightest || short < tightest.short - 1e-9) {
             tightest = {
@@ -496,6 +501,9 @@
         });
       });
     });
+
+    /* 유모차 옆(side)이 되면 무조건 그쪽 — 안 될 때만 앞(front) 공간을 쓴다 */
+    var best = bestByStrip.side || bestByStrip.front;
 
     var base = Object.assign({
       heightRoom: heightRoom,
@@ -550,6 +558,8 @@
    *    캐리어는 유모차 오른쪽 빈 폭 쪽에 놓는다.
    *    (두 뷰가 같은 함수를 쓰기 때문에 좌우가 어긋나지 않는다)
    *  - inset 을 주면 유모차 실측 박스와 겹치지 않는 빈 공간 가운데에 놓는다.
+   *  v3.23 side: 유모차 오른쪽에 **바로 붙여** 나란히(남는 폭이 넘으면 inset 만큼만 띄움) 두고,
+   *              깊이(y)는 트렁크 입구 쪽으로 내려 유모차와 같은 바닥 라인에 맞춥니다.
    */
   function carrierPlace(trunk, perm, carrier, inset) {
     if (!carrier || carrier.status !== "fit" || !perm) return null;
@@ -557,10 +567,14 @@
     var fp = carrier.footprint;
     var freeW = trunk.w - perm.w;                 // 유모차 오른쪽 빈 폭
     if (carrier.strip === "side") {
-      var roomW = freeW - i;
-      var x = i + perm.w + (roomW - fp.w) / 2;
-      x = Math.max(i + perm.w, Math.min(x, trunk.w - fp.w));
-      return { x: x, y: (trunk.d - fp.d) / 2, w: fp.w, d: fp.d };
+      var roomW = Math.max(0, freeW - i);         // 유모차 오른쪽에서 쓸 수 있는 폭
+      /* 왼쪽(유모차 쪽)에 붙이고, 남는 폭이 inset 보다 넓으면 inset 만큼만 띄운다 */
+      var gap = Math.min(i, Math.max(0, roomW - fp.w) / 2);
+      var x = perm.w + i + gap;
+      x = Math.max(0, Math.min(x, trunk.w - fp.w));
+      /* 입구 쪽 바닥 라인 — 유모차 박스 아래면과 같은 높이(트렁크 깊이 − inset) */
+      var y = Math.max(0, Math.min(trunk.d - i - fp.d, trunk.d - fp.d));
+      return { x: x, y: y, w: fp.w, d: fp.d };
     }
     /* 앞(2열 등받이 쪽) 공간 — 탑뷰에서는 유모차 위쪽 띠, 가로로는 오른쪽 빈 폭에 둔다 */
     var sd = trunk.d - perm.d;
@@ -990,10 +1004,11 @@
   }
 
   /**
-   * 위에서 본 유모차 — 타입별 실사 컷아웃(v3.22).
-   *  · 눕히기(flat)  → 가로로 넓은 '눕힌 모습' 컷
-   *  · 세우기(upright)·중간(mid) → 세운 정면 / 측면 중 바닥 비율(가로:세로)에 가까운 컷
-   *  · 90° 회전이면 박스 중심 기준 rotate(90) 안에서 같은 규칙으로 그린다(로컬 박스 lw×lh).
+   * 위에서 본 유모차 — 타입별 실사 컷아웃(v3.23).
+   *  · 위에서 보기는 자세와 무관하게 **위에서 내려다본 컷(flat)** 만 쓴다(v3.23).
+   *    세우기일 때도 입면(front/side) 사진을 바닥에 엎어 놓으면 '서 있는 유모차를 위에서 본' 시점과 어긋나기 때문.
+   *    → opts.cutStance="flat" (renderPlanSVG 가 항상 넘긴다). data-stance 는 실제 자세를 그대로 남긴다.
+   *  · 90° 회전이면 박스 중심 기준 rotate(90) 안에서 같은 컷을 그린다(로컬 박스 lw×lh).
    * opts.vector 면 예전 SVG 벡터(planStrollerTopVector)로 되돌린다 — 백업 경로.
    */
   function planStrollerTop(cx, cy, cw, ch, compact, opts) {
@@ -1001,8 +1016,9 @@
     if (opts.item && !opts.vector) {
       var rotated0 = !!opts.rotated;
       var stance0 = opts.stance === "upright" ? "upright" : (opts.stance === "mid" ? "mid" : "flat");
+      var cutStance0 = opts.cutStance === "flat" ? "flat" : stance0;
       var lw0 = rotated0 ? ch : cw, lh0 = rotated0 ? cw : ch;
-      var cut0 = strollerCutout(opts.item, lw0, lh0, stance0);
+      var cut0 = strollerCutout(opts.item, lw0, lh0, cutStance0);
       var b = [];
       b.push('<g data-el="plan-stroller" data-stance="' + stance0 + '" data-rotated="' + (rotated0 ? "1" : "0") +
         '" data-cutout="' + cut0.key + '" data-stroller-type="' + cut0.type + '" data-cutout-ratio="' + f(cut0.ratio) + '"' +
@@ -1378,11 +1394,13 @@
     /* 유모차 */
     out.push('<rect x="' + f(boxX) + '" y="' + f(boxY) + '" width="' + f(pw) + '" height="' + f(pd) +
       '" rx="3" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.2" data-box="plan-stroller" data-cm-x="' + f(round1((boxX - ux) / s)) + '" />');
-    /* 실사 컷아웃 — 유모차 타입 × 자세(눕힘/세움) × 90° 회전을 그대로 반영 */
+    /* 실사 컷아웃 — 유모차 타입 × 90° 회전을 그대로 반영.
+       v3.23: 위에서 보기는 자세와 무관하게 '위에서 내려다본 컷(flat)' — 세우기여도 입면 사진을 눕혀 그리지 않는다. */
     if (pw > 10 && pd > 10) {
       out.push(planStrollerTop(boxX + pw / 2, boxY + pd / 2, pw, pd, compact, {
         item: item,
         stance: stanceOf(item, perm),
+        cutStance: "flat",
         rotated: !!fit.rotated
       }));
     }
