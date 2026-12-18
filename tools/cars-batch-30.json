@@ -1,0 +1,420 @@
+{
+  "batch": "2026-12-18 30차종 추가 (85 → 115종)",
+  "rules": [
+    "단위 cm / L. null 은 출처에서 확인되지 않음(추정값 미기입).",
+    "SUV·해치백·왜건의 h 는 적재 커버 아래 높이를 쓰지 않는다(v3.29). 천장 실측이 있으면 그 값, 없으면 RiDC·ADAC·NAF·제조사가 잰 개구부 높이를 보수적 상한으로 쓴다.",
+    "세단은 km77 'Altura'(적재 커버/선반 높이)를 h 로 쓴 기존 관례를 따른다.",
+    "3열·다인승은 seatModes 를 두고, 첫 번째(기본)는 3열 폴딩·최상위 w·d·h 와 같게 둔다. 실측 출처가 있는 상태만 넣는다."
+  ],
+  "cars": [
+    {
+      "id": "ioniq6",
+      "brand": "현대",
+      "name": "아이오닉 6",
+      "segment": "중형 세단 (EV)",
+      "w": 97, "d": 110, "h": 45,
+      "openingW": null, "openingH": null,
+      "volumeL": 401,
+      "quality": "measured",
+      "note": "마이라이드 줄자 실측. 바닥 안쪽 가장 좁은 폭 97·중간 104·외측 최대 121cm, 깊이 110cm(2열 폴딩 173cm), 외측 높이 45cm(2열 등받이 뒤 내측 36cm), 바닥 단차 8cm. km77 자체 실측은 깊이 107·폭 104.5·적재 커버 아래 46cm·VDA 401L. 개구부 실측은 확인되지 않음.",
+      "source": { "label": "마이라이드 실측 · 아이오닉 6", "url": "https://myride.tistory.com/1721" },
+      "extraSources": [
+        { "label": "km77 자체 실측 · IONIQ 6 (2023)", "url": "https://www.km77.com/coches/hyundai/ioniq-6/2023/estandar/mediciones-propias" }
+      ]
+    },
+    {
+      "id": "ioniq9",
+      "brand": "현대",
+      "name": "아이오닉 9",
+      "segment": "대형 SUV (EV)",
+      "w": 105, "d": 123, "h": 77.5,
+      "openingW": 106, "openingH": 74,
+      "volumeL": 908,
+      "quality": "measured",
+      "note": "3열 폴딩 실측. km77 자체 실측: 깊이 55~123·휠하우스 사이 105cm, VDA 908L. 라스카도르 레이저 실측(2025): 높이 77.5cm, 2열 접은 길이 236cm. 네이버 실측(3열 폴딩 시 2열 레일 위치에 따라 120.6~136.2cm, 3열 세움 56.5cm). 개구부 106×74cm(NAF). 현대 카탈로그 5인승 620L(SAE)·최대 2,462L.",
+      "seatModes": [
+        { "id": "row3-fold", "label": "3열 폴딩", "w": 105, "d": 123, "h": 77.5,
+          "note": "3열 전동 폴딩(2열 등받이까지 123cm — km77 최대값). 2열 레일을 앞으로 당기면 136.2cm까지(라스카도르·파워 블로그)." },
+        { "id": "row3-up", "label": "3열 세움", "w": 105, "d": 56.5, "h": 77.5,
+          "note": "3열에 사람이 타는 상태. km77 최소 55cm, 라스카도르 56.5cm — 보수적으로 56.5cm를 썼습니다." },
+        { "id": "row2-fold", "label": "2열 폴딩", "w": 105, "d": 236, "h": 77.5,
+          "note": "2열까지 접은 풀플랫 상태. 1열 등받이까지 236cm(라스카도르) — 차박 기준." }
+      ],
+      "source": { "label": "km77 자체 실측 · 라스카도르", "url": "https://www.km77.com/coches/hyundai/ioniq-9/2025/estandar/mediciones-propias" }
+    },
+    {
+      "id": "casper-electric",
+      "brand": "현대",
+      "name": "캐스퍼 일렉트릭",
+      "segment": "경차 SUV",
+      "w": 88, "d": 61.5, "h": 92,
+      "openingW": null, "openingH": null,
+      "volumeL": 280,
+      "quality": "mixed",
+      "note": "카스트로티 줄자 실측(2열 슬라이딩·풀폴딩 컴포트 옵션): 휠하우스 부분 최소 폭 88cm·가로 최대 110cm, 실내 천장까지 높이 92cm, 2열까지 접은 세로 110cm·1열 시트백까지 166cm. 적재 깊이 61.5cm는 현대 제원(가로 96.3×세로 61.5×높이 61.8cm, 280L — 커버 아래 기준)의 기본 2열 위치 값. 2열 슬라이딩 범위 17cm.",
+      "source": { "label": "카스트로티 실측 · 현대 제원", "url": "https://carlist.tistory.com/entry/%EC%BA%90%EC%8A%A4%ED%8D%BC-EV-%ED%8A%B8%EB%A0%81%ED%81%AC-%EC%8B%A4%EC%B8%A1-%EB%B0%8F-%EB%A0%88%EC%9D%B4%EC%99%80-%ED%8A%B8%EB%A0%81%ED%81%AC-%EC%82%AC%EC%9D%B4%EC%A6%88-%EB%B9%84%EA%B5%90-%EC%B0%A8%EB%B0%95-%EA%B0%80%EB%8A%A5%ED%95%A0%EA%B9%8C" }
+    },
+    {
+      "id": "staria",
+      "brand": "현대",
+      "name": "스타리아",
+      "segment": "MPV",
+      "w": 122.4, "d": 136, "h": 128.1,
+      "openingW": null, "openingH": null,
+      "volumeL": null,
+      "quality": "mixed",
+      "note": "스타리아 라운지 7인승 실측. 라스카도르 레이저: 가로 최대 137.2·최저 122.4cm, 높이 128.8cm, 2열 접은 길이 245.5cm. 파워 블로그(boxriot1) 줄자: 3열 세움 20.1(최대 밀면 50.7) / 3열 폴딩·2열 최대 밀면 136.0(2열 최대 당김 101.7) / 높이 128.1cm / 1열까지 228.1~243.7cm. 9인승 투어러 실측은 바닥 레일 폭 118.6·상단 139.0·내장 끝 높이 131.5(중앙 127.0)cm.",
+      "seatModes": [
+        { "id": "row3-fold", "label": "3열 폴딩", "w": 122.4, "d": 136, "h": 128.1,
+          "note": "3열 폴딩, 2열 시트를 뒤로 최대한 민 상태 136.0cm(2열 최대 당김 101.7cm)." },
+        { "id": "row3-up", "label": "3열 세움", "w": 122.4, "d": 20.1, "h": 128.1,
+          "note": "3열에 사람이 타는 상태. 20.1cm(3열을 최대한 뒤로 민 상태), 앞으로 당기면 최대 50.7cm." }
+      ],
+      "source": { "label": "라스카도르 실측 · 파워 블로그(boxriot1)", "url": "https://m.blog.naver.com/boxriot1/223907724374" }
+    },
+    {
+      "id": "grandeur-hg",
+      "brand": "현대",
+      "name": "그랜저 (HG)",
+      "segment": "준대형 세단",
+      "w": null, "d": null, "h": null,
+      "openingW": null, "openingH": null,
+      "volumeL": 487,
+      "quality": "partial",
+      "note": "가솔린 제원 트렁크 487L(2열 폴딩 불가 — 고정식), 하이브리드 410L(VDA). 가로·깊이·높이 줄자 실측이 공개 자료에서 확인되지 않아 직접 입력이 필요합니다(추정값 미기입).",
+      "source": { "label": "라마의 자동차 이야기(그랜저 HG 장기 시승기) · 엔카 미디어", "url": "https://m.blog.naver.com/0823ans/222000370452" }
+    },
+    {
+      "id": "k3-bd",
+      "brand": "기아",
+      "name": "K3 (BD)",
+      "segment": "준중형 세단",
+      "w": null, "d": 99.5, "h": null,
+      "openingW": null, "openingH": null,
+      "volumeL": 502,
+      "quality": "partial",
+      "note": "더그린 줄자 실측: 가로 최대 114.3cm·가로(세로 깊이) 99.5cm. 휠하우스 사이 최소 폭과 트렁크 높이 실측이 확인되지 않아 직접 입력이 필요합니다(추정값 미기입). 4도어 2열 폴딩 없음, VDA 502L.",
+      "source": { "label": "더그린 실측(네이버 블로그)", "url": "https://m.blog.naver.com/odaecheon/221228164155" }
+    },
+    {
+      "id": "k5-dl3",
+      "brand": "기아",
+      "name": "K5 (3세대, DL3)",
+      "segment": "중형 세단",
+      "w": 102.2, "d": 110.1, "h": 55.1,
+      "openingW": null, "openingH": null,
+      "volumeL": 510,
+      "quality": "measured",
+      "note": "라스카도르 레이저 실측(2024 K5): 가로 최대 143.9·최저 102.2cm, 깊이 110.1cm, 높이 55.1cm, 2열 접은 길이 203.2cm. VDA 510L.",
+      "source": { "label": "라스카도르 실측", "url": "https://rartez.co.kr/1849" }
+    },
+    {
+      "id": "ev3",
+      "brand": "기아",
+      "name": "EV3",
+      "segment": "소형 SUV (EV)",
+      "w": 105, "d": 78, "h": 82.4,
+      "openingW": 110, "openingH": 66,
+      "volumeL": 460,
+      "quality": "mixed",
+      "note": "라스카도르 레이저 실측(2024): 가로 최대 114.8·최저 105.0cm, 깊이 78.0cm, 높이 82.4cm(바닥~입구 천장), 2열 접은 169.2cm. NAF: 바닥 79·폭 105·개구부 110×66cm·단차 77·VDA 460L — 개구부 높이 66cm(카스트로티도 66)를 openingH로 두고, 천장 기준 실효 높이는 개구부 상한이 걸립니다. 카스트로티: 휠하우스 104·외 124·2열 폴딩 142·1열 180cm.",
+      "source": { "label": "라스카도르 실측 · NAF(WillThisFitMyCar 정리)", "url": "https://rartez.co.kr/1849" }
+    },
+    {
+      "id": "ev5",
+      "brand": "기아",
+      "name": "EV5",
+      "segment": "준중형 SUV (EV)",
+      "w": 101, "d": 88, "h": 80,
+      "openingW": 98, "openingH": 75,
+      "volumeL": 566,
+      "quality": "mixed",
+      "note": "카피엔스 실측: 깊이 90cm, 가로 최단 102·최장 118cm, 바닥→천장 80cm(보드 내리면 89cm), 개구부 102×76cm, 2열 접으면 158/179/251cm. km77 자체 실측: 깊이 88·폭 101cm, 적재 커버 아래 47cm, VDA 566L. NAF 개구부 98×75cm, 라스카도르 높이 75.4·2열 접은 184.7cm.",
+      "source": { "label": "카피엔스 실측 · km77", "url": "https://m.blog.naver.com/carpience/224025493562" }
+    },
+    {
+      "id": "carnival-yp",
+      "brand": "기아",
+      "name": "카니발 (YP)",
+      "segment": "MPV",
+      "w": null, "d": null, "h": null,
+      "openingW": null, "openingH": null,
+      "volumeL": null,
+      "quality": "partial",
+      "note": "3세대(올 뉴 카니발, 2014~2020). 7인승 3열은 바닥으로 수납되는 싱킹 시트(3열 폴딩 1,307L), 9인승은 4열 팝업 싱킹(4열 싱킹 시 546L) — 기아 제원. 교차 검증(2026-12-18): 중국 2015 嘉华(7인승 YP 동일 차체) 실측 — 3열 세움 가로 120·깊이 54·높이 131cm, 3열 수납+2열 폴딩 최대 깊이 190cm(车主之家)~196cm(新车评), 문턱 높이 70cm. 다만 앱 기본 구성(3열 폴딩+2열 세움)의 깊이 실측이 없고 3변 출처가 1곳이라 치수는 아직 미반영(partial).",
+      "source": { "label": "기아 제원 · 다나와 자동차", "url": "https://auto.danawa.com/auto/?Lineup=40105&Model=3152&Tab=spec&Work=model" }
+    },
+    {
+      "id": "mohave",
+      "brand": "기아",
+      "name": "모하비 (더 마스터)",
+      "segment": "대형 SUV",
+      "w": 120, "d": 115, "h": 90,
+      "openingW": null, "openingH": null,
+      "volumeL": null,
+      "quality": "mixed",
+      "note": "오너 줄자 실측(3열 폴딩·2열 등받이 수직): 깊이 115 × 폭 120 × 높이 90cm(대략 측정). 제원: 3열 세움 351L / 3열 폴딩 1,220L / 2열까지 1,297L. 3열 세움 상태의 실측 깊이는 공개 자료가 없어 모드를 넣지 않았습니다.",
+      "source": { "label": "오너 줄자 실측(네이버 블로그) · 기아 제원", "url": "https://m.blog.naver.com/chjh19802002/80211981326" }
+    },
+    {
+      "id": "qm3",
+      "brand": "르노코리아",
+      "name": "QM3",
+      "segment": "소형 SUV",
+      "w": 99, "d": 65, "h": 61.2,
+      "openingW": null, "openingH": 61.2,
+      "volumeL": 377,
+      "quality": "mixed",
+      "note": "르노 캡처 1세대(2013) = QM3. km77 자체 실측: 깊이 65·폭 99cm, 적재 커버 아래 59cm, 적재 턱 73cm, VDA 377L. CarWiki: 휠하우스 사이 97.6cm, 개구부 높이 61.2cm, 적재 커버 아래 59.5cm, 2열 슬라이딩 시 적재 길이 72.4~88.4cm, 2열 폴딩 157.1cm. 천장 높이 실측이 없어 개구부 높이 61.2cm를 보수적 상한으로 썼습니다.",
+      "source": { "label": "km77 자체 실측 · CarWiki", "url": "https://www.km77.com/coches/renault/captur/2013/estandar/mediciones-propias" }
+    },
+    {
+      "id": "grand-koleos",
+      "brand": "르노코리아",
+      "name": "그랑 콜레오스",
+      "segment": "중형 SUV",
+      "w": 100.5, "d": 103.2, "h": 74.4,
+      "openingW": null, "openingH": null,
+      "volumeL": 633,
+      "quality": "measured",
+      "note": "라스카도르 레이저 실측: 가로 최대 132.4·최저 100.5cm, 깊이 103.2cm, 높이 74.4cm, 2열 접은 길이 205.6cm. 르노코리아 제원 VDA 633L(가솔린), 하이브리드 기본 487L.",
+      "source": { "label": "라스카도르 실측", "url": "https://rartez.co.kr/1849" }
+    },
+    {
+      "id": "torres",
+      "brand": "KGM",
+      "name": "토레스",
+      "segment": "준중형 SUV",
+      "w": 106.5, "d": 96.2, "h": 80.3,
+      "openingW": null, "openingH": null,
+      "volumeL": 703,
+      "quality": "measured",
+      "note": "라스카도르 레이저 실측: 가로 최대 137.4·최저 106.5cm, 깊이 96.2cm, 높이 80.3cm, 2열 접은 길이 194.1cm. KGM 제원 703L(보드 제거 시 839L), 2열 폴딩 1,662L.",
+      "source": { "label": "라스카도르 실측", "url": "https://rartez.co.kr/1849" }
+    },
+    {
+      "id": "actyon",
+      "brand": "KGM",
+      "name": "액티언",
+      "segment": "중형 SUV",
+      "w": null, "d": null, "h": null,
+      "openingW": null, "openingH": null,
+      "volumeL": 668,
+      "quality": "partial",
+      "note": "KGM 제원 668L(가솔린, VDA)·652L(하이브리드), 2열 폴딩 1,568L(가솔린)·1,424~1,440L(하이브리드). 공개된 가로·깊이·높이 줄자 실측이 확인되지 않아 직접 입력이 필요합니다(추정값 미기입). 차체 4,740×1,910×1,680mm, 휠베이스 2,680mm(토레스와 같은 플랫폼).",
+      "source": { "label": "KGM 제원 · auto-data", "url": "https://www.auto-data.net/en/kgm-actyon-1.5-gdi-163hp-53892" }
+    },
+    {
+      "id": "malibu",
+      "brand": "쉐보레",
+      "name": "올 뉴 말리부",
+      "segment": "중형 세단",
+      "w": 97, "d": 112, "h": 52,
+      "openingW": null, "openingH": null,
+      "volumeL": 447,
+      "quality": "measured",
+      "note": "2016~2024 9세대(중국명 迈锐宝XL과 같은 차체). 중국 실측 2계열 교차: 新车评 장기 시험(깊이 약 115·최대 가로 143·최대 높이 52cm), 太平洋汽车·中品网·车市网(깊이 112~115·가로 최소 97·최대 141~143·높이 45~54cm). 가로는 휠하우스 사이 최소 97, 깊이는 보수적으로 112, 높이는 커버 아래 45가 아닌 최대(천장) 기준 52cm. 쉐보레 제원 447L(VDA), 2열 6:4 폴딩. 개구부 실측 없음.",
+      "source": { "label": "新车评 장기 시험 실측 · 太平洋汽车·中品网 실측", "url": "https://m.xincheping.com/changce/98520-uc.html" },
+      "extraSources": [
+        { "label": "太平洋汽车 迈锐宝XL 后备箱 (970×1120×450 · 최대 2000)", "url": "https://www.pcauto.com.cn/wd/topic/51271.html" },
+        { "label": "中品网 2021款 迈锐宝XL 后备箱 실측 (970–1410×1120–2000×450)", "url": "https://www.peelcn.com/article/274924.html" }
+      ]
+    },
+    {
+      "id": "traverse",
+      "brand": "쉐보레",
+      "name": "트래버스",
+      "segment": "대형 SUV",
+      "w": 134, "d": 130, "h": 82,
+      "openingW": 122, "openingH": 81,
+      "volumeL": 651,
+      "quality": "measured",
+      "note": "2018~2023 2세대 실측. 마이라이드(오토뷰 인용): 높이 82cm, 깊이 3열 세움 60 / 3열 폴딩 130 / 풀플랫 203cm, 가로 134cm, 하단 트레이 깊이 15cm. Car and Driver: 개구부 122×81cm, 3열 세움 651L.",
+      "seatModes": [
+        { "id": "row3-fold", "label": "3열 폴딩", "w": 134, "d": 130, "h": 82,
+          "note": "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 130cm." },
+        { "id": "row3-up", "label": "3열 세움", "w": 134, "d": 60, "h": 82,
+          "note": "3열에 사람이 타는 상태. 깊이가 60cm로 줄어듭니다." },
+        { "id": "row2-fold", "label": "2열 폴딩", "w": 134, "d": 203, "h": 82,
+          "note": "2열 시트까지 접은 풀플랫 상태. 203cm." }
+      ],
+      "source": { "label": "마이라이드 실측 · Car and Driver", "url": "https://myride.tistory.com/697" }
+    },
+    {
+      "id": "benz-glc-x254",
+      "brand": "벤츠",
+      "name": "GLC (X254)",
+      "segment": "중형 SUV",
+      "w": 110, "d": 96, "h": 66,
+      "openingW": 109.3, "openingH": 66,
+      "volumeL": 620,
+      "quality": "mixed",
+      "note": "2023년식. km77 자체 실측: 깊이 96·폭 110cm, 적재 커버 아래 41cm, 적재 턱 77cm, VDA 470~620L. 개구부 109.3×66cm(ADAC · WillThisFitMyCar 정리) — 천장 높이 실측이 확인되지 않아 개구부 높이를 보수적 상한으로 썼습니다.",
+      "source": { "label": "km77 자체 실측 · ADAC", "url": "https://www.km77.com/coches/mercedes/clase-glc/2023/estandar/mediciones-propias" }
+    },
+    {
+      "id": "benz-glb-x247",
+      "brand": "벤츠",
+      "name": "GLB (X247)",
+      "segment": "중형 SUV",
+      "w": 103, "d": 90, "h": 89,
+      "openingW": null, "openingH": 75.6,
+      "volumeL": 570,
+      "quality": "mixed",
+      "note": "2020년식. km77 자체 실측: 깊이 76~90·폭 103~115cm, 적재 커버 아래 42cm, 적재 턱 73cm, VDA 495~570L. Ausfahrt.tv(2020 GLB 250) 줄자 실측: 최소 폭 105cm, 천장 높이 76~89cm, 2열 등받이까지 80~108cm(2열 슬라이딩), 2열 폴딩 159cm, 1열 앞까지 204cm. 제조사 자료: 트렁크 길이 930mm, 개구부 높이 756mm, 2열 폴딩 1,736L. 7인승 옵션(3열 세움 상태 실측 없음).",
+      "seatModes": [
+        { "id": "row3-fold", "label": "3열 폴딩", "w": 103, "d": 90, "h": 89,
+          "note": "7인승은 3열을 접은 상태 — 5인승과 같은 적재 공간(2열 등받이까지 90cm, km77)." },
+        { "id": "row2-fold", "label": "2열 폴딩", "w": 103, "d": 159, "h": 89,
+          "note": "2열 시트까지 접은 상태. 159cm(Ausfahrt.tv)." }
+      ],
+      "source": { "label": "km77 자체 실측 · Ausfahrt.tv", "url": "https://www.km77.com/coches/mercedes/glb/2020/estandar/mediciones-propias" }
+    },
+    {
+      "id": "benz-eqb-x243",
+      "brand": "벤츠",
+      "name": "EQB (X243)",
+      "segment": "중형 SUV (EV)",
+      "w": 103, "d": 90, "h": 75,
+      "openingW": 105.8, "openingH": 76,
+      "volumeL": 495,
+      "quality": "mixed",
+      "note": "2022년식. km77 자체 실측: 깊이 76~90·폭 103~115cm, 적재 커버 아래 42cm, 적재 턱 73cm, VDA 465~495L. Ausfahrt.tv 7인승 줄자 실측: 최소 폭 104cm, 천장 높이 75cm, 3열 세움 22cm(상단)/32cm(하단), 2열 폴딩 159cm, 1열 앞까지 202cm. RiDC: 개구부 높이 76cm, 3열 폴딩 상태 바닥 길이 96cm, 2열 폴딩 183cm, 최소 폭 105cm, 개구부 하단 폭 105.8cm. WillThisFitMyCar(NAF): 개구부 105×74cm.",
+      "seatModes": [
+        { "id": "row3-fold", "label": "3열 폴딩", "w": 103, "d": 90, "h": 75,
+          "note": "7인승 3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 90cm(km77 최대)." },
+        { "id": "row3-up", "label": "3열 세움", "w": 103, "d": 22, "h": 75,
+          "note": "3열에 사람이 타는 상태. 깊이가 22cm(하단 기준 32cm)로 줄어듭니다." },
+        { "id": "row2-fold", "label": "2열 폴딩", "w": 103, "d": 159, "h": 75,
+          "note": "2열 시트까지 접은 상태. 159cm(Ausfahrt.tv)." }
+      ],
+      "source": { "label": "km77 자체 실측 · Ausfahrt.tv · RiDC", "url": "https://www.km77.com/coches/mercedes/eqb/2022/estandar/mediciones-propias" }
+    },
+    {
+      "id": "bmw-5-g60",
+      "brand": "BMW",
+      "name": "5시리즈 (G60)",
+      "segment": "준대형 세단",
+      "w": 80, "d": 114, "h": 50,
+      "openingW": null, "openingH": null,
+      "volumeL": 520,
+      "quality": "measured",
+      "note": "2024년식. km77 자체 실측: 깊이 114·폭 80cm, 적재 커버 아래 50cm, 적재 턱 70cm, VDA 466~520L. 라스카도르 530i xDrive: 가로 최대 140.8·최저 80.6cm, 깊이 113.0cm, 높이 55.5cm.",
+      "source": { "label": "km77 자체 실측 · 라스카도르", "url": "https://www.km77.com/coches/bmw/serie-5/2024/berlina/mediciones-propias" }
+    },
+    {
+      "id": "audi-a4-b9",
+      "brand": "아우디",
+      "name": "A4 (B9)",
+      "segment": "중형 세단",
+      "w": 100, "d": 108, "h": 50,
+      "openingW": null, "openingH": null,
+      "volumeL": 480,
+      "quality": "measured",
+      "note": "2016년식 4도어 세단. km77 자체 실측: 깊이 108·폭 100cm, 적재 커버 아래 50cm, 적재 턱 68cm, VDA 480L.",
+      "source": { "label": "km77 자체 실측", "url": "https://www.km77.com/coches/audi/a4/2016/4-puertas/mediciones-propias" }
+    },
+    {
+      "id": "audi-q4-etron",
+      "brand": "아우디",
+      "name": "Q4 e-tron",
+      "segment": "준중형 SUV (EV)",
+      "w": 101, "d": 94, "h": 59.5,
+      "openingW": 92.5, "openingH": 59.5,
+      "volumeL": 520,
+      "quality": "mixed",
+      "note": "2021년식. km77 자체 실측: 깊이 94·폭 101cm, 적재 커버 아래 56cm, 적재 턱 78cm, VDA 520L. ADAC Autotest 개구부 92.5×59.5cm(WillThisFitMyCar 정리) — 천장 높이 실측이 확인되지 않아 개구부 높이를 보수적 상한으로 썼습니다. 2열 폴딩 172cm.",
+      "source": { "label": "km77 자체 실측 · ADAC", "url": "https://www.km77.com/coches/audi/q4/2021/estandar/mediciones-propias" }
+    },
+    {
+      "id": "polestar-2",
+      "brand": "폴스타",
+      "name": "폴스타 2",
+      "segment": "중형 세단 (EV)",
+      "w": 99.9, "d": 101.2, "h": 64.6,
+      "openingW": null, "openingH": null,
+      "volumeL": 405,
+      "quality": "mixed",
+      "note": "라스카도르 레이저 실측(2024): 가로 최대 125.1·최저 99.9cm, 깊이 101.2cm, 높이 64.6cm(바닥~입구 천장), 2열 접은 196.0cm. km77 자체 실측(2020): 깊이 99·폭 98cm, 적재 커버 아래 44cm, 적재 턱 76cm, VDA 405~407L.",
+      "source": { "label": "라스카도르 실측 · km77", "url": "https://www.km77.com/coches/polestar/2/2020/estandar/mediciones-propias" }
+    },
+    {
+      "id": "polestar-4",
+      "brand": "폴스타",
+      "name": "폴스타 4",
+      "segment": "중형 SUV (EV)",
+      "w": 116, "d": 99, "h": 70,
+      "openingW": null, "openingH": 49,
+      "volumeL": 526,
+      "quality": "measured",
+      "note": "폴스타 공식 제원: 휠하우스 사이 폭 116cm, 깊이 99cm(2열 폴딩 190), 천장까지 높이 70cm, 개구부 높이 49cm, 526L(2열 폴딩 1,536L). km77 자체 실측: 깊이 94·폭 116cm, 적재 커버 아래 35cm, 적재 턱 77cm, VDA 526L. 뒷유리 없는 SUV 쿠페.",
+      "source": { "label": "폴스타 공식 · km77", "url": "https://www.polestar.com/de-ch/polestar-4-models/polestar-4-coupe/specifications/" }
+    },
+    {
+      "id": "vw-id4",
+      "brand": "폭스바겐",
+      "name": "ID.4",
+      "segment": "준중형 SUV (EV)",
+      "w": 100, "d": 91, "h": 82,
+      "openingW": 100, "openingH": 82,
+      "volumeL": 543,
+      "quality": "mixed",
+      "note": "km77 자체 실측(2021): 깊이 91·폭 100cm, 적재 턱 80cm, VDA 543L. NAF(WillThisFitMyCar 정리): 개구부 100×82cm — 천장 높이 실측이 없어 개구부 높이를 보수적 상한으로 썼습니다. kofferraum.org 높이 80cm, 바닥 96.5cm.",
+      "source": { "label": "km77 자체 실측 · NAF", "url": "https://www.km77.com/coches/volkswagen/id4/2021/estandar/mediciones-propias" }
+    },
+    {
+      "id": "vw-tiguan-allspace",
+      "brand": "폭스바겐",
+      "name": "티구안 올스페이스",
+      "segment": "중형 SUV",
+      "w": 101, "d": 105, "h": 75.9,
+      "openingW": null, "openingH": 75.9,
+      "volumeL": 685,
+      "quality": "mixed",
+      "note": "2018년식. km77 자체 실측: 깊이 102~105·폭 101~139cm, 적재 커버 아래 43cm, 적재 턱 73cm, VDA 685L(3열 폴딩)·230L(3열 세움). RiDC 실측: 2열 등받이 107cm, 2열 폴딩 182cm, 개구부 높이 75.9cm, 바닥 최소 폭 100.8cm, 개구부 하단 폭 114.3cm. 제조사 2열 폴딩 최대 1,775L.",
+      "seatModes": [
+        { "id": "row3-fold", "label": "3열 폴딩", "w": 101, "d": 105, "h": 75.9,
+          "note": "3열 시트를 접은 상태 — 유모차를 싣는 기본 구성. 2열 등받이까지 105cm(km77 최대)." },
+        { "id": "row2-fold", "label": "2열 폴딩", "w": 101, "d": 182, "h": 75.9,
+          "note": "2열 시트까지 접은 상태. 182cm(RiDC)." }
+      ],
+      "source": { "label": "km77 자체 실측 · RiDC", "url": "https://www.km77.com/coches/volkswagen/tiguan/2018/allspace/mediciones-propias" }
+    },
+    {
+      "id": "toyota-rav4",
+      "brand": "토요타",
+      "name": "RAV4",
+      "segment": "준중형 SUV",
+      "w": 100, "d": 101, "h": 86.5,
+      "openingW": 104, "openingH": 86.5,
+      "volumeL": 580,
+      "quality": "measured",
+      "note": "2019년식(5세대). RiDC 실측: 개구부 104×86.5cm, 바닥 길이 101cm(2열 폴딩 180.5), 바닥 최소 폭 100cm. km77 자체 실측: 깊이 97~101·폭 100cm, 적재 커버 아래 43cm, 적재 턱 71cm, VDA 520~580L. 천장 높이 실측이 없어 개구부 높이를 보수적 상한으로 썼습니다.",
+      "source": { "label": "RiDC 실측 · km77", "url": "https://www.km77.com/coches/toyota/rav4/2019/estandar/mediciones-propias" }
+    },
+    {
+      "id": "lexus-ux",
+      "brand": "렉서스",
+      "name": "UX",
+      "segment": "소형 SUV",
+      "w": 95, "d": 72, "h": 55,
+      "openingW": null, "openingH": null,
+      "volumeL": 320,
+      "quality": "mixed",
+      "note": "2023년식. km77 자체 실측: 깊이 72·폭 95cm, 적재 커버 아래 31cm, 적재 턱 80cm, VDA 283~367L. 높이 55cm는 유럽 치수 집계(UX 250h) 값 — UX 300e 줄자 실측(Ausfahrt.tv)은 68cm(커버 아래 42cm). 하이브리드 250h는 배터리로 바닥이 높아 320L(4x2)·283L(4x4), 300e 367L.",
+      "source": { "label": "km77 자체 실측 · kofferraum.org · Ausfahrt.tv", "url": "https://www.km77.com/coches/lexus/ux/2023/estandar/mediciones-propias" }
+    },
+    {
+      "id": "peugeot-3008",
+      "brand": "푸조",
+      "name": "3008",
+      "segment": "준중형 SUV",
+      "w": 96, "d": 88, "h": 57.4,
+      "openingW": null, "openingH": null,
+      "volumeL": 520,
+      "quality": "mixed",
+      "note": "3세대(2024~) SUV 쿠페. km77 자체 실측: 깊이 88·폭 96cm, 적재 커버 아래 46cm, 적재 턱 78cm, VDA 520L. 라스카도르 레이저(2026): 가로 최대 116.3·최저 103.1cm, 깊이 86.8cm, 높이 57.4cm(바닥~입구 천장), 2열 접은 175.9cm. E-3008 듀얼모터는 470L.",
+      "source": { "label": "km77 자체 실측 · 라스카도르", "url": "https://www.km77.com/coches/peugeot/3008/2024/estandar/mediciones-propias" }
+    }
+  ]
+}

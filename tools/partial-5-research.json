@@ -1,0 +1,233 @@
+{
+  "task": "트렁크핏 partial 5종(그랜저 HG · K3 BD · 카니발 YP · 액티언 · 올 뉴 말리부) 국내·북미(중국·러시아 포함) 교차 검증 조사",
+  "date": "2026-12-18",
+  "rules": [
+    "최소 2개 이상 독립 출처 또는 명확한 줄자 실측·공식 도면으로 검증된 3변(w, d, h)만 확정 반영한다. 단일 불확실 블로그·추정치·단순 L 환산 금지.",
+    "검증이 안 된 변이나 차종은 솔직히 null / partial을 유지한다.",
+    "h는 반드시 실제 천장/개구부 기준. 커버 아래 41~48cm 값은 h로 쓰지 않는다."
+  ],
+  "summary": {
+    "researched": 5,
+    "applied": ["malibu"],
+    "keptPartial": ["grandeur-hg", "k3-bd", "carnival-yp", "actyon"],
+    "appliedDims": {
+      "malibu": { "w": 97, "d": 112, "h": 52, "quality": "measured" }
+    },
+    "candidateNotApplied": {
+      "carnival-yp": {
+        "w": 120, "d": 54, "h": 131,
+        "state": "7인승 3열 세움(3열 사용, 满员)",
+        "maxDepth": 190,
+        "reason": "앱 기본 모드(3열 폴딩+2열 세움)의 깊이 실측이 없고 3변을 잰 출처가 1곳뿐이라 부분 유지"
+      }
+    }
+  },
+  "cars": [
+    {
+      "id": "malibu",
+      "name": "쉐보레 올 뉴 말리부 (2016~2024, 9세대 V400)",
+      "aliases": ["Chevrolet Malibu 9th gen (2016~2024, US)", "迈锐宝XL (China, same global E2XX body)"],
+      "verdict": "applied",
+      "applied": true,
+      "dimsBefore": { "w": null, "d": null, "h": null, "quality": "partial" },
+      "dimsAfter": { "w": 97, "d": 112, "h": 52, "quality": "measured" },
+      "evidence": [
+        {
+          "label": "新车评 (xincheping) 장기 시험 11 「论一辆能装的B级车」 — 줄자 실측",
+          "url": "https://m.xincheping.com/changce/98520-uc.html",
+          "values": { "depth": "115cm 左右", "maxWidth": 143, "maxHeight": 52 },
+          "quote": "115cm左右的进深 … 我们实测的后备箱空间数据如下 … 最宽和最高处的尺寸可以达到143cm和52cm，尽管轮拱和音响的喇叭侵占了一部分空间",
+          "state": "2열 세움, 적재 커버 없음 기준 최대 높이(천장 쪽)"
+        },
+        {
+          "label": "太平洋汽车 (pcauto) Q&A / 车市网 30547 / 中品网 274924 — 실측 세트",
+          "url": "https://www.pcauto.com.cn/wd/topic/51271.html",
+          "values": { "minWidth": 97, "maxWidth": "141~143", "depth": "112~115", "heightUnderCover": "45~45.4" },
+          "quote": "雪佛兰迈锐宝xl后备箱容积505L，高45cm，宽97cm，深112cm，最大深度200cm (pcauto) / 宽度:970-1410mm、高:450mm、纵深:1120-2000mm (中品网 2020-12-25) / 进深为1150mm，宽度为1430mm，高度为540mm (车市网 2019款 2021-03-21)",
+          "state": "45cm(450mm)는 적재 커버/선반 아래 값이라 h로 쓰지 않음. 최대 높이는 52(新车评)~54(车市网)cm."
+        },
+        {
+          "label": "한국지엠 공식 블로그 · 쉐보레 제원 (부피)",
+          "url": "https://blog.gm-korea.co.kr/5396",
+          "values": { "volumeL": 447, "seats": "2열 6:4 폴딩" },
+          "quote": "트렁크 447L(VDA) — 기존 data.js volumeL과 동일"
+        },
+        {
+          "label": "Car and Driver US 2017 Malibu specs (북미 동일 차종 부피 교차)",
+          "url": "https://www.caranddriver.com/chevrolet/malibu/specs/2017",
+          "values": { "cargoCuFt": 15.8 },
+          "quote": "15.8 cu ft = 447L — 북미 9세대 말리부와 같은 차체. 북미·국내 공개 자료에는 실측 3변 없음(중국명 迈锐宝XL 실측이 유일)."
+        }
+      ],
+      "whyAccepted": [
+        "중국 迈锐宝XL은 9세대 글로벌 말리부(E2XX)와 같은 차체(4,923×1,854×1,470 / 축거 2,829 vs 국내 4,925×1,855×1,470 / 2,830).",
+        "실측 2계열이 교차: 新车评 장기 시험(깊이 ~115·최대 가로 143·최대 높이 52)과 太平洋汽车·中品网·车市网 측정 세트(가로 최소 97·최대 141~143, 깊이 112~115, 높이 45~54).",
+        "w=97(휠하우스 사이 최소, 보수적), d=112(112~115 중 보수적), h=52(커버 아래 45는 배제, 최대=천장 기준 52~54 중 보수적).",
+        "개구부(입구) 폭·높이 실측은 어느 출처에도 없어 openingW·openingH는 null 유지."
+      ],
+      "rejected": [
+        "ItemFits 'Chevrolet Malibu (2016–2023) Trunk' 행(≈100×109×38, 개구부 94×51) — provenance가 'Standard size'(일반 차급 표준값)로 실제 실측 아님 → 제외.",
+        "WeatherTech 트렁크 라이너 크기(133×89×8cm) — 매트 외형이라 적재함 치수 아님 → 제외."
+      ]
+    },
+    {
+      "id": "carnival-yp",
+      "name": "기아 카니발 3세대 (YP, 2014~2020)",
+      "aliases": ["Kia Sedona (YP, 2015~2021, US)", "起亚 全新嘉华 2015 (China import, 7-seater, same Hwasung-built YP)"],
+      "verdict": "kept_partial_candidate",
+      "applied": false,
+      "dimsBefore": { "w": null, "d": null, "h": null, "quality": "partial" },
+      "dimsAfter": { "w": null, "d": null, "h": null, "quality": "partial" },
+      "candidate": {
+        "source": "车主之家 2015-11-02 嘉华 VS 奥德赛 对比测试 (실측 표)",
+        "url": "https://news.16888.com/a/2015/1102/2186857_3.html",
+        "values": {
+          "width": 120,
+          "wellDepth": 33,
+          "height": 131,
+          "depth3rdRowUp": 54,
+          "maxDepth": 190,
+          "sillHeightFromGround": 70
+        },
+        "state": "2015 중국 수입 7인승(2+2+3, 3열 바닥 수납 싱킹) 기준. 3열 세움(满员) = 가로 120·깊이 54·높이 131cm. 3열 수납 + 2열 앞으로 폴딩(최대) = 깊이 190cm."
+      },
+      "evidence": [
+        {
+          "label": "车主之家 嘉华 VS 奥德赛 对比测试 (2015-11-02, 실측 표)",
+          "url": "https://news.16888.com/a/2015/1102/2186857_3.html",
+          "values": { "width": 120, "height": 131, "depth": 54, "maxDepth": 190, "wellDepth": 33, "openingSill": 70 },
+          "quote": "实测后备厢空间对比（cm）… 嘉华 后备厢宽度 120 / 后备厢下沉高度 33 / 后备厢高度 131 / 后备厢深度 54 / 最大后备厢深度 190 / 后备厢开口离地高度 70",
+          "note": "搜狐汽车 2015-11-03 재게재(https://www.sohu.com/a/39366754_115828)는 같은 车主之家 기사(같은 필자 蔡运峰)라 독립 출처로 세지 않음."
+        },
+        {
+          "label": "新车评 进口起亚全新嘉华首试 (2015-08-17) — 최대 적재 깊이 교차",
+          "url": "https://www.xincheping.com/pingce/90077.html",
+          "values": { "maxDepth": 196 },
+          "quote": "196cm的装载深度，是基于座椅仍留在车内而来",
+          "note": "车主之家 190cm(2열 앞으로 폴딩)와 같은 상태의 수치가 196cm — 190~196 범위로 교차."
+        },
+        {
+          "label": "新车评 「同是7座车，谁的尾厢最能装？」 (2016-05-09) — 유모차 적재 통과 교차",
+          "url": "https://m.xincheping.com/cehua/97229.html",
+          "values": { "stroller": "115×40×48cm (folded double stroller)" },
+          "quote": "最后剩下的就只有起亚嘉华、日产贵士和双龙路帝 … 最大的挑战是40cm的纵深和48cm的高度",
+          "note": "속표 수치는 이미지에만 있어 텍스트로는 확인 불가. 7인승 3열 세움 상태에서 접은 쌍둥이 유모차(115×40×48)가 들어간다는 통과 검증 → 가로 ≥115·48cm 높이에서 깊이 ≥40cm·높이 ≥48cm를 뒤받침(车主之家 120/54/131과 모순 없음)."
+        },
+        {
+          "label": "Kia US Sedona YP 제원 (부피)",
+          "url": "https://www.kiamedia.com/us/en/models/sedona/2016/specifications",
+          "values": { "behind3rdCuFt": 33.9, "behind2ndCuFt": 78.4, "behind1stCuFt": 142 },
+          "note": "북미에는 실측 3변 없음(용량만)."
+        }
+      ],
+      "whyNotApplied": [
+        "3변(120·54·131)을 실제 줄자로 잰 출처가 车主之家 1곳뿐(搜狐는 같은 기사 재게재). 新车评은 최대 깊이(190 vs 196)와 유모차 통과(가로≥115·깊이≥40@높이48)만 교차.",
+        "앱의 기본 시트 모드는 '3열 폴딩(2열 세움)'인데 이 상태의 깊이 실측이 어디에도 없음. 확인된 상태는 '3열 세움'(깊이 54)과 '3열 수납+2열 폴딩'(최대 190) 두 가지뿐이라 seatModes 기본 모드 규칙(첫 모드=3열 폴딩)에 넣을 수 없음.",
+        "실측 차량은 중국 수입 7인승 YP(3열 싱킹 수납). 국내 판매 비중이 큰 9인승(4열 팝업 싱킹)과는 트렁크 구조가 달라 그대로 적용 불가.",
+        "국내 YP 오너 줄자 실측은 검색으로 확인되지 않음(Carstroty·gonsfun·kyungilrentcar 실측은 모두 4세대 KA4). theplace 포럼 댓글(약 55cm·너비 116~121·높이 1230 등)은 근거 불분명·상충으로 제외."
+      ],
+      "noteFix": "기존 note의 '4세대(KA4)와 달리 3열이 바닥으로 수납되지 않고 등받이만 접힙니다'는 YP 7인승에는 해당하지 않음(7인승 3열은 바닥으로 수납되는 싱킹 시트, 9인승은 4열 팝업 싱킹). note를 정정하고 车主之家 후보 실측을 기록(치수는 null·partial 유지)."
+    },
+    {
+      "id": "k3-bd",
+      "name": "기아 K3 (BD, 2018~2024)",
+      "aliases": ["Kia Forte 3rd gen (2019~2024, US)", "Kia Cerato IV (BD, Russia/Australia)"],
+      "verdict": "kept_partial_unverified",
+      "applied": false,
+      "dimsBefore": { "w": null, "d": 99.5, "h": null, "quality": "partial" },
+      "dimsAfter": { "w": null, "d": 99.5, "h": null, "quality": "partial" },
+      "evidence": [
+        {
+          "label": "더그린 실측 (네이버 블로그, 기존 source)",
+          "url": "https://m.blog.naver.com/odaecheon/221228164155",
+          "values": { "maxWidth": 114.3, "depth": 99.5 },
+          "quote": "트렁크 가로 폭 1,143mm / 세로 폭 995mm — 높이 언급 없음"
+        },
+        {
+          "label": "Kia US Forte 2019/2020 제원 · iSeeCars · Edmunds · Cars.com",
+          "url": "https://www.kiamedia.com/us/en/models/forte/2020/specifications",
+          "values": { "cargoCuFt": 15.3, "volumeL": "433L (US SAE) / 502L (VDA, KR·전세계)" },
+          "note": "북미 사이트 전부 부피만 공개. 트렁크 내부 실측(가로·깊이·높이) 없음."
+        },
+        {
+          "label": "러시아 Kia Cerato IV 시승기 (Авторевю · MotorPage · Kolesa · Avtovzglyad)",
+          "url": "https://autoreview.ru/articles/pervaya-vstrecha/cerato-2018",
+          "values": { "volumeL": 502 },
+          "note": "모두 부피(502L)와 체감만. 실측 깊이·높이·최소 폭 수치 없음."
+        }
+      ],
+      "rejected": [
+        "ItemFits 'Kia Forte (2019–present) Trunk' 행(≈99.1×81.3×50.8, 개구부 109.2×43.2) — provenance 'Standard size'(차급 표준값) → 제외.",
+        "중국 K3(2019~) — 중국 전용 모델(전장 4,660mm)로 BD K3와 다른 차체 → 제외.",
+        "kofferraum.org Cerato(2007 해치백) 95×76×75 — 세대·차체 불일치 → 제외."
+      ],
+      "conclusion": "가로 최대 114.3·깊이 99.5(더그린 1곳)만 확인. 휠하우스 사이 최소 폭과 높이(천장 기준)를 잰 실측·도면이 국내·북미·러시아 자료 어디에도 없어 partial 유지."
+    },
+    {
+      "id": "grandeur-hg",
+      "name": "현대 그랜저 (HG, 2011~2016)",
+      "aliases": ["Hyundai Azera (HG, 2012~2017, US)", "现代 雅尊 2011 (China import, HG)"],
+      "verdict": "kept_partial_unverified",
+      "applied": false,
+      "dimsBefore": { "w": null, "d": null, "h": null, "quality": "partial" },
+      "dimsAfter": { "w": null, "d": null, "h": null, "quality": "partial" },
+      "evidence": [
+        {
+          "label": "라마의 자동차 이야기 — 그랜저 HG 장기 시승기 (기존 source)",
+          "url": "https://m.blog.naver.com/0823ans/222000370452",
+          "values": { "volumeL": 487 },
+          "quote": "제원 상 용량은 487리터, 폴딩이 되지 않아서 … — 실측 치수 없음"
+        },
+        {
+          "label": "Hyundai Azera (HG) 북미 사양 (Car and Driver · iSeeCars · AutoPadre · 69cars)",
+          "url": "https://www.caranddriver.com/hyundai/azera/specs",
+          "values": { "cargoCuFt": 16.3, "volumeL": 462 },
+          "note": "북미 어디에도 트렁크 내부 실측 치수 없음(용량만)."
+        },
+        {
+          "label": "중국 雅尊 2011 (搜狐 · 网易 · 环球汽车 · 大家车网)",
+          "url": "http://www.huanqiuauto.com/cars/217583/",
+          "values": { "volumeL": 461, "body": "4,910×1,860×1,480 / 축거 2,845" },
+          "note": "HG와 같은 차체. 용량 461L만 있고 后备箱 实测(깊이·폭·높이) 없음."
+        }
+      ],
+      "rejected": [
+        "오늘의카(oh-car.kr) '그랜저 HG 트렁크 정리' 글들 — 글마다 수치가 상충(깊이 100·폭 110·높이 50 / 깊이 105·폭 130·개구부 110×48)하고 실제 측정 근거가 없는 AI 생성 SEO 글 → 제외.",
+        "클리앙 댓글 '그랜저 153 111 안나옴' — 세대 불명(IG 언급 문맥), 높이 없음 → 제외.",
+        "라스카도르 65대 실측표의 '현대 그랜저 2024'(146.9/96.5/115.8/50.7) — 7세대 GN7(2024)이지 HG 아님 → 제외."
+      ],
+      "conclusion": "줄자 실측·공식 도면이 국내·북미·중국 자료 어디에도 확인되지 않아 null·partial 유지."
+    },
+    {
+      "id": "actyon",
+      "name": "KGM 액티언 (J120, 2024~)",
+      "aliases": ["KGM Actyon (export, Australia/NZ/Europe)"],
+      "verdict": "kept_partial_unverified",
+      "applied": false,
+      "dimsBefore": { "w": null, "d": null, "h": null, "quality": "partial" },
+      "dimsAfter": { "w": null, "d": null, "h": null, "quality": "partial" },
+      "evidence": [
+        {
+          "label": "KGM 카탈로그·auto-data (기존 source)",
+          "url": "https://www.auto-data.net/en/kgm-actyon-1.5-gdi-163hp-53892",
+          "values": { "volumeL": 668, "maxL": 1568, "body": "4,740×1,910×1,680 / 축거 2,680" }
+        },
+        {
+          "label": "엔카 미디어 KGM 액티언 S9 시승 영상 (2024-12-03, 큐피디)",
+          "url": "https://www.encar.com/mg/post.do?method=view&pagetype=channel&postid=143115&subid=special",
+          "note": "영상 타임스탬프에 '03:30 트렁크 실측' 구간이 있으나 기사 본문에는 수치가 없고 영상에만 있어 확인 불가."
+        },
+        {
+          "label": "Car Enthusiast 시승 (2025-01-23) · etoday · top-rider · 모터플렉스 등 국내외 시승기",
+          "url": "https://www.carenthusiast.com/reviews/article/13825/-/2025-KGM-Actyon/First+drive%3A+Actyon+K50+1.5+T-GDI.html",
+          "note": "전부 부피(668~1,568L)와 정성 평가('shallow and long')만. 실측 3변 없음."
+        }
+      ],
+      "rejected": [
+        "라스카도르 65대 실측표 — 토레스(106.5/96.2/80.3)만 있고 액티언 없음 → 제외.",
+        "수치 없는 추정/환산 금지: 1,568L→길이 환산 등 미실시."
+      ],
+      "conclusion": "공개된 실측 3변이 없어 null·partial 유지. 엔카 미디어 영상(트렁크 실측 구간)의 수치를 확인하면 반영 가능."
+    }
+  ]
+}

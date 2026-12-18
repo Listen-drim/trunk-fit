@@ -405,10 +405,10 @@ CARS_30.forEach((id) => {
   }
 });
 const has3_30 = CARS_30.filter((id) => STF.hasDims(car(id)));
-check("신규 30종 중 w·d·h 모두 확보 25종", has3_30.length === 25, has3_30.length + "종 / " + CARS_30.length);
+check("신규 30종 중 w·d·h 모두 확보 26종", has3_30.length === 26, has3_30.length + "종 / " + CARS_30.length);
 const partial30 = CARS_30.filter((id) => car(id).quality === "partial").sort();
-check("신규 partial 5종 = 그랜저 HG·K3 BD·카니발 YP·액티언·말리부",
-  partial30.join(",") === ["grandeur-hg", "k3-bd", "carnival-yp", "actyon", "malibu"].sort().join(","), partial30.join(","));
+check("신규 partial 4종 = 그랜저 HG·K3 BD·카니발 YP·액티언",
+  partial30.join(",") === ["grandeur-hg", "k3-bd", "carnival-yp", "actyon"].sort().join(","), partial30.join(","));
 check("신규 partial 차종은 모두 3변 미확보(추정값 미기입)",
   partial30.every((id) => !STF.hasDims(car(id))), partial30.filter((id) => STF.hasDims(car(id))).join(","));
 
@@ -438,7 +438,12 @@ eq("폴스타 4 천장 70 · 개구부 49", [car("polestar-4").h, car("polestar-
 eq("QM3(캡처 1세대) 99 × 65 × 61.2", [car("qm3").w, car("qm3").d, car("qm3").h].join("/"), "99/65/61.2");
 eq("GLC X254 개구부 109.3×66", [car("benz-glc-x254").openingW, car("benz-glc-x254").openingH].join("/"), "109.3/66");
 eq("RAV4 개구부 104×86.5", [car("toyota-rav4").openingW, car("toyota-rav4").openingH].join("/"), "104/86.5");
-eq("부분(partial) 5종 중 실측값 있는 2종", [car("k3-bd").d, car("grandeur-hg").volumeL, car("actyon").volumeL, car("malibu").volumeL].join("/"), "99.5/487/668/447");
+eq("부분(partial) 4종 중 실측값 있는 2종", [car("k3-bd").d, car("grandeur-hg").volumeL, car("actyon").volumeL].join("/"), "99.5/487/668");
+/* v3.37 — 미확인 5종 교차 검증: 말리부만 3변 확보(97·112·52) */
+eq("말리부 실측 97 × 112 × 52 (높이 52는 커버 아래 45가 아닌 천장 기준)", [car("malibu").w, car("malibu").d, car("malibu").h].join("/"), "97/112/52");
+check("말리부 measured · 新车评 실측 출처", car("malibu").quality === "measured" && /xincheping/.test(car("malibu").source.url), car("malibu").source.url);
+check("말리부 note 에 커버 아래 45를 h로 쓰지 않았음 기록(최대 52)", /45/.test(car("malibu").note) && /52/.test(car("malibu").note), car("malibu").note);
+check("카니발 YP 후보 실측(120·54·131) note 기록 · 여전히 partial", car("carnival-yp").quality === "partial" && car("carnival-yp").w === null && /120/.test(car("carnival-yp").note), car("carnival-yp").note);
 
 /* 신규 30종(실측분) × 유모차 52종 도면 NaN 0 + 실제 판정이 나온다 */
 let n30Bad = 0, n30Count = 0, n30Fit = 0;
@@ -453,9 +458,9 @@ has3_30.forEach((id) => {
     if (!p || !r || /NaN|undefined|null/.test(p + r)) n30Bad++;
   });
 });
-eq("신규 실측 25종 × 유모차 52종 도면 NaN/undefined 없음", n30Bad, 0);
-check("신규 실측 25종 도면 조합 수 = 1,300", n30Count === 25 * 52, n30Count);
-check("신규 실측 25종에도 적재 가능 조합이 충분함", n30Fit > 300, n30Fit);
+eq("신규 실측 26종 × 유모차 52종 도면 NaN/undefined 없음", n30Bad, 0);
+check("신규 실측 26종 도면 조합 수 = 1,352", n30Count === 26 * 52, n30Count);
+check("신규 실측 26종에도 적재 가능 조합이 충분함", n30Fit > 300, n30Fit);
 /* 부분 차종(치수 미확보)은 판정 보류(unknown) */
 CARS_30.filter((id) => !STF.hasDims(car(id))).forEach((id) => {
   check("부분 차종 " + id + " 판정 보류(unknown)", STF.evaluateFit(car(id), st("stokke-yoyo3")).status === "unknown");
