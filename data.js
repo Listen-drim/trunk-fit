@@ -989,7 +989,7 @@ const CARS = [
     openingW: 95, openingH: 85,
     volumeL: null,
     quality: "measured",
-    note: "km77 자체 실측(휠하우스 사이 101cm·깊이 79~84cm). 천장까지 높이는 92cm(바닥 하단 위치)와 76cm(바닥 상단 위치)로 나뉘어, 기본(상단) 위치 76cm를 썼습니다. 트레이 아래는 47~61cm, 개구부 95×85cm. 2열 폴딩 시 158~183cm. 2세대(2016) 기준.",
+    note: "km77 자체 실측(휠하우스 사이 101cm·깊이 79~84cm). 천장까지 높이는 km77이 92·76cm 두 값을 적어 두었고(적재 바닥을 내린 상태·올린 상태 차이로 보임), 기본(올린) 상태 76cm를 썼습니다. 트레이 아래는 47~61cm, 개구부 95×85cm. 2열 폴딩 시 158~183cm. 2세대(2016) 기준.",
     source: { label: "km77 실측 · Volkswagen Tiguan (2016)", url: "https://www.km77.com/coches/volkswagen/tiguan/2016/estandar/mediciones-propias/detalle" }
   },
   {
