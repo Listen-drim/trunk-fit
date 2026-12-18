@@ -541,6 +541,7 @@ v3.22에서 실사 컷아웃을 넣은 직후 사용자가 스크린샷을 짚�
   - `test.js`: 카니발+오이스터4(자세·회전 3종) `strip=side`, 옆 20cm 아반떼는 `front`, 캐리어 `y+깊이 = 트렁크 깊이 − margin/2`(입구 라인), `x ≥ 유모차 폭`, 탑뷰 SVG의 `data-cm-x/y` 일치, 85차종×52종×자세×회전 탑뷰 컷이 전부 `flat`(26,000회 렌더), 뒤에서 보기는 입면 컷 유지
   - `test-dom.js`: 카니발+오이스터4+20인치 실화면에서 `data-stance=upright`+`data-cutout=flat`+`mid-flat.webp`, 캐리어가 유모차 오른쪽(`c.x ≥ b.x+b.w`)·같은 입구 라인(`c.y+c.h = b.y+b.h`)
   390×844 라이브 — `browser/v323-01-top-upright.png`, `browser/v323-02-top-upright-rot90.png`, `browser/v323-03-panel-upright.png`, `browser/v323-04-panel-upright-rot90.png`, `browser/v323-05-rear-upright-rot90.png`, `browser/v323-06-top-flat.png`, `browser/v323-report.json`(자세·컷·회전·캐리어 cm 좌표·strip).
+  다른 차종 회귀 확인(`tools/shot-v323-extra.js`) — `browser/v323-extra-{avante-priam(model3-yoyo3|ray-dragonfly)}.png` · `browser/v323-extra-report.json`: 아반헤+프리암(옐 20cm → `front`, 탑뷰 캐리어 y 맨 위), 모델 3+요요3(좁고 긴 세단 → `side` 나란히), 레이+드래곤플라이(깊이 37cm 경차 → `side`, 캐리어 y 11.5 = 입구 라인).
 
 ---
 
