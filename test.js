@@ -4077,6 +4077,30 @@ console.log("\n== v3.38 판정기준 4줄 · 단종·품절 버튼 · 도면 축
     wideIds38 === "mohave,polestar-4,traverse", wideIds38 + " / " + wide38 + "조합");
 }
 
+/* ---------- 8-g. v3.39 휴대용 정면 컷아웃 교체(넓은 정면 시안) ---------- */
+console.log("\n== v3.39 휴대용 정면 컷아웃 교체 ==");
+{
+  const meta39 = JSON.parse(fs.readFileSync(path.join(__dirname, "tools", "stroller-cutouts.json"), "utf8"));
+  const cut39 = STF.STROLLER_CUTOUT.compact.front;
+  const m39 = meta39["stroller-compact-front"];
+  const f39 = path.join(__dirname, cut39.src);
+  check("v3.39 휴대용 정면: 넓은 정면 컷으로 교체(301×407 · ratio 0.7396) · 파일·JSON 일치",
+    !!m39 && m39.w === 301 && m39.h === 407 && Math.abs(m39.ratio - 0.7396) < 0.001 &&
+    Math.abs(cut39.ratio - 0.7396) < 0.001 && cut39.src === "assets/stroller-compact-front.webp" &&
+    fs.existsSync(f39) && fs.statSync(f39).size > 15000,
+    cut39.ratio + " / " + (m39 && m39.w + "×" + m39.h));
+  const yoyo39 = st("stokke-yoyo3"), fly39 = st("bugaboo-butterfly2");
+  check("v3.39 휴대용 세우기(넓은 박스) → 새 정면 컷", STF.strollerCutout(yoyo39, 45, 60, "upright").key === "front" &&
+    STF.strollerCutout(fly39, 45, 60, "upright").key === "front");
+  check("v3.39 다른 8종 컷아웃은 그대로(디럭스 0.716 · 절충형 0.637 · 휴대용 측면 0.403)",
+    STF.STROLLER_CUTOUT.deluxe.front.ratio === 0.716 && STF.STROLLER_CUTOUT.mid.front.ratio === 0.637 &&
+    STF.STROLLER_CUTOUT.compact.side.ratio === 0.403 && STF.STROLLER_CUTOUT.compact.flat.ratio === 1.756);
+  const t39 = car("sportage-nq5");
+  const svg39 = STF.renderRearSVG({ w: t39.w, d: t39.d, h: t39.h, openingW: t39.openingW, openingH: t39.openingH, segment: t39.segment },
+    yoyo39, STF.evaluateFit(t39, yoyo39, { pose: "upright" }), {});
+  check("v3.39 스포티지+요요3 뒤에서 보기 — 새 휴대용 정면 컷 사용", /href="assets\/stroller-compact-front\.webp"/.test(svg39));
+}
+
 /* ---------- 9. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");
 const rows = [];

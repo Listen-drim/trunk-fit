@@ -55,9 +55,9 @@
   },
   "stroller-compact-front": {
     "src": "assets/stroller-compact-front.webp",
-    "w": 167,
-    "h": 315,
-    "ratio": 0.5302,
+    "w": 301,
+    "h": 407,
+    "ratio": 0.7396,
     "ko": "휴대용",
     "view": "front",
     "type": "compact"

@@ -2462,7 +2462,7 @@
     },
     compact: {
       ko: "휴대용",
-      front: { src: "assets/stroller-compact-front.webp", ratio: 0.530 },
+      front: { src: "assets/stroller-compact-front.webp", ratio: 0.740 },
       side: { src: "assets/stroller-compact-side.webp", ratio: 0.403 },
       flat: { src: "assets/stroller-compact-flat.webp", ratio: 1.756 }
     }
