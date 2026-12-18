@@ -87,7 +87,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* ② 위에서 보기 — 다중 3개 + 2단 뱃지 */
   await page.click("#sheet-cargo .sheet__close");
-  await wait(350);
+  await wait(3000);   /* 마지막 스테퍼 토스트(2.8s)가 사라진 뒤 도면 캡처 */
   await page.click('.stroller--hero .diag-tab[data-view="top"]');
   await wait(500);
   report.steps.topMulti = await readScreen();
