@@ -1643,14 +1643,14 @@ setTimeout(() => {
 
         /* ---------- v3.23 탑뷰 세우기 flat 컷 + 캐리어 옆(side) 나란히 (별도 화면) ---------- */
         {
-          const dm3 = new JSDOM(html, { url: "https://example.com/?car=carnival-ka4&cargo=carry20&pose=upright", runScripts: "dangerously", pretendToBeVisual: true });
+          const dm3 = new JSDOM(html, { url: "https://example.com/?car=carnival-ka4&cargo=carry20&pose=upright&q=" + encodeURIComponent("오이스터"), runScripts: "dangerously", pretendToBeVisual: true });
           const w3 = dm3.window, d3 = w3.document;
           const put3 = (src) => { const el = d3.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d3.body.appendChild(el); };
           put3("data.js"); put3("app.js");
           d3.dispatchEvent(new w3.Event("DOMContentLoaded", { bubbles: true }));
+          /* v3.25 — 검색어는 링크(q=)로 들어온다. 유모차를 바꾸는 조작이 아니므로 링크로 받은 자세(세우기)는 유지된다. */
           const s3 = d3.getElementById("stroller-search");
-          s3.value = "오이스터";
-          s3.dispatchEvent(new w3.Event("input", { bubbles: true }));
+          check("v3.23 링크로 들어온 검색어가 검색창에 복원", !!s3 && s3.value === "오이스터", s3 && s3.value);
           const hero3 = d3.querySelector('.stroller[data-id="oyster4"]');
           const top3 = hero3 && hero3.querySelector('.diag-slide[data-slide="top"]');
           check("v3.23 카니발+오이스터4 세우기: 카드가 오이스터4", !!hero3 && hero3.dataset.id === "oyster4",
@@ -1815,6 +1815,130 @@ setTimeout(() => {
         click(rowAvante);
         check("v3.24 C 차종을 바꾸면 다시 정렬(추천 5 + 불가 목록)", qsa(".block--picks .stroller").length <= 5 &&
           qsa(".block--no").length === 1);
+      }
+
+      /* ---------- v3.25 — 유모차 검색 목록 · 1탭 닫힘 · 엔터 닫기 · 필터 충돌 · 자세 자동 초기화 ---------- */
+      {
+        const css25 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+        const search25 = $("stroller-search");
+        const type25 = (v) => {
+          search25.value = v;
+          search25.dispatchEvent(new win.Event("input", { bubbles: true }));
+        };
+        const filterOpen = () => $("sheet-filter").hidden === false;
+        const url25 = () => decodeURIComponent(win.location.search || "");
+        const activePose = () => {
+          const b = doc.querySelector(".stroller .posechip.is-active[data-pose]");
+          return b && b.getAttribute("data-pose");
+        };
+        const rotOn = () => !!doc.querySelector(".stroller .posechip--rot.is-active");
+        const setPose25 = (p) => { const b = doc.querySelector('.stroller [data-pose="' + p + '"]'); if (b) click(b); };
+        const toggleRot25 = () => { const b = doc.querySelector(".stroller [data-rot]"); if (b) click(b); };
+        const chip25 = (rowSel, attr, val) => qsa(rowSel + " .chip").find((c) => c.dataset[attr] === val);
+
+        /* 자세를 먼저 세워 두고, 유모차를 바꿀 때만 자동으로 돌아오는지 본다 */
+        type25("");
+        setPose25("auto");
+        setPose25("upright");
+        toggleRot25();
+        check("v3.25 기준: 세우기+90° 회전 상태가 URL 에 남는다",
+          url25().includes("pose=upright") && url25().includes("rot=1"), url25());
+
+        /* ① 검색어를 치면 시트 안 목록이 바로 나온다 */
+        click($("ctrl-filter"));
+        check("v3.25 시트가 열리면 검색어 없을 때 목록은 숨김", filterOpen() && $("stroller-list").hidden === true &&
+          $("stroller-filter-hint").hidden === true && $("stroller-report").hidden === true);
+        type25("줄즈에어2");
+        let rows25 = qsa("#stroller-list [data-stroller-id]");
+        check("v3.25 띄어쓰기 없이 쳐도 매칭 목록이 즉시 뜬다", $("stroller-list").hidden === false && rows25.length === 1 &&
+          rows25[0].getAttribute("data-stroller-id") === "joolz-aer2", rows25.length + "개");
+        check("v3.25 목록 한 줄에 브랜드·모델명·유형·치수", /줄즈 에어2/.test(rows25[0].textContent) &&
+          /휴대용/.test(rows25[0].textContent) && /44 × 23.5 × 53cm/.test(rows25[0].textContent),
+          rows25[0].textContent.replace(/\s+/g, " ").trim());
+        check("v3.25 목록은 listbox/option 역할 + 44px 터치 영역", $("stroller-list").getAttribute("role") === "listbox" &&
+          rows25[0].getAttribute("role") === "option" && /\.slist__row\s*\{[^}]*min-height:\s*44px/.test(css25));
+        check("v3.25 검색어를 바꿔도 시트는 열린 채로 목록을 보여 준다", filterOpen());
+        check("v3.25 유모차를 바꾸면 자세는 자동·회전 해제", activePose() === "auto" && rotOn() === false &&
+          !url25().includes("pose=") && !url25().includes("rot="), url25() + " / " + activePose());
+
+        /* ② 목록 한 줄 탭 → 그 유모차로 맞추고 즉시 닫힘 */
+        click(rows25[0]);
+        check("v3.25 목록 탭 → 시트가 바로 닫힌다", filterOpen() === false &&
+          $("ctrl-filter").getAttribute("aria-expanded") === "false");
+        check("v3.25 탭한 유모차만 결과에 남는다", qsa(".stroller").length === 1 &&
+          qsa(".stroller")[0].dataset.id === "joolz-aer2",
+          qsa(".stroller").map((c) => c.dataset.id).join(","));
+        check("v3.25 탭한 유모차의 브랜드+모델이 검색어·URL 에 남는다", search25.value === "줄즈 에어2" &&
+          url25().includes("q=줄즈 에어2"), search25.value + " / " + url25());
+
+        /* ③ 엔터 → 매칭이 있으면 결과로 닫힌다 */
+        click($("ctrl-filter"));
+        type25("요요");
+        search25.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true, cancelable: true }));
+        check("v3.25 엔터 → 시트 닫고 결과로", filterOpen() === false && qsa(".stroller").length === 2 &&
+          qsa(".stroller").every((c) => /요요/.test(c.textContent)),
+          filterOpen() + " / " + qsa(".stroller").map((c) => c.dataset.id).join(","));
+        check("v3.25 엔터 뒤에도 필터 시트 버튼 상태 정리", $("ctrl-filter").getAttribute("aria-expanded") === "false" &&
+          doc.body.classList.contains("sheet-open") === false);
+
+        /* ④ 필터 때문에 가려지면 '필터 풀고 찾기' 1탭 */
+        click($("ctrl-filter"));
+        type25("요요");
+        click(chip25("#filter-type", "type", "디럭스"));
+        rows25 = qsa("#stroller-list [data-stroller-id]");
+        check("v3.25 필터 때문에 0건이어도 검색 매칭 2종을 목록에 보여 준다", rows25.length === 2 &&
+          rows25.every((r) => r.classList.contains("is-blocked")), rows25.length + "개");
+        check("v3.25 가려졌을 때 '필터 풀고 찾기' 안내", $("stroller-filter-hint").hidden === false &&
+          /적용된 필터/.test($("stroller-filter-hint-text").textContent) &&
+          /필터 풀고 찾기/.test($("stroller-clear-filters").textContent) &&
+          /유형/.test($("stroller-filter-hint-text").textContent), $("stroller-filter-hint-text").textContent);
+        check("v3.25 가려진 결과는 실제로 0종", qsa(".stroller").length === 0, qsa(".stroller").length + "개");
+        click($("stroller-clear-filters"));
+        check("v3.25 '필터 풀고 찾기' → 유형 필터만 초기화·매칭은 그대로",
+          chip25("#filter-type", "type", "전체").classList.contains("is-active") && search25.value === "요요" &&
+          qsa(".stroller").length === 2, qsa(".stroller").length + "개");
+        check("v3.25 필터를 풀면 안내가 사라지고 목록도 정상", $("stroller-filter-hint").hidden === true &&
+          qsa("#stroller-list .is-blocked").length === 0 && filterOpen());
+
+        /* ⑤ 필터를 풀어도 0건이면 제보 */
+        type25("없는모델zzz");
+        check("v3.25 0건이면 '유모차 제보하기' 안내", $("stroller-report").hidden === false &&
+          $("stroller-list").hidden === true && /없는모델zzz/.test($("stroller-report-q").textContent) &&
+          /유모차 제보하기/.test($("stroller-report-link").textContent) &&
+          /^https:\/\/docs\.google\.com\/forms\//.test($("stroller-report-link").getAttribute("href") || "") &&
+          $("stroller-report-link").getAttribute("target") === "_blank", $("stroller-report-link").getAttribute("href"));
+        search25.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true, cancelable: true }));
+        check("v3.25 0건에서 엔터를 쳐도 시트는 열린 채 제보를 보여 준다", filterOpen() && $("stroller-report").hidden === false);
+        type25("");
+        check("v3.25 검색어를 지우면 목록·안내가 모두 정리", $("stroller-list").hidden === true &&
+          $("stroller-report").hidden === true && $("stroller-filter-hint").hidden === true);
+        click(doc.querySelector("#sheet-filter .sheet__close"));
+
+        /* ⑥ 같은 유모차를 보는 동안(시트 상태·추가 짐·보기 탭)은 자세 유지 */
+        setPose25("upright");
+        toggleRot25();
+        check("v3.25 기준: 세우기+회전", activePose() === "upright" && rotOn() && url25().includes("pose=upright"));
+        click($("ctrl-cargo"));
+        click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry24"));
+        check("v3.25 추가 짐만 바꿔도 자세·회전 유지", activePose() === "upright" && rotOn() &&
+          url25().includes("pose=upright") && url25().includes("rot=1"), url25());
+        const tabTop25 = doc.querySelector('.stroller .diag-tab[data-view="top"]');
+        if (tabTop25) click(tabTop25);
+        check("v3.25 보기 탭만 바꿔도 자세·회전 유지", activePose() === "upright" && rotOn() &&
+          url25().includes("pose=upright"), url25());
+        click($("ctrl-car"));
+        click(doc.querySelector('#car-list [data-car-id="carnival-ka4"]'));
+        const seat25 = doc.querySelector('#seat-quick [data-seat-mode="row4-up"]');
+        if (seat25) click(seat25);
+        check("v3.25 시트 상태를 바꿔도 자세·회전 유지", !!seat25 && activePose() === "upright" && rotOn() &&
+          url25().includes("pose=upright") && url25().includes("seat=row4-up"), url25());
+        const chip100 = chip25("#filter-price", "price", "1000000");
+        click(chip100);
+        check("v3.25 가격 필터를 바꾸면 자세 자동·회전 해제", activePose() === "auto" && rotOn() === false &&
+          !url25().includes("pose=") && !url25().includes("rot="), url25() + " / " + activePose());
+        click($("reset-filter"));
+        check("v3.25 필터 초기화도 자세 자동", activePose() === "auto" && !url25().includes("pose=") &&
+          search25.value === "", url25());
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

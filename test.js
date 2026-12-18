@@ -2824,6 +2824,95 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
     !/data-cutout="flat"/.test(rearUp24));
 }
 
+/* ---------- 8.5. v3.25 유모차 검색 UX (띄어쓰기·영문 브랜드·필터 충돌) ---------- */
+console.log("\n== v3.25 유모차 검색 UX ==");
+{
+  const ids = (q) => STF.strollerQueryMatches(q).map((s) => s.id);
+
+  /* ① 띄어쓰기를 무시해도 같은 유모차가 잡힌다 */
+  const spacing = [
+    ["줄즈에어2", "줄즈 에어 2", "joolz-aer2"],
+    ["트래블LX", "트래블 LX", "nuna-trvl-lx"],
+    ["오이스터4", "오이스터 4", "oyster4"],
+    ["부가부폭스5", "부가부 폭스 5", "bugaboo-fox5"],
+    ["싸이벡스프리암4.0", "싸이벡스 프리암 4.0", "cybex-priam"]
+  ];
+  spacing.forEach(([noSpace, withSpace, id]) => {
+    check("v3.25 띄어쓰기 무시: " + noSpace, ids(noSpace).includes(id) && ids(noSpace).length === 1,
+      ids(noSpace).join(","));
+    check("v3.25 띄어쓰기 유지: " + withSpace, ids(withSpace).includes(id) && ids(withSpace).length === 1,
+      ids(withSpace).join(","));
+  });
+
+  /* ② 주요 브랜드 영문명 — 브랜드가 같으면 모두 잡히고, 다른 브랜드는 안 잡힌다 */
+  const EN = [
+    ["bugaboo", "부가부"], ["cybex", "싸이벡스"], ["joolz", "줄즈"], ["nuna", "누나"],
+    ["stokke", "스토케"], ["babyzen", "스토케"], ["inglesina", "잉글레시나"],
+    ["oyster", "오이스터"], ["joie", "조이"], ["ryan", "리안"], ["silvercross", "실버크로스"],
+    ["hamilton", "해밀턴"], ["maxicosi", "맥시코시"], ["egg", "에그"]
+  ];
+  EN.forEach(([en, ko]) => {
+    check("v3.25 영문 브랜드 '" + en + "' → " + ko, ids(en).length >= 1 && ids(en).every((id) => st(id).brand === ko),
+      ids(en).join(","));
+    check("v3.25 영문 브랜드 '" + en + "' = 한글 브랜드 '" + ko + "' 와 같은 집합",
+      ids(en).join(",") === ids(ko).join(","), ids(en).length + " vs " + ids(ko).length);
+  });
+  check("v3.25 영문 브랜드 대소문자 무시(Bugaboo)", ids("Bugaboo").join(",") === ids("bugaboo").join(","));
+
+  /* ③ 영문 모델명·id 슬러그도 걸린다 */
+  ["fox5", "dragonfly", "aer2", "priam", "quid3", "coya", "trvl", "yoyo3", "xplory"].forEach((en) => {
+    check("v3.25 영문 모델 검색: " + en, ids(en).length >= 1, ids(en).join(","));
+  });
+  check("v3.25 'bugaboo fox5' 는 부가부 폭스 5 만", ids("bugaboo fox5").join(",") === "bugaboo-fox5", ids("bugaboo fox5").join(","));
+  check("v3.25 'maxi-cosi oxford' 는 맥시코시 옥스포드 만", ids("maxi-cosi oxford").join(",") === "maxicosi-oxford",
+    ids("maxi-cosi oxford").join(","));
+  check("v3.25 한 글자 영문은 단어로만 매칭('익스플로리 X')", ids("스토케 익스플로리 X").join(",") === "stokke-xploryx",
+    ids("스토케 익스플로리 X").join(","));
+
+  /* ④ 목록에서 고른 뒤 검색어가 되는 라벨은 언제나 그 유모차 하나만 가리킨다 */
+  const ambiguous = DATA.strollers.filter((s) => {
+    const label = STF.strollerQueryLabel(s);
+    const hit = STF.strollerQueryMatches(label);
+    return hit.length !== 1 || hit[0].id !== s.id;
+  });
+  check("v3.25 고른 유모차 라벨은 52종 모두 자기 자신만 매칭", ambiguous.length === 0,
+    ambiguous.slice(0, 4).map((s) => STF.strollerQueryLabel(s)).join(", "));
+  check("v3.25 라벨은 브랜드가 겹치면 모델만(오이스터 · 오이스터4 → 오이스터4)",
+    STF.strollerQueryLabel(st("oyster4")) === "오이스터4" &&
+    STF.strollerQueryLabel(st("egg3")) === "에그3" &&
+    STF.strollerQueryLabel(st("nuna-trvl-lx")) === "누나 트래블 LX" &&
+    STF.strollerQueryLabel(st("ryan-solo")) === "리안 솔로 2025",
+    [STF.strollerQueryLabel(st("oyster4")), STF.strollerQueryLabel(st("nuna-trvl-lx"))].join(" / "));
+  check("v3.25 검색어가 비면 목록도 빈 배열", STF.strollerQueryMatches("").length === 0 &&
+    STF.strollerQueryMatches("   ").length === 0);
+  check("v3.25 없는 모델은 0건", ids("없는모델zzz").length === 0);
+
+  /* ⑤ 필터 충돌 판단 — 시트의 `필터 풀고 찾기` 노출 조건 */
+  const yoyo = st("stokke-yoyo3");
+  const aer2 = st("joolz-aer2");
+  check("v3.25 유형 필터가 가리면 blockedBy=['유형']",
+    STF.filtersBlockingStroller(yoyo, { type: "디럭스" }).join(",") === "유형" &&
+    STF.filtersBlockingStroller(yoyo, { type: "휴대용" }).length === 0);
+  check("v3.25 무게 필터", STF.filtersBlockingStroller(yoyo, { maxWeight: 6.5 }).length === 0 &&
+    STF.filtersBlockingStroller(st("bugaboo-fox5"), { maxWeight: 9 }).join(",") === "무게");
+  check("v3.25 가격 필터(가격 미확인 모델 포함)", STF.filtersBlockingStroller(aer2, { maxPrice: 1000000 }).length === 0 &&
+    STF.filtersBlockingStroller(aer2, { maxPrice: 700000 }).join(",") === "가격" &&
+    STF.filtersBlockingStroller(st("silvercross-jet"), { maxPrice: 3000000 }).join(",") === "가격");
+  check("v3.25 필터가 여러 개 걸리면 모두 보고",
+    STF.filtersBlockingStroller(st("bugaboo-fox5"), { type: "휴대용", maxWeight: 9 }).join(",") === "유형,무게");
+  check("v3.25 필터 없으면 막는 것 없음", STF.filtersBlockingStroller(yoyo, {}).length === 0 &&
+    STF.filtersBlockingStroller(yoyo, { type: "전체", maxWeight: null, maxPrice: null }).length === 0);
+
+  /* ⑥ 실제 결과 — 필터가 가려도 검색은 매칭을 다 보여 준다(결과는 필터대로) */
+  const avante = car("avante");
+  const resTight = STF.buildResults(avante, DATA.strollers, { query: "요요", type: "디럭스" });
+  check("v3.25 검색+가리는 필터 → 결과 0종, 검색 매칭은 2종",
+    resTight.total === 0 && STF.strollerQueryMatches("요요").length === 2,
+    resTight.total + " / " + STF.strollerQueryMatches("요요").length);
+  const resOpen = STF.buildResults(avante, DATA.strollers, { query: "요요", type: "전체" });
+  check("v3.25 필터를 풀면 같은 검색이 결과에 나온다", resOpen.total === 2, resOpen.total + "종");
+}
+
 /* ---------- 9. 전체 차종 요약 ---------- */
 console.log("\n== 차종별 적재 가능 수 (여유/딱맞음/불가 · 캐리어) ==");
 const rows = [];
