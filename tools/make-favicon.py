@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""v3.56 — index.html 인라인 SVG 브랜드 마크(#0B2338 라운드 배경 + #34D399 트렁크·바퀴)로
-실제 파비콘 파일을 굽는다: favicon.ico(16·32·48 멀티) · favicon-48x48.png · apple-touch-icon.png(180).
+"""v3.57 — E안(SUV 측면 + 민트 적재) 브랜드 마크로 파비콘 파일을 굽는다:
+favicon.ico(16·32·48 멀티) · favicon-48x48.png · apple-touch-icon.png(180).
+
+- favicon.ico / favicon-48x48.png: 둥근 배경(rx=116) 그대로
+- apple-touch-icon.png: iOS 모서리 마스킹에 맞춰 배경 <rect>만 rx=0(꽉 찬 사각)
 
 사용: python3 tools/make-favicon.py
 """
@@ -12,25 +15,29 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# index.html <link rel="icon"> 인라인 SVG 와 동일한 도형·색
-SVG_FAVICON = (
-    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
-    "<rect width='100' height='100' rx='22' fill='#0B2338'/>"
-    "<path d='M22 58h56M78 58V40' stroke='#34D399' stroke-width='6' fill='none' stroke-linecap='round'/>"
-    "<circle cx='36' cy='68' r='7' fill='#34D399'/>"
-    "<circle cx='64' cy='68' r='7' fill='#34D399'/>"
+# E안 — SUV 측면 + 민트 적재 (사용자 승인 시안, index.html 인라인 SVG·downloads/icon-concept-e.png 원본과 동일)
+SVG_E = (
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 512 512\">"
+    "  <defs>"
+    "    <linearGradient id=\"bgE\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">"
+    "      <stop offset=\"0\" stop-color=\"#0F766E\"/>"
+    "      <stop offset=\"1\" stop-color=\"#0B2338\"/>"
+    "    </linearGradient>"
+    "  </defs>"
+    "  <rect width=\"512\" height=\"512\" rx=\"116\" fill=\"url(#bgE)\"/>"
+    "  <path d=\"M74 334 L74 242 C74 214 96 196 124 196 L284 196 L334 252 L422 262 C438 264 448 276 448 292 L448 334 C448 346 438 354 426 354 L96 354 C84 354 74 346 74 334 Z\" fill=\"#FFFFFF\"/>"
+    "  <rect x=\"98\" y=\"220\" width=\"114\" height=\"106\" rx=\"20\" fill=\"#0B2338\"/>"
+    "  <rect x=\"114\" y=\"248\" width=\"82\" height=\"62\" rx=\"12\" fill=\"#34D399\"/>"
+    "  <path d=\"M242 220 L278 220 L314 258 L242 258 Z\" fill=\"#0F766E\" opacity=\"0.22\"/>"
+    "  <circle cx=\"152\" cy=\"360\" r=\"42\" fill=\"#0B2338\"/>"
+    "  <circle cx=\"152\" cy=\"360\" r=\"18\" fill=\"#34D399\"/>"
+    "  <circle cx=\"364\" cy=\"360\" r=\"42\" fill=\"#0B2338\"/>"
+    "  <circle cx=\"364\" cy=\"360\" r=\"18\" fill=\"#34D399\"/>"
     "</svg>"
 )
 
-# apple-touch-icon 은 iOS 가 모서리를 마스킹하므로 꽉 찬 사각 배경(투명 모서리 없음)
-SVG_APPLE = (
-    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
-    "<rect width='100' height='100' fill='#0B2338'/>"
-    "<path d='M22 58h56M78 58V40' stroke='#34D399' stroke-width='6' fill='none' stroke-linecap='round'/>"
-    "<circle cx='36' cy='68' r='7' fill='#34D399'/>"
-    "<circle cx='64' cy='68' r='7' fill='#34D399'/>"
-    "</svg>"
-)
+# apple-touch-icon 은 iOS 가 모서리를 마스킹하므로 꽉 찬 사각 배경(배경 rect만 rx=0)
+SVG_APPLE = SVG_E.replace('rx="116"', 'rx="0"')
 
 
 def render(svg: str, size: int) -> Image.Image:
@@ -39,7 +46,7 @@ def render(svg: str, size: int) -> Image.Image:
 
 
 def main() -> None:
-    imgs = {s: render(SVG_FAVICON, s) for s in (16, 32, 48)}
+    imgs = {s: render(SVG_E, s) for s in (16, 32, 48)}
     imgs[48].save(ROOT / "favicon-48x48.png", format="PNG", optimize=True)
 
     ico_path = ROOT / "favicon.ico"
