@@ -19,7 +19,7 @@
    *  - 디럭스·절충형·트라이크 5cm / 휴대용 3cm (유형이 없으면 보수적으로 5cm)
    *  - 모든 여유 ≥ margin → roomy(여유 적재), 0 이상이지만 margin 미만 → tight(빠듯함), 하나라도 < 0 → no
    */
-  var REAL_BUFFER_CM = { "디럭스": 5, "절충형": 5, "휴대용": 3, "트라이크": 5 };
+  var REAL_BUFFER_CM = { "디럭스": 5, "절충형": 5, "휴대용": 3, "트라이크": 5, "쌍둥이": 5 };
   var REAL_BUFFER_DEFAULT_CM = 5;
   var TIGHT_NOTE = "시트·바퀴 간섭 주의";
 
@@ -203,7 +203,7 @@
     [1, 2, 0], [2, 0, 1], [2, 1, 0]
   ];
   var AXIS_KO = { w: "폭", d: "깊이", h: "높이" };
-  var TYPE_ORDER = ["디럭스", "절충형", "휴대용", "트라이크"];
+  var TYPE_ORDER = ["디럭스", "절충형", "휴대용", "트라이크", "쌍둥이"];
 
   /* ---------------- 순수 로직 ---------------- */
 
@@ -313,6 +313,15 @@
    *  upright = 가장 긴 변이 높이(세운 자세)   → 2방향
    * 세 변이 같은 정육면체형은 어느 쪽이든 6방향이 남아 방향을 잃지 않는다.
    */
+  /** v3.51 쌍둥이(가로형)의 자연 세우기 높이 — 접은 높이(h)가 가장 짧은 변이 아니면 h 그대로,
+   *  아니면(낮은 슬랩형: 베이비조거 시티투어 2 더블) 가장 긴 변. 가장 긴 가로 변(w)을 세우지 않는다. */
+  function twinUprightH(item) {
+    var dims = [item.w, item.d, item.h];
+    var lo = Math.min(dims[0], dims[1], dims[2]);
+    var hi = Math.max(dims[0], dims[1], dims[2]);
+    return item.h > lo + 1e-6 ? item.h : hi;
+  }
+
   function posePerms(item, pose) {
     pose = normalizePose(pose);
     if (pose === "auto") return PERM_INDEX;
@@ -320,6 +329,12 @@
     var sorted = dims.slice().sort(function (a, b) { return a - b; });
     var lowest = sorted[0];
     var highest = sorted[2];
+    /* v3.51 쌍둥이(가로형) 세우기 = 접은 높이(h)를 세로로 — 두 좌석을 나란히 세운 자연 자세 */
+    if (pose === "upright" && strollerTypeKey(item) === "twin") {
+      var upH = twinUprightH(item);
+      var keepTwin = PERM_INDEX.filter(function (p) { return Math.abs(dims[p[2]] - upH) < 1e-9; });
+      if (keepTwin.length) return keepTwin;
+    }
     var keep = PERM_INDEX.filter(function (p) {
       var ph = dims[p[2]];
       return pose === "flat" ? Math.abs(ph - lowest) < 1e-9 : Math.abs(ph - highest) < 1e-9;
@@ -1067,7 +1082,9 @@
     "에이블": ["able"],
     "삼천리": ["samchully", "samtrike"],
     "타보": ["tavo", "nuvy", "nuvytavo"],
-    "올보르": ["aalborg"]
+    "올보르": ["aalborg"],
+    "순성": ["soonsung"],
+    "베이비조거": ["baby jogger", "babyjogger"]
   };
 
   /**
@@ -1638,6 +1655,12 @@
     var dims = [item.w, item.d, item.h];
     var lo = Math.min(dims[0], dims[1], dims[2]);
     var hi = Math.max(dims[0], dims[1], dims[2]);
+    /* v3.51 쌍둥이(가로형): 접은 높이(h)가 세로인 자세가 '세우기'(가로 변 w를 세우는 자세가 아니다) */
+    if (strollerTypeKey(item) === "twin") {
+      if (Math.abs(perm.h - lo) < 1e-6) return "flat";
+      if (Math.abs(perm.h - twinUprightH(item)) < 1e-6) return "upright";
+      return "mid";
+    }
     /* 세 변이 같은 정육면체형은 눕힌 모습(flat)으로 그린다 */
     if (Math.abs(perm.h - lo) < 1e-6) return "flat";
     if (Math.abs(perm.h - hi) < 1e-6) return "upright";
@@ -2537,15 +2560,24 @@
       side: { src: "assets/stroller-trike-side.webp", ratio: 0.618 },
       flat: { src: "assets/stroller-trike-flat.webp", ratio: 0.699 },
       flatEnd: { src: "assets/stroller-trike-flat-end.webp", ratio: 1.359 }
+    },
+    /* v3.51 쌍둥이(가로형) — 가로로 넓은 3뷰: 정면(세우기, 460×435) · 측면(90° 회전, 300×733) · 윗모습(눕히기, 560×253).
+       tools/prep-stroller-twin.py — downloads/stroller-twin-{front,side,flat-v2}.png 누끼. */
+    twin: {
+      ko: "쌍둥이",
+      front: { src: "assets/stroller-twin-front.webp", ratio: 1.0575 },
+      side: { src: "assets/stroller-twin-side.webp", ratio: 0.4093 },
+      flat: { src: "assets/stroller-twin-flat.webp", ratio: 2.2134 }
     }
   };
-  var STROLLER_TYPE_KEYS = { "디럭스": "deluxe", "절충형": "mid", "휴대용": "compact", "트라이크": "trike" };
+  var STROLLER_TYPE_KEYS = { "디럭스": "deluxe", "절충형": "mid", "휴대용": "compact", "트라이크": "trike", "쌍둥이": "twin" };
 
   /** 유모차 item.type("디럭스"/"절충형"/"휴대용"/"트라이크") → 컷아웃 세트 키. 표기 흔들림·미지정은 크기로 보정 */
   function strollerTypeKey(item) {
     var t = String((item && item.type) || "").trim();
     if (STROLLER_TYPE_KEYS[t]) return STROLLER_TYPE_KEYS[t];
     if (t.indexOf("트라이크") !== -1) return "trike";
+    if (t.indexOf("쌍둥이") !== -1 || t.indexOf("트윈") !== -1) return "twin";
     if (t.indexOf("디럭스") !== -1) return "deluxe";
     if (t.indexOf("절충") !== -1) return "mid";
     if (t.indexOf("휴대") !== -1) return "compact";
@@ -2608,6 +2640,12 @@
     var landscape = w > h * 1.08;
 
     if (st === "flat") {
+      /* v3.51 쌍둥이(가로형) — 눕히기는 어느 바닥 방향(w>d·w<=d)이든 옆면(side)을 90° 눕혀 그린다.
+         윗모습(flat, 가로 2.2)을 세로로 세우거나 비스듬히 앉히지 않고, 납작한 옆면이 가로로 누운 모습으로 그린다.
+         특히 90° 회전으로 w<=d 가 된 경우에도 side+rot:true 라서 가로면이 옆으로 서지 않는다. */
+      if (strollerTypeKey(item) === "twin") {
+        return { cut: strollerCutout(item, h, w, "flat", "side"), rot: true };
+      }
       /* 누움(v3.27) — 긴 옆면이 가로로 놓이면(w > d) side 컷(가로 박스면 90° 눕힘), 끝면이 앞이면(w <= d) flat 컷 */
       if (w > d + 1e-6) {
         if (w > h * 1.08) return { cut: strollerCutout(item, h, w, "flat", "side"), rot: true };
@@ -2627,6 +2665,12 @@
       return { cut: cutFlat, rot: rotFlat };
     }
 
+    if (st === "mid" && strollerTypeKey(item) === "twin") {
+      /* v3.51 쌍둥이(가로형)의 중간 자세 = 가장 긴 가로 변(77 등)을 세운 자세.
+         넓은 정면이 앞이면(front 컷은 가로 1.06) 90° 돌려 세로로 세우고, 좁은 옆면이 앞이면 side 컷을 회전 없이 그린다. */
+      if (sideFacing) return { cut: strollerCutout(item, w, h, st, "side"), rot: false };
+      return { cut: strollerCutout(item, h, w, st, "front"), rot: true };
+    }
     if (st === "mid" && landscape) {
       /* v3.32 — 가로로 긴 중간(옆세움) 배치는 긴 옆면이 시청자를 향한다 → side 컷을 90° 눕혀 그린다.
          (이전에는 flat(위에서 본 손잡이·캐노피) 컷이 나와 뒤에서 보기에 손잡이만 보였다) */
@@ -4527,6 +4571,17 @@
   function typeIcon(type) {
     var head = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" ' +
       'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    if (type === "쌍둥이") {
+      /* 두 좌석을 나란히 — 가로형 쌍둥이 */
+      return head +
+        '<path d="M3.8 6.2h16.4" />' +
+        '<path d="M6.8 6.2v8.2h4.4V6.2M12.8 6.2v8.2h4.4V6.2" />' +
+        '<circle cx="7.4" cy="17.4" r="1.7" />' +
+        '<circle cx="10.6" cy="17.4" r="1.7" />' +
+        '<circle cx="13.4" cy="17.4" r="1.7" />' +
+        '<circle cx="16.6" cy="17.4" r="1.7" />' +
+        "</svg>";
+    }
     if (type === "트라이크") {
       return head +
         '<path d="M12 3.4v4.4" />' +
@@ -4624,6 +4679,7 @@
     cargos: [{ id: DEFAULT_CARGO_ID, qty: 1 }],  // v3.31 — 다중 추가 짐 [{id, qty}] (합계 최대 4개)
     pose: "auto",         // 유모차 자세: auto(최적) · flat(눕히기) · upright(세우기)
     rotated: false,       // 90° 회전 — 고른 자세의 바닥 가로·세로를 맞바꿔 판정
+    strollerId: null,     // v3.51 ?stroller= 딥링크 — 이 유모차를 히어로 카드로
     view: "rear",         // 도면 보기: rear(뒤에서 보기) · top(위에서 보기) — 렌더 후에도 유지
     expanded: false,      // "나머지 N개 더 보기" 상태
     results: null,
@@ -4836,7 +4892,7 @@
 
   /* ---------- URL 상태 (?car= · seat= · cargo= · 필터 · 검색 · 비교) ---------- */
 
-  var FILTER_TYPES = ["디럭스", "절충형", "휴대용", "트라이크"];
+  var FILTER_TYPES = ["디럭스", "절충형", "휴대용", "트라이크", "쌍둥이"];
   var WEIGHT_VALUES = [7, 9, 12];
   var PRICE_VALUES = [500000, 1000000, 2000000];
 
@@ -4894,6 +4950,7 @@
     }
     if (st.pose && normalizePose(st.pose) !== "auto") add("pose", normalizePose(st.pose));
     if (st.rotated) add("rot", "1");
+    if (st.strollerId && strollerById(st.strollerId)) add("stroller", st.strollerId);
     if (f.type && f.type !== "전체") add("type", f.type);
     if (typeof f.maxWeight === "number" && isFinite(f.maxWeight)) add("weight", f.maxWeight);
     if (typeof f.maxPrice === "number" && isFinite(f.maxPrice)) add("price", f.maxPrice);
@@ -4934,9 +4991,11 @@
     var out = {
       carId: null, seatModeId: null, cargoId: null, cargos: null, pose: null,
       filters: { type: null, maxWeight: null, maxPrice: null, carrierOnly: false },
-      query: "", compare: [], custom: null
+      query: "", compare: [], custom: null, strollerId: null
     };
     if (p.car && carById(p.car)) out.carId = p.car;
+    /* v3.51 ?stroller= — 해당 유모차를 히어로로 여는 딥링크(유형 필터가 없으면 그 유형으로 좁혀 보여 준다) */
+    if (p.stroller && strollerById(p.stroller)) out.strollerId = p.stroller;
     if (p.seat) out.seatModeId = String(p.seat);
     if (p.cargo && cargoById(p.cargo)) {
       out.cargoId = p.cargo;
@@ -4961,6 +5020,10 @@
     if (p.pose && normalizePose(p.pose) !== "auto") out.pose = normalizePose(p.pose);
     out.rotated = (p.rot === "1" || p.rot === "true");
     if (p.type && FILTER_TYPES.indexOf(p.type) !== -1) out.filters.type = p.type;
+    if (out.strollerId && !out.filters.type) {
+      var fsSt = strollerById(out.strollerId);
+      if (fsSt && TYPE_ORDER.indexOf(fsSt.type) !== -1) out.filters.type = fsSt.type;
+    }
     var wv = parseFloat(p.weight);
     if (WEIGHT_VALUES.indexOf(wv) !== -1) out.filters.maxWeight = wv;
     var pv = parseFloat(p.price);
@@ -5015,6 +5078,7 @@
       filters: state.filters,
       query: state.query,
       compare: state.compare,
+      strollerId: state.strollerId,
       custom: currentCustomDims()
     });
   }
@@ -5269,6 +5333,10 @@
     "트라이크": {
       period: "12개월~5세",
       sentence: "걷기 시작하는 시기에 가벼운 동네 외출용으로 좋아요."
+    },
+    "쌍둥이": {
+      period: "신생아~4세",
+      sentence: "쌍둥이·연년생을 나란히 태우는 가로형이에요."
     }
   };
 
@@ -6214,6 +6282,11 @@
     /* 광고 고지는 요약 박스 아래 · 첫 유모차 카드(첫 쿠팡 링크) 바로 위 */
     /* v3.50 — 대가성 문구 바로 아래 B안 가로형 미니 카드(만료 시 promoBannerHTML 이 빈 문자열) */
     var html = summaryHTML(res) + openingNoteHTML(trunk) + disclosureHTML() + promoBannerHTML();
+    /* v3.51 ?stroller= 딥링크 — 현재 결과에 보이면 그 유모차를 히어로로 */
+    if (state.strollerId) {
+      var focusRow51 = rowById(res, state.strollerId);
+      if (focusRow51) best = focusRow51;
+    }
 
     /* v3.24 — 자세·90° 회전만 바꿀 때는 카드 순서를 고정한다(적재 불가가 돼도 자리를 지킴).
        차종·시트·검색·필터가 바뀌면 opts.pin 없이 들어와 새로 정렬한다. */
@@ -7357,6 +7430,7 @@
     } catch (e) { return false; }
 
     if (q.filters.type) state.filters.type = q.filters.type;
+    if (q.strollerId) state.strollerId = q.strollerId;
     if (q.filters.maxWeight != null) state.filters.maxWeight = q.filters.maxWeight;
     if (q.filters.maxPrice != null) state.filters.maxPrice = q.filters.maxPrice;
     if (q.filters.carrierOnly) state.filters.carrierOnly = true;

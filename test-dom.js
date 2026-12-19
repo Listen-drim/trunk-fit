@@ -2800,12 +2800,12 @@ setTimeout(() => {
         d43.dispatchEvent(new w43.Event("DOMContentLoaded", { bubbles: true }));
         const q43 = (sel, root = d43) => Array.from(root.querySelectorAll(sel));
         const click43 = (el) => el.dispatchEvent(new w43.MouseEvent("click", { bubbles: true, cancelable: true }));
-        check("v3.44 화면: 상단 배지 '차 117종 · 유모차 62종'", d43.getElementById("data-badge").textContent === "차 117종 · 유모차 62종",
+        check("v3.51 화면: 상단 배지 '차 117종 · 유모차 67종'", d43.getElementById("data-badge").textContent === "차 117종 · 유모차 67종",
           d43.getElementById("data-badge").textContent);
         const chips43 = q43("#filter-type .chip");
-        check("v3.43 화면: 유형 칩 5개(전체+4)에 '트라이크' + 아이콘", chips43.length === 5 &&
-          chips43.map((c) => c.dataset.type).join(",") === "전체,디럭스,절충형,휴대용,트라이크" &&
-          chips43.filter((c) => c.querySelector(".chip__ico svg")).length === 4,
+        check("v3.51 화면: 유형 칩 6개(전체+5)에 '트라이크'·'쌍둥이' + 아이콘", chips43.length === 6 &&
+          chips43.map((c) => c.dataset.type).join(",") === "전체,디럭스,절충형,휴대용,트라이크,쌍둥이" &&
+          chips43.filter((c) => c.querySelector(".chip__ico svg")).length === 5,
           chips43.map((c) => c.dataset.type).join(","));
         click43(d43.getElementById("ctrl-filter"));
         check("v3.43 화면: 필터 시트 열림", d43.getElementById("sheet-filter").hidden === false);
@@ -2956,23 +2956,23 @@ setTimeout(() => {
         const trunkOf45 = (id) => { const c = DATA.cars.find((x) => x.id === id); return { w: c.w, d: c.d, h: c.h, openingW: c.openingW, openingH: c.openingH }; };
         const expect45 = (trunk, pose) => {
           const out = {};
-          ["디럭스", "절충형", "휴대용", "트라이크"].forEach((t) => {
+          ["디럭스", "절충형", "휴대용", "트라이크", "쌍둥이"].forEach((t) => {
             const list = DATA.strollers.filter((s) => s.type === t);
             out[t] = { total: list.length, fit: list.filter((s) => w45.STF.evaluateFit(trunk, s, { pose: pose || "auto", rotated: false }).status === "fit").length };
           });
           return out;
         };
         const ex45 = expect45(trunkOf45("sportage-nq5"), "auto");
-        const TYPES45 = ["디럭스", "절충형", "휴대용", "트라이크"];
+        const TYPES45 = ["디럭스", "절충형", "휴대용", "트라이크", "쌍둥이"];
         const wantHeader45 = "스포티지 NQ5 적재 가능";
         const wantCells45 = TYPES45.map((t) => ({ type: t, text: ex45[t].fit + "/" + ex45[t].total, zero: ex45[t].fit === 0 }));
         const cells45 = () => q45("#type-guide-grid .tgcell");
         const cellTexts45 = (cells) => cells.map((c) => (c.querySelector(".tgcell__num") || {}).textContent).join(",");
 
-        check("v3.45.1 화면: 전체 선택 → 헤더 1줄 + 4칸 미니 수치표(내 차 기준 동적 계산)",
+        check("v3.51 화면: 전체 선택 → 헤더 1줄 + 5칸 미니 수치표(내 차 기준 동적 계산)",
           $45("type-guide-main").textContent === wantHeader45 && $45("type-guide-main").hidden === false &&
           $45("type-guide-grid").hidden === false && $45("type-guide-type").hidden === true && $45("type-guide-sub").hidden === true &&
-          cells45().length === 4 &&
+          cells45().length === 5 &&
           cells45().every((c, i) => c.dataset.type === wantCells45[i].type &&
             (c.querySelector(".tgcell__label") || {}).textContent === wantCells45[i].type &&
             (c.querySelector(".tgcell__num") || {}).textContent === wantCells45[i].text &&
@@ -2980,8 +2980,8 @@ setTimeout(() => {
           cells45().map((c) => c.dataset.type + " " + cellTexts45([c])).join(" | ") + " / " + $45("type-guide-main").textContent);
         check("v3.45.1 화면: 4칸 수치표·헤더에 가운뎃점 나열 없음",
           cells45().every((c) => !/·/.test(c.textContent)) && !/·/.test($45("type-guide-main").textContent));
-        check("v3.45.1 CSS: 4칸 가로 균등 그리드(repeat(4, 1fr)) · 숫자 강조(teal) · 0종 muted",
-          /\.typeguide__grid\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(4,\s*1fr\)/s.test(cssSrc) &&
+        check("v3.51 CSS: 5칸 가로 균등 그리드(repeat(5, 1fr)) · 숫자 강조(teal) · 0종 muted",
+          /\.typeguide__grid\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(5,\s*1fr\)/s.test(cssSrc) &&
           /\.tgcell__num\s*\{[^}]*color:\s*var\(--teal\)/.test(cssSrc) &&
           /\.tgcell\.is-zero\s+\.tgcell__num\s*\{[^}]*color:\s*var\(--muted-2\)/.test(cssSrc) &&
           /\.tgcell\.is-zero\s+\.tgcell__num\s*\{[^}]*font-weight:\s*700/.test(cssSrc));
@@ -3014,7 +3014,8 @@ setTimeout(() => {
         const guides45 = {
           "디럭스": { period: "신생아~12개월", sentence: "주행감과 안정감이 가장 좋지만 크고 무거워요." },
           "휴대용": { period: "6개월~48개월", sentence: "가볍고 작게 접혀 세단·경차나 여행용으로 좋아요." },
-          "트라이크": { period: "12개월~5세", sentence: "걷기 시작하는 시기에 가벼운 동네 외출용으로 좋아요." }
+          "트라이크": { period: "12개월~5세", sentence: "걷기 시작하는 시기에 가벼운 동네 외출용으로 좋아요." },
+          "쌍둥이": { period: "신생아~4세", sentence: "쌍둥이·연년생을 나란히 태우는 가로형이에요." }
         };
         Object.keys(guides45).forEach((t) => {
           click45(q45("#filter-type .chip").find((c) => c.dataset.type === t));
@@ -3028,9 +3029,9 @@ setTimeout(() => {
             [$45("type-guide-title").textContent, $45("type-guide-period").textContent, $45("type-guide-countnum").textContent].join(" / "));
         });
         click45(q45("#filter-type .chip").find((c) => c.dataset.type === "전체"));
-        check("v3.45.1 화면: '전체'로 돌아오면 4칸 미니 수치표 복귀",
+        check("v3.51 화면: '전체'로 돌아오면 5칸 미니 수치표 복귀",
           $45("type-guide-main").hidden === false && $45("type-guide-grid").hidden === false &&
-          $45("type-guide-type").hidden === true && cells45().length === 4 &&
+          $45("type-guide-type").hidden === true && cells45().length === 5 &&
           $45("type-guide-main").textContent === wantHeader45 &&
           cellTexts45(cells45()) === wantCells45.map((c) => c.text).join(","));
 
@@ -3050,7 +3051,7 @@ setTimeout(() => {
           /1개 적용 중/.test(sum45.getAttribute("aria-label") || "") && /무게 ~9kg/.test(sum45.getAttribute("aria-label") || ""),
           $45("filter-more-label").textContent + " / " + sum45.getAttribute("aria-label"));
         check("v3.45.1 화면: 세부 필터를 걸어도 유형 가이드 수치표는 그대로",
-          $45("type-guide-main").textContent === wantHeader45 && cells45().length === 4 &&
+          $45("type-guide-main").textContent === wantHeader45 && cells45().length === 5 &&
           cellTexts45(cells45()) === wantCells45.map((c) => c.text).join(","),
           cellTexts45(cells45()));
         click45($45("apply-filter"));
@@ -3076,9 +3077,9 @@ setTimeout(() => {
           (q45("#filter-price .chip.is-active")[0] || {}).dataset.price === "" &&
           (q45("#filter-carrier .chip")[0] || { getAttribute: () => "false" }).getAttribute("aria-pressed") === "false",
           [$45("filter-more-label").textContent, fm45.open, $45("stroller-search").value].join(" / "));
-        check("v3.45.1 화면: 초기화 후 유형 가이드는 4칸 미니 수치표",
+        check("v3.51 화면: 초기화 후 유형 가이드는 5칸 미니 수치표",
           $45("type-guide-main").textContent === wantHeader45 && $45("type-guide-grid").hidden === false &&
-          $45("type-guide-type").hidden === true && cells45().length === 4);
+          $45("type-guide-type").hidden === true && cells45().length === 5);
         /* 시트 높이 축소 구조 — 바로 보이는 필터 행은 유형 1줄뿐, 무게·가격·추가는 접힌 아코디언 안 */
         check("v3.45 화면: 시트에 바로 보이는 필터 행은 유형 1줄뿐 · 무게·가격·추가는 접힌 아코디언 안",
           q45("#filter-step > .filter").length === 1 &&
@@ -3086,8 +3087,8 @@ setTimeout(() => {
           ["filter-weight", "filter-price", "filter-carrier"].every((id) => !!$45(id).closest("#filter-more")) &&
           $45("filter-more").open === false,
           q45("#filter-step > .filter").length + "행");
-        check("v3.45 화면: 유형 칩 5개(전체·디럭스·절충형·휴대용·트라이크) 유지",
-          q45("#filter-type .chip").map((c) => c.dataset.type).join(",") === "전체,디럭스,절충형,휴대용,트라이크");
+        check("v3.51 화면: 유형 칩 6개(전체·디럭스·절충형·휴대용·트라이크·쌍둥이) 유지",
+          q45("#filter-type .chip").map((c) => c.dataset.type).join(",") === "전체,디럭스,절충형,휴대용,트라이크,쌍둥이");
         w45.close();
 
         /* 다른 차종(레이) — 헤더·4칸 수치가 그 차의 실제 판정으로 바뀜 */
@@ -3099,9 +3100,9 @@ setTimeout(() => {
         d45b.dispatchEvent(new w45b.Event("DOMContentLoaded", { bubbles: true }));
         const ex45b = expect45(trunkOf45("ray"), "auto");
         const cellsB45 = Array.from(d45b.querySelectorAll("#type-guide-grid .tgcell"));
-        check("v3.45.1 화면: 차종을 레이로 바꾸면 헤더·4칸 수치도 실제 판정으로 바뀜",
+        check("v3.51 화면: 차종을 레이로 바꾸면 헤더·5칸 수치도 실제 판정으로 바뀜",
           d45b.getElementById("type-guide-main").textContent === "레이 더뉴레이 적재 가능" &&
-          cellsB45.length === 4 &&
+          cellsB45.length === 5 &&
           cellsB45.every((c, i) => c.dataset.type === TYPES45[i] &&
             c.querySelector(".tgcell__num").textContent === ex45b[TYPES45[i]].fit + "/" + ex45b[TYPES45[i]].total) &&
           cellsB45.some((c, i) => c.querySelector(".tgcell__num").textContent !== wantCells45[i].text),
@@ -3117,8 +3118,8 @@ setTimeout(() => {
         d45c.dispatchEvent(new w45c.Event("DOMContentLoaded", { bubbles: true }));
         const ex45c = expect45(trunkOf45("sportage-nq5"), "upright");
         const cellsC45 = Array.from(d45c.querySelectorAll("#type-guide-grid .tgcell"));
-        check("v3.45.1 화면: 자세(세우기) 기준으로 4칸 수치 반영",
-          cellsC45.length === 4 &&
+        check("v3.51 화면: 자세(세우기) 기준으로 5칸 수치 반영",
+          cellsC45.length === 5 &&
           cellsC45.every((c) => c.querySelector(".tgcell__num").textContent === ex45c[c.dataset.type].fit + "/" + ex45c[c.dataset.type].total),
           cellsC45.map((c) => c.dataset.type + " " + c.querySelector(".tgcell__num").textContent).join(" · "));
         w45c.close();
@@ -3292,7 +3293,7 @@ setTimeout(() => {
           !!d47.querySelector('#car-list [data-car-id="jeep-wrangler-jl"]') &&
           /지프 랭글러/.test(d47.querySelector('#car-list [data-car-id="jeep-wrangler-jl"]').textContent),
           (d47.querySelector('#car-list [data-car-id="jeep-wrangler-jl"]') || {}).textContent);
-        check("v3.47 화면: 상단 배지 차 117종", d47.getElementById("data-badge").textContent === "차 117종 · 유모차 62종",
+        check("v3.47 화면: 상단 배지 차 117종", d47.getElementById("data-badge").textContent === "차 117종 · 유모차 67종",
           d47.getElementById("data-badge").textContent);
         w47.close();
       }
@@ -3401,7 +3402,7 @@ setTimeout(() => {
         check("v3.49 화면: 차종 목록에 BMW X6 (G06) 행 + 배지 117종",
           !!d49.querySelector('#car-list [data-car-id="bmw-x6-g06"]') &&
           /BMW X6/.test(d49.querySelector('#car-list [data-car-id="bmw-x6-g06"]').textContent) &&
-          d49.getElementById("data-badge").textContent === "차 117종 · 유모차 62종",
+          d49.getElementById("data-badge").textContent === "차 117종 · 유모차 67종",
           (d49.querySelector('#car-list [data-car-id="bmw-x6-g06"]') || {}).textContent + " / " + d49.getElementById("data-badge").textContent);
         w49.close();
       }
@@ -3457,6 +3458,108 @@ setTimeout(() => {
           /herofit/.test(disc50b.nextElementSibling.className) &&
           !/promo-xmas/.test(d50b.getElementById("results").innerHTML));
         w50b.close();
+      }
+
+      /* ---------- v3.51 쌍둥이(가로형) — 유형 필터·5칸 가이드·?stroller= 딥링크·도면(실화면) ---------- */
+      {
+        const dm51 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&stroller=inglesina-twin-sketch",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w51 = dm51.window, d51 = w51.document;
+        const put51 = (src) => { const el = d51.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d51.body.appendChild(el); };
+        put51("data.js"); put51("app.js");
+        d51.dispatchEvent(new w51.Event("DOMContentLoaded", { bubbles: true }));
+        const q51 = (sel, root = d51) => Array.from(root.querySelectorAll(sel));
+        const click51 = (el) => el && el.dispatchEvent(new w51.MouseEvent("click", { bubbles: true, cancelable: true }));
+        const hero51 = () => d51.querySelector(".herofit .stroller");
+        check("v3.51 화면: ?stroller= 딥링크 → 잉글레시나 뉴트윈스케치가 히어로",
+          !!hero51() && hero51().dataset.id === "inglesina-twin-sketch" && /뉴트윈스케치/.test(hero51().textContent),
+          hero51() && hero51().dataset.id);
+        check("v3.51 화면: ?stroller= 딥링크 → 유형 필터 '쌍둥이' 자동 적용 · 컨트롤 바 표기",
+          (q51("#filter-type .chip.is-active")[0] || { dataset: {} }).dataset.type === "쌍둥이" &&
+          d51.getElementById("ctrl-filter-value").textContent === "쌍둥이",
+          [((q51("#filter-type .chip.is-active")[0] || { dataset: {} }).dataset.type), d51.getElementById("ctrl-filter-value").textContent].join(" / "));
+        check("v3.51 화면: 히어로 카드 스펙 77×32×57cm·12.5kg · twin 컷아웃",
+          /77 × 32 × 57<\/b>cm/.test(hero51().innerHTML) && /12\.5<\/b>kg/.test(hero51().innerHTML) &&
+          /assets\/stroller-twin-(front|side)\.webp/.test(hero51().innerHTML) && /data-type="twin"/.test(hero51().innerHTML),
+          (hero51().querySelector(".stroller__spec, .stroller__meta") || {}).textContent);
+        check("v3.51 화면: 쌍둥이 유형 가이드 — 제목·기간칩·문장 1줄·5/5종 가능",
+          d51.getElementById("type-guide-type").hidden === false && d51.getElementById("type-guide-grid").hidden === true &&
+          d51.getElementById("type-guide-title").textContent === "쌍둥이" &&
+          d51.getElementById("type-guide-period").textContent === "신생아~4세" &&
+          d51.getElementById("type-guide-sentence").textContent === "쌍둥이·연년생을 나란히 태우는 가로형이에요." &&
+          d51.getElementById("type-guide-countnum").textContent === "5/5종 가능",
+          [d51.getElementById("type-guide-title").textContent, d51.getElementById("type-guide-period").textContent,
+            d51.getElementById("type-guide-sentence").textContent, d51.getElementById("type-guide-countnum").textContent].join(" / "));
+        const ids51 = q51(".stroller").map((x) => x.dataset.id);
+        check("v3.51 화면: 쌍둥이 5종 카드 모두 렌더",
+          ["inglesina-twin-sketch", "whyup-genie-twin3", "ryan-twin", "soonsung-minigo-twin", "babyjogger-city-tour2-double"]
+            .every((id) => ids51.includes(id)) && ids51.length === 5, ids51.join(","));
+        check("v3.51 화면: 초기 자동(눕히기 77×57×32) — 히어로 뒤에서 보기 side+rot90",
+          /data-cutout="side"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+          /data-align="rot90"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+          /stroller-twin-side\.webp/.test(hero51().querySelector(".diag-panel__rear").innerHTML));
+
+        /* 세우기 → 뒤에서 보기 front(twin-front) · 위에서 보기 flat(윗모습) */
+        click51(hero51().querySelector('[data-pose="upright"]'));
+        check("v3.51 화면: 세우기 — 뒤에서 보기 stroller-twin-front.webp·회전 없음",
+          /data-cutout="front"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+          /stroller-twin-front\.webp/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+          !/<g transform="rotate\(90 /.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+          /data-align="horizontal"/.test(hero51().querySelector(".diag-panel__rear").innerHTML));
+        click51(hero51().querySelector('.diag-tab[data-view="top"]'));
+        check("v3.51 화면: 세우기 + 위에서 보기 — 윗모습 flat 컷(stroller-twin-flat.webp)",
+          /data-cutout="flat"/.test(hero51().querySelector(".diag-panel__plan").innerHTML) &&
+          /stroller-twin-flat\.webp/.test(hero51().querySelector(".diag-panel__plan").innerHTML) &&
+          /data-stance="upright"/.test(hero51().querySelector(".diag-panel__plan").innerHTML));
+
+        /* 눕히기 + 90° 회전 → 뒤에서 보기 side+rot90(가로면이 옆으로 서지 않음) · 위에서 보기 front+rot90 */
+        click51(hero51().querySelector('[data-pose="flat"]'));
+        click51(hero51().querySelector('[data-rot="1"]'));
+        click51(hero51().querySelector('.diag-tab[data-view="rear"]'));
+        const rearRot51 = hero51().querySelector(".diag-panel__rear").innerHTML;
+        check("v3.51 화면: 눕히기+90° 회전 — 뒤에서 보기 side+rot90 (stroller-twin-side.webp · rotate(90) · flat 미사용)",
+          /data-cutout="side"/.test(rearRot51) && /data-align="rot90"/.test(rearRot51) &&
+          /stroller-twin-side\.webp/.test(rearRot51) && /<g transform="rotate\(90 /.test(rearRot51) &&
+          !/stroller-twin-flat\.webp/.test(rearRot51), (rearRot51.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
+        check("v3.51 화면: 눕히기+90° 회전 — 뒤에서 보기 박스 57×32(data-box cm)",
+          /data-box="stroller" data-cm-x="0"[^>]*/.test(rearRot51) || /data-box="stroller"/.test(rearRot51) && /57 × 32/.test(hero51().querySelector(".diag-panel__rear").textContent),
+          hero51().querySelector(".diag-panel__rear").textContent.replace(/\s+/g, " ").slice(0, 120));
+        click51(hero51().querySelector('.diag-tab[data-view="top"]'));
+        const planRot51 = hero51().querySelector(".diag-panel__plan").innerHTML;
+        check("v3.51 화면: 눕히기+90° 회전 — 위에서 보기 front 컷이 90° 돌아 rot90=1",
+          /data-cutout="front"/.test(planRot51) && /data-rot90="1"/.test(planRot51) &&
+          /stroller-twin-front\.webp/.test(planRot51) && /rotate\(90 /.test(planRot51) && /data-stance="flat"/.test(planRot51));
+        w51.close();
+
+        /* 유형 시트: 쌍둥이 칩 선택 → 5종 결과 보기 버튼 · 전체 복귀 시 5칸 수치표 */
+        const dm51b = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w51b = dm51b.window, d51b = w51b.document;
+        const put51b = (src) => { const el = d51b.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d51b.body.appendChild(el); };
+        put51b("data.js"); put51b("app.js");
+        d51b.dispatchEvent(new w51b.Event("DOMContentLoaded", { bubbles: true }));
+        const q51b = (sel, root = d51b) => Array.from(root.querySelectorAll(sel));
+        const click51b = (el) => el && el.dispatchEvent(new w51b.MouseEvent("click", { bubbles: true, cancelable: true }));
+        click51b(d51b.getElementById("ctrl-filter"));
+        check("v3.51 화면: 필터 칩 6개(전체+5)에 '쌍둥이' + 아이콘",
+          q51b("#filter-type .chip").map((c) => c.dataset.type).join(",") === "전체,디럭스,절충형,휴대용,트라이크,쌍둥이" &&
+          q51b("#filter-type .chip").every((c) => c.dataset.type === "전체" || !!c.querySelector(".chip__ico svg")));
+        check("v3.51 화면: 전체 5칸 미니 수치표 — 마지막 셀 쌍둥이 5/5",
+          q51b("#type-guide-grid .tgcell").length === 5 &&
+          q51b("#type-guide-grid .tgcell")[4].dataset.type === "쌍둥이" &&
+          q51b("#type-guide-grid .tgcell")[4].querySelector(".tgcell__num").textContent === "5/5");
+        click51b(q51b("#filter-type .chip").find((c) => c.dataset.type === "쌍둥이"));
+        check("v3.51 화면: 쌍둥이 칩 선택 → 1줄 가이드(제목·기간칩·문장) + 결과 보기 5종",
+          d51b.getElementById("type-guide-type").hidden === false &&
+          d51b.getElementById("type-guide-title").textContent === "쌍둥이" &&
+          d51b.getElementById("type-guide-sentence").textContent === "쌍둥이·연년생을 나란히 태우는 가로형이에요." &&
+          d51b.getElementById("apply-filter").textContent === "5종 결과 보기",
+          [d51b.getElementById("type-guide-title").textContent, d51b.getElementById("apply-filter").textContent].join(" / "));
+        click51b(d51b.getElementById("apply-filter"));
+        check("v3.51 화면: 쌍둥이 결과 5종 카드 · 히어로는 twin 컷아웃",
+          q51b(".stroller").length === 5 && /data-type="twin"/.test(q51b(".stroller")[0].innerHTML) &&
+          /stroller-twin-/.test(q51b(".stroller")[0].innerHTML));
+        w51b.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

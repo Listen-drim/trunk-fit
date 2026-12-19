@@ -2662,10 +2662,111 @@ const STROLLERS = [
     note: "폴딩 44×76×35cm(공식). 무게 6.9kg. 6개월~25kg. 부품 분리 없는 퀵폴딩·360° 양대면. 기내 반입 가능 표기(항공사별 상이).",
     source: { label: "씨투엠뉴 공식(에이블유모카플러스)", url: "https://c2mtoy.co.kr/product/detail.html?product_no=53" }
   },
+  /* ---------- 2026-12-19 v3.51 쌍둥이 유모차(가로형) 5종 — 공식 접이 3변·무게 교차검증 ---------- */
+  {
+    id: "inglesina-twin-sketch",
+    brand: "잉글레시나",
+    model: "뉴트윈스케치",
+    type: "쌍둥이",
+    w: 77, d: 32, h: 57,
+    weight: 12.5,
+    cabin: false,
+    price: 760000,
+    priceNote: "끄레델몰 공식 판매가(2026-12-19, 소비자가 850,000)",
+    priceSource: { label: "끄레델몰 공식(뉴트윈스케치)", url: "https://crederemall.co.kr/goods/goods_view.php?goodsNo=3031" },
+    keyword: "잉글레시나 뉴트윈스케치 쌍둥이 유모차",
+    aliases: ["잉글레시나", "inglesina", "트윈스케치", "뉴트윈스케치", "트윈 스케치", "new twin sketch", "twin sketch", "쌍둥이", "트윈"],
+    /* 2026-12-19 쿠팡 파트너스: 쿠팡 상품 '잉글레시나 뉴 트윈스케치 절충형 쌍둥이 유모차'(productId 8974395785) 상품 상세 딥링크. */
+    coupangUrl: "https://link.coupang.com/a/jBgDClafkq",
+    coupangUrlType: "product",
+    coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%9E%89%EA%B8%80%EB%A0%88%EC%8B%9C%EB%82%98%20%EB%89%B4%ED%8A%B8%EC%9C%88%EC%8A%A4%EC%BC%80%EC%B9%98",
+    note: "접이 77×32×57cm(공식 가로×깊이×세로). 무게 12.5kg. 좌석당 최대 15kg(2인 30kg)·신생아~4세. 등받이 최대 170°. 가로형(나란히).",
+    source: { label: "Inglesina 공식(Twin Sketch)", url: "https://www.inglesina.com/ko-kr/products/twin-sketch" }
+  },
+  {
+    id: "whyup-genie-twin3",
+    brand: "와이업",
+    model: "지니트윈 3",
+    type: "쌍둥이",
+    w: 77, d: 25, h: 58,
+    weight: 12.5,
+    cabin: false,
+    price: 838000,
+    priceNote: "공식몰 판매가(2026-12-19, 정가 888,000)",
+    priceSource: { label: "와이업 공식(지니트윈3)", url: "https://www.yupbaby.co.kr/goods/goods_view.php?goodsNo=1000001531" },
+    keyword: "와이업 지니트윈3 쌍둥이 유모차",
+    aliases: ["와이업", "whyup", "지니트윈", "지니트윈3", "지니 트윈 3", "genie twin 3", "genie twin3", "쌍둥이", "트윈"],
+    /* 2026-12-19 쿠팡 파트너스: 쿠팡 상품 '와이업 2026 쌍둥이 유모차 지니트윈3'(productId 9688039660) 상품 상세 딥링크. */
+    coupangUrl: "https://link.coupang.com/a/jBgAW7WKlw",
+    coupangUrlType: "product",
+    coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%99%80%EC%9D%B4%EC%97%85%20%EC%A7%80%EB%8B%88%ED%8A%B8%EC%9C%88%203",
+    note: "접이 77×25×58cm(공식 상세 폭770×길이250×높이580mm). 무게 12.5kg(상품정보 고시). 신생아~좌석당 15kg(총 30kg). 원액션 폴딩·셀프 스탠딩.",
+    source: { label: "와이업 공식(지니트윈3)", url: "https://www.yupbaby.co.kr/goods/goods_view.php?goodsNo=1000001531" }
+  },
+  {
+    id: "ryan-twin",
+    brand: "리안",
+    model: "트윈",
+    type: "쌍둥이",
+    w: 78, d: 30, h: 73,
+    weight: 9.4,
+    cabin: false,
+    price: 398000,
+    priceNote: "공식몰 판매가(2026-12-19)",
+    priceSource: { label: "리안 공식(트윈)", url: "https://www.ryanbaby.co.kr/product/%EB%A6%AC%EC%95%88-%ED%8A%B8%EC%9C%88-%EC%8C%8D%EB%91%A5%EC%9D%B4-%EC%A0%88%EC%B6%A9%ED%98%95-%EC%9C%A0%EB%AA%A8%EC%B0%A8/4878/category/390/display/1/" },
+    keyword: "리안 트윈 쌍둥이 유모차",
+    aliases: ["리안", "ryan", "트윈", "리안트윈", "ryan twin", "쌍둥이", "트윈"],
+    /* 2026-12-19 쿠팡 파트너스: 쿠팡 상품 141122705 는 판매자 요청으로 링크 생성 제한 → 검색형 딥링크. */
+    coupangUrl: "https://link.coupang.com/a/jBgHfUAF08",
+    coupangUrlType: "search",
+    coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%A6%AC%EC%95%88%20%ED%8A%B8%EC%9C%88%20%EC%8C%8D%EB%91%A5%EC%9D%B4%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
+    note: "접이 78×30×73cm(공식 고시 780×300×730mm 가로×깊이×높이). 무게 9.4kg. 신생아~36개월(15kg). 등받이 최대 170°. 가로형(나란히).",
+    source: { label: "리안 공식(트윈)", url: "https://www.ryanbaby.co.kr/product/%EB%A6%AC%EC%95%88-%ED%8A%B8%EC%9C%88-%EC%8C%8D%EB%91%A5%EC%9D%B4-%EC%A0%88%EC%B6%A9%ED%98%95-%EC%9C%A0%EB%AA%A8%EC%B0%A8/4878/category/390/display/1/" }
+  },
+  {
+    id: "soonsung-minigo-twin",
+    brand: "순성",
+    model: "미니고 트윈",
+    type: "쌍둥이",
+    w: 68, d: 33, h: 55,
+    weight: 12.4,
+    cabin: false,
+    price: 670000,
+    priceNote: "공식몰 판매가(2026-12-19, 소비자가 800,000)",
+    priceSource: { label: "순성 공식몰(미니고 트윈)", url: "https://www.soonsungmall.com/product/detail.html?product_no=641" },
+    keyword: "순성 미니고 트윈 쌍둥이 유모차",
+    aliases: ["순성", "soonsung", "미니고", "미니고트윈", "미니고 트윈", "minigo twin", "minigo", "쌍둥이", "트윈"],
+    /* 2026-12-19 쿠팡 파트너스: 검색형 딥링크(상품 페이지 미확인). */
+    coupangUrl: "https://link.coupang.com/a/jBgHZZjLR6",
+    coupangUrlType: "search",
+    coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%88%9C%EC%84%B1%20%EB%AF%B8%EB%8B%88%EA%B3%A0%20%ED%8A%B8%EC%9C%88%20%EC%8C%8D%EB%91%A5%EC%9D%B4%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
+    note: "접이 68×33×55cm(공식 고시 680×330×550mm). 무게 12.4kg. 신생아~15kg(유럽 기준 좌석당 22kg). 원터치 오토폴딩·셀프 스탠딩. 가로 68cm 컴팩트.",
+    source: { label: "순성 공식몰(미니고 트윈)", url: "https://www.soonsungmall.com/product/detail.html?product_no=641" }
+  },
+  {
+    id: "babyjogger-city-tour2-double",
+    brand: "베이비조거",
+    model: "시티투어 2 더블",
+    type: "쌍둥이",
+    w: 66.5, d: 63, h: 25,
+    weight: 10.5,
+    cabin: false,
+    price: 580170,
+    priceNote: "쿠팡 최저가(2026-12-19, 정가 799,000)",
+    priceSource: { label: "굿Buy 베이비조거 시티투어2 더블", url: "https://goodbuy.im/product/53450" },
+    keyword: "베이비조거 시티투어 2 더블 쌍둥이 유모차",
+    aliases: ["베이비조거", "baby jogger", "babyjogger", "시티투어", "시티투어2", "시티투어 더블", "city tour 2", "city tour 2 double", "double", "쌍둥이", "트윈"],
+    /* 2026-12-19 쿠팡 파트너스: 쿠팡 상품 '베이비조거 시티 투어2 더블 쌍둥이 유모차, 피치블랙'(productId 8798761433) 상품 상세 딥링크. */
+    coupangUrl: "https://link.coupang.com/a/jBgE2uKwSG",
+    coupangUrlType: "product",
+    coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%B2%A0%EC%9D%B4%EB%B9%84%EC%A1%B0%EA%B1%B0%20%EC%8B%9C%ED%8B%B0%ED%88%AC%EC%96%B4%202%20%EB%8D%94%EB%B8%94",
+    note: "접이 63×66.5×25cm(공식 L63×W66.5×H25). 무게 10.5kg. 좌석당 15kg·출생~. 1피스 폴딩. 접었을 때 높이 25cm로 낮다.",
+    source: { label: "Baby Jogger 공식(City Tour 2 Double)", url: "https://www.babyjogger.eu/en/stroller/ultra-compact/city-tour-2-double" }
+  },
 ];
 
 const DATA_META = {
-  updatedAt: "2026-12-18",
+  updatedAt: "2026-12-19",
   carCount: CARS.length,
   strollerCount: STROLLERS.length,
   disclaimer:

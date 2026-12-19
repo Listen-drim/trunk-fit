@@ -507,12 +507,18 @@ input[type="number"] { -moz-appearance: textfield; }
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+/* v3.51 — 쌍둥이 유형 추가로 5칸 균등 그리드 */
 .typeguide__grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   margin-top: 7px;
   padding-top: 7px;
   border-top: 1px solid var(--line);
+}
+@media (max-width: 340px) {
+  .tgcell__label { font-size: 9.5px; letter-spacing: -.02em; }
+  .tgcell__num { font-size: 12.5px; }
+  .chip--type { padding: 6px 8px 6px 7px; font-size: 11.5px; }
 }
 .tgcell {
   display: flex;

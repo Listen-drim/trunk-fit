@@ -115,5 +115,32 @@
     "ko": "트라이크",
     "view": "flatEnd",
     "type": "trike"
+  },
+  "stroller-twin-front": {
+    "src": "assets/stroller-twin-front.webp",
+    "w": 460,
+    "h": 435,
+    "ratio": 1.0575,
+    "ko": "쌍둥이",
+    "view": "front",
+    "type": "twin"
+  },
+  "stroller-twin-side": {
+    "src": "assets/stroller-twin-side.webp",
+    "w": 300,
+    "h": 733,
+    "ratio": 0.4093,
+    "ko": "쌍둥이",
+    "view": "side",
+    "type": "twin"
+  },
+  "stroller-twin-flat": {
+    "src": "assets/stroller-twin-flat.webp",
+    "w": 560,
+    "h": 253,
+    "ratio": 2.2134,
+    "ko": "쌍둥이",
+    "view": "flat",
+    "type": "twin"
   }
 }
