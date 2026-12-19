@@ -1366,6 +1366,7 @@ DOM 동작 검증 통과 ✅
 ### 6-2. 쿠팡 파트너스 연결 (완료 · 2026-12-17, 2026-12-18 52종 전수 점검)
 
 - **33종**에 실제 파트너스 링크(`https://link.coupang.com/a/...`)를 `data.js`의 `coupangUrl`에 넣었습니다 — **상품 상세 딥링크 18종**(`coupangUrlType: "product"`) + **검색 결과 딥링크 15종**(`coupangUrlType: "search"`). 나머지 단종 19종은 파트너스 링크 없이 일반 쿠팡 검색 URL(`coupangSearchUrl`)만 있습니다.
+- **2026-12-19 v3.55**: 파트너스 링크가 없어 일반 쿠팡 검색 URL(`coupangSearchUrl`)로 빠지던 단종 19종에 파트너스 「간편 링크 만들기」로 **검색형 키워드 딥링크**(`addtag=200`, `pageType=SEARCH`)를 발급했습니다. 이제 유모차 67종 전부 `coupangUrl` 보유(상품 상세 28 + 검색형 39), 일반 검색 URL 폴백 0종.
 - 2026-12-17 첫 발급분 29종과 12-17 추가 3종(오이스터 미니 플러스·조이 팩트·누나 트리브 넥스트)은 「상품 링크」 검색 결과에서 고른 링크였는데, 302 목적지를 보니 트리브 넥스트(7735442838)를 뺀 나머지는 모두 `www.coupang.com/np/search?q=<검색어>`(pageType=SEARCH) **검색 딥링크**였습니다(당시 "30종 상품 상세"로 적었던 기록은 정정합니다).
 - 2026-12-18 전수 점검에서 쿠팡 상품을 확인한 17종은 파트너스 **간편 링크 만들기**로 상품 상세 딥링크를 새로 발급했습니다 — 발급 직후 302 `Location`이 `vp/products/<productId>` · `pageType=PRODUCT` · `lptag=AF4958643`인지 전부 확인했습니다. 이날도 「상품 링크」 검색은 모든 검색어에 0건을 돌려주는 장애 상태였습니다.
 - 파트너스 링크 생성이 **제한된 상품**(판매자 요청) 4종: 부가부 드래곤플라이 플러스(9626547163)·부가부 비6(5109671417)·리안 그램플러스(8589896229)·조이 팩트(8750535696) → 검색 딥링크 유지.
@@ -1398,8 +1399,9 @@ DOM 동작 검증 통과 ✅
   | `select_car` | `car_id`, `car_name`, `method`(`select`·`chip`·`search`·`manual`·`deeplink`) | 차종 선택·칩·검색 자동선택·직접 입력·`?car=` 딥링크 |
   | `select_seat_mode` | `car_id`, `seat_mode`, `seat_mode_label` | 3열·다인승 차량의 `시트 상태` 칩 |
   | `toggle_carrier` | `enabled`, `car_id` | 요약 카드의 기내 캐리어 토글 |
-  | `click_coupang` | `stroller_id`, `stroller_name`, `car_id`, `availability` (프로모션 카드는 `from: "promo_xmas"`, `promo_id`) | 카드의 쿠팡/검색 버튼 · v3.50 프로모션 미니 카드 |
+  | `click_coupang` | `stroller_id`, `stroller_name`, `car_id`, `availability` (프로모션 카드는 `from: "promo_xmas"`, `promo_id` / 비교 시트는 `from: "compare"`) | 카드의 쿠팡/검색 버튼 · v3.50 프로모션 미니 카드 · 비교 시트 버튼 |
   | `share_result` | `method`(`native`·`clipboard`·`manual`), `car_id` | 공유 시트·클립보드·수동 복사 |
+- **GA4 맞춤 측정기준 (2026-12-19)**: 이벤트 범위 맞춤 측정기준 `from`(표시 이름 `클릭 위치(from)`)과 `promo_id`(표시 이름 `프로모션 ID(promo_id)`)를 등록했습니다. 등록 시점 이후 수집되는 이벤트부터 집계되며 소급 적용되지 않습니다.
 - 유입: 육아 맘카페·단톡방(질문 글에 링크), 스레드 `@salary_daddy` 계정, 메타 소액 광고 8만원 테스트
 - 캡처 공유용으로 도면이 큰 베스트 매치 카드가 가장 잘 퍼질 것으로 봄(카드 단위 스크린샷 수요)
 
@@ -1493,3 +1495,33 @@ DOM 동작 검증 통과 ✅
 - 일시품절: 부가부 폭스 5 리뉴(쿠팡 상품 8620914605, 2,176,200원)
 - 품절 모델: 해밀턴 X1 플러스
 - 쿠팡 판매 상품 없음(트라이크): 두나 리키 트라이크 S5 — 국내는 신세계·롯데 백화점/공식몰 중심
+
+---
+
+## v3.55 추가 — 단종 19종 파트너스 검색형 키워드 딥링크 (2026-12-19)
+
+쿠팡 파트너스 「간편 링크 만들기」에 기존 `coupangSearchUrl`(쿠팡 검색 결과 URL)을 넣어 발급한 `addtag=200` 키워드 링크입니다. 발급 직후 19종 전부 `302 → www.coupang.com/np/search?q=<keyword>&addtag=200&lptag=AF4958643&pageType=SEARCH`를 확인했습니다.
+
+| # | 모델 | 검색 키워드 | 파트너스 링크 |
+|---:|---|---|---|
+| 1 | 오이스터3 (`oyster3`) | 오이스터3 유모차 | https://link.coupang.com/a/jBy7FhZirk |
+| 2 | 부가부 폭스 3 (`bugaboo-fox3`) | 부가부 폭스3 유모차 | https://link.coupang.com/a/jBy83244Zg |
+| 3 | 부가부 비5 (`bugaboo-bee5`) | 부가부 비5 유모차 | https://link.coupang.com/a/jBy9BHSPCe |
+| 4 | 부가부 카멜레온 3 (`bugaboo-cameleon3`) | 부가부 카멜레온3 유모차 | https://link.coupang.com/a/jBzahZLOBV |
+| 5 | 스토케 익스플로리 V6 (`stokke-xplory-v6`) | 스토케 익스플로리 V6 유모차 | https://link.coupang.com/a/jBzaInttfg |
+| 6 | 스토케 스쿠트2 (`stokke-scoot2`) | 스토케 스쿠트2 유모차 | https://link.coupang.com/a/jBza6Oxip2 |
+| 7 | 싸이벡스 발리오스 S 럭스 (`cybex-balios-slux`) | 싸이벡스 발리오스 S 럭스 유모차 | https://link.coupang.com/a/jBzbu9diKW |
+| 8 | 잉글레시나 트릴로지 (`inglesina-trilogy`) | 잉글레시나 트릴로지 유모차 | https://link.coupang.com/a/jBzbTMGDam |
+| 9 | 줄즈 허브+ (`joolz-hubplus`) | 줄즈 허브+ 유모차 | https://link.coupang.com/a/jBzckuCEwu |
+| 10 | 줄즈 데이+ (`joolz-dayplus`) | 줄즈 데이+ 유모차 | https://link.coupang.com/a/jBzcJK4bp6 |
+| 11 | 리안 스핀로얄 (`ryan-spinroyal`) | 리안 스핀로얄 유모차 | https://link.coupang.com/a/jBzdbQHHSC |
+| 12 | 페도라 L5 (`fedora-l5`) | 페도라 L5 유모차 | https://link.coupang.com/a/jBzfBFYyl2 |
+| 13 | 실버크로스 웨이페러 (`silvercross-wayfarer`) | 실버크로스 웨이페러 유모차 | https://link.coupang.com/a/jBzfY7kO72 |
+| 14 | 실버크로스 서프 (`silvercross-surf`) | 실버크로스 서프 유모차 | https://link.coupang.com/a/jBzgofYemi |
+| 15 | 스토케(베이비젠) 요요2 (`babyzen-yoyo2`) | 베이비젠 요요2 유모차 | https://link.coupang.com/a/jBzgM5iUKa |
+| 16 | 부가부 앤트 (`bugaboo-ant`) | 부가부 앤트 유모차 | https://link.coupang.com/a/jBzhev7jk4 |
+| 17 | 잉글레시나 뉴퀴드2 (`inglesina-quid2`) | 잉글레시나 뉴퀴드2 유모차 | https://link.coupang.com/a/jBzhDfiE9s |
+| 18 | 싸이벡스 이지 S 트위스트 (`cybex-eezy-s-twist`) | 싸이벡스 이지 S 트위스트 유모차 | https://link.coupang.com/a/jBzh17bJHU |
+| 19 | 해밀턴 R1 (`hamilton-r1`) | 해밀턴 R1 유모차 | https://link.coupang.com/a/jBzkoxi4c0 |
+
+- 단종·미판매 모델이라 판매 중인 상품 상세는 확인되지 않아 검색형(키워드) 링크로만 급했습니다. 표기한 키워드는 `data.js`의 `keyword`(브랜드 + 모델명)와 동일합니다.

@@ -1414,11 +1414,24 @@ newSearchStrollers.forEach((s) => {
   check("검색 링크 형식: " + s.id, COUPANG_SEARCH_RE.test(s.coupangSearchUrl || ""), s.coupangSearchUrl);
   if (s.coupangSearchUrl) searchUrls.push(s.coupangSearchUrl);
 });
-check("쿠팡 파트너스 딥링크 48종(2026-12-19 v3.51 쌍둥이 5종 추가)", couponUrls.length === 48, couponUrls.length + "개");
-/* 검색 링크만 있는 모델 = 파트너스 딥링크가 없는 구형 단종 19종 */
-const discontinuedSearch = newSearchStrollers.filter((s) => STF.purchaseState(s) !== "on");
-check("딥링크 없는 구형 19종은 검색 링크 보유", searchUrls.length === 19 && discontinuedSearch.length === 19,
-  searchUrls.length + "/" + discontinuedSearch.length);
+check("쿠팡 파트너스 딥링크 67종(2026-12-19 v3.55 단종 19종 검색형 링크 보완)", couponUrls.length === 67, couponUrls.length + "개");
+/* v3.55 — 파트너스 링크가 없어 일반 검색 URL로 빠지던 구형 단종 19종을 파트너스 검색형(addtag=200) 링크로 교체 */
+const NEW_SEARCH_LINK_TOKENS = {
+  "oyster3": "jBy7FhZirk", "bugaboo-fox3": "jBy83244Zg", "bugaboo-bee5": "jBy9BHSPCe",
+  "bugaboo-cameleon3": "jBzahZLOBV", "stokke-xplory-v6": "jBzaInttfg", "stokke-scoot2": "jBza6Oxip2",
+  "cybex-balios-slux": "jBzbu9diKW", "inglesina-trilogy": "jBzbTMGDam", "joolz-hubplus": "jBzckuCEwu",
+  "joolz-dayplus": "jBzcJK4bp6", "ryan-spinroyal": "jBzdbQHHSC", "fedora-l5": "jBzfBFYyl2",
+  "silvercross-wayfarer": "jBzfY7kO72", "silvercross-surf": "jBzgofYemi", "babyzen-yoyo2": "jBzgM5iUKa",
+  "bugaboo-ant": "jBzhev7jk4", "inglesina-quid2": "jBzhDfiE9s", "cybex-eezy-s-twist": "jBzh17bJHU",
+  "hamilton-r1": "jBzkoxi4c0"
+};
+check("v3.55 구형 단종 19종 파트너스 검색형 링크 보유", Object.keys(NEW_SEARCH_LINK_TOKENS).length === 19 &&
+  Object.keys(NEW_SEARCH_LINK_TOKENS).every((id) =>
+    st(id) && st(id).coupangUrl === "https://link.coupang.com/a/" + NEW_SEARCH_LINK_TOKENS[id] &&
+    st(id).coupangUrlType === "search" && STF.purchaseState(st(id)) === "discontinued"),
+  Object.keys(NEW_SEARCH_LINK_TOKENS).filter((id) => !st(id) || st(id).coupangUrl !== "https://link.coupang.com/a/" + NEW_SEARCH_LINK_TOKENS[id]).join(","));
+check("파트너스 링크 없이 일반 검색 URL로 빠지는 모델 0종", newSearchStrollers.length === 0 && searchUrls.length === 0,
+  newSearchStrollers.length + "/" + searchUrls.length);
 /* ---------- 7.5-1. 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크 vs 검색형 ---------- */
 const PRODUCT_LINK_TOKENS = {
   "bugaboo-butterfly2": "jzpvsgSHmu", "stokke-yoyo3": "jzpw4V7GEK", "stokke-xploryx": "jzpyvW8l9o",
@@ -1441,7 +1454,7 @@ check("상품 상세 딥링크 토큰 25종 일치", Object.keys(PRODUCT_LINK_TO
   st(id) && st(id).coupangUrl === "https://link.coupang.com/a/" + PRODUCT_LINK_TOKENS[id] && st(id).coupangUrlType === "product"),
   Object.keys(PRODUCT_LINK_TOKENS).filter((id) => !st(id) || st(id).coupangUrl !== "https://link.coupang.com/a/" + PRODUCT_LINK_TOKENS[id]).join(","));
 const searchTyped = DATA.strollers.filter((s) => s.coupangUrlType === "search");
-check("검색형 파트너스 링크 20종(coupangUrlType: search)", searchTyped.length === 20 && searchTyped.every((s) => /^https:\/\/link\.coupang\.com\/a\//.test(s.coupangUrl || "")), searchTyped.length + "개");
+check("검색형 파트너스 링크 39종(coupangUrlType: search · 기존 20 + v3.55 단종 19)", searchTyped.length === 39 && searchTyped.every((s) => /^https:\/\/link\.coupang\.com\/a\//.test(s.coupangUrl || "")), searchTyped.length + "개");
 check("v3.43 트라이크 7종 파트너스 딥링크 연결", ["doona-liki-s5", "able-cozy-premium", "able-cozy-shine", "able-yumoca-air", "able-travel-camper", "ryan-zen-trike", "samchully-samtrike-compact"]
   .every((id) => /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(st(id).coupangUrl || "")));
 check("두나 리키 S5는 검색형 파트너스 링크(쿠팡 판매 상품 없음)·나머지 6종은 상품 상세",
@@ -1471,7 +1484,12 @@ check("검색 링크 없는 모델은 버튼(검색어 안내)으로 대체", ((
   const html = STF.coupangButtonHTML({ id: "x", keyword: "테스트 유모차", model: "x", brand: "x" });
   return /<button[^>]*class="btn--coupang"/.test(html) && html.includes("data-keyword=\"테스트 유모차\"");
 })());
-check("검색 링크 모델은 앵커로 렌더", /^<a class="btn--coupang[^"]*" href="https:\/\/www\.coupang\.com\/np\/search\?q=/.test(STF.coupangButtonHTML(st("oyster3"))));
+check("검색 URL 폴백 모델은 앵커로 렌더", /^<a class="btn--coupang[^"]*" href="https:\/\/www\.coupang\.com\/np\/search\?q=/.test(STF.coupangButtonHTML({
+  id: "x", keyword: "테스트 유모차", model: "x", brand: "x",
+  coupangSearchUrl: "https://www.coupang.com/np/search?q=%ED%85%8C%EC%8A%A4%ED%8A%B8"
+})));
+check("v3.55 단종 모델은 파트너스 검색형 앵커로 렌더", /^<a class="btn--coupang[^"]*" href="https:\/\/link\.coupang\.com\/a\/jBy7FhZirk"/.test(STF.coupangButtonHTML(st("oyster3"))) &&
+  /단종 · 검색하기/.test(STF.coupangButtonHTML(st("oyster3"))));
 check("단종 모델 검색 링크 CTA는 '최저가'를 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("oyster3"))) && /단종 · 검색하기/.test(STF.coupangButtonHTML(st("oyster3"))));
 check("판매 중 검색 링크 CTA는 '쿠팡에서 검색하기'", (() => {
   const html = STF.coupangButtonHTML({
@@ -5225,11 +5243,11 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.54 캐시 버스팅 ?v=354 (styles·data·app)", html50.includes('href="styles.css?v=354"') &&
-    html50.includes('src="data.js?v=354"') && html50.includes('src="app.js?v=354"'));
-  check("v3.54 index.html 에 옛 캐시값(?v=352·?v=353) 잔존 없음",
-    !html50.includes('styles.css?v=352') && !html50.includes('data.js?v=352') && !html50.includes('app.js?v=352') &&
-    !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353'));
+  check("v3.55 캐시 버스팅 ?v=355 (styles·data·app)", html50.includes('href="styles.css?v=355"') &&
+    html50.includes('src="data.js?v=355"') && html50.includes('src="app.js?v=355"'));
+  check("v3.55 index.html 에 옛 캐시값(?v=353·?v=354) 잔존 없음",
+    !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
+    !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354'));
 }
 
 /* ---------- 17. v3.51 쌍둥이(가로형) 유형 · 5종 · 3뷰 컷아웃 · 도면 방향 · ?stroller= 딥링크 ---------- */

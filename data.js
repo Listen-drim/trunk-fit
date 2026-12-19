@@ -2089,6 +2089,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "오이스터3 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "오이스터3 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBy7FhZirk",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%98%A4%EC%9D%B4%EC%8A%A4%ED%84%B03%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "공식 제품 정보 폴딩 570×370×700mm(W×H×D). 국내 공식 제품 무게 9.5kg(해외 표기 11.5kg). 현행 상위 모델은 오이스터4입니다.",
     source: { label: "오이스터 공식(국내)", url: "https://www.oysterstroller.co.kr/%EB%B3%B5%EC%A0%9C-%EC%8A%A4%ED%8E%98%EC%85%9C%EC%97%90%EB%94%94%EC%85%98-1" },
@@ -2105,6 +2108,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "부가부 폭스3 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "부가부 폭스3 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBy83244Zg",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%B6%80%EA%B0%80%EB%B6%80%20%ED%8F%AD%EC%8A%A43%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "셀프스탠딩 일체형 폴딩 47×60×90cm(길이×폭×높이, 공식). 분리형은 86×52×34cm. 무게 9.9kg(공식).",
     source: { label: "부가부 공식", url: "https://www.bugaboo.com/kr-ko/%EC%8A%A4%ED%8A%A4%ED%8A%B8%EB%A1%A4%EB%9F%AC/%EB%B6%80%EA%B0%80%EB%B6%80-%ED%8F%AD%EC%8A%A4-3/%EB%B6%80%EA%B0%80%EB%B6%80-%ED%8F%AD%EC%8A%A4-3-%EB%94%94%EB%9F%AD%EC%8A%A4-%EC%8A%A4%ED%8A%B8%EB%A1%A4%EB%9F%AC-PM003865.html" },
@@ -2121,6 +2127,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "부가부 비5 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "부가부 비5 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBy9BHSPCe",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%B6%80%EA%B0%80%EB%B6%80%20%EB%B9%845%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "일체형 폴딩 90×46.5×32cm(길이×폭×높이, 공식). 무게 8.9kg. 현행 모델은 비6입니다.",
     source: { label: "부가부 공식", url: "https://www.bugaboo.com/kr-ko/%EC%8A%A4%ED%8A%A4%ED%8A%B8%EB%A1%A4%EB%9F%AC/%EB%B6%80%EA%B0%80%EB%B6%80-%EB%B9%84-5/%EB%B6%80%EA%B0%80%EB%B6%80-%EB%B9%84-5-%EC%8B%9C%ED%8A%B8-andamp%3B-%EB%B0%B0%EC%8B%9C%EB%84%B7-%EC%8A%A4%ED%8A%B8%EB%A1%A4%EB%9F%AC-PM00010.html" },
@@ -2137,6 +2146,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "부가부 카멜레온3 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "부가부 카멜레온3 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzahZLOBV",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%B6%80%EA%B0%80%EB%B6%80%20%EC%B9%B4%EB%A9%9C%EB%A0%88%EC%98%A83%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "2분할 폴딩 90×50×31cm(길이×폭×높이, 공식). 무게 9.6kg. 현행 카멜레온 시리즈는 단종되었습니다.",
     source: { label: "부가부 공식", url: "https://www.bugaboo.com/kr-ko/%EC%8A%A4%ED%8A%A4%ED%8A%B8%EB%A1%A4%EB%9F%AC/%EB%B6%80%EA%B0%80%EB%B6%80-%EC%B9%B4%EB%A9%9C%EB%A0%88%EC%98%A8-3/%EB%B6%80%EA%B0%80%EB%B6%80-%EC%B9%B4%EB%A9%9C%EB%A0%88%EC%98%A8-3-%EC%99%84%EC%A0%9C%ED%92%88-MI000746.html" },
@@ -2153,6 +2165,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "스토케 익스플로리 V6 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "스토케 익스플로리 V6 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzaInttfg",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%8A%A4%ED%86%A0%EC%BC%80%20%EC%9D%B5%EC%8A%A4%ED%94%8C%EB%A1%9C%EB%A6%AC%20V6%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "시트 장착 폴딩 105×51×47.5cm(길이×높이×폭, 제조사 표기). 샤시 8.8kg+시트 4kg. 현행 모델은 익스플로리 X입니다.",
     source: { label: "제조사 사양(babycare.no)", url: "https://www.babycare.no/stokker-xploryr-6-brushed-grey" },
@@ -2169,6 +2184,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "스토케 스쿠트2 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "스토케 스쿠트2 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBza6Oxip2",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%8A%A4%ED%86%A0%EC%BC%80%20%EC%8A%A4%EC%BF%A0%ED%8A%B82%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 72×55×32cm(높이×폭×길이, Strollberry 사양). 무게 12.8kg. 2014년 출시 모델로 단종되었습니다.",
     source: { label: "Strollberry 사양", url: "https://strollberry.com/strollers/stokke-scoot-v2/" },
@@ -2185,6 +2203,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "싸이벡스 발리오스 S 럭스 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "싸이벡스 발리오스 S 럭스 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzbu9diKW",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%8B%B8%EC%9D%B4%EB%B2%A1%EC%8A%A4%20%EB%B0%9C%EB%A6%AC%EC%98%A4%EC%8A%A4%20S%20%EB%9F%AD%EC%8A%A4%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 45×60×77.5cm(길이×폭×높이, 공식). 무게 11.2kg. 공식 사이트에서 2025년형 단종(No longer available) 표기.",
     source: { label: "싸이벡스 공식", url: "https://www.cybex-online.com/en/ae/p/st-go-balios-s-lux-3.html" },
@@ -2201,6 +2222,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "잉글레시나 트릴로지 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "잉글레시나 트릴로지 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzbTMGDam",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%9E%89%EA%B8%80%EB%A0%88%EC%8B%9C%EB%82%98%20%ED%8A%B8%EB%A6%B4%EB%A1%9C%EC%A7%80%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 98×44×34cm(높이×폭×길이, Strollberry·제조사 사양). 무게 9.5kg. 원액션 폴딩·셀프스탠딩.",
     source: { label: "Strollberry 사양(제조사)·베이비뉴스", url: "https://strollberry.com/strollers/inglesina-trilogy/" },
@@ -2217,6 +2241,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "줄즈 허브+ 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "줄즈 허브+ 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzckuCEwu",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%A4%84%EC%A6%88%20%ED%97%88%EB%B8%8C%2B%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "시트 장착 폴딩 63×53×31cm(높이×폭×길이, 공식). 무게 11kg. 현행 모델은 허브2입니다.",
     source: { label: "줄즈 공식", url: "https://www.joolz.com/kr/ko/strollers/900260.html" },
@@ -2233,6 +2260,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "줄즈 데이+ 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "줄즈 데이+ 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzcJK4bp6",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%A4%84%EC%A6%88%20%EB%8D%B0%EC%9D%B4%2B%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "시트 장착 폴딩 94×59.5×35cm(길이×폭×높이, 공식). 무게 13.3kg(시트 장착, 요람 장착 시 14.2kg). 현행 모델은 데이5입니다.",
     source: { label: "줄즈 공식", url: "https://www.joolz.com/kr/ko/strollers/530005.html" },
@@ -2249,6 +2279,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "리안 스핀로얄 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "리안 스핀로얄 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzdbQHHSC",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%A6%AC%EC%95%88%20%EC%8A%A4%ED%95%80%EB%A1%9C%EC%96%84%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "시트 분리형 폴딩 58×35×75cm(폭×깊이×높이, 판매처 고시). 무게 12.3kg. 2018년 출시 구형 모델입니다.",
     source: { label: "SSG 상품 고시", url: "https://www.ssg.com/item/itemView.ssg?itemId=1000543612295&salestrNo=6005&siteNo=6004" },
@@ -2265,6 +2298,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "페도라 L5 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "페도라 L5 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzfBFYyl2",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%ED%8E%98%EB%8F%84%EB%9D%BC%20L5%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 628×1000×375mm(가로×높이×깊이, 제조사 표기). 무게 11.4kg. 2016년 출시 구형 모델입니다.",
     source: { label: "페도라(스마트윙스) 공식", url: "http://smartwings.co.kr/portfolio/fedora/l5.html" },
@@ -2281,6 +2317,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "실버크로스 웨이페러 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "실버크로스 웨이페러 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzfY7kO72",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%8B%A4%EB%B2%84%ED%81%AC%EB%A1%9C%EC%8A%A4%20%EC%9B%A8%EC%9D%B4%ED%8E%98%EB%9F%AC%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 84×53.5×33.5cm(길이×폭×높이, 프레임 기준 공식). 무게는 프레임 6.5kg+바디 3.5kg 기준이며 시트를 장착하면 높이가 더 높아집니다.",
     source: { label: "Pramcentre 제품 사양", url: "https://www.pramcentre.co.uk/prams-pushchairs-c1/prams-c18/silver-cross-wayfarer-p2894" },
@@ -2297,6 +2336,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "실버크로스 서프 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "실버크로스 서프 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzgofYemi",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%8B%A4%EB%B2%84%ED%81%AC%EB%A1%9C%EC%8A%A4%20%EC%84%9C%ED%94%84%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 71×58×28cm(높이×폭×길이, Strollberry 사양). 무게 11.3kg. 2010년 출시·2013년 단종.",
     source: { label: "Strollberry 사양", url: "https://strollberry.com/strollers/silver-cross-surf/" },
@@ -2332,6 +2374,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "베이비젠 요요2 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "베이비젠 요요2 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzgM5iUKa",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%B2%A0%EC%9D%B4%EB%B9%84%EC%A0%A0%20%EC%9A%94%EC%9A%942%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 52×44×18cm(공식). 무게 6.2kg(6+ 버전). 기내 반입 규격. 현행 모델은 요요3입니다.",
     source: { label: "스토케 공식 FAQ", url: "https://www.stokke.com/KOR/ko-kr/customer-service/faq.html?category=faq-yoyo" },
@@ -2348,6 +2393,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "부가부 앤트 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "부가부 앤트 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzhev7jk4",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%B6%80%EA%B0%80%EB%B6%80%20%EC%95%A4%ED%8A%B8%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "울트라 컴팩트 폴딩 23×38×55cm(길이×폭×높이, 공식). 무게 7.2kg. IATA 기내 규격. 공식몰 No longer available.",
     source: { label: "부가부 공식", url: "https://www.bugaboo.com/kr-ko/%EC%8A%A4%ED%8A%A4%ED%8A%B8%EB%A1%A4%EB%9F%AC/%EB%B6%80%EA%B0%80%EB%B6%80-%EC%95%A4%ED%8A%B8/%EB%B6%80%EA%B0%80%EB%B6%80-%EC%95%A4%ED%8A%B8-%ED%94%84%EB%A6%AC%EB%AF%B8%EC%97%84-%ED%9C%84%EB%8C%80%EC%9A%A9-%EC%8A%A4%ED%8A%B8%EB%A1%A4%EB%9F%AC-PM00004.html" },
@@ -2364,6 +2412,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "잉글레시나 뉴퀴드2 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "잉글레시나 뉴퀴드2 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzhDfiE9s",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%9E%89%EA%B8%80%EB%A0%88%EC%8B%9C%EB%82%98%20%EB%89%B4%ED%80%B4%EB%93%9C2%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 46.5×17.5×58cm(가로×깊이×높이, 국내 판매·후기 기준). 무게 5.9kg. 기내 반입형. 현행 모델은 퀴드3입니다.",
     source: { label: "뉴퀴드2 사용 후기(실측)", url: "https://m.blog.naver.com/0808mina/222877867470" },
@@ -2380,6 +2431,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "싸이벡스 이지 S 트위스트 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "싸이벡스 이지 S 트위스트 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzh17bJHU",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EC%8B%B8%EC%9D%B4%EB%B2%A1%EC%8A%A4%20%EC%9D%B4%EC%A7%80%20S%20%ED%8A%B8%EC%9C%84%EC%8A%A4%ED%8A%B8%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 56×45×26cm(높이×폭×길이, Strollberry 사양). 무게 7.7kg. 2020년 단종. 두께 26cm라 기내 반입 규격은 아닙니다.",
     source: { label: "Strollberry 사양", url: "https://strollberry.com/strollers/cybex-eezy-s-twist/" },
@@ -2396,6 +2450,9 @@ const STROLLERS = [
     availability: "discontinued",
     priceLabel: "국내 단종",
     keyword: "해밀턴 R1 유모차",
+    /* 2026-12-19 쿠팡 파트너스: 단종 모델 검색형 키워드 딥링크(addtag=200, 키워드 "해밀턴 R1 유모차"). */
+    coupangUrl: "https://link.coupang.com/a/jBzkoxi4c0",
+    coupangUrlType: "search",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%ED%95%B4%EB%B0%80%ED%84%B4%20R1%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 28×45×57cm(길이×폭×높이, 제조사 표기). 무게 6.8kg. 매직폴드 원터치 접이. 현행 모델은 X1·X1 플러스입니다.",
     source: { label: "해밀턴 R1 제조사 사양", url: "https://babyneeds-cheras.com/product/hamilton-series-r1-magic-fold-baby-stroller/" },
