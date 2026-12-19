@@ -2574,16 +2574,18 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
   TYPES.forEach((t) => VIEWS.forEach((v) => files.push({ t, v, cut: STF.STROLLER_CUTOUT[t][v] })));
   /* v3.46 — 트라이크 눕힘 끝면 컷(flatEnd) 1종 추가 */
   files.push({ t: "trike", v: "flat-end", cut: STF.STROLLER_CUTOUT.trike.flatEnd });
-  const missing = files.filter((f) => !fs.existsSync(path.join(__dirname, f.cut.src)));
+  /* v3.52 — 컷아웃 src 에 캐시 버스팅 쿼리(?v=352)가 붙을 수 있어 파일 경로는 쿼리를 떼고 본다 */
+  const cutPath = (src) => String(src).replace(/\?.*$/, "");
+  const missing = files.filter((f) => !fs.existsSync(path.join(__dirname, cutPath(f.cut.src))));
   eq("컷아웃 16종 파일이 모두 있다", missing.length, 0, missing.map((f) => f.cut.src).join(","));
   const tiny = files.filter((f) => {
-    const p = path.join(__dirname, f.cut.src);
+    const p = path.join(__dirname, cutPath(f.cut.src));
     return fs.existsSync(p) && fs.statSync(p).size < 3000;
   });
   eq("컷아웃 16종이 비어 있지 않다(3KB 이상)", tiny.length, 0, tiny.map((f) => f.cut.src).join(","));
   const ratioBad = [];
   files.forEach((f) => {
-    const p = path.join(__dirname, f.cut.src);
+    const p = path.join(__dirname, cutPath(f.cut.src));
     if (!fs.existsSync(p)) { ratioBad.push(f.cut.src + ":missing"); return; }
     const size = webpSize(fs.readFileSync(p));
     if (!size) { ratioBad.push(f.cut.src + ":header"); return; }
@@ -2593,7 +2595,7 @@ console.log("\n== v3.22 유모차 타입별 실사 컷아웃 ==");
   const json = JSON.parse(fs.readFileSync(path.join(__dirname, "tools", "stroller-cutouts.json"), "utf8"));
   eq("stroller-cutouts.json 도 16종", Object.keys(json || {}).length, 16);
   check("컷아웃 경로는 assets/stroller-{타입}-{뷰}.webp 규격", files.every((f) =>
-    f.cut.src === "assets/stroller-" + f.t + "-" + f.v + ".webp"));
+    cutPath(f.cut.src) === "assets/stroller-" + f.t + "-" + f.v + ".webp"));
 
   /* 타입 매핑 — 62종 전부 네 키 중 하나로 */
   eq("디럭스→deluxe", STF.strollerTypeKey({ type: "디럭스" }), "deluxe");
@@ -3015,15 +3017,16 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
             }
             /* v3.27 누움(flat)은 긴 옆면이 가로로 놓이면(w>d) side(가로 박스면 90° 눕힘), 세로로 밀어 넣으면(w<=d) flat
                v3.46 — 트라이크 w<=d 는 전용 끝면 컷(flatEnd, 회전 없음)
-               v3.51 — 쌍둥이(가로형)는 어느 방향이든 side 컷을 90° 눕혀 그린다(rot:true) */
+               v3.52 — 쌍둥이(가로형) 눕히기: w>d(0°)는 넓은 두 좌석 면 flat·회전 없음, w<=d(90°)는 side 90° 눕힘(rot) */
             if (st5 === "flat") {
               nFlat++;
               const isTrike5 = STF.strollerTypeKey(s5) === "trike";
               const isTwin5 = STF.strollerTypeKey(s5) === "twin";
-              const wantFlat = isTwin5 ? "side" : (perm5.w > perm5.d + 1e-6 ? "side" : (isTrike5 ? "flatEnd" : "flat"));
+              const twinWide5 = perm5.w > perm5.d + 1e-6;
+              const wantFlat = isTwin5 ? (twinWide5 ? "flat" : "side") : (perm5.w > perm5.d + 1e-6 ? "side" : (isTrike5 ? "flatEnd" : "flat"));
               /* v3.43 — flat 컷이 세로로 길면(트라이크 윗모습) 가로 박스(w>h×1.08)에서 90° 돌려 긴 축을 맞춘다 */
               const flatRatio5 = STF.STROLLER_CUTOUT[STF.strollerTypeKey(s5)][wantFlat === "flatEnd" ? "flatEnd" : "flat"].ratio;
-              const wantRot = isTwin5 ? true : (perm5.w > perm5.h * 1.08 && (wantFlat === "side" || !(flatRatio5 > 1)));
+              const wantRot = isTwin5 ? !twinWide5 : (perm5.w > perm5.h * 1.08 && (wantFlat === "side" || !(flatRatio5 > 1)));
               if (cut5[1] !== wantFlat) badFlat.push(tag + ":" + perm5.w + "×" + perm5.d + "×" + perm5.h + " cut=" + cut5[1] + " want=" + wantFlat);
               if (rotated5 !== wantRot) badFlatRot.push(tag + ":" + perm5.w + "×" + perm5.h + " cut=" + cut5[1] + " rot90=" + rotated5 + " wantRot=" + wantRot);
             }
@@ -5098,8 +5101,10 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.51 캐시 버스팅 ?v=351 (styles·data·app)", html50.includes('href="styles.css?v=351"') &&
-    html50.includes('src="data.js?v=351"') && html50.includes('src="app.js?v=351"'));
+  check("v3.52 캐시 버스팅 ?v=352 (styles·data·app)", html50.includes('href="styles.css?v=352"') &&
+    html50.includes('src="data.js?v=352"') && html50.includes('src="app.js?v=352"'));
+  check("v3.52 index.html 에 v3.51 캐시값(?v=351) 잔존 없음",
+    !html50.includes('styles.css?v=351') && !html50.includes('data.js?v=351') && !html50.includes('app.js?v=351'));
 }
 
 /* ---------- 17. v3.51 쌍둥이(가로형) 유형 · 5종 · 3뷰 컷아웃 · 도면 방향 · ?stroller= 딥링크 ---------- */
@@ -5137,9 +5142,9 @@ console.log("\n== v3.51 쌍둥이(가로형) 유형 5종·도면·딥링크 ==")
 
   /* 3뷰 컷아웃 3종 — 파일·헤더·비율 */
   const tc51 = STF.STROLLER_CUTOUT.twin;
-  check("v3.51 STROLLER_CUTOUT.twin 등록(ko 쌍둥이 · front/side/flat)",
-    !!tc51 && tc51.ko === "쌍둥이" && tc51.front.src === "assets/stroller-twin-front.webp" &&
-    tc51.side.src === "assets/stroller-twin-side.webp" && tc51.flat.src === "assets/stroller-twin-flat.webp");
+  check("v3.52 STROLLER_CUTOUT.twin 등록(ko 쌍둥이 · front/side/flat · 캐시 버스팅 ?v=352)",
+    !!tc51 && tc51.ko === "쌍둥이" && tc51.front.src === "assets/stroller-twin-front.webp?v=352" &&
+    tc51.side.src === "assets/stroller-twin-side.webp?v=352" && tc51.flat.src === "assets/stroller-twin-flat.webp?v=352");
   const webpSize51 = (buf) => {
     const fourcc = buf.toString("ascii", 12, 16);
     if (fourcc === "VP8X") return { w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
@@ -5148,7 +5153,7 @@ console.log("\n== v3.51 쌍둥이(가로형) 유형 5종·도면·딥링크 ==")
     return null;
   };
   [["front", 460, 435, 1.0575], ["side", 300, 733, 0.4093], ["flat", 560, 253, 2.2134]].forEach(([v, w, h, r]) => {
-    const p51 = path.join(__dirname, tc51[v].src);
+    const p51 = path.join(__dirname, tc51[v].src.replace(/\?.*$/, ""));
     const buf51 = fs.existsSync(p51) ? fs.readFileSync(p51) : null;
     const sz51 = buf51 ? webpSize51(buf51) : null;
     check("v3.51 twin-" + v + ".webp " + w + "×" + h + " · ratio " + r + " · 3KB 이상",
@@ -5211,7 +5216,11 @@ console.log("\n== v3.51 쌍둥이(가로형) 유형 5종·도면·딥링크 ==")
         const pick = STF.rearCutout(s, perm, st5);
         const sideFacing5 = perm.w < perm.d - 1e-6;
         let wantKey5, wantRot5;
-        if (st5 === "flat") { wantKey5 = "side"; wantRot5 = true; }
+        if (st5 === "flat") {
+          /* v3.52 — 눕히기 0°(w>d): 넓은 두 좌석 면(flat 컷)·회전 없음 / 90°(w<=d): 좁은 옆면(side 컷) 90° 눕힘(rot) */
+          if (perm.w > perm.d + 1e-6) { wantKey5 = "flat"; wantRot5 = false; }
+          else { wantKey5 = "side"; wantRot5 = true; }
+        }
         else if (st5 === "upright") { wantKey5 = sideFacing5 ? "side" : "front"; wantRot5 = false; }
         else { wantKey5 = sideFacing5 ? "side" : "front"; wantRot5 = !sideFacing5; }
         if (!pick || pick.cut.key !== wantKey5 || pick.rot !== wantRot5 || pick.cut.type !== "twin" ||
@@ -5222,38 +5231,50 @@ console.log("\n== v3.51 쌍둥이(가로형) 유형 5종·도면·딥링크 ==")
       });
     });
   });
-  check("v3.51 뒤에서 보기 5종×3자세×2회전(30) — 눕히기=side+rot · 세우기=front/side · mid=front+rot",
+  check("v3.52 뒤에서 보기 5종×3자세×2회전(30) — 눕히기 0°=flat·세우기=front/side·mid=front+rot·눕히기 90°=side+rot",
     badRear51.length === 0 && nRear51 === 30, badRear51.slice(0, 6).join(", "));
-  check("v3.51 뒤에서 보기 쌍둥이는 윗모습(flat) 컷을 쓰지 않는다(30조합)", (() => {
-    let bad = 0;
-    TWINS51.forEach((s) => ["auto", "flat", "upright"].forEach((pose) => [false, true].forEach((rot) => {
-      const f = STF.evaluateFit(sp51, s, { pose: pose, rotated: rot });
-      const p = f.perm || f.missPerm;
-      if (!p) return;
-      const pk = STF.rearCutout(s, p, STF.stanceOf(s, p));
-      if (!pk || pk.cut.key === "flat") bad++;
-    })));
-    return bad === 0;
+  check("v3.52 뒤에서 보기 눕히기 0°(flat·rot:false) vs 90°(side·rot:true) — 5종 모두 다른 이미지로 전환·박스 방향 일치", (() => {
+    const bad = [];
+    TWINS51.forEach((s) => {
+      const f0 = STF.evaluateFit(sp51, s, { pose: "flat" });
+      const f90 = STF.evaluateFit(sp51, s, { pose: "flat", rotated: true });
+      const p0 = f0.perm || f0.missPerm, p90 = f90.perm || f90.missPerm;
+      if (!p0 || !p90) { bad.push(s.id + ":noperm"); return; }
+      const st0 = STF.stanceOf(s, p0), st90 = STF.stanceOf(s, p90);
+      const a = STF.rearCutout(s, p0, st0), b = STF.rearCutout(s, p90, st90);
+      const svg0 = STF.renderRearSVG(sp51, s, f0, {}), svg90 = STF.renderRearSVG(sp51, s, f90, {});
+      const im0 = /<image href="(assets\/stroller-twin-[^"]+)"[^>]*data-cutout="([a-z]+)"[^>]*data-align="([a-z0-9]+)"[^>]*>/.exec(svg0);
+      const im90 = /<image href="(assets\/stroller-twin-[^"]+)"[^>]*data-cutout="([a-z]+)"[^>]*data-align="([a-z0-9]+)"[^>]*>/.exec(svg90);
+      const ok0 = a && b && a.cut.key === "flat" && a.rot === false && b.cut.key === "side" && b.rot === true &&
+        a.cut.src !== b.cut.src && p0.w > p0.d + 1e-6 && p90.w <= p90.d + 1e-6 && st0 === "flat" && st90 === "flat";
+      /* 박스 비율: 0°는 가로(77>32) 박스에 flat(2.21) 회전 없음 · 90°는 가로(57>32) 박스에 side(0.41)를 90° 눕힘 */
+      const ratio0 = p0.w > p0.h && a && !a.rot && a.cut.ratio > 1;
+      const ratio90 = p90.w > p90.h && b && b.rot && b.cut.ratio < 1;
+      const svgOk = !!im0 && !!im90 && im0[1] !== im90[1] && im0[2] === "flat" && im0[3] === "horizontal" &&
+        im90[2] === "side" && im90[3] === "rot90" && /<g transform="rotate\(90 /.test(svg90) && !/<g transform="rotate\(90 /.test(svg0);
+      if (!(ok0 && ratio0 && ratio90 && svgOk)) bad.push(s.id + ":" + (a && a.cut.key) + "/" + (a && a.rot) + " vs " + (b && b.cut.key) + "/" + (b && b.rot) + " svg=" + (im0 && im0[1]) + "/" + (im90 && im90[1]));
+    });
+    return bad.length === 0;
   })());
 
   /* 잉글레시나 실제 도면 — 세우기(뒤)·눕히기(위)·눕히기+90°(뒤) */
   const fUp51 = STF.evaluateFit(sp51, ing51, { pose: "upright" });
   const svgUp51 = STF.renderRearSVG(sp51, ing51, fUp51, {});
-  check("v3.51 뒤에서 보기 + 세우기 — stroller-twin-front.webp·front·회전 없음(77×57)",
-    /href="assets\/stroller-twin-front\.webp"/.test(svgUp51) && /data-el="stroller-photo" data-cutout="front" data-type="twin" data-stance="upright"/.test(svgUp51) &&
+  check("v3.52 뒤에서 보기 + 세우기 — stroller-twin-front.webp?v=352·front·회전 없음(77×57)",
+    /href="assets\/stroller-twin-front\.webp\?v=352"/.test(svgUp51) && /data-el="stroller-photo" data-cutout="front" data-type="twin" data-stance="upright"/.test(svgUp51) &&
     !/<g transform="rotate\(90 /.test(svgUp51) && fUp51.perm.w === 77 && fUp51.perm.h === 57 &&
     /data-align="horizontal"/.test(svgUp51), (svgUp51.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
   const fFlat51 = STF.evaluateFit(sp51, ing51, { pose: "flat" });
   const svgFlat51 = STF.renderRearSVG(sp51, ing51, fFlat51, {});
-  check("v3.51 뒤에서 보기 + 눕히기 — side 컷 90° 눕힘(rot90) · 윗모습(flat) 미사용",
-    /href="assets\/stroller-twin-side\.webp"/.test(svgFlat51) && /data-cutout="side"/.test(svgFlat51) &&
-    /data-align="rot90"/.test(svgFlat51) && /<g transform="rotate\(90 /.test(svgFlat51) && !/stroller-twin-flat\.webp/.test(svgFlat51),
+  check("v3.52 뒤에서 보기 + 눕히기 0° — 넓은 두 좌석 면 flat 컷(회전 없음 · 77×32) · side 미사용",
+    /href="assets\/stroller-twin-flat\.webp\?v=352"/.test(svgFlat51) && /data-cutout="flat"/.test(svgFlat51) &&
+    /data-align="horizontal"/.test(svgFlat51) && !/<g transform="rotate\(90 /.test(svgFlat51) && !/stroller-twin-side\.webp/.test(svgFlat51),
     (svgFlat51.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
   const fFlatRot51 = STF.evaluateFit(sp51, ing51, { pose: "flat", rotated: true });
   const svgFlatRot51 = STF.renderRearSVG(sp51, ing51, fFlatRot51, {});
-  check("v3.51 뒤에서 보기 + 눕히기 + 90° 회전 — 57×32(가로) 박스에 side+rot90 · 가로면이 옆으로 서지 않음",
+  check("v3.52 뒤에서 보기 + 눕히기 90° — 57×32(가로) 박스에 side+rot90 · 가로면이 옆으로 서지 않음",
     fFlatRot51.perm && fFlatRot51.perm.w === 57 && fFlatRot51.perm.d === 77 && fFlatRot51.perm.h === 32 &&
-    /href="assets\/stroller-twin-side\.webp"/.test(svgFlatRot51) && /data-cutout="side"/.test(svgFlatRot51) &&
+    /href="assets\/stroller-twin-side\.webp\?v=352"/.test(svgFlatRot51) && /data-cutout="side"/.test(svgFlatRot51) &&
     /data-align="rot90"/.test(svgFlatRot51) && /<g transform="rotate\(90 /.test(svgFlatRot51) && !/stroller-twin-flat\.webp/.test(svgFlatRot51),
     (svgFlatRot51.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
 
@@ -5276,7 +5297,7 @@ console.log("\n== v3.51 쌍둥이(가로형) 유형 5종·도면·딥링크 ==")
         const cutLand5 = tc51[wantKey5].ratio > 1;
         const wantRot5 = boxLand5 !== cutLand5;
         if (m5[1] !== st5 || m5[3] !== wantKey5 || m5[4] !== "twin" || m5[6] !== (wantRot5 ? "1" : "0") ||
-            !new RegExp("href=\"assets/stroller-twin-" + wantKey5 + "\\.webp\"").test(svg5) || /NaN|undefined/.test(svg5)) {
+            !new RegExp("href=\"assets/stroller-twin-" + wantKey5 + "\\.webp(\\?v=\\d+)?\"").test(svg5) || /NaN|undefined/.test(svg5)) {
           badPlan51.push(s.id + "/" + pose + "/rot" + (rot ? 1 : 0) + ":" + m5[1] + "/" + m5[3] + "/rot90=" + m5[6] + " want " + st5 + "/" + wantKey5 + "/" + (wantRot5 ? "1" : "0"));
         }
       });
@@ -5285,16 +5306,16 @@ console.log("\n== v3.51 쌍둥이(가로형) 유형 5종·도면·딥링크 ==")
   check("v3.51 위에서 보기 5종×3자세×2회전(30) — 세우기=flat(윗모습)·눕히기=front·mid=side · rot90 일치",
     badPlan51.length === 0 && nPlan51 === 30, badPlan51.slice(0, 6).join(", "));
   const pFlatTop51 = STF.renderPlanSVG(sp51, ing51, fFlat51, {});
-  check("v3.51 위에서 보기 + 눕히기 — stroller-twin-front.webp · 회전 없음",
-    /href="assets\/stroller-twin-front\.webp"/.test(pFlatTop51) && /data-cutout="front"/.test(pFlatTop51) && /data-rot90="0"/.test(pFlatTop51) &&
+  check("v3.52 위에서 보기 + 눕히기 — stroller-twin-front.webp?v=352 · 회전 없음",
+    /href="assets\/stroller-twin-front\.webp\?v=352"/.test(pFlatTop51) && /data-cutout="front"/.test(pFlatTop51) && /data-rot90="0"/.test(pFlatTop51) &&
     /data-stance="flat"/.test(pFlatTop51));
   const pFlatTopRot51 = STF.renderPlanSVG(sp51, ing51, fFlatRot51, {});
-  check("v3.51 위에서 보기 + 눕히기 + 90° 회전 — front 컷이 그룹과 함께 90° 돌고 rot90=1",
-    /href="assets\/stroller-twin-front\.webp"/.test(pFlatTopRot51) && /data-cutout="front"/.test(pFlatTopRot51) &&
+  check("v3.52 위에서 보기 + 눕히기 + 90° 회전 — front 컷이 그룹과 함께 90° 돌고 rot90=1",
+    /href="assets\/stroller-twin-front\.webp\?v=352"/.test(pFlatTopRot51) && /data-cutout="front"/.test(pFlatTopRot51) &&
     /data-rot90="1"/.test(pFlatTopRot51) && /<g data-el="plan-stroller"[^>]*transform="rotate\(90 [\d.]+ [\d.]+\)"/.test(pFlatTopRot51));
   const pUpTop51 = STF.renderPlanSVG(sp51, ing51, fUp51, {});
-  check("v3.51 위에서 보기 + 세우기 — 윗모습 flat 컷(stroller-twin-flat.webp)",
-    /href="assets\/stroller-twin-flat\.webp"/.test(pUpTop51) && /data-cutout="flat"/.test(pUpTop51) && /data-stance="upright"/.test(pUpTop51));
+  check("v3.52 위에서 보기 + 세우기 — 윗모습 flat 컷(stroller-twin-flat.webp?v=352)",
+    /href="assets\/stroller-twin-flat\.webp\?v=352"/.test(pUpTop51) && /data-cutout="flat"/.test(pUpTop51) && /data-stance="upright"/.test(pUpTop51));
 
   /* 실제 도면 렌더 — 5종 × 3차종 × 3자세 × 2회전: NaN 없음 · twin 컷만 · 뒤에서 보기 flat 금지 */
   const cars51 = ["sportage-nq5", "carnival-ka4", "ray"];
@@ -5315,15 +5336,18 @@ console.log("\n== v3.51 쌍둥이(가로형) 유형 5종·도면·딥링크 ==")
           if (/NaN|undefined/.test(rearSvg + planSvg)) badRender51.push(s.id + "#" + cid + "#" + pose + "#rot" + (rot ? 1 : 0) + ":NaN");
           const ri = /<image href="(assets\/stroller-[^"]+)"[^>]*data-el="stroller-photo" data-cutout="([A-Za-z]+)" data-type="([a-z]+)"/.exec(rearSvg);
           const pi = /<image href="(assets\/stroller-[^"]+)"[^>]*data-el="plan-stroller-photo"/.exec(planSvg);
-          if (!ri || ri[3] !== "twin" || !/^assets\/stroller-twin-(front|side)\.webp$/.test(ri[1]) || !pi || !/^assets\/stroller-twin-(front|side|flat)\.webp$/.test(pi[1])) {
+          const rc5 = STF.rearCutout(s, p, STF.stanceOf(s, p));
+          if (!ri || ri[3] !== "twin" || !/^assets\/stroller-twin-(front|side|flat)\.webp\?v=352$/.test(ri[1]) || !pi || !/^assets\/stroller-twin-(front|side|flat)\.webp\?v=352$/.test(pi[1]) ||
+              !rc5 || ri[2] !== rc5.cut.key || ri[1] !== rc5.cut.src) {
             badRender51.push(s.id + "#" + cid + "#" + pose + "#rot" + (rot ? 1 : 0) + ":cut:" + (ri && ri[1]) + "/" + (pi && pi[1]));
           }
-          if (/data-el="stroller-photo" data-cutout="flat"/.test(rearSvg)) badRender51.push(s.id + "#" + cid + "#" + pose + "#" + (rot ? 1 : 0) + ":rear-flat");
+          /* v3.52 — 눕히기 0°(w>d)만 flat 컷, 90°(w<=d)는 side 컷 */
+          if (rc5 && rc5.cut.key === "flat" && !(STF.stanceOf(s, p) === "flat" && p.w > p.d + 1e-6)) badRender51.push(s.id + "#" + cid + "#" + pose + "#" + (rot ? 1 : 0) + ":rear-flat");
         });
       });
     });
   });
-  check("v3.51 실제 도면(5종×3차종×3자세×2회전=90): NaN 0 · 뒤는 twin front/side만 · 위는 twin 3뷰",
+  check("v3.52 실제 도면(5종×3차종×3자세×2회전=90): NaN 0 · 뒤는 규칙(front/side/flat) 일치 · 위는 twin 3뷰",
     nRender51 === 90 && badRender51.length === 0, nRender51 + "조합 / " + badRender51.slice(0, 5).join(", "));
 
   /* 유형 가이드 5칸(쌍둥이 포함) — 스포티지 NQ5 · 세우기에서도 5/5 */

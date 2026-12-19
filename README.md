@@ -49,6 +49,8 @@ v3.41은 유모차 박스 시각화·카드 배지·도면 여백을 다듬었�
 
 v3.42는 v3.41에서 너무 바짝 붙었던 도면 위아래 여백과 도면 패널 안쪽 간격을 v3.40과 v3.41의 중간으로 되돌렸습니다 — `뒤에서 보기` 캔버스 여백 `REAR_PAD`를 상·하단 **14/14**로 늘려 열린 테일게이트 위 16.02px · 모델명 라벨 아래 17px의 숨통을 확보하고(전 조합 5,491건 일정, 잘림 0), 스포티지 R+뉴퀴드2 viewBox 높이 299.55 → **317.55**, 스포티지 NQ5+요요3 세우기 336.77 → **354.77**로 조정했습니다. `.diag-panel` 패딩 8px → **10px**(넓은 화면 11/10 → 12/12), `.diag-panel__head` 5px · `.posepick` 2px 2px 5px · `.diag-foot` 3px · `.dchiprow--sum` 5px/6px로 살짝 복원하되 v3.40처럼 휑해지지는 않게 유지했습니다. 또 `뒤에서 보기` 하단 왼쪽 캡션의 중복 문구(`· 테일게이트 뒤에서`)를 빼고 차급명만(`소형 SUV`·`중형 SUV`·`세단`·`MPV`·`경차`, 해치백·왜건은 `해치백`) 남기며 글씨를 7.5 → **9**로 키웠습니다(㊻).
 
+v3.52는 v3.51 쌍둥이(가로형) 핫픽스입니다 — ① `tools/prep-stroller-twin.py`에 **닫힌 순백 배경 구멍 제거**(`interior_holes`)를 추가해 바깥 테두리 flood-fill이 못 지우던 내부 흰 덩어리를 투명화했습니다: `stroller-twin-front.webp` 핸들바 아치 아래·캐노피 양옆의 흰 덩어리 2곳(13,117 + 13,073 = **26,190px**), `stroller-twin-side.webp` 뒷바퀴 살 안쪽 흰 삼각형 2곳(378 + 544 = **922px**). 순백 비율 ≥0.80·평균 밝기 ≥249·넓이 ≥100px 덩어리만 골라 은색 프레임 반사광은 보존했고 `stroller-twin-flat.webp`는 변화 없음(md5 `0f36f9bf` 동일). ② `app.js` `rearCutout()` 쌍둥이 눕히기를 바닥 방향으로 분리 — `w > d`(0°, 예 77×32)는 넓은 두 좌석 면 `flat` 컷(`rot:false`), `w <= d`(90°, 예 57×32)는 좁은 옆면 `side` 컷 90° 눕힘(`rot:true`). ③ `STROLLER_CUTOUT.twin`·`index.html` 캐시 버스팅 `?v=352`. `node test.js` 3,486개 · `node test-dom.js` 750개 전부 통과.
+
 v3.51은 블라인드 댓글(`"쌍둥이 유모차도 있으면 좋을 거 같아 잉글레시나 트윈스케치 같은거 ㅎㅎ"`) 요청으로 **쌍둥이(가로형) 유형과 전용 3뷰 컷아웃·5종**을 추가했습니다(62 → **67종**, 유형 `twin`·`쌍둥이`) — 잉글레시나 뉴트윈스케치(77×32×57cm·12.5kg) · 와이업 지니트윈 3(77×25×58cm·12.5kg) · 리안 트윈(78×30×73cm·9.4kg) · 순성 미니고 트윈(68×33×55cm·12.4kg) · 베이비조거 시티투어 2 더블(66.5×63×25cm·10.5kg). 승인된 3뷰(`downloads/stroller-twin-{front,side,flat-v2}.png`)를 `tools/prep-stroller-twin.py`로 누끼 떠 `assets/stroller-twin-{front,side,flat}.webp`(460×435·300×733·560×253)로 저장했고, `STROLLER_CUTOUT.twin`·`TYPE_ORDER`·`FILTER_TYPES`·유형 가이드 5칸 수치표로 연결했습니다. 쌍둥이는 접은 높이 `h`가 세로로 선 자연 자세를 `세우기`(가로 77cm를 세우지 않음)로 두고, 뒤에서 보기 `눕히기`는 0°/90° 모두 `side` 컷을 90° 눕혀(rot90) 그리며, `mid`(가로 변을 세운 자세)는 넓은 면이 앞이면 `front`를 90° 돌려 그립니다. `?car=…&stroller=inglesina-twin-sketch` 딥링크도 추가했고(유형 필터 자동), 쿠팡 파트너스 링크 5종(상품 상세 3 · 검색형 2)을 발급해 연결했습니다(`browser/v351-*`, 【56】).
 
 v3.50은 정경석 님이 승인한 **쿠팡 파트너스 `출산/유아동 X-MAS 홀리데이 특가 (~12/25)` B안(가로형 미니 카드)** 프로모션 배너를 적용했습니다 — 본문 대가성 문구(`[광고] 쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다.`) 바로 아래에만 놓고(플로팅·커버형 아님), 왼쪽 64×64px 둥근 썸네일(`assets/promo-xmas-2026.webp` · 128×128 WebP 6.0KB — 쿠팡 파트너스 이벤트 4778 원본 545×545 PNG에서 마우스 커서 없이 확보) · 가운데 제목/보조문구(`출산/유아동 X-MAS 홀리데이 특가` / `최대 50% OFF · ~12/25` / `쿠팡 기획전 · 제휴 링크`) · 오른쪽 `보기 ›` 버튼으로 된 가로형 카드(390px에서 362×90px · min-height 88px)입니다. 링크는 승인된 `https://link.coupang.com/a/jA4ixvB1oW` (`target="_blank" rel="noopener noreferrer sponsored"`), 클릭 시 기존 GA4 이벤트 이름을 유지한 `click_coupang`(`from: "promo_xmas"` · `promo_id: "xmas-2026"`)을 보냅니다. 만료 시각 `2026-12-25T23:59:59+09:00`이 지나면 `promoXmasActive()`가 false를 돌려 카드가 사라지고(초기화 시 `schedulePromoExpiry()` 타이머로 자동 재렌더), 캐시 버스팅을 `?v=350`으로 올렸습니다(`browser/v350-*`, 【55】).
@@ -113,7 +115,8 @@ v3.35는 차종을 **85종 → 115종**으로 늘렸습니다 — 현대 5(아�
 | `tools/shot-v348.js` | v3.48 라이브/로컬 확인 — 390×844 캡처 3장(골프+요요3·V60+요요3·쏘나타+요요3 뒤에서 보기) + `data-el="body-photo"` href·data-body-type·data-open·캡션·cavity 좌표 계측 JSON(`v348-report.json`) |
 | `tools/shot-v349.js` | v3.49 라이브/로컬 확인 — 390×844 캡처 2장(X6+요요3 뒤에서 보기·X6+폭스5 위에서 보기) + 차종 정보 110/104/69·개구부 110×69·출처·도면 `data-cutout`/박스 계측 JSON(`v349-report.json`) |
 | `tools/shot-v351.js` | v3.51 라이브/로컬 확인 — 390×844 캡처 4장(쌍둥이 필터 탭/가이드·잉글레시나 세우기 뒤·눕히기 위·눕히기+90° 회전 뒤) + 320/360/390 필터 시트 레이아웃 계측(칩 6개·5칸 셀 잘림·쌍둥이 문장 1줄) → `v351-report.json` |
-| `tools/prep-stroller-twin.py` | v3.51 쌍둥이 3뷰 누끼(`downloads/stroller-twin-{front,side,flat-v2}.png` → `assets/stroller-twin-{front,side,flat}.webp` · `stroller-cutouts.json` 갱신) |
+| `tools/shot-v352.js` | v3.52 라이브/로컬 확인 — 390×844 캡처 3장(잉글레시나 눕히기 0°·눕히기 90°·세우기 뒤에서 보기) + 각 단계 이미지 href·cutout·align·rotate·박스 치수·깨진 이미지·가로 넘침 계측 → `v352-report.json` |
+| `tools/prep-stroller-twin.py` | v3.51/v3.52 쌍둥이 3뷰 누끼(`downloads/stroller-twin-{front,side,flat-v2}.png` → `assets/stroller-twin-{front,side,flat}.webp` · `stroller-cutouts.json` 갱신) — v3.52 `interior_holes`로 닫힌 순백 배경 구멍 제거(은색 반사광 보존) |
 | `tools/shot-v350.js` | v3.50 라이브/로컬 확인 — 390×844 캡처 3장(첫 화면·프로모션 카드 스크롤·만료 시뮬레이션) + 대가성 문구 아래 `#promo-xmas` 카드 위치·크기(362×90)·썸네일 64×64·링크·`click_coupang` 없다가/probe·가로 넘침·깨진 이미지·만료 후 숨김 계측 JSON(`v350-report.json`) |
 | `tools/prep-cargo.py` | v3.32 — 2×2 추가 짐 시트 3장(`downloads/cargo-sheet-{suitcase\|bag\|wagon}.png`) → 12종 컷아웃(`assets/cargo-{suitcase\|bag\|wagon}-{front\|side\|flat\|top}.webp`). v3.34 — `--standing-only` 로 세우기 탑뷰 단독 원본(`downloads/cargo-suitcase-top-standing.png`) → `assets/cargo-suitcase-top-standing.webp`. 순백 배경 누끼(테두리와 이어진 순백 + 손잡이 구멍처럼 둘러싸인 30px↑ 순백 성분까지) · 1px 침식 · 흰 합성 되돌리기 · 타이트 크롭 · WebP, `tools/cargo-cutouts.json` 비율 기록, `wagon.webp`는 접힌 정면으로 갱신 |
 | `shots/` | v3 도면 미리보기 PNG (`trunkfit_v3_rear.png` — 스포티지+폭스5, `trunkfit_v3_rear_sedan.png` — 모델3+익스플로리X, `trunkfit_v3_top*.png` — 같은 카드의 위에서 보기. headless Chromium 390px 실제 캡처) · `trunkfit_v3_share_card.png` — 실제 생성된 공유 카드 PNG(1080×1350) |
@@ -639,6 +642,22 @@ v3.22에서 실사 컷아웃을 넣은 직후 사용자가 스크린샷을 짚�
 - **④ 데이터 표기 정리**: `coupangUrl`이 있는 33종 모두에 `coupangUrlType`(`product` 18 · `search` 15)을 명시했습니다.
 - **⑤ 가격 점검(참고)**: data.js의 `price`는 2026-12-16~17 확인한 "판매처 최저가/공식몰 판매가" 기준이며, 12-18 쿠팡 판매가와 차이가 큰 예: 와이업 지니에스3 498,000(공식몰) vs 쿠팡 397,100 / 조이 피니티 598,000(판매처) vs 쿠팡 698,000 / 리안 네스트 컴팩트 210,000(공식몰 리퍼브 특가) vs 쿠팡 398,000 / 잉글레시나 퀴드3 638,000 vs 쿠팡 548,800 / 줄즈 허브2 1,200,000 vs 쿠팡 1,075,200~1,120,000. 가격 필드는 이번 점검에서 바꾸지 않았습니다.
 - **⑥ 검증**: `node test.js` **2,138개** · `node test-dom.js` **508개** 전부 통과(딥링크 33종·상품 상세 18·검색 15·익싸 스위브 상품 링크·폭스 5 리뉴 검색형 유지 검사 추가).
+
+---
+
+**【57】 v3.52 — 쌍둥이 누끼 닫힌 순백 제거·눕히기 0°/90° 이미지 분리 핫픽스 (2026-12-19)**
+
+v3.51에서 발견된 쌍둥이 유모차 2가지 버그를 고친 `v3.52` 핫픽스입니다.
+
+- **① `rearCutout()` 눕히기 0°/90° 분리(`app.js`)**: v3.51은 쌍둥이 `눕히기(flat)`에서 `0°(77×57×32)`와 `90°(57×77×32)` 둘 다 `side + rot:true`를 반환해 `90° 회전` 버튼을 눌러도 이미지가 바뀌지 않았습니다. `w > d + 1e-6`(눕히기 0°, 넓은 두 좌석 면이 시청자를 향함)이면 `{ cut: strollerCutout(item, w, h, "flat", "flat"), rot: false }`, `w <= d + 1e-6`(눕히기 90°, 좁은 옆면이 시청자를 향함)이면 `{ cut: strollerCutout(item, h, w, "flat", "side"), rot: true }`로 분리했습니다. 5종 모두 0°와 90°에서 서로 다른 이미지(`flat.webp` ↔ `side.webp` rot90)로 전환되고 박스 방향이 유지됩니다.
+- **② 닫힌 순백 배경 구멍 제거(`tools/prep-stroller-twin.py`)**: 기존 `flood_edges`는 바깥 테두리와 이어진 배경만 지워 닫힌 내부 흰 공간이 남았습니다. `interior_holes()`를 추가해 테두리와 끊긴 light 덩어리 중 **순백 비율 ≥0.80 · 평균 밝기 ≥249 · 넓이 ≥100px**인 것만 제거합니다(은색 프레임 반사광은 순백 비율 0.0~0.62·평균 202~247이라 보존).
+  - `assets/stroller-twin-front.webp`: 핸들바 아치 아래·양쪽 베이지 캐노피 사이 흰 덩어리 2곳 — **26,190px**(13,117 + 13,073) 제거. 어두운 청록 배경에서 보이는 근-흰색 픽셀(alpha>128·min(RGB)≥245) **9,757 → 1,527px**(남은 것은 은색 프레임 하이라이트).
+  - `assets/stroller-twin-side.webp`: 왼쪽 아래 뒷바퀴 살 안쪽 흰 삼각형 2곳 — **922px**(378 + 544) 제거. 근-흰색 픽셀 **1,438 → 726px**. 크기·비율(460×435 1.0575 · 300×733 0.4093) 불변.
+  - `assets/stroller-twin-flat.webp`: 해당 덩어리 0개, 재생성 결과 **바이트 동일**(md5 `0f36f9bfe6f8ec5cc85ae8bea44360d5`) — 은색 반사광 그대로.
+  - 점검 이미지: `projects/stroller-trunk-fit/browser/v352-check-{front,side,flat}.png`(어두운 청록 `(18,40,46)` 합성).
+- **③ 캐시 버스팅**: `index.html`의 `styles.css`·`data.js`·`app.js`와 `STROLLER_CUTOUT.twin` 3뷰 경로에 `?v=352`.
+- **④ 검증**: `node test.js` **3,486개**(+1) · `node test-dom.js` **750개**(+2) 전부 통과. 뒤에서 보기 5종×3자세×2회전 30조합 규칙 갱신(눕히기 0°=flat·rot:false, 90°=side·rot:true), 5종 0°/90° 이미지·회전 분리, 잉글레시나 실도면 0°(flat·horizontal·77×32) vs 90°(side·rot90·57×32), 위에서 보기 30조합·실제 도면 90조합 회귀 없음.
+- **⑤ 배포·라이브**: GitHub `Listen-drim/trunk-fit` `main` push(작성자 `Listen-drim <Listen-drim@users.noreply.github.com>`) · GitHub Pages 성공 · 라이브 390×844 캡처 `browser/v352-live-01-inglesina-flat-0-rear.png` · `v352-live-02-inglesina-flat-90-rear.png` · `v352-live-03-inglesina-upright-rear.png` · 미니앱 `9cbac994-3a97-4941-b5d6-4762dacaac24` 동기화.
 
 ---
 

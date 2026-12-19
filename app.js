@@ -2562,12 +2562,13 @@
       flatEnd: { src: "assets/stroller-trike-flat-end.webp", ratio: 1.359 }
     },
     /* v3.51 쌍둥이(가로형) — 가로로 넓은 3뷰: 정면(세우기, 460×435) · 측면(90° 회전, 300×733) · 윗모습(눕히기, 560×253).
-       tools/prep-stroller-twin.py — downloads/stroller-twin-{front,side,flat-v2}.png 누끼. */
+       tools/prep-stroller-twin.py — downloads/stroller-twin-{front,side,flat-v2}.png 누끼.
+       v3.52 — 닫힌 순백 배경 구멍(핸들바 아치 아래·바퀴 살 안쪽) 제거본으로 교체, 캐시 버스팅 ?v=352. */
     twin: {
       ko: "쌍둥이",
-      front: { src: "assets/stroller-twin-front.webp", ratio: 1.0575 },
-      side: { src: "assets/stroller-twin-side.webp", ratio: 0.4093 },
-      flat: { src: "assets/stroller-twin-flat.webp", ratio: 2.2134 }
+      front: { src: "assets/stroller-twin-front.webp?v=352", ratio: 1.0575 },
+      side: { src: "assets/stroller-twin-side.webp?v=352", ratio: 0.4093 },
+      flat: { src: "assets/stroller-twin-flat.webp?v=352", ratio: 2.2134 }
     }
   };
   var STROLLER_TYPE_KEYS = { "디럭스": "deluxe", "절충형": "mid", "휴대용": "compact", "트라이크": "trike", "쌍둥이": "twin" };
@@ -2640,10 +2641,12 @@
     var landscape = w > h * 1.08;
 
     if (st === "flat") {
-      /* v3.51 쌍둥이(가로형) — 눕히기는 어느 바닥 방향(w>d·w<=d)이든 옆면(side)을 90° 눕혀 그린다.
-         윗모습(flat, 가로 2.2)을 세로로 세우거나 비스듬히 앉히지 않고, 납작한 옆면이 가로로 누운 모습으로 그린다.
-         특히 90° 회전으로 w<=d 가 된 경우에도 side+rot:true 라서 가로면이 옆으로 서지 않는다. */
+      /* v3.52 쌍둥이(가로형) 눕히기 — 바닥 방향으로 두 면을 가른다.
+         · w > d (눕히기 0°): 넓은 두 좌석 면(윗모습 flat 컷)이 시청자를 향한다 → flat, 회전 없음(예: 잉글레시나 77×32).
+         · w <= d (눕히기 90°): 좁은 옆면(side 컷)이 시청자를 향한다 → side 를 90° 눕혀(rot) 그린다(예: 57×32).
+         v3.51 은 두 방향 모두 side+rot:true 라서 90° 회전 버튼을 눌러도 이미지가 바뀌지 않았다. */
       if (strollerTypeKey(item) === "twin") {
+        if (w > d + 1e-6) return { cut: strollerCutout(item, w, h, "flat", "flat"), rot: false };
         return { cut: strollerCutout(item, h, w, "flat", "side"), rot: true };
       }
       /* 누움(v3.27) — 긴 옆면이 가로로 놓이면(w > d) side 컷(가로 박스면 90° 눕힘), 끝면이 앞이면(w <= d) flat 컷 */

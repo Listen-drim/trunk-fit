@@ -3494,39 +3494,47 @@ setTimeout(() => {
         check("v3.51 화면: 쌍둥이 5종 카드 모두 렌더",
           ["inglesina-twin-sketch", "whyup-genie-twin3", "ryan-twin", "soonsung-minigo-twin", "babyjogger-city-tour2-double"]
             .every((id) => ids51.includes(id)) && ids51.length === 5, ids51.join(","));
-        check("v3.51 화면: 초기 자동(눕히기 77×57×32) — 히어로 뒤에서 보기 side+rot90",
-          /data-cutout="side"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
-          /data-align="rot90"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
-          /stroller-twin-side\.webp/.test(hero51().querySelector(".diag-panel__rear").innerHTML));
+        check("v3.52 화면: 초기 자동(눕히기 0° 77×57×32) — 히어로 뒤에서 보기 flat 컷·회전 없음",
+          /data-cutout="flat"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+          /data-align="horizontal"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+          /stroller-twin-flat\.webp\?v=352/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+          !/<g transform="rotate\(90 /.test(hero51().querySelector(".diag-panel__rear").innerHTML));
 
         /* 세우기 → 뒤에서 보기 front(twin-front) · 위에서 보기 flat(윗모습) */
         click51(hero51().querySelector('[data-pose="upright"]'));
-        check("v3.51 화면: 세우기 — 뒤에서 보기 stroller-twin-front.webp·회전 없음",
+        check("v3.52 화면: 세우기 — 뒤에서 보기 stroller-twin-front.webp?v=352·회전 없음",
           /data-cutout="front"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
-          /stroller-twin-front\.webp/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+          /stroller-twin-front\.webp\?v=352/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
           !/<g transform="rotate\(90 /.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
           /data-align="horizontal"/.test(hero51().querySelector(".diag-panel__rear").innerHTML));
         click51(hero51().querySelector('.diag-tab[data-view="top"]'));
-        check("v3.51 화면: 세우기 + 위에서 보기 — 윗모습 flat 컷(stroller-twin-flat.webp)",
+        check("v3.52 화면: 세우기 + 위에서 보기 — 윗모습 flat 컷(stroller-twin-flat.webp?v=352)",
           /data-cutout="flat"/.test(hero51().querySelector(".diag-panel__plan").innerHTML) &&
-          /stroller-twin-flat\.webp/.test(hero51().querySelector(".diag-panel__plan").innerHTML) &&
+          /stroller-twin-flat\.webp\?v=352/.test(hero51().querySelector(".diag-panel__plan").innerHTML) &&
           /data-stance="upright"/.test(hero51().querySelector(".diag-panel__plan").innerHTML));
 
-        /* 눕히기 + 90° 회전 → 뒤에서 보기 side+rot90(가로면이 옆으로 서지 않음) · 위에서 보기 front+rot90 */
+        /* 눕히기 0° → 뒤에서 보기 flat(회전 없음) · 눕히기 + 90° 회전 → 뒤에서 보기 side+rot90(가로면이 옆으로 서지 않음) */
         click51(hero51().querySelector('[data-pose="flat"]'));
-        click51(hero51().querySelector('[data-rot="1"]'));
         click51(hero51().querySelector('.diag-tab[data-view="rear"]'));
+        const rearFlat051 = hero51().querySelector(".diag-panel__rear").innerHTML;
+        check("v3.52 화면: 눕히기 0° — 뒤에서 보기 flat 컷(회전 없음 · 넓은 두 좌석 면 · side 미사용)",
+          /data-cutout="flat"/.test(rearFlat051) && /data-align="horizontal"/.test(rearFlat051) &&
+          /stroller-twin-flat\.webp\?v=352/.test(rearFlat051) && !/<g transform="rotate\(90 /.test(rearFlat051) &&
+          !/stroller-twin-side\.webp/.test(rearFlat051), (rearFlat051.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
+        click51(hero51().querySelector('[data-rot="1"]'));
         const rearRot51 = hero51().querySelector(".diag-panel__rear").innerHTML;
-        check("v3.51 화면: 눕히기+90° 회전 — 뒤에서 보기 side+rot90 (stroller-twin-side.webp · rotate(90) · flat 미사용)",
+        check("v3.52 화면: 눕히기+90° 회전 — 뒤에서 보기 side+rot90 (stroller-twin-side.webp?v=352 · rotate(90) · flat 미사용)",
           /data-cutout="side"/.test(rearRot51) && /data-align="rot90"/.test(rearRot51) &&
-          /stroller-twin-side\.webp/.test(rearRot51) && /<g transform="rotate\(90 /.test(rearRot51) &&
+          /stroller-twin-side\.webp\?v=352/.test(rearRot51) && /<g transform="rotate\(90 /.test(rearRot51) &&
           !/stroller-twin-flat\.webp/.test(rearRot51), (rearRot51.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
-        check("v3.51 화면: 눕히기+90° 회전 — 뒤에서 보기 박스 57×32(data-box cm)",
+        check("v3.52 화면: 눕히기 0° → 90° 회전 시 뒤에서 보기 이미지가 실제로 바뀐다(flat → side)",
+          rearFlat051 !== rearRot51 && /stroller-twin-flat\.webp/.test(rearFlat051) && /stroller-twin-side\.webp/.test(rearRot51));
+        check("v3.52 화면: 눕히기+90° 회전 — 뒤에서 보기 박스 57×32(data-box cm)",
           /data-box="stroller" data-cm-x="0"[^>]*/.test(rearRot51) || /data-box="stroller"/.test(rearRot51) && /57 × 32/.test(hero51().querySelector(".diag-panel__rear").textContent),
           hero51().querySelector(".diag-panel__rear").textContent.replace(/\s+/g, " ").slice(0, 120));
         click51(hero51().querySelector('.diag-tab[data-view="top"]'));
         const planRot51 = hero51().querySelector(".diag-panel__plan").innerHTML;
-        check("v3.51 화면: 눕히기+90° 회전 — 위에서 보기 front 컷이 90° 돌아 rot90=1",
+        check("v3.52 화면: 눕히기+90° 회전 — 위에서 보기 front 컷이 90° 돌아 rot90=1",
           /data-cutout="front"/.test(planRot51) && /data-rot90="1"/.test(planRot51) &&
           /stroller-twin-front\.webp/.test(planRot51) && /rotate\(90 /.test(planRot51) && /data-stance="flat"/.test(planRot51));
         w51.close();
