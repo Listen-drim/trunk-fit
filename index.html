@@ -7,6 +7,9 @@
   <meta name="description" content="내 차 트렁크 실측 치수 위에 접은 유모차를 도면으로 그려 적재 여부와 남는 공간을 cm 단위로 판정합니다. 20·24·28인치 캐리어, 기저귀 가방, 접이식 웨건까지 같이 들어가는지도 확인. 회원가입 없이 바로." />
   <meta name="theme-color" content="#FFFFFF" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230B2338'/%3E%3Cpath d='M22 58h56M78 58V40' stroke='%2334D399' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='36' cy='68' r='7' fill='%2334D399'/%3E%3Ccircle cx='64' cy='68' r='7' fill='%2334D399'/%3E%3C/svg%3E" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <meta property="og:title" content="트렁크핏 — 내 차 트렁크에 유모차가 들어갈까?" />
   <meta property="og:description" content="차종을 고르면 트렁크 도면 위에 접은 유모차와 남는 공간, 20·24·28인치 캐리어·기저귀 가방·웨건 동시 적재까지 cm 단위로 그려 드립니다." />
   <meta property="og:type" content="website" />
@@ -25,6 +28,15 @@
   <meta name="twitter:description" content="차종을 고르면 트렁크 도면 위에 접은 유모차와 남는 공간, 20·24·28인치 캐리어·기저귀 가방·웨건 동시 적재까지 cm 단위로 그려 드립니다." />
   <meta name="twitter:image" content="https://listen-drim.github.io/trunk-fit/og-image.png?v=356" />
   <link rel="canonical" href="https://listen-drim.github.io/trunk-fit/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "트렁크핏",
+    "alternateName": ["트렁크핏 - 유모차 적재 도면", "TrunkFit"],
+    "url": "https://listen-drim.github.io/trunk-fit/"
+  }
+  </script>
 
   <!-- v3.26 — 위에서 보기 유모차 컷은 '자세'가 정한다: 세우기=3열 flat(위에서 본 상단) · 눕히기=1열 front(눕힌 앞면) · 중간=2열 side(옆면).
        회전은 컷 원본의 긴 축과 배치 박스의 긴 축이 어긋날 때만 붙는다(app.js PLAN_CUT_BY_STANCE · data-rot90). -->
@@ -51,6 +63,7 @@
   <!-- v3.54 — 추가 짐 4컷 교체(가방 정면·웨건 정면·웨건 위·눕힌 캐리어 위) · 컷 선택 비율 동기화 · 캐시 버스팅 ?v=354 -->
   <!-- v3.55 — 쿠팡 파트너스 링크 없던 단종 유모차 19종 검색형 키워드 딥링크(addtag=200) 보완 · 캐시 버스팅 ?v=355 -->
   <!-- v3.56 — OG 썸네일 v2(117차종·67유모차, 네이버 1:1 중앙 안전 구도) 및 캐시 버스팅 ?v=356 -->
+  <!-- v3.56 — 0원 SEO 보완: 실제 파비콘(favicon.ico·favicon-48x48.png·apple-touch-icon.png) + WebSite JSON-LD -->
   <link rel="stylesheet" href="styles.css?v=355" />
 </head>
 <body>

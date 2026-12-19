@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # (v3.25 스크립트는 projects/mini-apps 에 복사해 mini-app update 가 'unchanged'로 끝나던 버그)
 DST="$(cd "$ROOT/../.." && pwd)/mini-apps/trunk-fit"
 mkdir -p "$DST/assets"
-cp "$ROOT/index.html" "$ROOT/app.js" "$ROOT/data.js" "$ROOT/styles.css" "$DST/"
+cp "$ROOT/index.html" "$ROOT/app.js" "$ROOT/data.js" "$ROOT/styles.css" "$ROOT/favicon.ico" "$ROOT/favicon-48x48.png" "$ROOT/apple-touch-icon.png" "$DST/"
 rm -f "$DST"/assets/*.webp
 cp "$ROOT"/assets/*.webp "$DST/assets/"
 echo "synced -> $DST"
