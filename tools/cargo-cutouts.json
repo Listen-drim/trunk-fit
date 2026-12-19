@@ -25,17 +25,17 @@
   },
   "cargo-suitcase-top": {
     "src": "assets/cargo-suitcase-top.webp",
-    "w": 300,
-    "h": 420,
-    "ratio": 0.7143,
+    "w": 480,
+    "h": 345,
+    "ratio": 1.3913,
     "kind": "suitcase",
     "view": "top"
   },
   "cargo-bag-front": {
     "src": "assets/cargo-bag-front.webp",
-    "w": 413,
-    "h": 458,
-    "ratio": 0.9017,
+    "w": 480,
+    "h": 425,
+    "ratio": 1.1294,
     "kind": "bag",
     "view": "front"
   },
@@ -65,9 +65,9 @@
   },
   "cargo-wagon-front": {
     "src": "assets/cargo-wagon-front.webp",
-    "w": 225,
-    "h": 495,
-    "ratio": 0.4545,
+    "w": 342,
+    "h": 480,
+    "ratio": 0.7125,
     "kind": "wagon",
     "view": "front"
   },
@@ -89,9 +89,9 @@
   },
   "cargo-wagon-top": {
     "src": "assets/cargo-wagon-top.webp",
-    "w": 236,
-    "h": 213,
-    "ratio": 1.108,
+    "w": 480,
+    "h": 177,
+    "ratio": 2.7119,
     "kind": "wagon",
     "view": "top"
   },

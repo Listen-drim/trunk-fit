@@ -2417,9 +2417,11 @@ setTimeout(() => {
         const hero32 = d32.querySelector('.stroller[data-id="bugaboo-fox5"]') || d32.querySelector(".stroller--hero");
         const rearImg32 = qsa32('.diag-slide[data-slide="rear"] [data-el="carrier"]', hero32);
         const planImg32 = qsa32('.diag-slide[data-slide="top"] [data-el="cargo-photo"]', hero32);
+        /* v3.54 — 컷아웃 src 에 캐시 버스팅 쿼리(?v=354)가 붙는다. 파일 경로는 쿼리를 떼고 본다 */
+        const hrefPath32 = (s) => String(s || "").replace(/\?.*$/, "");
         check("v3.32 화면: 뒤에서 보기 추가 짐 3개 모두 cargo-*.webp 실사 컷(v3.53 회전 컷 포함)",
           rearImg32.length === 3 && rearImg32.every((e) =>
-            /^assets\/cargo-(suitcase|bag|wagon)-(front|side|flat|top-standing)\.webp$/.test(e.getAttribute("href") || "") &&
+            /^assets\/cargo-(suitcase|bag|wagon)-(front|side|flat|top-standing)\.webp$/.test(hrefPath32(e.getAttribute("href"))) &&
             /^(front|side|flat|topStanding)$/.test(e.getAttribute("data-cut") || "") &&
             (e.getAttribute("data-cut-rot") === "1" ?
               e.getAttribute("preserveAspectRatio") === "xMidYMid meet" && !!e.closest('g[data-el="cargo-rot"]') :
@@ -2427,9 +2429,9 @@ setTimeout(() => {
           rearImg32.map((e) => e.getAttribute("href")).join(", "));
         check("v3.32/v3.34 화면: 위에서 보기 추가 짐 3개 모두 실사 컷(top/topStanding/flat — v3.53 면 기준) + 점선 박스·2단 뱃지 유지",
           planImg32.length === 3 && planImg32.every((e) =>
-            /^assets\/cargo-(suitcase|bag|wagon)-(top|top-standing|flat)\.webp$/.test(e.getAttribute("href") || "") &&
+            /^assets\/cargo-(suitcase|bag|wagon)-(top|top-standing|flat)\.webp$/.test(hrefPath32(e.getAttribute("href"))) &&
             /^(top|topStanding|flat)$/.test(e.getAttribute("data-cut") || "") &&
-            (e.getAttribute("data-cut") === "topStanding") === /top-standing\.webp$/.test(e.getAttribute("href") || "") &&
+            (e.getAttribute("data-cut") === "topStanding") === /top-standing\.webp$/.test(hrefPath32(e.getAttribute("href"))) &&
             e.getAttribute("preserveAspectRatio") === "xMidYMid meet") &&
           qsa32('.diag-slide[data-slide="top"] [data-el="carrier"]', hero32).length === 3 &&
           !!hero32.querySelector('.diag-slide[data-slide="top"] [data-el="cargo-tier-badge"]'),
@@ -2579,10 +2581,11 @@ setTimeout(() => {
         const hero34c = d34c.querySelector(".stroller--hero") || d34c.querySelector(".stroller");
         const top34c = hero34c && hero34c.querySelector('.diag-slide[data-slide="top"]');
         const img34c = top34c && top34c.querySelector('[data-el="cargo-photo"]');
-        check("v3.34 실화면 스포티지+폭스5+20인치(눕힘): 위에서 보기 기존 cargo-suitcase-top 유지(rot90)",
-          !!hero34c && img34c && img34c.getAttribute("href") === "assets/cargo-suitcase-top.webp" &&
+        check("v3.54 실화면 스포티지+폭스5+20인치(눕힘): 위에서 보기 새 가로 컷 cargo-suitcase-top(회전 없음)",
+          !!hero34c && img34c && img34c.getAttribute("href").replace(/\?.*$/, "") === "assets/cargo-suitcase-top.webp" &&
           img34c.getAttribute("data-cut") === "top" &&
-          qsa34c('[data-el="cargo-photo-wrap"][data-rot90="1"]', top34c).length === 1 &&
+          qsa34c('[data-el="cargo-photo-wrap"][data-rot90="0"]', top34c).length === 1 &&
+          qsa34c('[data-el="cargo-photo-wrap"][data-rot90="1"]', top34c).length === 0 &&
           !top34c.innerHTML.includes("top-standing"),
           img34c && (img34c.getAttribute("href") + " / " + img34c.getAttribute("data-cut")));
         w34c.close();

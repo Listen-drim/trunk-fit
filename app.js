@@ -2439,26 +2439,36 @@
    *   ratio : 실제 픽셀 비율(가로/세로). 도면에서는 preserveAspectRatio="…meet" 로 그려 늘어나지 않는다.
    * v3.34 — suitcase.topStanding 추가: 캐리어를 세웠을 때 위에서 내려다본 상단면(40×23 비율, 가로 컷).
    *   눕힌 캐리어는 위에서 보면 넓은 면(top · 세로 컷)이 보이므로 cargoPlanCutout 이 자세로 갈라 쓴다.
+   * v3.54 — v3.53 감사에서 '그림 자체 비율이 실물과 다르다'로 남긴 4컷을 승인된 새 원본으로 교체
+   *   (tools/prep-cargo-v2.py · 닫힌 순백 구멍까지 제거 · 캐시 버스팅 ?v=354):
+   *     bag.front   413×458 (0.902) → 480×425 (1.129)  가방 손잡이 포함 정면 — 넓은 면 42×32(1.31)에 맞춤
+   *     wagon.front 225×495 (0.455) → 342×480 (0.713)  세운 웨건 정면 54×76(0.71)
+   *     wagon.top   236×213 (1.108) → 480×177 (2.712)  세워 둔 웨건의 상단면 54×20(2.70) 띠
+   *     suitcase.top 300×420 (0.714) → 480×345 (1.391) 눕힌 캐리어를 위에서 본 넓은 면 55×40(1.38)
+   *   → 눕힌 캐리어(top)·세운 웨건 정면(front)·세운 웨건 상단면(top)이 처음으로 제 비율을 갖는다.
    */
   var CARGO_CUTOUT = {
     suitcase: {
       front: { src: "assets/cargo-suitcase-front.webp", ratio: 0.721 },
       side: { src: "assets/cargo-suitcase-side.webp", ratio: 0.429 },
       flat: { src: "assets/cargo-suitcase-flat.webp", ratio: 1.995 },
-      top: { src: "assets/cargo-suitcase-top.webp", ratio: 0.714 },
+      /* v3.54 — 눕힌 캐리어를 위에서 본 넓은 면(55×40 = 1.38) 전용 컷으로 교체(480×345, 1.3913) */
+      top: { src: "assets/cargo-suitcase-top.webp?v=354", ratio: 1.3913 },
       topStanding: { src: "assets/cargo-suitcase-top-standing.webp", ratio: 1.752 }
     },
     bag: {
-      front: { src: "assets/cargo-bag-front.webp", ratio: 0.902 },
+      /* v3.54 — 정면 컷을 실물 넓은 면 비율(42×32 = 1.31)에 맞춰 교체(480×425, 1.1294) */
+      front: { src: "assets/cargo-bag-front.webp?v=354", ratio: 1.1294 },
       side: { src: "assets/cargo-bag-side.webp", ratio: 0.526 },
       flat: { src: "assets/cargo-bag-flat.webp", ratio: 1.963 },
       top: { src: "assets/cargo-bag-top.webp", ratio: 1.161 }
     },
     wagon: {
-      front: { src: "assets/cargo-wagon-front.webp", ratio: 0.455 },
+      /* v3.54 — 세운 웨건 정면(54×76 = 0.71) 컷 교체(342×480, 0.7125) · 위에서 본 띠(54×20 = 2.70) 컷 교체(480×177, 2.7119) */
+      front: { src: "assets/cargo-wagon-front.webp?v=354", ratio: 0.7125 },
       side: { src: "assets/cargo-wagon-side.webp", ratio: 0.304 },
       flat: { src: "assets/cargo-wagon-flat.webp", ratio: 2.591 },
-      top: { src: "assets/cargo-wagon-top.webp", ratio: 1.108 }
+      top: { src: "assets/cargo-wagon-top.webp?v=354", ratio: 2.7119 }
     }
   };
 
@@ -2486,11 +2496,32 @@
    * 앉혀 좌우에 큰 여백이 생기고(front 2.05~3.09배 오차) 시작 방향(예: 55×23 박스에 front)도 틀렸다.
    * 이제 면에 맞는 컷 후보 중 **박스 비율과 가장 가까운 것**을 고르고, 컷의 긴 축이 박스와 어긋나면
    * 90° 돌려(rot) 그린다 — 돌려 그리는 편이 0.15배 이상 비율이 좋아질 때만.
+   * v3.54 — 웨건은 그림이 가리키는 면이 달라 CARGO_KIND_FACE_CUTS 로 위에서 보기 후보를 바꾼다.
    */
   var CARGO_FACE_CUTS = {
     rear: { broad: ["front"], longthin: ["flat", "side"], end: ["topStanding", "side", "front", "flat"] },
-    plan: { broad: ["top"], longthin: ["flat"], end: ["topStanding", "top", "flat"] }
+    plan: { broad: ["top"], longthin: ["flat", "top"], end: ["topStanding", "top", "flat"] }
   };
+  /*
+   * v3.54 — 웨건은 그림이 그리는 면이 다른 두 종류와 다르다.
+   *   · 새 접이식 웨건 정면(front 342×480, 0.713) = 세운 웨건의 큰 면 54×76
+   *   · 새 위에서 본 띠(top 480×177, 2.712) = 세워 둔 웨건의 상단면 54×20 → 위에서 보기 'end'(중간 변+짧은 변)
+   *   · 눕혀 놓은 웨건의 위에서 본 큰 면(54×76 = 0.71)은 위 컷이 아니라 front 그림이 맞다.
+   * 그래서 웨건의 위에서 보기만 후보를 바꿔 쓴다 — v3.53처럼 눕힌 웨건에 1.108짜리 top 을 넣어 1.93배로 벌어지지 않게.
+   */
+  var CARGO_KIND_FACE_CUTS = {
+    wagon: {
+      plan: { broad: ["front"], longthin: ["top", "flat"], end: ["top", "flat"] }
+    }
+  };
+
+  /** 추가 짐 세트·뷰·면 → 그 면을 그린 컷 후보 */
+  function cargoFaceCuts(kind, view, face) {
+    var byKind = (CARGO_KIND_FACE_CUTS[kind] || {})[view];
+    var list = byKind && byKind[face];
+    if (!list) list = ((CARGO_FACE_CUTS[view] || {})[face]) || ["front"];
+    return list;
+  }
   var CARGO_VIEW_KEYS = {
     rear: ["front", "side", "flat", "topStanding"],
     plan: ["top", "topStanding", "flat"]
@@ -2536,7 +2567,7 @@
     var preset = cargoById(cargoId);
     var standH = preset && typeof preset.h === "number" ? preset.h : maxD;   /* 물체를 세웠을 때의 높이 */
     var boxR = view === "plan" ? fw / fd : fw / fh;
-    var keys = ((CARGO_FACE_CUTS[view] || {})[face] || ["front"]).filter(function (k) { return !!set[k]; });
+    var keys = cargoFaceCuts(kind, view, face).filter(function (k) { return !!set[k]; });
     var pool = keys.length ? keys : ["front"];
     var best = null;
     function consider(k, idx) {
@@ -7810,6 +7841,9 @@
     ITEM_PHOTO: ITEM_PHOTO,
     CARGO_CUTOUT: CARGO_CUTOUT,
     cargoCutoutKind: cargoCutoutKind,
+    cargoFaceCuts: cargoFaceCuts,
+    CARGO_FACE_CUTS: CARGO_FACE_CUTS,
+    CARGO_KIND_FACE_CUTS: CARGO_KIND_FACE_CUTS,
     cargoRearCutout: cargoRearCutout,
     cargoPlanCutout: cargoPlanCutout,
     planCargoPhoto: planCargoPhoto,
