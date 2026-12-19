@@ -201,20 +201,24 @@ setTimeout(() => {
   check("광고 고지가 결과 안에 있음", !!disc && !!disc.closest("#results"));
   check("광고 고지 문구 원문 유지", !!disc &&
     disc.textContent.includes("쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다."));
-  check("광고 고지는 요약(#summaryBar) 아래 · 첫 유모차 카드 바로 위", (() => {
+  /* v3.50 — 대가성 문구 바로 아래에 X-MAS 프로모션 미니 카드가 들어가고, 그 아래가 첫 유모차 카드 */
+  check("광고 고지는 요약(#summaryBar) 아래 · 프로모션 카드 아래 첫 유모차 카드", (() => {
     if (!disc) return false;
     const prev = disc.previousElementSibling;
     const next = disc.nextElementSibling;
-    return !!prev && prev.id === "summaryBar" && !!next && /herofit/.test(next.className) &&
-      !!next.querySelector(".stroller .btn--coupang");
-  })(), disc && [(disc.previousElementSibling || {}).id, (disc.nextElementSibling || {}).className].join(" | "));
+    const after = next && next.nextElementSibling;
+    return !!prev && prev.id === "summaryBar" && !!next && /promo-card/.test(next.className) &&
+      next.id === "promo-xmas" && !!after && /herofit/.test(after.className) &&
+      !!after.querySelector(".stroller .btn--coupang");
+  })(), disc && [(disc.previousElementSibling || {}).id, (disc.nextElementSibling || {}).className, (disc.nextElementSibling && disc.nextElementSibling.nextElementSibling || {}).className].join(" | "));
   check("첫 쿠팡 링크보다 광고 고지가 문서 앞에", (() => {
     const firstBuy = doc.querySelector(".btn--coupang");
     return !!disc && !!firstBuy &&
       (disc.compareDocumentPosition(firstBuy) & win.Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
   })());
   check("광고 고지 아래에 첫 카드의 쿠팡 버튼", !!disc && !!disc.nextElementSibling &&
-    !!disc.nextElementSibling.querySelector(".btn--coupang"));
+    !!disc.nextElementSibling.nextElementSibling &&
+    !!disc.nextElementSibling.nextElementSibling.querySelector(".btn--coupang"));
   check("첫 화면은 상위 추천만(베스트 매치 1 + 추천 5)", qsa(".stroller--hero").length === 1 &&
     qsa(".block--picks .stroller").length === 5 &&
     cards.length === 6 + qsa(".block--no .stroller").length, cards.length + "개");
@@ -2604,7 +2608,8 @@ setTimeout(() => {
           /^\s*\[광고\]\s/.test(disc36.textContent) &&
           disc36.textContent.includes("쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다.") &&
           disc36.children.length === 1 && !disc36.querySelector("p") &&
-          !!disc36.closest("#results") && disc36.nextElementSibling && /herofit/.test(disc36.nextElementSibling.className),
+          !!disc36.closest("#results") && disc36.nextElementSibling && /promo-card/.test(disc36.nextElementSibling.className) &&
+          disc36.nextElementSibling.nextElementSibling && /herofit/.test(disc36.nextElementSibling.nextElementSibling.className),
           disc36 && disc36.textContent.replace(/\s+/g, " ").trim());
 
         const note36 = d36.querySelector(".openingnote");
@@ -3399,6 +3404,59 @@ setTimeout(() => {
           d49.getElementById("data-badge").textContent === "차 117종 · 유모차 62종",
           (d49.querySelector('#car-list [data-car-id="bmw-x6-g06"]') || {}).textContent + " / " + d49.getElementById("data-badge").textContent);
         w49.close();
+      }
+
+      /* ---------- v3.50 쿠팡 X-MAS 프로모션 B안 가로형 미니 카드(실화면) ---------- */
+      {
+        const dm50 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("요요3"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w50 = dm50.window, d50 = w50.document;
+        const put50 = (src) => { const el = d50.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d50.body.appendChild(el); };
+        const ev50 = [];
+        w50.gtag = (t, n, p) => { if (t === "event") ev50.push([n, p]); };
+        put50("data.js"); put50("app.js");
+        d50.dispatchEvent(new w50.Event("DOMContentLoaded", { bubbles: true }));
+        const promo50 = d50.getElementById("promo-xmas");
+        check("v3.50 화면: 대가성 문구 바로 아래에 프로모션 카드 렌더",
+          !!promo50 && !!d50.getElementById("disclosure") && d50.getElementById("disclosure").nextElementSibling === promo50 &&
+          /promo-card/.test(promo50.className) && promo50.tagName === "A" &&
+          promo50.nextElementSibling && /herofit/.test(promo50.nextElementSibling.className),
+          (d50.getElementById("disclosure") || {}).nextElementSibling && d50.getElementById("disclosure").nextElementSibling.className);
+        check("v3.50 화면: 링크·target·rel", !!promo50 && promo50.getAttribute("href") === "https://link.coupang.com/a/jA4ixvB1oW" &&
+          promo50.getAttribute("target") === "_blank" && promo50.getAttribute("rel") === "noopener noreferrer sponsored",
+          promo50 && [promo50.getAttribute("href"), promo50.getAttribute("target"), promo50.getAttribute("rel")].join(" / "));
+        const pImg50 = promo50 && promo50.querySelector(".promo-card__thumb");
+        check("v3.50 화면: 64×64 썸네일 webp", !!pImg50 && pImg50.getAttribute("src") === "assets/promo-xmas-2026.webp" &&
+          pImg50.getAttribute("width") === "64" && pImg50.getAttribute("height") === "64");
+        check("v3.50 화면: 제목/보조문구/보기 › 텍스트", !!promo50 &&
+          promo50.querySelector(".promo-card__title").textContent === "출산/유아동 X-MAS 홀리데이 특가" &&
+          promo50.querySelector(".promo-card__sub").textContent === "최대 50% OFF · ~12/25" &&
+          /^보기\s›$/.test(promo50.querySelector(".promo-card__cta").textContent.trim()),
+          promo50 && promo50.textContent.replace(/\s+/g, " ").trim());
+        if (promo50) click(promo50);
+        const promoEv50 = ev50.filter((x) => x[0] === "click_coupang" && x[1] && x[1].from === "promo_xmas");
+        check("v3.50 화면: 클릭 시 click_coupang(기존 이름·from=promo_xmas·promo_id)",
+          promoEv50.length === 1 && promoEv50[0][1].promo_id === "xmas-2026" && promoEv50[0][1].car_id === "sportage-nq5" &&
+          promoEv50[0][1].availability === "on", JSON.stringify(promoEv50));
+        check("v3.50 화면: 프로모션 카드는 결과 카드 수를 늘리지 않음(유모차 카드 안에 없음)",
+          !!promo50 && !promo50.closest(".stroller") && qsa("#promo-xmas", d50).length === 1);
+        w50.close();
+
+        /* 만료 후(2026-12-26 00:00 KST)에는 자동으로 숨김 */
+        const EXP50 = Date.parse("2026-12-26T00:00:00+09:00");
+        const dm50b = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("요요3"),
+          runScripts: "dangerously", pretendToBeVisual: true,
+          beforeParse(window) { window.Date.now = () => EXP50; } });
+        const w50b = dm50b.window, d50b = w50b.document;
+        const put50b = (src) => { const el = d50b.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d50b.body.appendChild(el); };
+        put50b("data.js"); put50b("app.js");
+        d50b.dispatchEvent(new w50b.Event("DOMContentLoaded", { bubbles: true }));
+        const disc50b = d50b.getElementById("disclosure");
+        check("v3.50 화면: 만료 후 프로모션 카드 사라짐 · 고지 아래 바로 첫 카드",
+          !d50b.getElementById("promo-xmas") && !!disc50b && disc50b.nextElementSibling &&
+          /herofit/.test(disc50b.nextElementSibling.className) &&
+          !/promo-xmas/.test(d50b.getElementById("results").innerHTML));
+        w50b.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

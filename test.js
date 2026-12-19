@@ -5050,6 +5050,52 @@ console.log("\n== v3.49 BMW X6 (G06) 실측 추가 ==");
   check("v3.49 X6 뒤에서 보기 — SUV 배경 trunk-suvM.webp", /trunk-suvM\.webp/.test(rearX6));
 }
 
+/* ---------- 14. v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 카드 ---------- */
+console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 카드 ==");
+{
+  const P = STF.PROMO_XMAS;
+  check("v3.50 PROMO_XMAS 승인 링크", !!P && P.href === "https://link.coupang.com/a/jA4ixvB1oW", P && P.href);
+  check("v3.50 PROMO_XMAS 제목·보조문구", P.title === "출산/유아동 X-MAS 홀리데이 특가" && P.sub === "최대 50% OFF · ~12/25", P.title + " / " + P.sub);
+  check("v3.50 PROMO_XMAS 썸네일", P.img === "assets/promo-xmas-2026.webp");
+  check("v3.50 PROMO_XMAS 만료 시각 = 2026-12-25 23:59:59+09:00", P.expiresAt === "2026-12-25T23:59:59+09:00" &&
+    Date.parse(P.expiresAt) === Date.UTC(2026, 11, 25, 14, 59, 59), String(Date.parse(P.expiresAt)));
+  check("v3.50 만료 전 노출(12-19 10:00 KST)", STF.promoXmasActive(Date.parse("2026-12-19T10:00:00+09:00")) === true);
+  check("v3.50 만료 경계(12-25 23:59:59 KST) 노출", STF.promoXmasActive(Date.parse("2026-12-25T23:59:59+09:00")) === true);
+  check("v3.50 만료 후 숨김(12-25 23:59:59.001 · 12-26 00:00 KST)",
+    STF.promoXmasActive(Date.parse("2026-12-25T23:59:59.001+09:00")) === false &&
+    STF.promoXmasActive(Date.parse("2026-12-26T00:00:00+09:00")) === false);
+  const bh = STF.promoBannerHTML(Date.parse("2026-12-19T10:00:00+09:00"));
+  check("v3.50 배너 — 승인 링크·새 창·sponsored rel",
+    /<a class="promo-card" id="promo-xmas" href="https:\/\/link\.coupang\.com\/a\/jA4ixvB1oW" target="_blank" rel="noopener noreferrer sponsored"/.test(bh), bh.slice(0, 220));
+  check("v3.50 배너 — 왼쪽 64×64 썸네일",
+    !!bh && bh.includes('class="promo-card__thumb" src="assets/promo-xmas-2026.webp" alt="" width="64" height="64"'));
+  check("v3.50 배너 — 제목/보조문구/쿠팡 기획전/보기 ›", bh.includes("출산/유아동 X-MAS 홀리데이 특가") &&
+    bh.includes("최대 50% OFF · ~12/25") && bh.includes("보기 ›"));
+  check("v3.50 배너 — 만료 후 빈 문자열", STF.promoBannerHTML(Date.parse("2026-12-26T00:00:00+09:00")) === "");
+  check("v3.50 렌더 순서 — 요약 + 개구부 + 대가성 고지 + 프로모션 카드",
+    /summaryHTML\(res\) \+ openingNoteHTML\(trunk\) \+ disclosureHTML\(\) \+ promoBannerHTML\(\)/.test(appSrc2));
+  check("v3.50 GA4 — 기존 click_coupang 호환(from=promo_xmas·promo_id)",
+    /track\("click_coupang",\s*\{[\s\S]{0,260}from: "promo_xmas"/.test(appSrc2) &&
+    /promo_id: promo\.getAttribute\("data-promo"\)/.test(appSrc2));
+  check("v3.50 만료 타이머 등록(initUI → schedulePromoExpiry)", /schedulePromoExpiry\(\);/.test(appSrc2) &&
+    /function schedulePromoExpiry/.test(appSrc2));
+  const promoPath = path.join(__dirname, "assets", "promo-xmas-2026.webp");
+  check("v3.50 에셋 assets/promo-xmas-2026.webp 존재", fs.existsSync(promoPath));
+  const pbuf = fs.existsSync(promoPath) ? fs.readFileSync(promoPath) : Buffer.alloc(0);
+  check("v3.50 에셋 WebP(RIFF/WEBP)·경량(<20KB)", pbuf.length > 100 && pbuf.toString("ascii", 0, 4) === "RIFF" &&
+    pbuf.toString("ascii", 8, 12) === "WEBP" && pbuf.length < 20000, pbuf.length + "B");
+  const css50 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+  const pCard = (css50.match(/\.promo-card\s*\{[^}]*\}/) || [""])[0];
+  check("v3.50 CSS — 가로형 flex·min-height 88px·gap 12px", /display:\s*flex/.test(pCard) &&
+    /min-height:\s*88px/.test(pCard) && /gap:\s*12px/.test(pCard), pCard.slice(0, 120));
+  check("v3.50 CSS — 썸네일 64×64 둥근 모서리", /\.promo-card__thumb\s*\{[^}]*width:\s*64px[^}]*height:\s*64px[^}]*border-radius:\s*12px/.test(css50));
+  check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
+    !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
+  const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  check("v3.50 캐시 버스팅 ?v=350 (styles·data·app)", html50.includes('href="styles.css?v=350"') &&
+    html50.includes('src="data.js?v=350"') && html50.includes('src="app.js?v=350"'));
+}
+
 /* ---------- 결과 ---------- */
 console.log("\n통과 " + pass + " / 실패 " + fail);
 if (fail) {

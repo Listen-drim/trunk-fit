@@ -5913,6 +5913,55 @@
       '쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다.</p>';
   }
 
+  /* ---------- v3.50 — 쿠팡 파트너스 X-MAS 홀리데이 특가 프로모션 미니 카드 (B안 · 가로형) ----------
+   * 대가성 문구 바로 아래에만 놓는다(플로팅·커버 금지 — 유모차 선택 흐름을 가리지 않음).
+   * 만료 시각(2026-12-25 23:59:59 KST)이 지나면 promoXmasActive() 가 false 를 돌려 숨긴다. */
+  var PROMO_XMAS = {
+    id: "xmas-2026",
+    href: "https://link.coupang.com/a/jA4ixvB1oW",
+    img: "assets/promo-xmas-2026.webp",
+    title: "출산/유아동 X-MAS 홀리데이 특가",
+    sub: "최대 50% OFF · ~12/25",
+    note: "쿠팡 기획전 · 제휴 링크",
+    cta: "보기",
+    expiresAt: "2026-12-25T23:59:59+09:00"
+  };
+  var PROMO_XMAS_EXPIRES_MS = Date.parse(PROMO_XMAS.expiresAt);
+
+  /** 프로모션 카드 노출 여부 — 만료 시각 이후에는 false (자동 숨김) */
+  function promoXmasActive(now) {
+    var t = typeof now === "number" ? now : Date.now();
+    return t <= PROMO_XMAS_EXPIRES_MS;
+  }
+
+  /** v3.50 — B안 가로형 미니 카드: 왼쪽 64×64 썸네일 · 가운데 제목/보조문구 · 오른쪽 '보기 ›' */
+  function promoBannerHTML(now) {
+    if (!promoXmasActive(now)) return "";
+    return '<a class="promo-card" id="promo-xmas" href="' + PROMO_XMAS.href + '"' +
+      ' target="_blank" rel="noopener noreferrer sponsored"' +
+      ' data-promo="' + PROMO_XMAS.id + '"' +
+      ' aria-label="' + PROMO_XMAS.title + ' — ' + PROMO_XMAS.sub + ', 쿠팡에서 보기 (새 창)">' +
+      '<img class="promo-card__thumb" src="' + PROMO_XMAS.img + '" alt="" width="64" height="64" loading="lazy" />' +
+      '<span class="promo-card__body">' +
+        '<strong class="promo-card__title">' + PROMO_XMAS.title + '</strong>' +
+        '<span class="promo-card__sub">' + PROMO_XMAS.sub + '</span>' +
+        '<span class="promo-card__note">' + PROMO_XMAS.note + '</span>' +
+      '</span>' +
+      '<span class="promo-card__cta" aria-hidden="true">' + PROMO_XMAS.cta + ' ›</span>' +
+      '</a>';
+  }
+
+  /** 만료 시각이 오면 화면을 다시 그려 카드를 자동으로 숨긴다 (setTimeout 한도 이내일 때만) */
+  function schedulePromoExpiry(now) {
+    if (typeof setTimeout !== "function") return;
+    var t = typeof now === "number" ? now : Date.now();
+    var left = PROMO_XMAS_EXPIRES_MS - t;
+    if (left <= 0 || left > 2147483647) return;
+    setTimeout(function () {
+      if (!promoXmasActive()) renderResults();
+    }, left + 50);
+  }
+
   /* ---------- 카드 ---------- */
 
   function openingWarnHTML(fit, trunk) {
@@ -6163,7 +6212,8 @@
 
     var best = pickHero(res);
     /* 광고 고지는 요약 박스 아래 · 첫 유모차 카드(첫 쿠팡 링크) 바로 위 */
-    var html = summaryHTML(res) + openingNoteHTML(trunk) + disclosureHTML();
+    /* v3.50 — 대가성 문구 바로 아래 B안 가로형 미니 카드(만료 시 promoBannerHTML 이 빈 문자열) */
+    var html = summaryHTML(res) + openingNoteHTML(trunk) + disclosureHTML() + promoBannerHTML();
 
     /* v3.24 — 자세·90° 회전만 바꿀 때는 카드 순서를 고정한다(적재 불가가 돼도 자리를 지킴).
        차종·시트·검색·필터가 바뀌면 opts.pin 없이 들어와 새로 정렬한다. */
@@ -7032,6 +7082,17 @@
         showToast("이 모델은 쿠팡 링크가 아직 없습니다. 검색어: " + placeholder.dataset.keyword);
         return;
       }
+      var promo = e.target.closest(".promo-card");
+      if (promo) {
+        track("click_coupang", {
+          stroller_id: "",
+          stroller_name: "",
+          car_id: state.carId || "custom",
+          availability: "on",
+          from: "promo_xmas",
+          promo_id: promo.getAttribute("data-promo") || PROMO_XMAS.id
+        });
+      }
     });
 
     els.shareBtn.addEventListener("click", function () {
@@ -7436,6 +7497,7 @@
     /* URL 쿼리(?car= · seat= · cargo= · 필터 · 검색 · 비교)로 들어오면 그 상태를 그대로 복원 */
     var restored = applyStateFromUrl();
     if (!restored) renderResults();
+    schedulePromoExpiry();
 
     if (els.dataBadge) {
       els.dataBadge.textContent = "차 " + DATA.meta.carCount + "종 · 유모차 " + DATA.meta.strollerCount + "종";
@@ -7487,6 +7549,10 @@
     stateFromQuery: stateFromQuery,
     parseCustomDims: parseCustomDims,
     disclosureHTML: disclosureHTML,
+    PROMO_XMAS: PROMO_XMAS,
+    promoXmasActive: promoXmasActive,
+    promoBannerHTML: promoBannerHTML,
+    schedulePromoExpiry: schedulePromoExpiry,
     compareButtonHTML: compareButtonHTML,
     cargoById: cargoById,
     activeCargoById: activeCargoById,

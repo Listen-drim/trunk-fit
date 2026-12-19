@@ -839,6 +839,81 @@ input[type="number"] { -moz-appearance: textfield; }
   color: var(--muted);
 }
 
+/* ---------- v3.50 — 쿠팡 X-MAS 홀리데이 특가 프로모션 미니 카드 (B안 · 가로형 · 대가성 문구 바로 아래) ---------- */
+.promo-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 88px;
+  margin: 0 0 14px;
+  padding: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, var(--teal-soft) 100%);
+  border: 1px solid #cfe6e0;
+  border-radius: 16px;
+  box-shadow: var(--shadow-xs);
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.promo-card:active { transform: translateY(1px); }
+.promo-card__thumb {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid rgba(25, 31, 40, .08);
+  background: #fff;
+}
+.promo-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.promo-card__title {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  color: var(--ink);
+  word-break: keep-all;
+}
+.promo-card__sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -.01em;
+  color: var(--teal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.promo-card__note {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.promo-card__cta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+
 /* ---------- blocks ---------- */
 
 .block { margin-bottom: 18px; }
