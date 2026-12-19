@@ -147,7 +147,7 @@ check("수입차 출처가 실측 기관·마이라이드", importCars.every((c)
   importCars.filter((c) => !/km77|RiDC|WillThisFitMyCar|ADAC|Ausfahrt|공식|마이라이드/.test(c.source.label + c.source.url)).map((c) => c.id).join(","));
 check("BMW 5시리즈 휠하우스 사이 폭 81cm", car("bmw-5-g30").w === 81, car("bmw-5-g30").w);
 check("볼보 XC60 천장 높이 76cm", car("volvo-xc60").h === 76, car("volvo-xc60").h);
-check("BMW 차종 7종(기존 6 + 5시리즈 G60)", DATA.cars.filter((c) => c.brand === "BMW").length === 7, DATA.cars.filter((c) => c.brand === "BMW").length);
+check("BMW 차종 8종(기존 7 + X6 G06)", DATA.cars.filter((c) => c.brand === "BMW").length === 8, DATA.cars.filter((c) => c.brand === "BMW").length);
 r = STF.evaluateFit(car("volvo-xc60"), st("joolz-day5"));
 eq("XC60 + 줄즈 데이5 = 적재 가능", r.status, "fit");
 r = STF.evaluateFit(car("bmw-5-g30"), st("bugaboo-fox5"));
@@ -174,7 +174,7 @@ check("신규 차종 모두 w·d·h 확보", OLD_CARS.every((id) => STF.hasDims(
   OLD_CARS.filter((id) => !STF.hasDims(car(id))).join(","));
 check("신규 차종 출처는 마이라이드 줄자 실측", OLD_CARS.every((id) => /myride\.tistory\.com\/\d+/.test(car(id).source.url)),
   OLD_CARS.filter((id) => !/myride\.tistory\.com\/\d+/.test(car(id).source.url)).map((id) => car(id).source.url).join(","));
-check("차종 수 116종", DATA.cars.length === 116, DATA.cars.length + "종");
+check("차종 수 117종", DATA.cars.length === 117, DATA.cars.length + "종");
 eq("아반떼 AD 실측 107 × 99 × 56", [car("avante-ad").w, car("avante-ad").d, car("avante-ad").h].join("/"), "107/99/56");
 eq("아반떼 AD 개구부 115 × 43", [car("avante-ad").openingW, car("avante-ad").openingH].join("/"), "115/43");
 eq("그랜저 IG 실측 109 × 109 × 50", [car("grandeur-ig").w, car("grandeur-ig").d, car("grandeur-ig").h].join("/"), "109/109/50");
@@ -2780,7 +2780,7 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
       });
     });
   });
-  check("116차종×52종×자세×회전 탑뷰 컷 = 자세별 매핑(upright→flat·flat→front·mid→side)", mixed.length === 0 && planCount > 20000,
+  check("117차종×52종×자세×회전 탑뷰 컷 = 자세별 매핑(upright→flat·flat→front·mid→side)", mixed.length === 0 && planCount > 20000,
     mixed.slice(0, 5).join(",") + " (검사 " + planCount + ")");
 
   /* 뒤에서 보기는 그대로 — 세우기=입면(front/side), 눕히기=flat */
@@ -2968,7 +2968,7 @@ console.log("\n== v3.23 탑뷰 세우기 3열(flat) 컷 ==");
     });
     check("v3.26 ⑥ 2.6만 조합 모두 컷 원본 방향과 어긋날 때만 회전", bad.length === 0 && n > 20000,
       bad.slice(0, 5).join(", ") + " (" + bad.length + "/" + n + ")");
-    check("v3.26 ⑥ 116차종×62종 전 조합에서 컷 긴 축 = 박스 긴 축", badAxis.length === 0,
+    check("v3.26 ⑥ 117차종×62종 전 조합에서 컷 긴 축 = 박스 긴 축", badAxis.length === 0,
       badAxis.slice(0, 5).join(", ") + " (" + badAxis.length + ")");
   }
 
@@ -5005,6 +5005,49 @@ console.log("\n== v3.48 해치백·왜건 전용 트렁크 이미지 ==");
     !!STF.REAR_BODY_STYLE.hatch && STF.REAR_BODY_STYLE.hatch.ko === "해치백" &&
     STF.REAR_BODY_STYLE.hatch.roof !== STF.REAR_BODY_STYLE.sedan.roof &&
     /hatch:\s*\{[^}]*hinge:\s*"strut"/.test(fs.readFileSync(path.join(__dirname, "app.js"), "utf8")));
+}
+
+/* ---------- 13. v3.49 BMW X6 (G06) 실측 추가 (116 → 117종) ---------- */
+console.log("\n== v3.49 BMW X6 (G06) 실측 추가 ==");
+{
+  const x6 = car("bmw-x6-g06");
+  check("v3.49 BMW X6(G06) 데이터 있음", !!x6 && x6.brand === "BMW" && /X6/.test(x6.name) && /G06/.test(x6.name), x6 && (x6.brand + " " + x6.name));
+  eq("v3.49 X6 3변 110 × 104 × 69", [x6.w, x6.d, x6.h].join("/"), "110/104/69");
+  eq("v3.49 X6 개구부 110 × 69", [x6.openingW, x6.openingH].join("/"), "110/69");
+  eq("v3.49 X6 quality measured", x6.quality, "measured");
+  eq("v3.49 X6 적재 용량 580L(VDA)", x6.volumeL, 580);
+  eq("v3.49 X6 차급 = 대형 SUV", x6.segment, "대형 SUV");
+  check("v3.49 X6 출처 — Ausfahrt.tv G06 줄자 실측 URL + pcauto·km77 교차 표기",
+    /^https:\/\/ausfahrt\.tv\/2020-bmw-x6-m50i-g06\/$/.test(x6.source.url) && /Ausfahrt\.tv/.test(x6.source.label) && /pcauto/.test(x6.source.label) && /km77/.test(x6.source.label), x6.source.url);
+  check("v3.49 X6 note — 커버 아래 43cm를 높이로 쓰지 않고(41~43), 높이 67~69cm·F16 구분 기록",
+    /커버 아래 43cm/.test(x6.note) && /높이로 쓰지 않음/.test(x6.note) && /67~69/.test(x6.note) && /F16/.test(x6.note),
+    x6.note.slice(0, 80));
+  check("v3.49 X6 note — 폭 편차(km77 100 vs 110)·깊이 실측(104·103·99) 기록",
+    /최소 폭 100cm/.test(x6.note) && /110cm/.test(x6.note) && /104cm/.test(x6.note) && /103cm/.test(x6.note) && /99cm/.test(x6.note));
+  check("v3.49 X6 차종 검색 별칭(X6·x6·엑스6·BMW X6·비엠더블유 X6·G06·g06)",
+    Array.isArray(x6.aliases) && ["X6", "x6", "엑스6", "BMW X6", "비엠더블유 X6", "G06", "g06"].every((a) => x6.aliases.some((x) => String(x).toLowerCase() === a.toLowerCase())));
+  eq("v3.49 X6 차체 타입 = suvM", STF.bodyTypeFor(x6), "suvM");
+  eq("v3.49 X6 탑뷰 사진 키 = 3hr", STF.planPhotoKey(x6), "3hr");
+  const fY3 = STF.evaluateFit(x6, st("stokke-yoyo3"));
+  eq("v3.49 X6 + 요요3 = 여유 적재", fY3.rating, "roomy");
+  const fF3 = STF.evaluateFit(x6, st("bugaboo-fox5"));
+  eq("v3.49 X6 + 폭스5 = 여유 적재(눕혀서 90×60×45)", fF3.rating, "roomy");
+  check("v3.49 X6 + 폭스5 최적 방향 90×60×45·여유 20cm", fF3.perm && fF3.perm.w === 90 && fF3.perm.d === 60 && fF3.perm.h === 45 && fF3.clearance === 20, fF3.perm && JSON.stringify(fF3.perm) + " " + fF3.clearance);
+  const fX3 = STF.evaluateFit(x6, st("stokke-xploryx"));
+  eq("v3.49 X6 + 익스플로리 X(105) = 여유 적재(가로 105 ≤ 110, 여유 5cm 경계)", fX3.rating, "roomy");
+  check("v3.49 X6 + 익스플로리 X 최적 방향 105×56×48·최소 여유 5cm", fX3.perm && fX3.perm.w === 105 && fX3.perm.d === 56 && fX3.perm.h === 48 && fX3.clearance === 5, fX3.perm && JSON.stringify(fX3.perm) + " " + fX3.clearance);
+  let x6Bad = 0, x6N = 0;
+  DATA.strollers.forEach((s) => {
+    const f = STF.evaluateFit(x6, s);
+    const rp = STF.renderRearSVG(x6, s, f, {});
+    const pp = STF.renderPlanSVG(x6, s, f, {});
+    x6N++;
+    if (!rp || !pp || /NaN|undefined|null/.test(rp + pp)) x6Bad++;
+  });
+  eq("v3.49 X6 × 유모차 62종 도면 NaN/undefined 없음", x6Bad, 0);
+  check("v3.49 X6 62종 조합 수", x6N === DATA.strollers.length, x6N);
+  const rearX6 = STF.renderRearSVG(x6, st("stokke-yoyo3"), fY3, {});
+  check("v3.49 X6 뒤에서 보기 — SUV 배경 trunk-suvM.webp", /trunk-suvM\.webp/.test(rearX6));
 }
 
 /* ---------- 결과 ---------- */

@@ -1057,6 +1057,19 @@ setTimeout(() => {
     check("v3.47 랭글러 선택 시 차량 정보·결과 제목 반영",
       !$("car-info").hidden && /지프/.test($("car-info").textContent) && /랭글러/.test($("car-info").textContent) &&
       /랭글러/.test($("result-title").textContent), $("result-title").textContent);
+
+    /* v3.49 — BMW X6 검색 별칭(영문·한글·세대 코드) */
+    typeSearch("X6");
+    check("v3.49 검색 'X6' → BMW X6 (G06) 자동 선택", sel.value === "bmw-x6-g06", sel.value);
+    typeSearch("엑스6");
+    check("v3.49 검색 '엑스6' → BMW X6 (G06) 자동 선택", sel.value === "bmw-x6-g06", sel.value);
+    typeSearch("g06");
+    check("v3.49 검색 'g06'(세대 코드) → BMW X6 (G06) 자동 선택", sel.value === "bmw-x6-g06", sel.value);
+    typeSearch("비엠더블유 X6");
+    check("v3.49 검색 '비엠더블유 X6' → BMW X6 (G06) 자동 선택", sel.value === "bmw-x6-g06", sel.value);
+    check("v3.49 X6 선택 시 차량 정보·결과 제목 반영",
+      !$("car-info").hidden && /BMW/.test($("car-info").textContent) && /X6/.test($("car-info").textContent) &&
+      /X6/.test($("result-title").textContent), $("result-title").textContent);
     typeSearch("");
     sel.value = "sportage-nq5";
     sel.dispatchEvent(new win.Event("change", { bubbles: true }));
@@ -2782,7 +2795,7 @@ setTimeout(() => {
         d43.dispatchEvent(new w43.Event("DOMContentLoaded", { bubbles: true }));
         const q43 = (sel, root = d43) => Array.from(root.querySelectorAll(sel));
         const click43 = (el) => el.dispatchEvent(new w43.MouseEvent("click", { bubbles: true, cancelable: true }));
-        check("v3.44 화면: 상단 배지 '차 116종 · 유모차 62종'", d43.getElementById("data-badge").textContent === "차 116종 · 유모차 62종",
+        check("v3.44 화면: 상단 배지 '차 117종 · 유모차 62종'", d43.getElementById("data-badge").textContent === "차 117종 · 유모차 62종",
           d43.getElementById("data-badge").textContent);
         const chips43 = q43("#filter-type .chip");
         check("v3.43 화면: 유형 칩 5개(전체+4)에 '트라이크' + 아이콘", chips43.length === 5 &&
@@ -3274,7 +3287,7 @@ setTimeout(() => {
           !!d47.querySelector('#car-list [data-car-id="jeep-wrangler-jl"]') &&
           /지프 랭글러/.test(d47.querySelector('#car-list [data-car-id="jeep-wrangler-jl"]').textContent),
           (d47.querySelector('#car-list [data-car-id="jeep-wrangler-jl"]') || {}).textContent);
-        check("v3.47 화면: 상단 배지 차 116종", d47.getElementById("data-badge").textContent === "차 116종 · 유모차 62종",
+        check("v3.47 화면: 상단 배지 차 117종", d47.getElementById("data-badge").textContent === "차 117종 · 유모차 62종",
           d47.getElementById("data-badge").textContent);
         w47.close();
       }
@@ -3351,6 +3364,41 @@ setTimeout(() => {
           ["aveo-hatch", "vw-golf8", "hyundai-ioniq", "hyundai-i30-gd", "kia-stinger", "volvo-v60-1", "mini-clubman"]
             .every((id) => golf48.w.STF.bodyTypeFor(golf48.w.STF_DATA.cars.filter((c) => c.id === id)[0]) === "hatch"));
         golf48.w.close(); v6048.w.close(); sonata48.w.close();
+      }
+
+      /* ---------- v3.49 BMW X6 (G06) 실측 카드(실화면) ---------- */
+      {
+        const dm49 = new JSDOM(html, { url: "https://example.com/?car=bmw-x6-g06&q=" + encodeURIComponent("요요3"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w49 = dm49.window, d49 = w49.document;
+        const put49 = (src) => { const el = d49.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d49.body.appendChild(el); };
+        put49("data.js"); put49("app.js");
+        d49.dispatchEvent(new w49.Event("DOMContentLoaded", { bubbles: true }));
+        check("v3.49 화면: 딥링크 ?car=bmw-x6-g06 → 차량 정보 110/104/69",
+          Array.from(d49.querySelectorAll("#car-info .info__dims b")).map((e) => e.textContent).join("/") === "110/104/69" &&
+          /BMW/.test(d49.getElementById("result-title").textContent) && /X6/.test(d49.getElementById("result-title").textContent),
+          Array.from(d49.querySelectorAll("#car-info .info__dims b")).map((e) => e.textContent).join("/") + " / " + d49.getElementById("result-title").textContent);
+        check("v3.49 화면: BMW X6 + 요요3 히어로 카드 렌더(여유 적재)·도면 NaN 없음",
+          (() => {
+            const hero = d49.querySelector(".stroller--hero");
+            if (!hero || hero.dataset.id !== "stokke-yoyo3") return false;
+            const rear = hero.querySelector('.diag-slide[data-slide="rear"]');
+            const top = hero.querySelector('.diag-slide[data-slide="top"]');
+            const svg = hero.querySelector("svg");
+            return !!rear && !!top && !!svg && !/NaN|undefined/.test(hero.innerHTML) &&
+              /여유|적재 가능/.test(hero.textContent);
+          })(), (d49.querySelector(".stroller--hero") || { dataset: {} }).dataset.id);
+        check("v3.49 화면: 차량 정보에 Ausfahrt.tv 실측 출처 링크 표기",
+          (() => {
+            const src = d49.querySelector("#car-info .info__src a");
+            return !!src && /Ausfahrt\.tv/.test(src.textContent) && /ausfahrt\.tv\/2020-bmw-x6-m50i-g06\/$/.test(src.getAttribute("href") || "");
+          })(), (d49.querySelector("#car-info .info__src") || {}).textContent);
+        check("v3.49 화면: 차종 목록에 BMW X6 (G06) 행 + 배지 117종",
+          !!d49.querySelector('#car-list [data-car-id="bmw-x6-g06"]') &&
+          /BMW X6/.test(d49.querySelector('#car-list [data-car-id="bmw-x6-g06"]').textContent) &&
+          d49.getElementById("data-badge").textContent === "차 117종 · 유모차 62종",
+          (d49.querySelector('#car-list [data-car-id="bmw-x6-g06"]') || {}).textContent + " / " + d49.getElementById("data-badge").textContent);
+        w49.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
