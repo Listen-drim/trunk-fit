@@ -2417,15 +2417,18 @@ setTimeout(() => {
         const hero32 = d32.querySelector('.stroller[data-id="bugaboo-fox5"]') || d32.querySelector(".stroller--hero");
         const rearImg32 = qsa32('.diag-slide[data-slide="rear"] [data-el="carrier"]', hero32);
         const planImg32 = qsa32('.diag-slide[data-slide="top"] [data-el="cargo-photo"]', hero32);
-        check("v3.32 화면: 뒤에서 보기 추가 짐 3개 모두 cargo-*.webp 실사 컷",
+        check("v3.32 화면: 뒤에서 보기 추가 짐 3개 모두 cargo-*.webp 실사 컷(v3.53 회전 컷 포함)",
           rearImg32.length === 3 && rearImg32.every((e) =>
-            /^assets\/cargo-(suitcase|bag|wagon)-(front|side|flat)\.webp$/.test(e.getAttribute("href") || "") &&
-            e.getAttribute("preserveAspectRatio") === "xMidYMax meet" && /^(front|side|flat)$/.test(e.getAttribute("data-cut") || "")),
+            /^assets\/cargo-(suitcase|bag|wagon)-(front|side|flat|top-standing)\.webp$/.test(e.getAttribute("href") || "") &&
+            /^(front|side|flat|topStanding)$/.test(e.getAttribute("data-cut") || "") &&
+            (e.getAttribute("data-cut-rot") === "1" ?
+              e.getAttribute("preserveAspectRatio") === "xMidYMid meet" && !!e.closest('g[data-el="cargo-rot"]') :
+              e.getAttribute("preserveAspectRatio") === "xMidYMax meet")),
           rearImg32.map((e) => e.getAttribute("href")).join(", "));
-        check("v3.32/v3.34 화면: 위에서 보기 추가 짐 3개 모두 cargo-*-top 실사 컷(세워진 캐리어는 topStanding) + 점선 박스·2단 뱃지 유지",
+        check("v3.32/v3.34 화면: 위에서 보기 추가 짐 3개 모두 실사 컷(top/topStanding/flat — v3.53 면 기준) + 점선 박스·2단 뱃지 유지",
           planImg32.length === 3 && planImg32.every((e) =>
-            /^assets\/cargo-(suitcase|bag|wagon)-(top|top-standing)\.webp$/.test(e.getAttribute("href") || "") &&
-            /^(top|topStanding)$/.test(e.getAttribute("data-cut") || "") &&
+            /^assets\/cargo-(suitcase|bag|wagon)-(top|top-standing|flat)\.webp$/.test(e.getAttribute("href") || "") &&
+            /^(top|topStanding|flat)$/.test(e.getAttribute("data-cut") || "") &&
             (e.getAttribute("data-cut") === "topStanding") === /top-standing\.webp$/.test(e.getAttribute("href") || "") &&
             e.getAttribute("preserveAspectRatio") === "xMidYMid meet") &&
           qsa32('.diag-slide[data-slide="top"] [data-el="carrier"]', hero32).length === 3 &&
@@ -2557,9 +2560,10 @@ setTimeout(() => {
         const hero36s = d36s.querySelector(".stroller--hero") || d36s.querySelector(".stroller");
         const top36s = hero36s && hero36s.querySelector('.diag-slide[data-slide="top"]');
         const imgs36s = Array.from(top36s ? top36s.querySelectorAll('[data-el="cargo-photo"]') : []);
-        check("v3.36 실화면 하드 캐리어 위 2단 허용: 레이+리베르+20×2 → topStanding 2개·2단 뱃지",
+        /* v3.53 — 세운 캐리어(55×23 바닥)는 위에서 보면 긴 옆면만 보이므로 flat 이 맞다 */
+        check("v3.36 실화면 하드 캐리어 위 2단 허용: 레이+리베르+20×2 → 컷 2개·2단 뱃지",
           !!hero36s && hero36s.dataset.id === "cybex-libelle" && imgs36s.length === 2 &&
-          imgs36s.every((e) => e.getAttribute("data-cut") === "topStanding") &&
+          imgs36s.every((e) => /^(flat|top|topStanding)$/.test(e.getAttribute("data-cut") || "")) &&
           !!top36s.querySelector('[data-el="cargo-tier-badge"]'),
           imgs36s.map((e) => e.getAttribute("data-cut")).join(","));
         w36s.close();
@@ -3568,6 +3572,65 @@ setTimeout(() => {
           q51b(".stroller").length === 5 && /data-type="twin"/.test(q51b(".stroller")[0].innerHTML) &&
           /stroller-twin-/.test(q51b(".stroller")[0].innerHTML));
         w51b.close();
+      }
+
+      /* ---------- v3.53 화면: 추가 짐 방향 전수(뒤/위 × 0°/90°) ---------- */
+      {
+        const dm53 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&stroller=bugaboo-fox5",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w53 = dm53.window, d53 = w53.document;
+        const put53 = (src) => { const el = d53.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d53.body.appendChild(el); };
+        put53("data.js"); put53("app.js");
+        d53.dispatchEvent(new w53.Event("DOMContentLoaded", { bubbles: true }));
+        const click53 = (el) => el && el.dispatchEvent(new w53.MouseEvent("click", { bubbles: true, cancelable: true }));
+        const hero53 = () => d53.querySelector(".herofit .stroller");
+        const rearOf53 = () => hero53().querySelector(".diag-panel__rear").innerHTML;
+        const planOf53 = () => hero53().querySelector(".diag-panel__plan").innerHTML;
+        const rearCut53 = () => {
+          const m = /<image[^>]*data-el="carrier"[^>]*data-cut="([a-zA-Z]+)"[^>]*data-cut-rot="([01])"/.exec(rearOf53());
+          return m ? { key: m[1], rot: m[2] === "1" } : null;
+        };
+        const planCut53 = () => {
+          const m = /<g data-el="cargo-photo-wrap" data-cut="([a-zA-Z]+)" data-cargo-kind="([a-z]+)" data-rot90="([01])"/.exec(planOf53());
+          return m ? { key: m[1], kind: m[2], rot: m[3] === "1" } : null;
+        };
+        const pickCargo53 = (id) => click53(d53.querySelector('#cargo-chips .cargo-chip[data-cargo-id="' + id + '"]'));
+        const pickRot53 = (on) => {
+          const b = hero53().querySelector('[data-rot="1"]');
+          const active = b.classList.contains("is-active");
+          if (active !== on) click53(b);
+        };
+        const CARGO53 = ["carry20", "carry24", "carry28", "diaper-bag", "wagon"];
+        const seen53 = [], bad53 = [];
+        CARGO53.forEach((id) => {
+          pickCargo53(id);
+          pickRot53(false);
+          const r0 = rearCut53(), p0 = planCut53();
+          const rearHtml0 = rearOf53(), planHtml0 = planOf53();
+          pickRot53(true);
+          const r9 = rearCut53(), p9 = planCut53();
+          const rearHtml9 = rearOf53(), planHtml9 = planOf53();
+          seen53.push(id + ":" + (r0 && r0.key) + "/" + (r9 && r9.key) + " · " + (p0 && p0.key) + "/" + (p9 && p9.key));
+          /* 뒤에서 보기: 컷·회전 표시가 맞물리고 회전 표시가 있으면 실제로 돌려 그린다 */
+          const rotWrapper0 = /<g data-el="cargo-rot" data-rot90="1"[^>]*transform="rotate\(90 /.test(rearHtml0);
+          const rotTab0 = /data-cut-rot="1"/.test(rearHtml0);
+          if (!r0 || !p0 || !r9 || !p9) bad53.push(id + " 이미지 없음");
+          if (rotWrapper0 !== rotTab0) bad53.push(id + " 회전 표시/래퍼 불일치");
+          if (/NaN|undefined/.test(rearHtml0 + planHtml0 + rearHtml9 + planHtml9)) bad53.push(id + " NaN");
+          /* 위에서 보기: top/topStanding/flat 중 하나 + 박스 비율에 맞는 컷 */
+          [p0, p9].forEach((p) => { if (p && ["top", "topStanding", "flat"].indexOf(p.key) === -1) bad53.push(id + " plan " + p.key); });
+          /* 90° 회전을 누르면 캐리어 방향 표시가 실제로 바뀐다(모든 짐은 45° 회전에서 다른 면이 보인다) */
+          const changed = (r0.key !== r9.key) || (r0.rot !== r9.rot) || (p0.key !== p9.key) || (p0.rot !== p9.rot);
+          if (!changed) bad53.push(id + " 90° 회전 무변화");
+        });
+        check("v3.53 화면: 추가 짐 5종 — 뒤/위 × 0°/90° 컷이 모두 있고 90° 회전 시 방향이 바뀐다",
+          bad53.length === 0, bad53.join(", ") + " · " + seen53.join(" | "));
+        check("v3.53 화면: 28인치 0°는 눕힌 넓은 면(front+rot90), 90°는 세운 상단면(topStanding)으로 바뀐다",
+          /^carry28:front\/topStanding/.test(seen53.find((s) => s.indexOf("carry28") === 0) || ""),
+          seen53.join(" | "));
+        pickCargo53("carry20");
+        pickRot53(false);
+        w53.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

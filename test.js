@@ -1089,7 +1089,7 @@ function planBand(svg, t) {
 const BOX_RE = (tag) => new RegExp('<rect x="([\\d.]+)" y="([\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"[^>]*data-box="' + tag + '" data-cm-x="([-\\d.]+)"');
 const REAR_BOX = BOX_RE("stroller");
 const PLAN_BOX = BOX_RE("plan-stroller");
-const REAR_CARRIER = /<image[^>]*\sx="([\d.]+)"[^>]*data-el="carrier"[^>]*data-w="([\d.]+)"[^>]*data-cm-x="([-\d.]+)"/;
+const REAR_CARRIER = /(?:<g data-el="cargo-rot" data-rot90="1" transform="rotate\(90 ([\d.]+) ([\d.]+)\)">)?<image[^>]*\sx="([\d.]+)"[^>]*data-el="carrier"[^>]*data-w="([\d.]+)"[^>]*data-cm-x="([-\d.]+)"/;
 const PLAN_CARRIER = /<rect x="([\d.]+)"[^>]*data-el="carrier"[^>]*data-cm-x="([-\d.]+)"/;
 
 let alignBad = 0, alignCount = 0, sideCount = 0, frontCount = 0, centeredCount = 0;
@@ -1125,14 +1125,16 @@ DATA.cars.forEach((c4) => {
       if (car4.strip === "side") sideCount++; else frontCount++;
       const rC = REAR_CARRIER.exec(r4), pC = PLAN_CARRIER.exec(p4);
       if (!rC || !pC) { alignBad++; return; }
-      if (parseFloat(rC[3]) !== parseFloat(pC[2])) alignBad++;                       // 모델 좌표
-      const rGeom = (parseFloat(rC[1]) - rb.bandLeft) / rb.s; // 그려진 픽셀 → cm
+      if (parseFloat(rC[5]) !== parseFloat(pC[2])) alignBad++;                       // 모델 좌표
+      /* v3.53 — 90° 돌려 그린 컷은 박스 중심 기준이므로, 회전 중심에서 박스 폭의 절반을 빼 왼쪽 끝을 구한다 */
+      const rLeftPx = rC[1] ? parseFloat(rC[1]) - (parseFloat(rC[4]) * rb.s) / 2 : parseFloat(rC[3]);
+      const rGeom = (rLeftPx - rb.bandLeft) / rb.s; // 그려진 픽셀 → cm
       const pGeom = (parseFloat(pC[1]) - pb.bandLeft) / pb.s;
       if (Math.abs(rGeom - parseFloat(pC[2])) > 0.6) alignBad++;
       if (Math.abs(pGeom - parseFloat(pC[2])) > 0.2) alignBad++;
       if (Math.abs((rGeom - pGeom)) > 0.6) alignBad++;
       // 옆 공간이면 캐리어는 유모차 오른쪽, 앞 공간이면 폭 전체에 놓임
-      if (car4.strip === "side" && parseFloat(rC[3]) < perm4.w - 0.01) alignBad++;
+      if (car4.strip === "side" && parseFloat(rC[5]) < perm4.w - 0.01) alignBad++;
     }
   });
 });
@@ -1156,8 +1158,8 @@ close("탑뷰 유모차는 왼쪽 벽에서 margin/2 안쪽", (parseFloat(alPBox
 check("후면 뷰 남는 공간은 유모차 오른쪽", parseFloat(alRBox[1]) + parseFloat(alRBox[3]) <= alRB.bandLeft + alT.w * alRB.s + 0.5);
 check("탑뷰 남는 공간은 유모차 오른쪽", parseFloat(alPBox[1]) + parseFloat(alPBox[3]) <= alPB.bandLeft + alT.w * alPB.s + 0.5);
 const alRC = REAR_CARRIER.exec(alRear), alPC = PLAN_CARRIER.exec(alPlan);
-check("스포티지+폭스5: 두 뷰 캐리어 X 동일", !!alRC && !!alPC && alRC[3] === alPC[2],
-  alRC && alPC ? alRC[3] + " vs " + alPC[2] : "none");
+check("스포티지+폭스5: 두 뷰 캐리어 X 동일", !!alRC && !!alPC && alRC[5] === alPC[2],
+  alRC && alPC ? alRC[5] + " vs " + alPC[2] : "none");
 
 /* 대표 예시 2: 앞 공간 캐리어 — 옆 폭이 좁아 옆에 안 들어가는 트렁크(아반떼 + 사이벡스 프리암) */
 const frT = { w: 105, d: 100, h: 55, segment: "준중형 세단" };   // 옆 빈 폭 20cm < 캐리어 좁은 변 23cm
@@ -1168,8 +1170,8 @@ const frRear = STF.renderRearSVG(frT, frS, frFit, { carrier: frCar.status === "f
 const frPlan = STF.renderPlanSVG(frT, frS, frFit, { carrier: frCar.status === "fit" ? frCar : null });
 const frRC = REAR_CARRIER.exec(frRear), frPC = PLAN_CARRIER.exec(frPlan);
 check("앞 공간 케이스: 두 뷰 캐리어 X 동일", frCar.status === "fit" && frCar.strip === "front" &&
-  !!frRC && !!frPC && frRC[3] === frPC[2],
-  frCar.status + "/" + frCar.strip + " " + (frRC && frPC ? frRC[3] + " vs " + frPC[2] : "none"));
+  !!frRC && !!frPC && frRC[5] === frPC[2],
+  frCar.status + "/" + frCar.strip + " " + (frRC && frPC ? frRC[5] + " vs " + frPC[2] : "none"));
 
 /* ---------- 6-e. 추가 짐 프리셋 도면 반영 ---------- */
 console.log("== 추가 짐 도면 ==");
@@ -3673,15 +3675,28 @@ console.log("\n== v3.32 추가 짐 실사 컷아웃·mid 가로 배치 ==");
   const mPlan32 = STF.renderPlanSVG(svT32, fox32, svF32, { cargos: ev32 });
   const mImgs = mRear32.match(/<image href="assets\/cargo-[^"]+"[^>]*data-el="carrier"[^>]*>/g) || [];
   check("v3.32 다중 후면 3개 모두 새 실사 컷 + meet + data-cut",
-    mImgs.length === 3 && mImgs.every((s) => /preserveAspectRatio="xMidYMax meet"/.test(s) && /data-cut="(front|side|flat)"/.test(s)),
+    mImgs.length === 3 && mImgs.every((s) => /preserveAspectRatio="xMid(YMax|YMid) meet"/.test(s) && /data-cut="(front|side|flat|topStanding)"/.test(s)),
     mImgs.length + "개");
   check("v3.32 다중 후면: 캐리어=suitcase·가방=bag 컷을 섞어 쓴다",
     mImgs.some((s) => /cargo-suitcase-/.test(s)) && mImgs.some((s) => /cargo-bag-/.test(s)));
+  /* v3.53 — 각 짐의 컷은 그 배치 박스(fw×fd×fh)로 고른 cargoRearCutout 과 같아야 한다 */
+  const mRearCutBad = ev32.items.filter((it) => {
+    const want = STF.cargoRearCutout(it);
+    return !mImgs.some((s) => s.includes('href="' + want.src + '"') && s.includes('data-cut="' + want.key + '"') &&
+      s.includes('data-cut-rot="' + (want.rot ? "1" : "0") + '"'));
+  });
+  check("v3.53 다중 후면: 3개 컷·회전이 각 배치 박스의 cargoRearCutout 과 일치", mRearCutBad.length === 0,
+    mRearCutBad.map((i) => i.cargoId + ":" + i.fw + "×" + i.fh).join(", "));
   const mpImgs = mPlan32.match(/<image href="assets\/cargo-[^"]+"[^>]*data-el="cargo-photo"[^>]*>/g) || [];
-  check("v3.32 다중 탑뷰 3개 모두 실사 top 컷", mpImgs.length === 3 &&
-    mpImgs.every((s) => /preserveAspectRatio="xMidYMid meet"/.test(s)) &&
-    mpImgs.some((s) => /cargo-suitcase-top/.test(s)) && mpImgs.some((s) => /cargo-bag-top/.test(s)),
+  check("v3.32 다중 탑뷰 3개 모두 실사 컷(top/topStanding/flat)", mpImgs.length === 3 &&
+    mpImgs.every((s) => /preserveAspectRatio="xMidYMid meet"/.test(s) && /data-cut="(top|topStanding|flat)"/.test(s)),
     mpImgs.length + "개");
+  const mPlanCutBad = ev32.items.filter((it) => {
+    const want = STF.cargoPlanCutout(it);
+    return !mpImgs.some((s) => s.includes('href="' + want.src + '"') && s.includes('data-cut="' + want.key + '"'));
+  });
+  check("v3.53 다중 탑뷰: 3개 컷이 각 배치 박스의 cargoPlanCutout 과 일치", mPlanCutBad.length === 0,
+    mPlanCutBad.map((i) => i.cargoId + ":" + i.fw + "×" + i.fd).join(", "));
   check("v3.32 다중 탑뷰: 점선 테두리·2단 뱃지·이름 유지",
     (mPlan32.match(/data-el="carrier"/g) || []).length === 3 && mPlan32.includes('data-el="cargo-tier-badge"') &&
     mPlan32.includes('data-el="cargo-stack-inner"') && mPlan32.includes(">2단</text>"));
@@ -3866,22 +3881,26 @@ console.log("\n== v3.34 캐리어 세우기 탑뷰 컷 ==");
     !STF.CARGO_CUTOUT.bag.topStanding && !STF.CARGO_CUTOUT.wagon.topStanding &&
     Object.keys(STF.CARGO_CUTOUT.suitcase).length === 5);
 
-  /* ② 분기 — fh > min(fw,fd,fh) 면 세우기(topStanding), fh = 최소 변이면 눕힘(top) */
+  /* ② 분기(v3.53 면 기준) — 위에서 본 면(fw × fd)이 물체의 어느 면인지로 컷을 고른다
+       · 넓은 면(캐리어를 눕힌 55×40) → top · 세운 캐리어의 상단면(40×23) → topStanding
+       · 긴 옆면(55×23) → flat · 가방·웨건은 topStanding 이 없어 top/flat */
   const sel34 = (id, fw, fd, fh) => STF.cargoPlanCutout({ cargoId: id, fw, fd, fh });
   const sel34Cases = [
-    ["carry20", 40, 23, 55, "topStanding", "assets/cargo-suitcase-top-standing.webp", false],  /* 세우기 20인치(높이 55) 가로 박스 */
-    ["carry20", 23, 40, 55, "topStanding", "assets/cargo-suitcase-top-standing.webp", true],   /* 세우기 20인치 세로 박스 → 90° */
-    ["carry20", 55, 23, 40, "topStanding", "assets/cargo-suitcase-top-standing.webp", false],  /* 세우기(높이 40) */
-    ["carry20", 23, 55, 40, "topStanding", "assets/cargo-suitcase-top-standing.webp", true],
-    ["carry24", 45, 27, 67, "topStanding", "assets/cargo-suitcase-top-standing.webp", false],
-    ["carry28", 52, 30, 77, "topStanding", "assets/cargo-suitcase-top-standing.webp", false],
-    ["carry20", 55, 40, 23, "top", "assets/cargo-suitcase-top.webp", true],                    /* 눕힘 — 넓은 면(기존 top) */
+    ["carry20", 40, 23, 55, "topStanding", "assets/cargo-suitcase-top-standing.webp", false],  /* 세운 20인치 상단면 40×23 */
+    ["carry20", 23, 40, 55, "topStanding", "assets/cargo-suitcase-top-standing.webp", true],   /* 세로 박스 → 90° */
+    ["carry20", 45, 27, 67, "topStanding", "assets/cargo-suitcase-top-standing.webp", false],
+    ["carry20", 52, 30, 77, "topStanding", "assets/cargo-suitcase-top-standing.webp", false],
+    ["carry20", 55, 40, 23, "top", "assets/cargo-suitcase-top.webp", true],                    /* 눕힌 캐리어의 넓은 면 */
     ["carry20", 40, 55, 23, "top", "assets/cargo-suitcase-top.webp", false],
-    ["carry24", 67, 45, 27, "top", "assets/cargo-suitcase-top.webp", true],
-    ["carry28", 77, 52, 30, "top", "assets/cargo-suitcase-top.webp", true],
-    ["diaper-bag", 42, 22, 32, "top", "assets/cargo-bag-top.webp", false],                    /* 가방·웨건은 세워도 top */
-    ["wagon", 54, 20, 76, "top", "assets/cargo-wagon-top.webp", false],
-    ["carry20", 55, 40, undefined, "top", "assets/cargo-suitcase-top.webp", true]             /* fh 없으면 기존 동작(top) */
+    ["carry20", 55, 23, 40, "flat", "assets/cargo-suitcase-flat.webp", false],                /* 긴 옆면(55×23) — 위에서 보면 옆면만 보임 */
+    ["carry20", 23, 55, 40, "flat", "assets/cargo-suitcase-flat.webp", true],
+    ["carry20", 67, 45, 27, "top", "assets/cargo-suitcase-top.webp", true],
+    ["carry20", 77, 52, 30, "top", "assets/cargo-suitcase-top.webp", true],
+    ["diaper-bag", 42, 22, 32, "flat", "assets/cargo-bag-flat.webp", false],                 /* 세운 가방의 윗면 42×22 */
+    ["diaper-bag", 42, 32, 22, "top", "assets/cargo-bag-top.webp", false],                   /* 눕힌 가방의 넓은 면 */
+    ["wagon", 54, 20, 76, "flat", "assets/cargo-wagon-flat.webp", false],                    /* 세운 웨건 54×20 띠 */
+    ["wagon", 54, 76, 20, "top", "assets/cargo-wagon-top.webp", true],
+    ["carry20", 55, 40, undefined, "top", "assets/cargo-suitcase-top.webp", true]            /* fh 없으면 최소 변으로 본다 */
   ];
   const sel34Bad = [];
   sel34Cases.forEach(([id, fw, fd, fh, wantKey, wantSrc, wantRot]) => {
@@ -3890,9 +3909,10 @@ console.log("\n== v3.34 캐리어 세우기 탑뷰 컷 ==");
       sel34Bad.push(id + " " + fw + "×" + fd + "×" + fh + " → " + (c && (c.key + "/" + c.rot)));
     }
   });
-  check("v3.34 위에서 보기 컷 분기 13종: 세우기→topStanding · 눕힘→top · 가방/웨건 top · 박스 긴 축 90° 회전", sel34Bad.length === 0, sel34Bad.join(", "));
-  check("v3.34 경계: fh 가 최소 변과 같으면(눕힘) top, 1cm 라도 크면(세우기) topStanding",
-    sel34("carry20", 40, 23, 23).key === "top" && sel34("carry20", 40, 23, 24).key === "topStanding");
+  check("v3.53 위에서 보기 컷 분기 15종: 넓은 면→top · 상단면→topStanding · 긴 옆면→flat · 박스 긴 축 90° 회전", sel34Bad.length === 0, sel34Bad.join(", "));
+  check("v3.53 경계: fh 가 최소 변(눕힘)이면 top, 상단면(40×23)이 보이면 topStanding",
+    sel34("carry20", 55, 40, 23).key === "top" && sel34("carry20", 40, 23, 55).key === "topStanding" &&
+    sel34("carry20", 40, 23, 55).err < 1.05);
 
   /* ③ 렌더 — 레이+드래곤플라이+20인치(세워짐 40×23×55) → topStanding */
   const t34 = (id) => { const c = car(id); return { w: c.w, d: c.d, h: c.h, openingW: c.openingW ?? null, openingH: c.openingH ?? null, segment: c.segment }; };
@@ -3937,49 +3957,135 @@ console.log("\n== v3.34 캐리어 세우기 탑뷰 컷 ==");
     !/data-tier="1"/.test(rayMultiPlan) && !/cargo-tier-badge/.test(rayMultiPlan) && !/NaN|undefined/.test(rayMultiPlan),
     rayMulti.items.map((x) => x.cargoId + ":t" + x.tier).join(",") + " / " + rayMultiImgs.join(" | "));
 
-  /* ⑥ v3.36 — 하드 캐리어 위 2단은 유지: 레이+리베르+20인치×2 → 2단 topStanding */
+  /* ⑥ v3.36 — 하드 캐리어 위 2단은 유지: 레이+리베르+20인치×2 → 2단, 각 짐은 박스 면에 맞는 컷(v3.53) */
   const lib34 = st("cybex-libelle"), libF34 = STF.evaluateFit(rayT34, lib34);
   const rayStack = STF.evaluateCargos(rayT34, libF34.perm, [{ id: "carry20", qty: 2 }], STF.fitMargin(lib34, libF34) / 2);
   const rayStackPlan = STF.renderPlanSVG(rayT34, lib34, libF34, { cargos: rayStack });
   const rayStackImgs = rayStackPlan.match(/<image href="assets\/cargo-[^"]+"[^>]*data-el="cargo-photo"[^>]*>/g) || [];
   const rayStackTop = rayStack.items.find((x) => x.tier === 1);
-  check("v3.36 다중 위에서 보기: 하드 캐리어 위 2단 허용 — 레이+리베르+20×2 두 개 모두 topStanding",
+  const rayStackCutBad = rayStack.items.filter((it) => {
+    const want = STF.cargoPlanCutout(it);
+    return !rayStackImgs.some((s) => s.includes('href="' + want.src + '"') && s.includes('data-cut="' + want.key + '"'));
+  });
+  check("v3.36 다중 위에서 보기: 하드 캐리어 위 2단 허용 — 레이+리베르+20×2 두 개 모두 박스 면에 맞는 컷",
     rayStack.status === "fit" && rayStack.placedCount === 2 && rayStack.hasStack && rayStack.stackCount === 1 &&
     !!rayStackTop && rayStackTop.cargoId === "carry20" && rayStackTop.fh === 40 &&
-    rayStackImgs.length === 2 && rayStackImgs.every((s) => /cargo-suitcase-top-standing\.webp/.test(s) && /data-cut="topStanding"/.test(s)) &&
+    rayStackImgs.length === 2 && rayStackCutBad.length === 0 &&
     /data-tier="1"/.test(rayStackPlan) && /data-el="cargo-tier-badge"/.test(rayStackPlan) && !/NaN|undefined/.test(rayStackPlan),
     rayStack.items.map((x) => x.cargoId + ":t" + x.tier + ":" + x.fh).join(",") + " / " + rayStackImgs.length);
 
-  /* ⑦ 전 조합 — 단일 추가 짐: 캐리어가 세워졌으면 topStanding, 눕힘 top · 회전은 박스 긴 축과 일치 */
-  let st34N = 0, sit34N = 0, st34Bad = [];
+  /* ⑦ 전 조합(v3.53) — 단일 추가 짐 5종 × 전 차종·유모차: 위에서 보기 컷이 '보이는 면'과 맞고,
+     회전이 박스 긴 축과 일치하며, 실제 도면 이미지가 선택한 컷·회전과 같고 비율 왜곡이 없다. */
+  const CARGO_IDS5 = ["carry20", "carry24", "carry28", "diaper-bag", "wagon"];
+  const faceOf = (fw, fd, fh) => {
+    const s = [fw, fd, fh].slice().sort((a, b) => b - a);
+    const P = Math.max(fw, fd), Q = Math.min(fw, fd);
+    const near = (x, y) => Math.abs(x - y) < 0.51;
+    if (near(P, s[0]) && near(Q, s[1])) return "broad";
+    if (near(P, s[0]) && near(Q, s[2])) return "longthin";
+    return "end";
+  };
+  let sit53N = 0, st53Bad = [], st53Worst = 0, st53WorstCase = "", over145 = {};
   DATA.cars.forEach((cA) => {
     if (!STF.hasDims(cA)) return;
     DATA.strollers.forEach((sA) => {
       const fA = STF.evaluateFit(cA, sA);
       if (fA.status !== "fit") return;
-      ["carry20", "carry24", "carry28"].forEach((idA) => {
+      CARGO_IDS5.forEach((idA) => {
         const crA = STF.evaluateCarrier(cA, fA.perm, STF.cargoById(idA));
         if (crA.status !== "fit") return;
-        const fp = crA.footprint, mn = Math.min(fp.w, fp.d, fp.h);
-        const standing = fp.h > mn + 1e-6;
-        const wantKey = standing ? "topStanding" : "top";
-        const wantRot = standing ? (fp.d > fp.w * 1.08) : (fp.w > fp.d * 1.08);   /* topStanding(가로 컷)은 세로 박스, top(세로 컷)은 가로 박스에서 90° */
-        const cutA = STF.cargoPlanCutout({ cargoId: idA, fw: fp.w, fd: fp.d, fh: fp.h });
-        sit34N++;
-        if (standing) st34N++;
-        if (!cutA || cutA.key !== wantKey || cutA.rot !== wantRot) { if (st34Bad.length < 5) st34Bad.push(cA.id + "+" + sA.id + "+" + idA); return; }
+        const fp = crA.footprint;
+        const cutP = STF.cargoPlanCutout({ cargoId: idA, fw: fp.w, fd: fp.d, fh: fp.h });
+        sit53N++;
+        const face = faceOf(fp.w, fp.d, fp.h);
+        /* 면 후보: broad→top, longthin→flat, end→topStanding/top */
+        const okFace = face === "broad" ? ["top"] : face === "longthin" ? ["flat"] : ["topStanding", "top", "flat"];
+        if (!cutP || okFace.indexOf(cutP.key) === -1) { if (st53Bad.length < 6) st53Bad.push("face " + cA.id + "+" + sA.id + "+" + idA + " " + face + ":" + (cutP && cutP.key)); return; }
+        /* 회전은 박스 비율을 줄이는 방향 — 회전 후 비율 오차가 회전 전보다 나빠지면 안 된다 */
+        const boxR = fp.w / fp.d, effR = cutP.rot ? 1 / cutP.ratio : cutP.ratio;
+        const err = Math.max(effR / boxR, boxR / effR);
+        if (err > 1.45) over145[(idA + " " + fp.w + "×" + fp.d + " " + cutP.key + (cutP.rot ? "+rot" : ""))] =
+          (over145[idA + " " + fp.w + "×" + fp.d + " " + cutP.key + (cutP.rot ? "+rot" : "")] || 0) + 1;
+        if (err > st53Worst) { st53Worst = err; st53WorstCase = idA + " " + fp.w + "×" + fp.d + " " + cutP.key + (cutP.rot ? "+rot" : ""); }
         const pA = STF.renderPlanSVG(cA, sA, fA, { carrier: crA });
         const mImg = /data-el="cargo-photo" data-cut="([a-zA-Z]+)"/.exec(pA);
         const mWrap = /data-el="cargo-photo-wrap" data-cut="([a-zA-Z]+)"[^>]*data-rot90="([01])"/.exec(pA);
-        if (!mImg || mImg[1] !== wantKey || !mWrap || mWrap[1] !== wantKey || (mWrap[2] === "1") !== wantRot ||
-            (standing ? !/cargo-suitcase-top-standing\.webp/.test(pA) : /top-standing/.test(pA)) || /NaN|undefined/.test(pA)) {
-          if (st34Bad.length < 5) st34Bad.push("render " + cA.id + "+" + sA.id + "+" + idA);
+        if (!mImg || mImg[1] !== cutP.key || !mWrap || mWrap[1] !== cutP.key || (mWrap[2] === "1") !== cutP.rot ||
+            !pA.includes(cutP.src) || /NaN|undefined/.test(pA)) {
+          if (st53Bad.length < 6) st53Bad.push("render " + cA.id + "+" + sA.id + "+" + idA);
         }
       });
     });
   });
-  check("v3.34 전 조합 단일 캐리어(" + sit34N + "건 · 세워짐 " + st34N + "건): 세우기 topStanding / 눕힘 top · 회전 일치",
-    sit34N > 5000 && st34N > 100 && st34Bad.length === 0, st34Bad.join(", "));
+  check("v3.53 전 조합 단일 추가 짐 위에서 보기(" + sit53N + "건): 컷이 보이는 면과 일치·도면 렌더 일치",
+    sit53N > 5000 && st53Bad.length === 0, st53Bad.join(", "));
+  check("v3.53 위에서 보기 비율 왜곡: 최악 " + st53Worst.toFixed(2) + "배(" + st53WorstCase + ") · 1.45배 초과는 웨건·가방 그림 한계뿐",
+    st53Worst < 1.5 && Object.keys(over145).every((k) => /^wagon|^diaper-bag/.test(k)),
+    JSON.stringify(over145));
+
+  /* ⑧ 전 조합(v3.53) — 뒤에서 보기: 컷이 보이는 면(fw × fh)과 맞고, 회전·렌더가 일치하며, 90° 회전 시
+     실제로 다른 컷/회전으로 바뀌어 방향이 따라가는지 본다. */
+  const rearFaceOf = (fw, fh, fhAll) => {
+    const s = fhAll.slice().sort((a, b) => b - a);
+    const P = Math.max(fw, fh), Q = Math.min(fw, fh);
+    const near = (x, y) => Math.abs(x - y) < 0.51;
+    if (near(P, s[0]) && near(Q, s[1])) return "broad";
+    if (near(P, s[0]) && near(Q, s[2])) return "longthin";
+    return "end";
+  };
+  let rear53N = 0, rear53Bad = [], rear53Worst = 0, rear53WorstCase = "", rear145 = {}, rotChanged = 0, rotSame = 0;
+  DATA.cars.forEach((cA) => {
+    if (!STF.hasDims(cA)) return;
+    DATA.strollers.forEach((sA) => {
+      CARGO_IDS5.forEach((idA) => {
+        [false, true].forEach((rotB) => {
+          const fA = STF.evaluateFit(cA, sA, { rotated: rotB });
+          if (fA.status !== "fit") return;
+          const crA = STF.evaluateCarrier(cA, fA.perm, STF.cargoById(idA));
+          if (crA.status !== "fit") return;
+          const fp = crA.footprint;
+          const cut = STF.cargoRearCutout({ cargoId: idA, fw: fp.w, fd: fp.d, fh: fp.h });
+          rear53N++;
+          const face = rearFaceOf(fp.w, fp.h, [fp.w, fp.d, fp.h]);
+          const okFace = face === "broad" ? ["front"] : face === "longthin" ? ["flat", "side"] : ["topStanding", "side", "front", "flat"];
+          if (!cut || okFace.indexOf(cut.key) === -1) { if (rear53Bad.length < 6) rear53Bad.push("face " + cA.id + "+" + sA.id + "+" + idA + " " + face + ":" + (cut && cut.key)); return; }
+          const boxR = fp.w / fp.h, effR = cut.rot ? 1 / cut.ratio : cut.ratio;
+          const err = Math.max(effR / boxR, boxR / effR);
+          if (err > 1.45) {
+            const k = idA + " " + fp.w + "×" + fp.h + " " + cut.key + (cut.rot ? "+rot" : "");
+            rear145[k] = (rear145[k] || 0) + 1;
+          }
+          if (err > rear53Worst) { rear53Worst = err; rear53WorstCase = idA + " " + fp.w + "×" + fp.h + " " + cut.key + (cut.rot ? "+rot" : ""); }
+          const rA = STF.renderRearSVG(cA, sA, fA, { carrier: crA });
+          const mImg = /data-el="carrier"[^>]*data-cut="([a-zA-Z]+)"|data-cut="([a-zA-Z]+)"[^>]*data-el="carrier"/.exec(rA);
+          const cutInSvg = mImg ? (mImg[1] || mImg[2]) : null;
+          const rotAttr = /data-cut-rot="([01])"/.exec(rA);
+          const wrapOn = /<g data-el="cargo-rot" data-rot90="1"/.test(rA);
+          if (cutInSvg !== cut.key || !rotAttr || (rotAttr[1] === "1") !== cut.rot || wrapOn !== cut.rot ||
+              !rA.includes(cut.src) || /NaN|undefined/.test(rA)) {
+            if (rear53Bad.length < 6) rear53Bad.push("render " + cA.id + "+" + sA.id + "+" + idA);
+          }
+          /* 90° 회전 버튼 — 유모차 바닥을 돌리면 캐리어 놓이는 방향도 바뀌므로 컷·회전도 따라 변한다 */
+          const fB = STF.evaluateFit(cA, sA, { rotated: !rotB });
+          if (fB.status === "fit") {
+            const crB = STF.evaluateCarrier(cA, fB.perm, STF.cargoById(idA));
+            if (crB.status === "fit" && (crB.footprint.w !== fp.w || crB.footprint.h !== fp.h)) {
+              const cutB = STF.cargoRearCutout({ cargoId: idA, fw: crB.footprint.w, fd: crB.footprint.d, fh: crB.footprint.h });
+              if (cutB.key !== cut.key || cutB.rot !== cut.rot) rotChanged++;
+              else rotSame++;
+            }
+          }
+        });
+      });
+    });
+  });
+  check("v3.53 전 조합 단일 추가 짐 뒤에서 보기(" + rear53N + "건): 컷이 보이는 면과 일치·회전/렌더 일치",
+    rear53N > 10000 && rear53Bad.length === 0, rear53Bad.join(", "));
+  check("v3.53 뒤에서 보기 비율 왜곡: 최악 " + rear53Worst.toFixed(2) + "배(" + rear53WorstCase + ")",
+    rear53Worst < 1.6 && Object.keys(rear145).every((k) => /^wagon|^diaper-bag/.test(k)),
+    JSON.stringify(rear145).slice(0, 400));
+  check("v3.53 90° 회전: 캐리어 배치가 바뀌면 컷·회전도 바뀐다(" + rotChanged + "건 변경 · " + rotSame + "건 동일)",
+    rotChanged > 500);
 }
 
 /* ---------- 8-e. v3.36 기저귀 가방 위 2단 금지 · UI 다이어트 ---------- */
@@ -5101,10 +5207,11 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.52 캐시 버스팅 ?v=352 (styles·data·app)", html50.includes('href="styles.css?v=352"') &&
-    html50.includes('src="data.js?v=352"') && html50.includes('src="app.js?v=352"'));
-  check("v3.52 index.html 에 v3.51 캐시값(?v=351) 잔존 없음",
-    !html50.includes('styles.css?v=351') && !html50.includes('data.js?v=351') && !html50.includes('app.js?v=351'));
+  check("v3.53 캐시 버스팅 ?v=353 (styles·data·app)", html50.includes('href="styles.css?v=353"') &&
+    html50.includes('src="data.js?v=353"') && html50.includes('src="app.js?v=353"'));
+  check("v3.53 index.html 에 옛 캐시값(?v=351·?v=352) 잔존 없음",
+    !html50.includes('styles.css?v=351') && !html50.includes('data.js?v=351') && !html50.includes('app.js?v=351') &&
+    !html50.includes('styles.css?v=352') && !html50.includes('data.js?v=352') && !html50.includes('app.js?v=352'));
 }
 
 /* ---------- 17. v3.51 쌍둥이(가로형) 유형 · 5종 · 3뷰 컷아웃 · 도면 방향 · ?stroller= 딥링크 ---------- */

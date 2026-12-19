@@ -2475,53 +2475,136 @@
     return "suitcase";
   }
 
+  /*
+   * v3.53 — 추가 짐 컷아웃은 '보이는 면'이 정한다.
+   * 배치 박스 fw(가로) × fd(깊이) × fh(높이)는 물체 세 변(예 20인치 55·40·23)을 그대로 돌려놓은 것이라,
+   * 시청자를 향한 면(뒤에서 보기 = 가로×높이, 위에서 보기 = 가로×깊이)이 물체의 어느 면인지 알 수 있다.
+   *   broad    = 가장 큰 두 변(55×40, 앞·뒷면)   → 뒤: front / 위: top
+   *   longthin = 가장 긴 변 + 가장 짧은 변(55×23, 옆면) → flat(눕힌 옆모습) · side
+   *   end      = 중간 변 + 가장 짧은 변(40×23, 끝면)  → topStanding(세운 캐리어 상단면)
+   * v3.52까지는 fh(높이)만 보고 골라서, 77×52 처럼 넓은 면이 앞을 향한 박스에 세로 컷(front 0.72)을
+   * 앉혀 좌우에 큰 여백이 생기고(front 2.05~3.09배 오차) 시작 방향(예: 55×23 박스에 front)도 틀렸다.
+   * 이제 면에 맞는 컷 후보 중 **박스 비율과 가장 가까운 것**을 고르고, 컷의 긴 축이 박스와 어긋나면
+   * 90° 돌려(rot) 그린다 — 돌려 그리는 편이 0.15배 이상 비율이 좋아질 때만.
+   */
+  var CARGO_FACE_CUTS = {
+    rear: { broad: ["front"], longthin: ["flat", "side"], end: ["topStanding", "side", "front", "flat"] },
+    plan: { broad: ["top"], longthin: ["flat"], end: ["topStanding", "top", "flat"] }
+  };
+  var CARGO_VIEW_KEYS = {
+    rear: ["front", "side", "flat", "topStanding"],
+    plan: ["top", "topStanding", "flat"]
+  };
+
+  /** 보이는 면(두 변)이 물체의 어느 면인지 — broad(큰 면) · longthin(긴 옆면) · end(끝면) */
+  function cargoFaceKind(fw, fd, fh, view) {
+    var s = [fw, fd, fh].slice().sort(function (a, b) { return b - a; });
+    var b = view === "plan" ? fd : fh;
+    var P = Math.max(fw, b), Q = Math.min(fw, b);
+    var near = function (x, y) { return Math.abs(x - y) < 0.51; };
+    if (near(P, s[0]) && near(Q, s[1])) return "broad";
+    if (near(P, s[0]) && near(Q, s[2])) return "longthin";
+    if (near(P, s[1]) && near(Q, s[2])) return "end";
+    return "broad";
+  }
+
   /**
-   * 뒤에서 보기 추가 짐 컷아웃 선택(v3.32) — 배치 치수 fw(가로) × fd(깊이) × fh(높이)로 판별:
-   *  · fh 가 가장 짧은 변(눕혀진 상태)            → flat (가로로 긴 눕힌 모습)
-   *  · 세워져 있고 fw < fd (좁은 면이 앞)         → side
-   *  · 세워져 있고 fw >= fd (넓은 면이 앞)        → front
-   *  눕혀서 fw < fd(끝면이 앞)인 경우에도 flat 컷을 비율 그대로(meet) 앉혀 찌그러지지 않게 한다.
+   * 90° 회전 비용 — 회전해 그리는 것이 "방향"을 틀리게 보이면 크게, 단순히 긴 축만 돌리는 것이면 작게.
+   *  · 위에서 보기에서 위에서 본 컷(top·topStanding)을 돌리는 것은 제자리에서 방향만 바꾸는 것 → 0.02
+   *  · 세운 자세(fh=가장 긴 변)를 front/side 그대로 두고 돌리면 눕힌 것처럼 보임 → 0.6
+   *  · 눕힌 자세(fh=가장 짧은 변)의 flat 을 돌리면 세워진 것처럼 보임 → 0.6
+   *  · 그 밖(뒤에서 보기에서 상단면 컷을 돌리는 등) 0.2
+   */
+  function cargoRotCost(key, view, fh, maxD, minD, standH) {
+    if (view === "plan" && (key === "top" || key === "topStanding")) return 0.02;
+    var near = function (x, y) { return Math.abs(x - y) < 0.51; };
+    if ((key === "front" || key === "side") && near(fh, standH)) return 0.6;
+    if (key === "flat" && near(fh, minD)) return 0.6;
+    return 0.2;
+  }
+
+  /**
+   * 추가 짐 컷아웃 선택(뒤에서 보기·위에서 보기 공용) — 면 후보 중 박스 비율 오차가 가장 작은 컷 + 회전.
+   * @param {string} view "rear" | "plan"
+   * @param {string} [cargoId] 프리셋 id — 세운 자세 판단에 프리셋의 높이(h)를 쓴다.
+   * @returns {{key:string,kind:string,src:string,ratio:number,rot:boolean,face:string,err:number}|null}
+   */
+  function cargoCutFor(kind, fw, fd, fh, view, cargoId) {
+    var set = CARGO_CUTOUT[kind] || CARGO_CUTOUT.suitcase;
+    var face = cargoFaceKind(fw, fd, fh, view);
+    var maxD = Math.max(fw, fd, fh), minD = Math.min(fw, fd, fh);
+    var preset = cargoById(cargoId);
+    var standH = preset && typeof preset.h === "number" ? preset.h : maxD;   /* 물체를 세웠을 때의 높이 */
+    var boxR = view === "plan" ? fw / fd : fw / fh;
+    var keys = ((CARGO_FACE_CUTS[view] || {})[face] || ["front"]).filter(function (k) { return !!set[k]; });
+    var pool = keys.length ? keys : ["front"];
+    var best = null;
+    function consider(k, idx) {
+      var c = set[k];
+      if (!c) return;
+      [false, true].forEach(function (rot) {
+        var eff = rot ? 1 / c.ratio : c.ratio;
+        var err = Math.max(eff / boxR, boxR / eff);
+        var score = err + (rot ? cargoRotCost(k, view, fh, maxD, minD, standH) : 0) + idx * 0.03;
+        if (!best || score < best.score - 1e-9) best = { key: k, cut: c, rot: rot, err: err, score: score };
+      });
+    }
+    pool.forEach(consider);
+    /* 정답 면 후보가 모두 1.45배 넘게 어긋나면(그림이 그 면 비율과 다른 경우) 같은 뷰에서 쓸 수 있는
+       다른 컷도 본다 — 0.15배 이상 좋아질 때만 (예: 웨건 위에서 보기 54×20 → flat) */
+    if (best.err > 1.45) {
+      (CARGO_VIEW_KEYS[view] || []).forEach(function (k) {
+        if (pool.indexOf(k) !== -1) return;
+        consider(k, pool.length);
+      });
+    }
+    return { key: best.key, kind: kind, src: best.cut.src, ratio: best.cut.ratio, rot: !!best.rot, face: face, err: best.err };
+  }
+
+  /**
+   * 뒤에서 보기 추가 짐 실사 컷아웃(v3.53) — fw × fh 박스 안에 비율 그대로(xMidYMax meet) 바닥에 앉히고,
+   * 컷의 긴 축이 박스와 어긋나면(rot) 박스 중심으로 90° 돌려 그린다(돌린 컷은 가운데 정렬).
+   */
+  function rearCargoPhoto(x, y, w, h, cut, attrs) {
+    if (!cut) return "";
+    var cx = x + w / 2, cy = y + h / 2;
+    var lw = cut.rot ? h : w, lh = cut.rot ? w : h;
+    var par = cut.rot ? "xMidYMid meet" : "xMidYMax meet";
+    var img = '<image href="' + cut.src + '" x="' + f(cx - lw / 2) + '" y="' + f(cy - lh / 2) +
+      '" width="' + f(lw) + '" height="' + f(lh) + '" preserveAspectRatio="' + par + '" data-el="carrier"' +
+      ' data-cut="' + cut.key + '" data-cargo-kind="' + cut.kind + '" data-cut-ratio="' + f(cut.ratio) +
+      '" data-cut-rot="' + (cut.rot ? "1" : "0") + '"' + (attrs || "") + '/>';
+    if (!cut.rot) return img;
+    return '<g data-el="cargo-rot" data-rot90="1" transform="rotate(90 ' + f(cx) + " " + f(cy) + ')">' + img + "</g>";
+  }
+
+  /**
+   * 뒤에서 보기 추가 짐 컷아웃(v3.32 → v3.53 면 기준) — 시청자를 향한 면(fw × fh)에 맞는 컷.
+   *  · 큰 면(예 77×52)  → front (세운 정면) · 박스가 가로로 넓으면 90° 돌려 눕힌 모습
+   *  · 긴 옆면(77×30)   → flat (눕힌 옆모습) / side (세운 옆면·가로 박스면 90°)
+   *  · 끝면(52×30)      → topStanding (캐리어 상단면)
    * @returns {{key:string, kind:string, src:string, ratio:number, rot:boolean}|null}
    */
   function cargoRearCutout(it) {
     if (!it) return null;
-    var kind = cargoCutoutKind(it);
-    var set = CARGO_CUTOUT[kind] || CARGO_CUTOUT.suitcase;
     var fw = Number(it.fw), fd = Number(it.fd), fh = Number(it.fh);
     if (!(fw > 0) || !(fd > 0) || !(fh > 0)) return null;
-    var key;
-    if (fh <= fw + 1e-6 && fh <= fd + 1e-6) key = "flat";
-    else if (fw < fd - 1e-6) key = "side";
-    else key = "front";
-    var cut = set[key] || set.front;
-    return { key: key, kind: kind, src: cut.src, ratio: cut.ratio, rot: false };
+    return cargoCutFor(cargoCutoutKind(it), fw, fd, fh, "rear", it.cargoId);
   }
 
   /**
-   * 위에서 보기 추가 짐 컷아웃 선택(v3.32 → v3.34 캐리어 세우기 분기) — 위에서 본 컷을 fw × fd 박스에 맞춘다.
-   *   · 캐리어(kind suitcase)가 세워진 상태 — fh 가 원본 최소 변 min(fw,fd,fh) 보다 큼
-   *       예: 20인치 55×40×23 에서 fh=55(40×23 바닥) 또는 fh=40(55×23 바닥) → 위에서 보면 상단면 → topStanding
-   *   · 캐리어가 눞혀진 상태 — fh 가 최소 변(예 fh=23) → 위에서 보면 넓은 면 → 기존 top
-   *   · 기저귀 가방·웨건은 세우기 컷이 없으므로 항상 top
-   * 컷 원본의 긴 축(가로/세로)과 박스의 긴 축이 어긋나면 90° 돌려(rot) 그린다.
+   * 위에서 보기 추가 짐 컷아웃(v3.32 → v3.34 topStanding → v3.53 면 기준) — 위에서 본 면(fw × fd)에 맞는 컷.
+   *  · 큰 면(캐리어를 눕힌 55×40) → top · 세운 캐리어의 상단면(40×23) → topStanding
+   *  · 긴 옆면(55×23) → flat (세운 캐리어를 위에서 보면 긴 옆면만 보임)
+   * 컷 원본의 긴 축과 박스 긴 축이 어긋나면 90° 돌려(rot) 그린다.
    * @returns {{key:string, kind:string, src:string, ratio:number, rot:boolean}|null}
    */
   function cargoPlanCutout(it) {
     if (!it) return null;
-    var kind = cargoCutoutKind(it);
-    var set = CARGO_CUTOUT[kind] || CARGO_CUTOUT.suitcase;
-    var cut = set.top || set.front;
-    var key = "top";
     var fw = Number(it.fw), fd = Number(it.fd), fh = Number(it.fh);
     if (!(fw > 0) || !(fd > 0)) return null;
-    if (kind === "suitcase" && set.topStanding && fh > 0) {
-      var minSide = Math.min(fw, fd, fh);
-      if (fh > minSide + 1e-6) { key = "topStanding"; cut = set.topStanding; }
-    }
-    var boxLand = fw > fd * 1.08, boxPort = fd > fw * 1.08;
-    var cutLand = cut.ratio > 1.08, cutPort = cut.ratio < 1 / 1.08;
-    var rot = (boxLand && cutPort) || (boxPort && cutLand);
-    return { key: key, kind: kind, src: cut.src, ratio: cut.ratio, rot: rot };
+    if (!(fh > 0)) fh = Math.min(fw, fd);
+    return cargoCutFor(cargoCutoutKind(it), fw, fd, fh, "plan", it.cargoId);
   }
 
   /*
@@ -3502,14 +3585,13 @@
       var pxX = X(cx0);
       var pxTop = fy(it.z + cH);
       var pxBot = fy(it.z);
-      /* v3.32 — 눕힘/세움·앞면 방향에 맞는 실사 컷(front/side/flat)을 비율 그대로(xMidYMax meet) 앉힌다 */
+      /* v3.32 — 눕힘/세움·앞면 방향에 맞는 실사 컷(front/side/flat)을 비율 그대로 앉힌다.
+         v3.53 — 보이는 면 기준으로 고르고, 컷 긴 축이 박스와 어긋나면 90° 돌려(rot) 그린다. */
       var cutM = cargoRearCutout(it) || { key: "front", kind: cargoCutoutKind(it), src: ITEM_PHOTO[cargoPhotoKey({ cargoId: it.cargoId })], ratio: 1 };
-      var img = '<image href="' + cutM.src + '" x="' + f(pxX) + '" y="' + f(pxTop) +
-        '" width="' + f(cW * s) + '" height="' + f(cH * s) + '" preserveAspectRatio="xMidYMax meet" data-el="carrier"' +
-        ' data-cut="' + cutM.key + '" data-cargo-kind="' + cutM.kind + '" data-cut-ratio="' + f(cutM.ratio) + '" data-w="' + f(cW) +
-        '" data-h="' + f(cH) + '" data-cm-x="' + f(round1(it.x)) + '" data-cm-y="' + f(round1(it.y)) +
+      var img = rearCargoPhoto(pxX, pxTop, cW * s, cH * s, cutM,
+        ' data-w="' + f(cW) + '" data-h="' + f(cH) + '" data-cm-x="' + f(round1(it.x)) + '" data-cm-y="' + f(round1(it.y)) +
         '" data-z="' + f(round1(it.z)) + '" data-tier="' + it.tier + '" data-cargo-id="' + escAttr(it.cargoId || "") +
-        '" data-cargo-name="' + escAttr(cargoCardName(it)) + '" data-cargo-spec="' + escAttr(it.spec || "") + '"/>';
+        '" data-cargo-name="' + escAttr(cargoCardName(it)) + '" data-cargo-spec="' + escAttr(it.spec || "") + '"');
       var gg = [];
       if (behind) {
         gg.push('<g opacity="0.48" data-el="cargo-behind" data-behind="1">' + img +
@@ -3584,7 +3666,10 @@
     }
 
     /* 유모차 — 실측 배치 폭 × 높이 그대로, 왼쪽 벽에서 margin/2 안쪽.
-       AI 일러스트는 박스 안에 '바닥 붙임·가운데'로 맞춰 넣고, 실측 박스가 치수를 보여 준다. */
+       AI 일러스트는 박스 안에 '바닥 붙임·가운데'로 맞춰 넣고, 실측 박스가 치수를 보여 준다.
+       v3.53 — 추가 짐이 유모차보다 안쪽(앞 공간)에 놓이면 뒤에서 보기에서 유모차에 가려야 하므로,
+       그릴 자리(아래 인덱스)를 기억해 두고 캐리어를 이 앞에 끼워 넣는다. */
+    var strollerIdx = out.length;
     out.push('<rect x="' + f(X(boxL)) + '" y="' + f(fy(shownH)) + '" width="' + f(perm.w * s) + '" height="' + f(shownH * s) +
       '" rx="' + f(2.2 * s) + '" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.7"' +
       (toneKey === "no" ? ' stroke-dasharray="5 3"' : "") + ' data-box="stroller" data-cm-x="' + f(round1(boxL - bandL)) + '"/>');
@@ -3630,22 +3715,34 @@
         tone.ink + '" data-el="stroller-label">' + stTxt + "</text>");
     }
 
-    /* 추가 짐(캐리어·기저귀 가방·웨건) — 탑뷰와 같은 carrierPlace() 좌표에 실측 폭 × 높이로 앉힌다 */
+    /* 추가 짐(캐리어·기저귀 가방·웨건) — 탑뷰와 같은 carrierPlace() 좌표에 실측 폭 × 높이로 앉힌다.
+       v3.53 — 뒤에서 보기에서 이 짐이 유모차보다 안쪽(앞 공간)이면 유모차 뒤에 깔리도록 그리는 순서를
+       앞당기고 반투명·점선 외곽으로 '가려진 짐'임을 보인다(다중 추가 짐의 behind 규칙과 같다). */
+    var singleCarrierParts = [];
+    var singleCarrierBehind = false;
     if (carrier) {
       var fp = carrier.footprint || { w: 0, h: 0 };
       var carrierSpot = carrierPlace(trunk, perm, carrier, marginCm / 2);
       if (carrierSpot) {
+        singleCarrierBehind = carrier.strip === "front";
         var cW = fp.w, cH = Math.min(fp.h, h);
         var cx0 = round1(bandL + carrierSpot.x);
         var cargoName = cargoCardName(carrier);
         /* v3.32 — 눕힘/세움·앞면 방향에 맞는 실사 컷(front/side/flat)을 비율 그대로(xMidYMax meet) 앉힌다 */
         var cutS = cargoRearCutout({ cargoId: carrier.cargoId, name: cargoName, fw: fp.w, fd: fp.d, fh: fp.h }) ||
           { key: "front", kind: cargoCutoutKind(carrier), src: ITEM_PHOTO[cargoPhotoKey(carrier)], ratio: 1 };
-        out.push('<image href="' + cutS.src + '" x="' + f(X(cx0)) + '" y="' + f(fy(cH)) +
-          '" width="' + f(cW * s) + '" height="' + f(cH * s) + '" preserveAspectRatio="xMidYMax meet" data-el="carrier"' +
-          ' data-cut="' + cutS.key + '" data-cargo-kind="' + cutS.kind + '" data-cut-ratio="' + f(cutS.ratio) + '" data-w="' + f(cW) +
-          '" data-h="' + f(cH) + '" data-cm-x="' + f(round1(carrierSpot.x)) + '" data-cargo-id="' + escAttr(carrier.cargoId || "") +
-          '" data-cargo-name="' + escAttr(cargoName) + '" data-cargo-spec="' + escAttr(carrier.spec || "") + '"/>');
+        var singleImg = rearCargoPhoto(X(cx0), fy(cH), cW * s, cH * s, cutS,
+          ' data-w="' + f(cW) + '" data-h="' + f(cH) + '" data-cm-x="' + f(round1(carrierSpot.x)) +
+          '" data-depth="' + (singleCarrierBehind ? "far" : "near") +
+          '" data-cargo-id="' + escAttr(carrier.cargoId || "") + '" data-cargo-name="' + escAttr(cargoName) +
+          '" data-cargo-spec="' + escAttr(carrier.spec || "") + '"');
+        if (singleCarrierBehind) {
+          singleCarrierParts.push('<g data-el="cargo-behind" data-behind="1" opacity="0.55">' + singleImg +
+            '<rect x="' + f(X(cx0)) + '" y="' + f(fy(cH)) + '" width="' + f(cW * s) + '" height="' + f(cH * s) +
+            '" fill="none" stroke="' + DIAG.carrier + '" stroke-width="1.1" stroke-dasharray="3 2" data-el="cargo-outline"/></g>');
+        } else {
+          singleCarrierParts.push(singleImg);
+        }
         if (!compact && cW * s > 18) {
           var nmSize = Math.min(7.6, Math.max(6, cH * s * 0.28));
           var specSize = Math.max(5.4, nmSize * 0.82);
@@ -3663,19 +3760,23 @@
             var psS = cargoSlimPillSize(cargoName);
             var pillXS = Math.min(Math.max(X(cx0 + cW / 2) - psS.w / 2, 2), Math.max(2, vw - 2 - psS.w));
             var pillYS = (fy(0) + 1.5 + psS.h <= vh - 2) ? fy(0) + 1.5 : fy(0) - psS.h - 1.6;
-            out.push(cargoSlimPillSVG(pillXS, pillYS, psS, cargoName));
+            singleCarrierParts.push(cargoSlimPillSVG(pillXS, pillYS, psS, cargoName));
           } else {
             var capX = X(cx0 + cW / 2) - capW / 2;
             var capY = fy(0) - capH - 1.6;
-            out.push('<rect x="' + f(capX) + '" y="' + f(capY) + '" width="' + f(capW) + '" height="' + f(capH) +
+            singleCarrierParts.push('<rect x="' + f(capX) + '" y="' + f(capY) + '" width="' + f(capW) + '" height="' + f(capH) +
               '" rx="' + f(2.4) + '" fill="rgba(255,255,255,.90)" stroke="rgba(180,83,9,.45)" stroke-width="0.6"/>');
-            out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(capY + nmSize + 1.6) + '" text-anchor="middle" font-size="' + f(nmSize) +
+            singleCarrierParts.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(capY + nmSize + 1.6) + '" text-anchor="middle" font-size="' + f(nmSize) +
               '" font-weight="700" fill="#1F2937" data-el="cargo-label">' + escAttr(cargoName) + '</text>');
-            out.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(capY + nmSize + specSize + 3) + '" text-anchor="middle" font-size="' +
+            singleCarrierParts.push('<text x="' + f(X(cx0 + cW / 2)) + '" y="' + f(capY + nmSize + specSize + 3) + '" text-anchor="middle" font-size="' +
               f(specSize) + '" fill="#4B5563" data-el="cargo-spec">' + escAttr(spS) + '</text>');
           }
         }
       }
+    }
+    if (singleCarrierParts.length) {
+      if (singleCarrierBehind) Array.prototype.splice.apply(out, [strollerIdx, 0].concat(singleCarrierParts));
+      else Array.prototype.push.apply(out, singleCarrierParts);
     }
 
     if (multiCargo) {
