@@ -648,7 +648,7 @@ v3.22에서 실사 컷아웃을 넣은 직후 사용자가 스크린샷을 짚�
 - **② 코드**: `data.js` `bmw-x5-g05` 뒤에 `bmw-x6-g06` 추가(차급 `대형 SUV` → `bodyTypeFor` suvM · 탑뷰 `3hr` · 뒤에서 보기 `trunk-suvM.webp`). `aliases: [X6, x6, 엑스6, BMW X6, 비엠더블유 X6, G06, g06]`. `index.html` 배지 `차 117종 · 유모차 62종`.
 - **③ 판정**: 62종 전부 여유 적재 — 요요3 44×52×18(여유 51) · 폭스5 눕혀서 90×60×45(여유 20) · 익스플로리 X 가로 105×56×48(여유 5, 델럭스 기준 경계값) · 익스플로리 V6 105×51×47.5(여유 5). 폭 110cm를 채택한 데 따라 105cm 기종이 가로로 들어가는 경계라, 폭 실측이 100cm(km77)로 달라지면 불가로 바뀔 수 있음을 note에 남겼습니다.
 - **④ 검증**: `node test.js` **3,338개**(+27) · `node test-dom.js` **725개**(+9) 전부 통과.
-- **⑤ 배포·라이브**: (배포 후 기록)
+- **⑤ 배포·라이브**: GitHub `Listen-drim/trunk-fit` `main` 커밋 **`4587e5d`**(작성자 `Listen-drim <Listen-drim@users.noreply.github.com>`) · GitHub Pages `pages-build-deployment` 성공 · 라이브(`https://listen-drim.github.io/trunk-fit/`) md5 일치 — index.html `40e4f0bb` · app.js `07b851a1`(불변) · data.js `32435aaa` · styles.css `a5e06bbf`(불변). 라이브 390×844 캡처 2장(페이지 에러 0 · 가로 넘침 없음 `docScrollW 390` · 깨진 이미지 0 · 로컬 캡처와 **바이트 동일**) — `browser/v349-live-01-bmwx6-yoyo3.png`(BMW X6 (G06) + 스토케 요요3 뒤에서 보기: 110×104×69 · 높이 69cm · 휠하우스 사이 110cm · 여유 적재 · 배지 `차 117종 · 유모차 62종` · md5 `4c1cfb5b`), `v349-live-02-bmwx6-fox5-top.png`(BMW X6 + 부가부 폭스5 위에서 보기: 길이 104cm · 박스 90×60 · 여유 가로 +20 · md5 `20765393`), 계측 `browser/v349-live-report.json`(로컬 `v349-local-*` · `browser/v349-local-report.json`). 미니앱 `9cbac994-3a97-4941-b5d6-4762dacaac24` `tools/sync-mini-app.sh` 후 `mini-app update` 성공 — **43개 파일** 업로드·저장 바이트 검증 통과.
 
 ---
 
