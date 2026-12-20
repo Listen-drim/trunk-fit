@@ -3266,9 +3266,9 @@ setTimeout(() => {
         const rimgEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
         const boxEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
         const slideEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"]');
-        check("v3.46 화면 ①: 리키 S5 뒤에서 보기+눕히기+90° 회전 → stroller-trike-wheel-end.webp?v=368 · data-cutout=wheelEnd · 회전 없음",
+        check("v3.46 화면 ①: 리키 S5 뒤에서 보기+눕히기+90° 회전 → stroller-trike-wheel-end.webp?v=369 · data-cutout=wheelEnd · 회전 없음",
           !!heroEnd46 && heroEnd46.dataset.id === "doona-liki-s5" && !!rimgEnd46 && !!boxEnd46 &&
-          /assets\/stroller-trike-wheel-end(?:-wide)?\.webp\?v=368$/.test(rimgEnd46.getAttribute("href") || "") &&
+          /assets\/stroller-trike-wheel-end(?:-wide)?\.webp\?v=369$/.test(rimgEnd46.getAttribute("href") || "") &&
           rimgEnd46.getAttribute("data-cutout") === "wheelEnd" &&
           rimgEnd46.getAttribute("data-type") === "trike" &&
           rimgEnd46.getAttribute("data-stance") === "flat" &&
@@ -3332,9 +3332,9 @@ setTimeout(() => {
         const rimg65 = hero65 && hero65.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
         const box65 = hero65 && hero65.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
         const slide65 = hero65 && hero65.querySelector('.diag-slide[data-slide="rear"]');
-        check("v3.65 화면: 베뉴+리키 S5 자동+90° 회전(중간 90°) 뒤뷰 → wheel-end.webp?v=368 · wheelEnd · mid · rot90(side 없음)",
+        check("v3.65 화면: 베뉴+리키 S5 자동+90° 회전(중간 90°) 뒤뷰 → wheel-end.webp?v=369 · wheelEnd · mid · rot90(side 없음)",
           !!hero65 && hero65.dataset.id === "doona-liki-s5" && !!rimg65 && !!box65 &&
-          /assets\/stroller-trike-wheel-end(?:-wide)?\.webp\?v=368$/.test(rimg65.getAttribute("href") || "") &&
+          /assets\/stroller-trike-wheel-end(?:-wide)?\.webp\?v=369$/.test(rimg65.getAttribute("href") || "") &&
           rimg65.getAttribute("data-cutout") === "wheelEnd" && rimg65.getAttribute("data-type") === "trike" &&
           rimg65.getAttribute("data-stance") === "mid" && rimg65.getAttribute("data-align") === "rot90" &&
           !!slide65 && /<g transform="rotate\(90 /.test(slide65.innerHTML) && !/data-cutout="side"/.test(slide65.innerHTML),
@@ -3607,7 +3607,7 @@ setTimeout(() => {
         check("v3.52 화면: 초기 자동(눕히기 0° 77×57×32) — 히어로 뒤에서 보기 wheelEnd 컷·회전 없음",
           /data-cutout="wheelEnd"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
           /data-align="horizontal"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
-          /stroller-twin-wheel-end(?:-wide)?\.webp\?v=368/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+          /stroller-twin-wheel-end(?:-wide)?\.webp\?v=369/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
           !/<g transform="rotate\(90 /.test(hero51().querySelector(".diag-panel__rear").innerHTML));
 
         /* 세우기 → 뒤에서 보기 front(twin-front) · 위에서 보기 flat(윗모습) */
@@ -3629,7 +3629,7 @@ setTimeout(() => {
         const rearFlat051 = hero51().querySelector(".diag-panel__rear").innerHTML;
         check("v3.52 화면: 눕히기 0° — 뒤에서 보기 wheelEnd 컷(회전 없음 · 바퀴 끝면 · side 미사용)",
           /data-cutout="wheelEnd"/.test(rearFlat051) && /data-align="horizontal"/.test(rearFlat051) &&
-          /stroller-twin-wheel-end(?:-wide)?\.webp\?v=368/.test(rearFlat051) && !/<g transform="rotate\(90 /.test(rearFlat051) &&
+          /stroller-twin-wheel-end(?:-wide)?\.webp\?v=369/.test(rearFlat051) && !/<g transform="rotate\(90 /.test(rearFlat051) &&
           !/stroller-twin-side\.webp/.test(rearFlat051), (rearFlat051.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
         click51(hero51().querySelector('[data-rot="1"]'));
         const rearRot51 = hero51().querySelector(".diag-panel__rear").innerHTML;
@@ -4256,73 +4256,6 @@ setTimeout(() => {
         click64(howOpen64);
         d64.dispatchEvent(new w64.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         check("v3.64 화면: ESC → 닫힘", howModal64.hidden === true && !d64.body.classList.contains("modal-open"));
-
-        /* ---------- v3.67 화면: 실사용 한 줄 요약 박스(검증 모델만) · 리콜 뉴스 확인 알약 · click_recall_news ----------
-         * 바로 위에서 '잉글레시나'로 검색된 카드를 그대로 쓴다:
-         *   요약 있음 — 앱티카 · 퀴드3 · 일렉타 / 요약 없음 — 트릴로지 · 뉴퀴드2 · 뉴트윈스케치 */
-        const cards67 = Array.from(d64.querySelectorAll(".stroller"));
-        const rs67 = w64.STF.REVIEW_SUMMARIES || {};
-        const withBox67 = cards67.filter((c) => !!c.querySelector(".reviewbox"));
-        const withoutBox67 = cards67.filter((c) => !c.querySelector(".reviewbox"));
-        check("v3.67 화면: 검증 모델 카드에만 reviewbox 표시 · 미검증 모델은 박스 미렌더",
-          cards67.length >= 4 &&
-          cards67.every((c) => (rs67[c.dataset.id] ? c.querySelectorAll(".reviewbox").length === 1 : c.querySelectorAll(".reviewbox").length === 0)) &&
-          withBox67.length > 0 && withoutBox67.length > 0,
-          "카드 " + cards67.length + " · 박스 " + withBox67.length + " · 숨김 " + withoutBox67.length);
-        const fox67 = d64.querySelector('.stroller[data-id="inglesina-aptica"] .reviewbox');
-        check("v3.67 화면: reviewbox 문구 — 실사용 한 줄 요약 · 공개 후기 참고 · 좋은 점 · 아쉬운 점 + 요약 문구",
-          !!fox67 && /실사용 한 줄 요약/.test(fox67.textContent) && /공개 후기 참고/.test(fox67.textContent) &&
-          /좋은 점/.test(fox67.textContent) && /아쉬운 점/.test(fox67.textContent) &&
-          fox67.textContent.includes(rs67["inglesina-aptica"].good) && fox67.textContent.includes(rs67["inglesina-aptica"].bad),
-          fox67 && fox67.textContent.replace(/\s+/g, " ").trim());
-        check("v3.67 화면: reviewbox 위치 — 스펙 줄 바로 아래 · 쿠팡 액션 바로 위", cards67.every((c) => {
-          const specs = c.querySelector(".specs");
-          const act = c.querySelector(".stroller__actions");
-          if (!specs || !act) return false;
-          if (rs67[c.dataset.id]) {
-            const box = c.querySelector(".reviewbox");
-            return specs.nextElementSibling === box && box.nextElementSibling === act;
-          }
-          return specs.nextElementSibling === act;
-        }));
-        const recallLinks67 = cards67.map((c) => c.querySelector(".btn--recall"));
-        check("v3.67 화면: 모든 카드에 리콜 뉴스 확인 알약 1개 · 당근 링크와 같은 .stroller__alt 안에 나란히",
-          cards67.length > 0 && recallLinks67.every((a) => !!a) &&
-          cards67.every((c) => {
-            const alt = c.querySelector(".stroller__alt");
-            return !!alt && c.querySelectorAll(".btn--recall").length === 1 &&
-              !!alt.querySelector(".btn--daangn") && alt.querySelector(".btn--daangn").nextElementSibling === alt.querySelector(".btn--recall");
-          }), recallLinks67[0] && recallLinks67[0].outerHTML);
-        check("v3.67 화면: 리콜 뉴스 링크 문구·새 창·noreferrer·href=네이버 뉴스 검색(브랜드+모델 리콜)",
-          recallLinks67.every((a) => {
-            const s = DATA.strollers.find((x) => x.id === a.dataset.stroller);
-            return a && /리콜 뉴스 확인/.test(a.textContent) && a.getAttribute("target") === "_blank" &&
-              a.getAttribute("rel") === "noopener noreferrer" &&
-              a.getAttribute("href") === w64.STF.recallNewsUrl(s) &&
-              (a.getAttribute("href") || "").startsWith("https://search.naver.com/search.naver?where=news&query=") &&
-              ["roomy", "tight", "no"].includes(a.dataset.verdict) && !!a.dataset.avail;
-          }), recallLinks67[0] && recallLinks67[0].getAttribute("href"));
-        /* click_recall_news 계측 */
-        const rLink67 = recallLinks67[0];
-        const rId67 = rLink67.dataset.stroller;
-        const rS67 = DATA.strollers.find((x) => x.id === rId67);
-        ev64.length = 0;
-        click64(rLink67);
-        const evR67 = ev64.filter((x) => x[0] === "click_recall_news");
-        check("v3.67 화면: 리콜 뉴스 클릭 → click_recall_news 1회 (stroller_id·brand·model·car_id·verdict·from=card)",
-          evR67.length === 1 && evR67[0][1].stroller_id === rId67 &&
-          evR67[0][1].brand === rS67.brand && evR67[0][1].model === rS67.model &&
-          evR67[0][1].stroller_name === rS67.brand + " " + rS67.model &&
-          evR67[0][1].car_id === "sportage-nq5" && evR67[0][1].verdict === rLink67.dataset.verdict &&
-          evR67[0][1].availability === rLink67.dataset.avail && evR67[0][1].from === "card",
-          JSON.stringify(evR67[0] && evR67[0][1]));
-        check("v3.67 화면: 리콜 클릭은 click_daangn·click_coupang 을 보내지 않는다",
-          !ev64.some((x) => x[0] === "click_daangn" || x[0] === "click_coupang"));
-        ev64.length = 0;
-        click64(cards67[0].querySelector(".btn--daangn"));
-        const evD67 = ev64.filter((x) => x[0] === "click_daangn");
-        check("v3.67 화면: 당근 클릭은 기존 click_daangn 1회만 · click_recall_news 없음",
-          evD67.length === 1 && !ev64.some((x) => x[0] === "click_recall_news"), JSON.stringify(ev64));
         }
         w63.close();
       })();
@@ -4343,6 +4276,31 @@ setTimeout(() => {
         check("v3.66 화면: guide 링크 대상 guide/index.html 파일 존재",
           fs.existsSync(path.join(__dirname, "guide", "index.html")));
       }
+
+      await gcTick();
+      /* ---------- v3.68 v3.67 요소 제거 화면 확인 (실사용 한 줄 요약 박스·리콜 뉴스 알약 없음 · 당근 링크 유지) ---------- */
+      await (async () => {
+        const dm68 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("부가부 폭스"),
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w68 = dm68.window, d68 = w68.document;
+        const put68 = (src) => { const el = d68.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d68.body.appendChild(el); };
+        put68("data.js"); put68("app.js");
+        d68.dispatchEvent(new w68.Event("DOMContentLoaded", { bubbles: true }));
+        const fox68 = d68.querySelector('.stroller[data-id="bugaboo-fox5"]');
+        check("v3.68 화면: 스포티지 NQ5 + 부가부 폭스 5 카드 — 요약 박스·리콜 알약 없음",
+          !!fox68 && !fox68.querySelector(".reviewbox") && !fox68.querySelector(".btn--recall") &&
+          !/실사용 한 줄 요약|리콜 뉴스 확인/.test(fox68.textContent));
+        const alt68 = fox68 && fox68.querySelector(".stroller__alt");
+        check("v3.68 화면: .stroller__alt 는 액션 바로 다음에 당근 링크 1개만 (원상 복구)",
+          !!fox68 && !!alt68 && fox68.querySelector(".stroller__actions").nextElementSibling === alt68 &&
+          alt68.children.length === 1 && !!alt68.querySelector(".btn--daangn") &&
+          /당근 중고 시세 보기/.test(alt68.textContent));
+        const cards68 = Array.from(d68.querySelectorAll(".stroller"));
+        check("v3.68 화면: 모든 카드에 reviewbox·btn--recall 0건 · 당근 링크 100% 유지",
+          cards68.length > 0 && cards68.every((c) => !c.querySelector(".reviewbox") && !c.querySelector(".btn--recall") && c.querySelectorAll(".btn--daangn").length === 1),
+          "카드 " + cards68.length);
+        w68.close();
+      })();
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
         failures.forEach((f) => console.log("  - " + f));

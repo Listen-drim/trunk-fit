@@ -1,4 +1,4 @@
-/* v3.68 — real Chromium UI acceptance. Run with Playwright + Chromium:
+/* v3.69 — real Chromium UI acceptance. Run with Playwright + Chromium:
    CHROME_PATH=/usr/bin/chromium node tools/test-stroller-orientation-browser.js [output-directory] */
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict"), fs=require("node:fs"), path=require("node:path"), http=require("node:http");

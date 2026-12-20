@@ -1719,7 +1719,7 @@
     return "mid";
   }
 
-  /* v3.68 — 위쪽 법선의 자산 이름. 실제 면·회전·좌우 반전은 strollerOrientation에서 결정한다. */
+  /* v3.69 — 위쪽 법선의 자산 이름. 실제 면·회전·좌우 반전은 strollerOrientation에서 결정한다. */
   var PLAN_CUT_BY_STANCE = { upright: "flat", flat: "front", mid: "side" };
   var PLAN_CUT_BY_STANCE_TRIKE = { upright: "flatEnd", flat: "flat", mid: "side" };
 
@@ -2731,13 +2731,13 @@
       flat: { src: "assets/stroller-twin-flat.webp?v=352", ratio: 2.2134 }
     }
   };
-  /* v3.68 — 같은 바퀴 끝면의 후보만 비율에 따라 선택한다. 방향이나 다른 면으로 대체하지 않는다. */
+  /* v3.69 — 같은 바퀴 끝면의 후보만 비율에 따라 선택한다. 방향이나 다른 면으로 대체하지 않는다. */
   var STROLLER_WHEEL_END = {
-    deluxe: [{src: "assets/stroller-deluxe-wheel-end.webp?v=368", ratio: 1.7021}, {src: "assets/stroller-deluxe-wheel-end-narrow.webp?v=368", ratio: 1.206}, {src: "assets/stroller-deluxe-wheel-end-medium.webp?v=368", ratio: 1.3833}, {src: "assets/stroller-deluxe-wheel-end-wide.webp?v=368", ratio: 2.1525}],
-    mid: [{src: "assets/stroller-mid-wheel-end.webp?v=368", ratio: 1.6382}, {src: "assets/stroller-mid-wheel-end-narrow.webp?v=368", ratio: 1.3296}, {src: "assets/stroller-mid-wheel-end-square.webp?v=368", ratio: 1.0714}],
-    compact: [{src: "assets/stroller-compact-wheel-end.webp?v=368", ratio: 1.8113}, {src: "assets/stroller-compact-wheel-end-wide.webp?v=368", ratio: 2.5668}, {src: "assets/stroller-compact-wheel-end-narrow.webp?v=368", ratio: 1.4286}, {src: "assets/stroller-compact-wheel-end-medium.webp?v=368", ratio: 2.1622}],
-    twin: [{src: "assets/stroller-twin-wheel-end.webp?v=368", ratio: 2.3645}, {src: "assets/stroller-twin-wheel-end-wide.webp?v=368", ratio: 3.1579}],
-    trike: [{src: "assets/stroller-trike-wheel-end.webp?v=368", ratio: 1.3559}, {src: "assets/stroller-trike-wheel-end-wide.webp?v=368", ratio: 1.92}]
+    deluxe: [{src: "assets/stroller-deluxe-wheel-end.webp?v=369", ratio: 1.7021}, {src: "assets/stroller-deluxe-wheel-end-narrow.webp?v=369", ratio: 1.206}, {src: "assets/stroller-deluxe-wheel-end-medium.webp?v=369", ratio: 1.3833}, {src: "assets/stroller-deluxe-wheel-end-wide.webp?v=369", ratio: 2.1525}],
+    mid: [{src: "assets/stroller-mid-wheel-end.webp?v=369", ratio: 1.6382}, {src: "assets/stroller-mid-wheel-end-narrow.webp?v=369", ratio: 1.3296}, {src: "assets/stroller-mid-wheel-end-square.webp?v=369", ratio: 1.0714}],
+    compact: [{src: "assets/stroller-compact-wheel-end.webp?v=369", ratio: 1.8113}, {src: "assets/stroller-compact-wheel-end-wide.webp?v=369", ratio: 2.5668}, {src: "assets/stroller-compact-wheel-end-narrow.webp?v=369", ratio: 1.4286}, {src: "assets/stroller-compact-wheel-end-medium.webp?v=369", ratio: 2.1622}],
+    twin: [{src: "assets/stroller-twin-wheel-end.webp?v=369", ratio: 2.3645}, {src: "assets/stroller-twin-wheel-end-wide.webp?v=369", ratio: 3.1579}],
+    trike: [{src: "assets/stroller-trike-wheel-end.webp?v=369", ratio: 1.3559}, {src: "assets/stroller-trike-wheel-end-wide.webp?v=369", ratio: 1.92}]
   };
   var STROLLER_TYPE_KEYS = { "디럭스": "deluxe", "절충형": "mid", "휴대용": "compact", "트라이크": "trike", "쌍둥이": "twin" };
 
@@ -2796,7 +2796,7 @@
   }
 
   /**
-   * v3.68 — 하나의 방향에서 두 시점을 투영한다.
+   * v3.69 — 하나의 방향에서 두 시점을 투영한다.
    * local W(폭), F(시트 앞면/접이 두께), H(바퀴→손잡이) / world x(우), y(입구), z(위).
    * 6개 배치 치수는 그대로. 길이/부호/회전은 물리 배치의 대표 방향만 정하며 판정에는 관여하지 않는다.
    * 회전은 세계 z축 기준 시계 방향 90°. 정면과 측면, 손잡이와 바퀴 끝면은 서로 다른 법선이다.
@@ -3778,14 +3778,14 @@
     out.push('<rect x="' + f(X(boxL)) + '" y="' + f(fy(shownH)) + '" width="' + f(perm.w * s) + '" height="' + f(shownH * s) +
       '" rx="' + f(2.2 * s) + '" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.7"' +
       (toneKey === "no" ? ' stroke-dasharray="5 3"' : "") + ' data-box="stroller" data-cm-x="' + f(round1(boxL - bandL)) + '"/>');
-    /* v3.68: 탑뷰와 같은 signed orientation을 후면 카메라로 투영한다.
+    /* v3.69: 탑뷰와 같은 signed orientation을 후면 카메라로 투영한다.
        실사 컷은 실제 박스 내부에만 그리며 같은 면의 비율 후보만 선택한다. */
     var stanceR = stanceOf(item, perm);
     var pick = rearCutout(item, perm, stanceR, !!fit.rotated);
     var cut = pick.cut;
     var boxLandR = perm.w > perm.h * 1.08;
     var rotR = !!pick.rot;
-    /* v3.68: 회전한 로컬 좌표에서 세계 바닥 쪽으로 앉힌다.
+    /* v3.69: 회전한 로컬 좌표에서 세계 바닥 쪽으로 앉힌다.
        눕힘은 기존 중앙 정렬, 모든 미세 보정 상한 1.15배 유지. */
     var flatR = stanceR === "flat";
     var alignR = flatR ? "center" : (rotR ? (pick.projection.angle === 90 ? (pick.projection.mirror ? "left" : "right") : (pick.projection.mirror ? "right" : "left")) : "bottom");
@@ -4930,7 +4930,7 @@
 
   /**
    * GA4 이벤트 전송 — gtag 스크립트가 없거나(미니앱·file://) 차단되면 조용히 무시합니다.
-   * select_car · toggle_carrier · click_coupang · click_daangn · click_recall_news · share_result
+   * select_car · toggle_carrier · click_coupang · click_daangn · share_result
    */
   function track(name, params) {
     try {
@@ -6539,77 +6539,6 @@
       '당근 중고 시세 보기 <span class="btn-arrow" aria-hidden="true">↗</span></a>';
   }
 
-  /* ---------- v3.68 — 실사용 한 줄 요약 (공개 후기 검증 모델만) ----------
-   * 출처: 베베노니(https://bebenoni.com/guide/stroller/ · 각 모델 페이지, 2026-12-20 확인)의
-   *       공개 후기 요약과, 베베노니가 없는 모델은 실제 공개 후기(블로그·리뷰)에서 확인된 내용만.
-   *       추정·지어내기 금지 — 확인된 모델만 두고, 없는 모델은 reviewSummaryHTML 이 박스 자체를 안 그립니다.
-   * 무게·가격 등 수치는 트렁크핏 스펙 줄과 겹치지 않게 한 줄 요약만 짧게 둡니다. */
-  var REVIEW_SUMMARIES = {
-    "bugaboo-fox5": { good: "한 손 핸들링 부드러움 · 하단 짐칸 넉넉", bad: "무거움 · 컵홀더 달면 폴딩 안 됨" },
-    "cybex-priam": { good: "카시트 호환 · 자석 장바구니 · 핸들링 편함", bad: "무거워 혼자 들기 힘듦" },
-    "inglesina-aptica": { good: "한 손으로 가볍게 밀기 · 장바구니 넓음", bad: "가격이 비쌈" },
-    "nuna-mixx-next": { good: "원터치급 간편 폴딩 · 하단 바구니 넓음", bad: "무거워 들어 옮기기 힘듦" },
-    "stokke-xploryx": { good: "시트 높아 아기와 눈높이 맞추기 좋음", bad: "크고 무거워 차에 싣기 불편" },
-    "bugaboo-dragonfly": { good: "핸들링이 좋음", bad: "차에 싣기엔 무거움" },
-    "ryan-solo": { good: "서스펜션 좋아 덜컹거림 적음", bad: "무거워 차에 싣기 힘듦" },
-    "oyster4": { good: "허리 숙임 적어 부담 적음", bad: "무거워 트렁크 적재 힘듦" },
-    "oyster3": { good: "핸들링 부드럽고 밀기 편함", bad: "아기가 미끄러져 내려온다는 후기" },
-    "inglesina-electa": { good: "절충형치고 가볍고 한 손 폴딩", bad: "아기가 미끄러져 내려온다는 후기" },
-    "joolz-hub2": { good: "폴딩이 쉽고 간편함", bad: "정품 액세서리 가격이 비쌈" },
-    /* 베베노니 '싸이벡스 멜리오 카본' 페이지 요약 (2.0·3.0·4.0 라인 공통 후기) */
-    "cybex-melio-carbon": { good: "한 손으로 들 만큼 가볍고 방향 전환 쉬움", bad: "너무 가벼워 안정감 떨어짐 · 가격 부담" },
-    "inglesina-quid3": { good: "핸들링 부드럽고 가볍고 컴팩트함", bad: "디럭스보다 하단 수납공간이 작음" },
-    /* 베베노니 '부가부 버터플라이' + 버터플라이 2 실사용 후기(2026) */
-    "bugaboo-butterfly2": { good: "한 손 핸들링 편함 · 1초 폴딩", bad: "휴대용치고 가격 부담 · 7.3kg 무게감" },
-    "cybex-coya": { good: "안전바 기본 포함 · 3단계 리클라이닝", bad: "너무 가벼워 휴대용 느낌 · 카시트 결합 불안" },
-    "ryan-gramplus": { good: "가벼워 한 손으로 들고 핸들링 부드러움", bad: "원터치 폴딩에 힘·요령이 필요" },
-    "joolz-aer2": { good: "핸들링 부드럽고 한 손으로 접고 펴기 간편", bad: "장바구니가 절충형보다 작음" },
-    "babyzen-yoyo2": { good: "핸들링이 부드러움", bad: "하단 장바구니 수납공간이 부족" },
-    /* 요요3 은 2026 실사용 후기(대디노트·아이솜·네이버 블로그) 기준 */
-    "stokke-yoyo3": { good: "가볍고 핸들링 부드러움 · 기내 반입 가능", bad: "두 손 폴딩이 번거롭고 짐칸이 작음" },
-    /* 베베노니 '와이업 지니에스'(지니에스·지니에스3 후기) + 2026 실사용 후기(체감 무게) */
-    "whyup-genie-s3": { good: "한 손으로 부드럽게 밀기 · 짐칸 넉넉", bad: "체감 무게가 무겁다는 후기" }
-  };
-
-  function reviewSummaryOf(s) {
-    if (!s || !s.id) return null;
-    var r = Object.prototype.hasOwnProperty.call(REVIEW_SUMMARIES, s.id) ? REVIEW_SUMMARIES[s.id] : null;
-    if (!r || !r.good || !r.bad) return null;
-    return r;
-  }
-
-  function reviewSummaryHTML(s) {
-    var r = reviewSummaryOf(s);
-    if (!r) return "";
-    return '<div class="reviewbox">' +
-      '<div class="reviewbox__head"><span class="reviewbox__title">실사용 한 줄 요약</span>' +
-      '<span class="reviewbox__ref">공개 후기 참고</span></div>' +
-      '<div class="reviewbox__row"><span class="reviewbox__tag reviewbox__tag--good">좋은 점</span>' +
-      '<span class="reviewbox__text">' + escapeHtml(r.good) + "</span></div>" +
-      '<div class="reviewbox__row"><span class="reviewbox__tag reviewbox__tag--bad">아쉬운 점</span>' +
-      '<span class="reviewbox__text">' + escapeHtml(r.bad) + "</span></div>" +
-      "</div>";
-  }
-
-  /* ---------- v3.68 — 리콜 뉴스 확인 보조 링크 (전 유모차 67종) ----------
-   * 리콜 여부를 직접 판정하지 않고 네이버 뉴스 검색 결과만 새 창으로 엽니다 (오탐·법적 리스크 0). */
-  function recallNewsUrl(s) {
-    var q = daangnQuery(s);
-    if (!q) return "";
-    return "https://search.naver.com/search.naver?where=news&query=" + encodeURIComponent(q + " 리콜");
-  }
-
-  function recallButtonHTML(s, verdictKey) {
-    var href = recallNewsUrl(s);
-    if (!href) return "";
-    var label = (s.brand + " " + s.model + " 리콜 뉴스 검색 (새 창)");
-    return '<a class="btn--recall" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer"' +
-      ' data-stroller="' + s.id + '" data-verdict="' + escAttr(verdictKey || "") + '"' +
-      ' data-avail="' + purchaseState(s) + '"' +
-      ' aria-label="' + escAttr(label) + '">' +
-      '리콜 뉴스 확인 <span class="btn-arrow" aria-hidden="true">↗</span></a>';
-  }
-
   /** 단종·품절 배지 — 목록에서 구매 가능 여부가 한 눈에 보이게 */
   function availabilityBadgeHTML(s) {
     var label = availabilityLabel(s);
@@ -6696,14 +6625,12 @@
         '<span class="spec spec--price"><b>' + priceLine + "</b>" +
           (priceNote ? "<small>(" + escapeHtml(priceNote) + ")</small>" : "") + "</span>" +
       "</div>" +
-      /* v3.68 — 스펙 줄 바로 아래, 쿠팡 버튼 바로 위에 실사용 한 줄 요약(검증 모델만 · 없으면 안 그림) */
-      reviewSummaryHTML(s) +
       '<div class="stroller__actions">' +
         coupangButtonHTML(s) +
         saveImageButtonHTML(s) +
       "</div>" +
-      /* v3.64 — 쿠팡(신품) 아래 작은 보조 링크. v3.68 — 당근 시세 옆에 리콜 뉴스 확인. 비교 시트는 열이 좁아 넣지 않습니다. */
-      '<div class="stroller__alt">' + daangnButtonHTML(s, meta.cls) + recallButtonHTML(s, meta.cls) + "</div>" +
+      /* v3.64 — 쿠팡(신품) 아래 작은 보조 링크. 비교 시트는 열이 좁아 넣지 않습니다. */
+      '<div class="stroller__alt">' + daangnButtonHTML(s, meta.cls) + "</div>" +
       /* 상세·출처는 메인 버튼 줄에서 떼어 아래 줄에 담백하게 — 펼쳐도 버튼 폭이 흔들리지 않습니다. */
       '<details class="note"><summary>상세·출처</summary>' +
         "<p>" + escapeHtml(s.note) + "</p>" +
@@ -7787,21 +7714,6 @@
           from: "card"
         });
       }
-      var recall = e.target.closest(".btn--recall");
-      if (recall) {
-        var rId = recall.dataset.stroller || "";
-        var rS = strollerById(rId);
-        track("click_recall_news", {
-          stroller_id: rId,
-          stroller_name: rS ? rS.brand + " " + rS.model : strollerName(rId),
-          brand: rS ? rS.brand : "",
-          model: rS ? rS.model : "",
-          car_id: state.carId || "custom",
-          verdict: recall.dataset.verdict || "",
-          availability: recall.dataset.avail || "on",
-          from: "card"
-        });
-      }
       var promo = e.target.closest(".promo-card");
       if (promo) {
         track("click_coupang", {
@@ -8419,11 +8331,6 @@
     daangnQuery: daangnQuery,
     daangnSearchUrl: daangnSearchUrl,
     daangnButtonHTML: daangnButtonHTML,
-    REVIEW_SUMMARIES: REVIEW_SUMMARIES,
-    reviewSummaryOf: reviewSummaryOf,
-    reviewSummaryHTML: reviewSummaryHTML,
-    recallNewsUrl: recallNewsUrl,
-    recallButtonHTML: recallButtonHTML,
     REPORT_URL: REPORT_URL,
     availabilityBadgeHTML: availabilityBadgeHTML,
     strollerCardHTML: strollerCardHTML

@@ -1506,78 +1506,9 @@ input[type="number"] { -moz-appearance: textfield; }
 }
 
 /* v3.64 — 쿠팡(신품) 아래 작은 보조 링크: 당근 중고 시세 보기 */
-/* v3.67 — 당근 옆에 리콜 뉴스 확인을 나란히. 390px 좁은 화면에서는 다음 줄로 자연스럽게 접히게 flex-wrap */
 .stroller__alt {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
   margin-top: 8px;
 }
-/* v3.67 — 실사용 한 줄 요약 박스 (스펙 줄 바로 아래 · 공개 후기 참고 박스) */
-.reviewbox {
-  margin-top: 12px;
-  border: 1px solid rgba(15, 118, 110, .18);
-  border-radius: 12px;
-  background: rgba(240, 247, 246, .78);
-  padding: 10px 11px;
-}
-.reviewbox__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.reviewbox__title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -.01em;
-}
-.reviewbox__ref {
-  font-size: 10.5px;
-  color: var(--muted-2);
-  white-space: nowrap;
-}
-.reviewbox__row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 11.5px;
-  line-height: 1.45;
-}
-.reviewbox__row + .reviewbox__row { margin-top: 4px; }
-.reviewbox__tag {
-  flex: 0 0 auto;
-  font-weight: 700;
-}
-.reviewbox__tag--good { color: var(--teal); }
-.reviewbox__tag--bad { color: #b45309; }
-.reviewbox__text {
-  min-width: 0;
-  color: var(--ink-2);
-}
-/* v3.67 — 리콜 뉴스 확인 보조 알약 (틸 톤 · 새 창) */
-.btn--recall {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border: 1px solid rgba(15, 118, 110, .28);
-  border-radius: 999px;
-  background: rgba(240, 253, 250, .7);
-  color: var(--teal);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: -.01em;
-  line-height: 1.3;
-  text-decoration: none;
-  transition: background .15s ease, border-color .15s ease;
-}
-.btn--recall:hover { background: rgba(204, 251, 241, .85); border-color: rgba(15, 118, 110, .42); }
-.btn--recall:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-.btn--recall .btn-arrow { font-weight: 700; }
 .btn--daangn {
   display: inline-flex;
   align-items: center;
