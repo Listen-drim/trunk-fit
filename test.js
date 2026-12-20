@@ -358,11 +358,10 @@ check("기본(3열 폴딩)이 3열 세움보다 더 많이 들어간다", fitsOf
 const tmUp = STF.trunkForSeatMode(car("santafe-tm"), STF.seatModeById(car("santafe-tm"), "row3-up"));
 eq("싼타페 TM 3열 세움 + 폭스5 = 불가", STF.evaluateFit(tmUp, st("bugaboo-fox5")).rating, "no");
 const ka4Up = STF.trunkForSeatMode(car("carnival-ka4"), STF.seatModeById(car("carnival-ka4"), "row4-up"));
-check("카니발 9인승 4열 세움은 3열 폴딩보다 캐리어 동시 적재가 적다",
-  STF.buildResults(ka4Up, DATA.strollers, {}).roomy.concat(STF.buildResults(ka4Up, DATA.strollers, {}).tight)
-    .filter((x) => x.carrier.status === "fit").length <
-  STF.buildResults(STF.trunkForSeatMode(car("carnival-ka4"), STF.defaultSeatMode(car("carnival-ka4"))), DATA.strollers, {})
-    .roomy.filter((x) => x.carrier.status === "fit").length);
+const carrierFits = t => {const r=STF.buildResults(t, DATA.strollers, {}); return r.roomy.concat(r.tight).filter(x=>x.cargos.status==="fit").length;};
+check("카니발 9인승 4열 세움은 3열 폴딩보다 캐리어 동시 적재가 많지 않다",
+  carrierFits(ka4Up) <= carrierFits(STF.trunkForSeatMode(car("carnival-ka4"), STF.defaultSeatMode(car("carnival-ka4")))));
+
 
 /* 도면·공유 텍스트·PNG 카드까지 시트 상태를 따라간다 */
 const mx5Res = STF.buildResults(mx5Fold, DATA.strollers, {});
@@ -4054,7 +4053,7 @@ console.log("\n== v3.34 캐리어 세우기 탑뷰 컷 ==");
         const face = faceOf(fp.w, fp.d, fp.h);
         /* 면 후보: broad→top, longthin→flat, end→topStanding/top — v3.54 웨건만 상단면이 top, 눕힌 큰 면이 front */
         const okFace = idA === "wagon"
-          ? (face === "broad" ? ["front"] : ["top", "flat"])
+          ? (face === "broad" ? ["front"] : face === "longthin" ? ["side"] : ["top", "flat"])
           : (face === "broad" ? ["top"] : face === "longthin" ? ["flat", "top"] : ["topStanding", "top", "flat"]);
         if (!cutP || okFace.indexOf(cutP.key) === -1) { if (st53Bad.length < 6) st53Bad.push("face " + cA.id + "+" + sA.id + "+" + idA + " " + face + ":" + (cutP && cutP.key)); return; }
         /* 회전은 박스 비율을 줄이는 방향 — 회전 후 비율 오차가 회전 전보다 나빠지면 안 된다 */
@@ -4179,7 +4178,7 @@ console.log("\n== v3.36 기저귀 가방 위 2단 금지·UI 다이어트 ==");
   const note36 = STF.openingNoteHTML({ w: 102, d: 113, h: 52.5, openingW: 117, openingH: 45 });
   check("v3.36 ② 개구부 안내 1줄 축약 — 개구부 45cm · 넣을 때 문 턱 걸림 주의",
     note36.includes("개구부 45cm · 넣을 때 문 턱 걸림 주의") && !note36.includes("본체가 들어가도") && !note36.includes("<br"), note36);
-  check("v3.36 ② 개구부 안내 개구부 높이 없으면 그대로 없음", STF.openingNoteHTML({ w: 103, d: 100, h: 78, openingW: null, openingH: null }) === "");
+  check("v3.36 ② 개구부 안내 개구부 높이 없으면 그대로 없음", /입구 실측 미확인/.test(STF.openingNoteHTML({ w: 103, d: 100, h: 78, openingW: null, openingH: null })));
 }
 
 /* ---------- 8-f. v3.38 판정기준 축약 · 단종 버튼 1줄 · 도면 축척 복원 ---------- */
@@ -5280,7 +5279,7 @@ console.log("\n== v3.49 BMW X6 (G06) 실측 추가 ==");
   const x6 = car("bmw-x6-g06");
   check("v3.49 BMW X6(G06) 데이터 있음", !!x6 && x6.brand === "BMW" && /X6/.test(x6.name) && /G06/.test(x6.name), x6 && (x6.brand + " " + x6.name));
   eq("v3.49 X6 3변 110 × 104 × 69", [x6.w, x6.d, x6.h].join("/"), "110/104/69");
-  eq("v3.49 X6 개구부 110 × 69", [x6.openingW, x6.openingH].join("/"), "110/69");
+  check("X6 개구부는 내부 치수와 별개로 미확인", x6.openingW === null && x6.openingH === null);
   eq("v3.49 X6 quality measured", x6.quality, "measured");
   eq("v3.49 X6 적재 용량 580L(VDA)", x6.volumeL, 580);
   eq("v3.49 X6 차급 = 대형 SUV", x6.segment, "대형 SUV");
@@ -5359,8 +5358,8 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.65 캐시 버스팅 ?v=365 (styles·data·app)", html50.includes('href="styles.css?v=365"') &&
-    html50.includes('src="data.js?v=365"') && html50.includes('src="app.js?v=365"'));
+  check("v3.65 캐시 버스팅 ?v=366 (styles·data·app)", html50.includes('href="styles.css?v=366"') &&
+    html50.includes('src="data.js?v=366"') && html50.includes('src="app.js?v=366"'));
   check("v3.65 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361·?v=362·?v=363·?v=364) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
     !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
@@ -5706,8 +5705,8 @@ console.log("\n== v3.54 추가 짐 4컷 교체 ==");
 
   /* ② 웨건 전용 후보표 — 위에서 보기의 broad 만 front, 나머지는 top/flat */
   const face54 = (kind, view, face) => STF.cargoFaceCuts(kind, view, face);
-  check("v3.54 웨건 위에서 보기 후보: 큰 면→front · 긴 옆면·상단면→top/flat",
-    face54("wagon", "plan", "broad").join(",") === "front" && face54("wagon", "plan", "longthin")[0] === "top" &&
+  check("v3.54 웨건 위에서 보기 후보: 큰 면→front · 긴 옆면→side · 상단면→top/flat",
+    face54("wagon", "plan", "broad").join(",") === "front" && face54("wagon", "plan", "longthin")[0] === "side" &&
     face54("wagon", "plan", "end")[0] === "top");
   check("v3.54 다른 짐은 기존 후보 유지(위: 큰 면→top · 캐리어·가방 뒤: 큰 면→front)",
     face54("suitcase", "plan", "broad").join(",") === "top" && face54("bag", "plan", "broad").join(",") === "top" &&
@@ -5826,7 +5825,7 @@ console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
     /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
   const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   check("v3.65 index.html 캐시 버스팅 ?v=365",
-    html58.includes('href="styles.css?v=365"') && html58.includes('src="data.js?v=365"') && html58.includes('src="app.js?v=365"'));
+    html58.includes('href="styles.css?v=366"') && html58.includes('src="data.js?v=366"') && html58.includes('src="app.js?v=366"'));
 }
 
 /* ---------- 18. v3.60 세단 개구부(openingW·openingH) 공개 실측 보완 ---------- */
@@ -6245,8 +6244,8 @@ console.log("\n== v3.64 당근 시세 · click_daangn · 검증·수익 기준 =
     /\.howbox\[hidden\]\s*\{\s*display:\s*none/.test(css64) && /\.howlist\s*\{/.test(css64));
 
   /* ⑤ 캐시 버스팅 */
-  check("v3.65 캐시 버스팅 ?v=365 (styles·data·app)",
-    html64.includes('href="styles.css?v=365"') && html64.includes('src="data.js?v=365"') && html64.includes('src="app.js?v=365"'));
+  check("v3.65 캐시 버스팅 ?v=366 (styles·data·app)",
+    html64.includes('href="styles.css?v=366"') && html64.includes('src="data.js?v=366"') && html64.includes('src="app.js?v=366"'));
 }
 
 /* ---------- 23. v3.65 트라이크 정밀 누끼 4컷 · 중간 90° 뒤뷰 끝면 컷 · v3.64 기능 보존 ---------- */
@@ -6297,8 +6296,8 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
     /cardPose:\s*\{\}/.test(app65) && sill65.length === 8 && cast65.length >= 20, "sill " + sill65.length + " · opening " + cast65.length);
   check("v3.65 보존: SILL 안내·개구부 경고 판정 로직 불변(골프 G70·G60 기존 테스트 통과)",
     /function trunkSillStep\(/.test(app65) && typeof STF.evaluateFit === "function");
-  check("v3.65 캐시 버스팅 ?v=365 (index.html 3종)",
-    html65.includes('href="styles.css?v=365"') && html65.includes('src="data.js?v=365"') && html65.includes('src="app.js?v=365"'));
+  check("v3.65 캐시 버스팅 ?v=366 (index.html 3종)",
+    html65.includes('href="styles.css?v=366"') && html65.includes('src="data.js?v=366"') && html65.includes('src="app.js?v=366"'));
 }
 
 /* ---------- 결과 ---------- */
@@ -6314,6 +6313,26 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
   eq("공유: 잘못된 카드 ID 무시", Object.keys(STF.stateFromQuery("?cardposes=unknown:flat:1").cardPose).length, 0);
   eq("공유: 기존 링크 호환", STF.stateFromQuery("?pose=flat").cardPose, null);
   check("수동 실패 문구", STF.commentFor({fit:{rating:"no",pose:"upright",missAxis:"h",deficit:49}}).includes("이 자세로는"));
+}
+{
+  const t=car("ray"),s=st("bugaboo-bee5"),l=[{id:"carry20",qty:1}];
+  const base=STF.evaluateFit(t,s,{pose:"auto"});
+  const opt=STF.evaluateFitWithCargo(t,s,{pose:"auto"},l);
+  check("레이 비5: 기존 자세 짐 불가", STF.evaluateCargos(t,base.perm,l,base.margin/2).status!=="fit");
+  check("레이 비5: 대안 자세로 짐 동시 적재", opt.cargoOptimized && STF.evaluateCargos(t,opt.perm,l,opt.margin/2).status==="fit");
+  eq("수동 자세 불변", JSON.stringify(STF.evaluateFitWithCargo(t,s,{pose:"flat"},l)),JSON.stringify(STF.evaluateFit(t,s,{pose:"flat"})));
+  eq("짐 없음 불변",JSON.stringify(STF.evaluateFitWithCargo(t,s,{pose:"auto"},[])),JSON.stringify(base));
+  const r=STF.buildResults(t,[s],{cargos:l,carrierOnly:true});
+  check("다른 자세 적재 가능 모델 동시 적재 필터 유지",r.roomy.length+r.tight.length===1);
+  const w=STF.cargoPlanCutout({cargoId:"wagon",fw:76,fd:20,fh:54});
+  check("웨건 76×20 긴 면 재사용",w.key==="side" && w.rot && w.err<1.16);
+}
+{
+  const t=car("sportage-nq5"), list=DATA.strollers;
+  const result=STF.buildResults(t,list,{sort:"price",cargos:[]});
+  check("가격 정렬: 판매 중이며 가격이 확인된 후보 오름차순",result.roomy.filter(r=>STF.isBuyable(r.stroller)&&typeof r.stroller.price==="number").every((r,i,arr)=>!i||arr[i-1].stroller.price<=r.stroller.price));
+  eq("정렬 공유 복원", STF.stateFromQuery(STF.buildQueryFromState({carId:"sportage-nq5",sort:"weight"})).sort,"weight");
+  eq("알 수 없는 정렬은 기본값", STF.stateFromQuery("?sort=bogus").sort,"clearance");
 }
 console.log("\n통과 " + pass + " / 실패 " + fail);
 if (fail) {

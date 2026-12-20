@@ -72,7 +72,7 @@
   <!-- v3.63 — 쿠팡 파트너스 subId 부착(카드·비교 시트 trunkfit · X-MAS 배너 trunkfit-xmas) · 브랜드 표기 누나→뉴나(검색 별칭 누나·nuna 유지) · 캐시 버스팅 ?v=363 -->
   <!-- v3.64 — 유모차 67종 당근 중고 시세 보조 링크 · GA4 click_daangn · 푸터 '검증·수익 기준' 모달 · 캐시 버스팅 ?v=364 -->
   <!-- v3.65 — 트라이크 4컷 정밀 누끼(닫힌 배경 구멍 제거) · 위에서 보기 트라이크 전용 매핑 · 뒤에서 보기 중간 90° 끝면 컷(flatEnd rot90) · 캐시 버스팅 ?v=365 -->
-  <link rel="stylesheet" href="styles.css?v=365" />
+  <link rel="stylesheet" href="styles.css?v=366" />
 </head>
 <body>
   <header class="topbar">
@@ -319,6 +319,14 @@
                 <div class="chiprow" id="filter-price" role="group" aria-labelledby="label-price"></div>
               </div>
 
+              <div class="filter">
+                <label class="filter__label" for="filter-sort">정렬 (적재 등급 내)</label>
+                <select id="filter-sort" class="chip" aria-label="적재 등급 내 정렬">
+                  <option value="clearance">적재 여유순 (기본)</option>
+                  <option value="weight">가벼운 순</option>
+                  <option value="price">낮은 가격순</option>
+                </select>
+              </div>
               <div class="filter filter--carrier">
                 <span class="filter__label" id="label-carrier">추가</span>
                 <div class="chiprow" id="filter-carrier" role="group" aria-labelledby="label-carrier"></div>
@@ -417,7 +425,7 @@
     </div>
   </div>
 
-  <script src="data.js?v=365"></script>
-  <script src="app.js?v=365"></script>
+  <script src="data.js?v=366"></script>
+  <script src="app.js?v=366"></script>
 </body>
 </html>
