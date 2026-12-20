@@ -4856,7 +4856,7 @@
 
   /**
    * GA4 이벤트 전송 — gtag 스크립트가 없거나(미니앱·file://) 차단되면 조용히 무시합니다.
-   * select_car · toggle_carrier · click_coupang · share_result
+   * select_car · toggle_carrier · click_coupang · click_daangn · share_result
    */
   function track(name, params) {
     try {
@@ -6406,6 +6406,37 @@
       '" data-stroller="' + s.id + '" data-avail="' + st + '">' + inner + "</button>";
   }
 
+  /* ---------- v3.64 — 당근 중고 시세 보조 링크 ----------
+   * 신품 전환(쿠팡)은 메인 버튼으로 두고, 그 아래 작은 보조 링크로만 붙입니다.
+   * 검색어는 당근에서 잘 걸리는 "브랜드 + 모델명". 괄호 부연(예: 앱티카 (뉴앱티카))만 빼고 정리합니다.
+   * ('허브+' 같은 '+' 기호는 실제 검색어에 쓰이므로 그대로 둡니다.) */
+  function daangnQuery(s) {
+    if (!s) return "";
+    var brand = String(s.brand || "").trim();
+    var model = String(s.model || "")
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return (brand + " " + model).trim();
+  }
+
+  function daangnSearchUrl(s) {
+    var q = daangnQuery(s);
+    if (!q) return "";
+    return "https://www.daangn.com/kr/buy-sell/?search=" + encodeURIComponent(q);
+  }
+
+  function daangnButtonHTML(s, verdictKey) {
+    var href = daangnSearchUrl(s);
+    if (!href) return "";
+    var label = (s.brand + " " + s.model + " 당근 중고 시세 보기 (새 창)");
+    return '<a class="btn--daangn" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer"' +
+      ' data-stroller="' + s.id + '" data-verdict="' + escAttr(verdictKey || "") + '"' +
+      ' data-avail="' + purchaseState(s) + '"' +
+      ' aria-label="' + escAttr(label) + '">' +
+      '당근 중고 시세 보기 <span class="btn-arrow" aria-hidden="true">↗</span></a>';
+  }
+
   /** 단종·품절 배지 — 목록에서 구매 가능 여부가 한 눈에 보이게 */
   function availabilityBadgeHTML(s) {
     var label = availabilityLabel(s);
@@ -6494,6 +6525,8 @@
         coupangButtonHTML(s) +
         saveImageButtonHTML(s) +
       "</div>" +
+      /* v3.64 — 쿠팡(신품) 아래 작은 보조 링크. 비교 시트는 열이 좁아 넣지 않습니다. */
+      '<div class="stroller__alt">' + daangnButtonHTML(s, meta.cls) + "</div>" +
       /* 상세·출처는 메인 버튼 줄에서 떼어 아래 줄에 담백하게 — 펼쳐도 버튼 폭이 흔들리지 않습니다. */
       '<details class="note"><summary>상세·출처</summary>' +
         "<p>" + escapeHtml(s.note) + "</p>" +
@@ -6939,6 +6972,21 @@
 
   function closeCompare() {
     if (els.compareBox) els.compareBox.hidden = true;
+    if (typeof document !== "undefined" && document.body) document.body.classList.remove("modal-open");
+  }
+
+  /** v3.64 — 푸터 '검증·수익 기준' 모달 (X·배경·ESC 로 닫기) */
+  function openHow() {
+    if (!els.howBox) return;
+    els.howBox.hidden = false;
+    if (typeof document !== "undefined" && document.body) document.body.classList.add("modal-open");
+    if (els.howClose && typeof els.howClose.focus === "function") {
+      try { els.howClose.focus(); } catch (e) { /* 무시 */ }
+    }
+  }
+
+  function closeHow() {
+    if (els.howBox) els.howBox.hidden = true;
     if (typeof document !== "undefined" && document.body) document.body.classList.remove("modal-open");
   }
 
@@ -7528,6 +7576,21 @@
         showToast("이 모델은 쿠팡 링크가 아직 없습니다. 검색어: " + placeholder.dataset.keyword);
         return;
       }
+      var daangn = e.target.closest(".btn--daangn");
+      if (daangn) {
+        var dId = daangn.dataset.stroller || "";
+        var dS = strollerById(dId);
+        track("click_daangn", {
+          stroller_id: dId,
+          stroller_name: dS ? dS.brand + " " + dS.model : strollerName(dId),
+          brand: dS ? dS.brand : "",
+          model: dS ? dS.model : "",
+          car_id: state.carId || "custom",
+          verdict: daangn.dataset.verdict || "",
+          availability: daangn.dataset.avail || "on",
+          from: "card"
+        });
+      }
       var promo = e.target.closest(".promo-card");
       if (promo) {
         track("click_coupang", {
@@ -7571,10 +7634,19 @@
         }
       });
     }
+    /* v3.64 — 푸터 '검증·수익 기준' 모달 */
+    if (els.howOpen) els.howOpen.addEventListener("click", openHow);
+    if (els.howClose) els.howClose.addEventListener("click", closeHow);
+    if (els.howBox) {
+      els.howBox.addEventListener("click", function (e) {
+        if (e.target === els.howBox) closeHow();
+      });
+    }
     if (typeof document !== "undefined" && document.addEventListener) {
       document.addEventListener("keydown", function (e) {
         if (e.key !== "Escape" && e.key !== "Esc") return;
         if (sheetIsOpen()) { closeSheet(); return; }
+        if (els.howBox && !els.howBox.hidden) { closeHow(); return; }
         if (els.compareBox && !els.compareBox.hidden) closeCompare();
       });
     }
@@ -7929,6 +8001,9 @@
       compareSub: $("compare-sub"),
       compareBody: $("compare-body"),
       compareClose: $("compare-close"),
+      howOpen: $("how-open"),
+      howBox: $("how-modal"),
+      howClose: $("how-close"),
       toast: $("toast"),
       dataBadge: $("data-badge"),
       statCars: $("stat-cars"),
@@ -8118,6 +8193,10 @@
     coupangWithSubId: coupangWithSubId,
     coupangHref: coupangHref,
     coupangButtonHTML: coupangButtonHTML,
+    daangnQuery: daangnQuery,
+    daangnSearchUrl: daangnSearchUrl,
+    daangnButtonHTML: daangnButtonHTML,
+    REPORT_URL: REPORT_URL,
     availabilityBadgeHTML: availabilityBadgeHTML,
     strollerCardHTML: strollerCardHTML
   };

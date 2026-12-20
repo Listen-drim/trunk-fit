@@ -1707,8 +1707,8 @@ check("상세·출처는 액션 줄 밖(버튼 아래 별도 줄)", (() => {
   const start = cardHTML.indexOf('<div class="stroller__actions">');
   const end = cardHTML.indexOf('<details class="note">');
   if (start < 0 || end < start) return false;
-  const slice = cardHTML.slice(start, end);   /* 액션 div 를 닫고 바로 상세·출처가 시작해야 함 */
-  return (slice.match(/<\/div>/g) || []).length === 1 && /<\/div>$/.test(slice.trim());
+  const slice = cardHTML.slice(start, end);   /* v3.64 — 액션 줄을 닫고 작은 보조 줄(당근)만 둔 뒤 상세·출처가 시작 */
+  return /^<div class="stroller__actions">[\s\S]*<\/div>\s*<div class="stroller__alt">[\s\S]*<\/div>\s*$/.test(slice);
 })(), (cardHTML.match(/<div class="stroller__actions">[\s\S]*?<\/div>/) || [])[0]);
 check("액션 줄 안에 상세·출처 없음", !/<div class="stroller__actions">[^]*?<details/.test(
   cardHTML.slice(cardHTML.indexOf('<div class="stroller__actions">'), cardHTML.indexOf('<details class="note">'))));
@@ -5256,16 +5256,17 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.63 캐시 버스팅 ?v=363 (styles·data·app)", html50.includes('href="styles.css?v=363"') &&
-    html50.includes('src="data.js?v=363"') && html50.includes('src="app.js?v=363"'));
-  check("v3.63 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361·?v=362) 잔존 없음",
+  check("v3.64 캐시 버스팅 ?v=364 (styles·data·app)", html50.includes('href="styles.css?v=364"') &&
+    html50.includes('src="data.js?v=364"') && html50.includes('src="app.js?v=364"'));
+  check("v3.64 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361·?v=362·?v=363) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
     !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
     !html50.includes('styles.css?v=355') && !html50.includes('data.js?v=355') && !html50.includes('app.js?v=355') &&
     !html50.includes('styles.css?v=358') && !html50.includes('data.js?v=358') && !html50.includes('app.js?v=358') &&
     !html50.includes('styles.css?v=360') && !html50.includes('data.js?v=360') && !html50.includes('app.js?v=360') &&
     !html50.includes('styles.css?v=361') && !html50.includes('data.js?v=361') && !html50.includes('app.js?v=361') &&
-    !html50.includes('styles.css?v=362') && !html50.includes('data.js?v=362') && !html50.includes('app.js?v=362'));
+    !html50.includes('styles.css?v=362') && !html50.includes('data.js?v=362') && !html50.includes('app.js?v=362') &&
+    !html50.includes('styles.css?v=363') && !html50.includes('data.js?v=363') && !html50.includes('app.js?v=363'));
 }
 
 /* ---------- 17. v3.51 쌍둥이(가로형) 유형 · 5종 · 3뷰 컷아웃 · 도면 방향 · ?stroller= 딥링크 ---------- */
@@ -5720,8 +5721,8 @@ console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
     /\.btn--coupang \.btn-sub\s*\{[^}]*color:\s*var\(--muted-2\)/.test(css58) &&
     /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
   const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.63 index.html 캐시 버스팅 ?v=363",
-    html58.includes('href="styles.css?v=363"') && html58.includes('src="data.js?v=363"') && html58.includes('src="app.js?v=363"'));
+  check("v3.64 index.html 캐시 버스팅 ?v=364",
+    html58.includes('href="styles.css?v=364"') && html58.includes('src="data.js?v=364"') && html58.includes('src="app.js?v=364"'));
 }
 
 /* ---------- 18. v3.60 세단 개구부(openingW·openingH) 공개 실측 보완 ---------- */
@@ -6055,6 +6056,93 @@ console.log("\n== v3.63 쿠팡 subId 부착 · 뉴나 표기 ==");
   check("v3.63 SEO title·meta·sitemap 에 '누나' 없음",
     !/<title>[^<]*누나/.test(html63) && !/<meta name="description" content="[^"]*누나/.test(html63) &&
     !/<meta property="og:title" content="[^"]*누나/.test(html63) && !sm63.includes("누나"));
+}
+
+/* ---------- 22. v3.64 당근 중고 시세 보조 링크 · click_daangn · 검증·수익 기준 모달 ---------- */
+console.log("\n== v3.64 당근 시세 · click_daangn · 검증·수익 기준 ==");
+{
+  const app64 = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  const html64 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const css64 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+
+  /* ① 당근 검색 URL */
+  check("v3.64 daangnSearchUrl — 부가부 폭스 5 리뉴",
+    STF.daangnSearchUrl(st("bugaboo-fox5")) ===
+      "https://www.daangn.com/kr/buy-sell/?search=" + encodeURIComponent("부가부 폭스 5 리뉴"),
+    STF.daangnSearchUrl(st("bugaboo-fox5")));
+  check("v3.64 daangnQuery — 괄호 부연 제거: 잉글레시나 앱티카 (뉴앱티카) → 잉글레시나 앱티카",
+    STF.daangnQuery(st("inglesina-aptica")) === "잉글레시나 앱티카", STF.daangnQuery(st("inglesina-aptica")));
+  check("v3.64 daangnSearchUrl — 괄호 제거 후 인코딩",
+    STF.daangnSearchUrl(st("inglesina-aptica")) ===
+      "https://www.daangn.com/kr/buy-sell/?search=" + encodeURIComponent("잉글레시나 앱티카"));
+  check("v3.64 daangnQuery — '+' 기호는 유지(줄즈 허브+)",
+    STF.daangnQuery(st("joolz-hubplus")) === "줄즈 허브+", STF.daangnQuery(st("joolz-hubplus")));
+  check("v3.64 daangnSearchUrl — 빈 값·null 안전",
+    STF.daangnSearchUrl(null) === "" && STF.daangnSearchUrl({}) === "" &&
+    STF.daangnSearchUrl({ brand: "", model: "" }) === "" && STF.daangnButtonHTML(null) === "");
+
+  const bad64 = [], missing64 = [];
+  DATA.strollers.forEach((s) => {
+    const href = STF.daangnSearchUrl(s);
+    const btn = STF.daangnButtonHTML(s, "roomy");
+    const q = STF.daangnQuery(s);
+    if (!href || !href.startsWith("https://www.daangn.com/kr/buy-sell/?search=") || /\s/.test(href)) bad64.push(s.id);
+    if (q.includes("(") || q.includes(")") || !q.startsWith(s.brand + " ")) bad64.push(s.id + ":q");
+    if (!btn || !btn.includes('class="btn--daangn"') || !btn.includes('target="_blank"') ||
+      !btn.includes('rel="noopener noreferrer"')) missing64.push(s.id);
+  });
+  check("v3.64 유모차 67종 당근 URL·버튼 누락 0건 (괄호·공백 없음 · 새 창 · noreferrer)",
+    DATA.strollers.length === 67 && bad64.length === 0 && missing64.length === 0,
+    bad64.concat(missing64).slice(0, 5).join(", "));
+
+  /* ② 카드: 쿠팡 메인 버튼 아래 작은 보조 링크 */
+  check("v3.64 카드: stroller__actions 바로 뒤 stroller__alt 에 당근 링크",
+    app64.includes("'<div class=\"stroller__alt\">' + daangnButtonHTML(s, meta.cls) + \"</div>\" +") &&
+    app64.indexOf("daangnButtonHTML(s, meta.cls)") > app64.indexOf("coupangButtonHTML(s) +"));
+  check("v3.64 CSS: btn--daangn 작은 보조 링크(11.5px · 테두리 · 둥근 알약)",
+    /\.btn--daangn\s*\{[^}]*font-size:\s*11\.5px/.test(css64) &&
+    /\.btn--daangn\s*\{[^}]*border:\s*1px solid/.test(css64) &&
+    /\.btn--daangn\s*\{[^}]*border-radius:\s*999px/.test(css64));
+  check("v3.64 비교 시트는 과밀 방지 — 구매 칸은 기존 coupangButtonHTML 그대로",
+    /rows\.map\(function \(r\) \{ return '<td data-stroller="' \+ r\.stroller\.id \+ '">' \+ coupangButtonHTML\(r\.stroller\) \+ "<\/td>"; \}\)/.test(app64) &&
+    !/cmp-buyrow[\s\S]{0,300}btn--daangn/.test(app64));
+
+  /* ③ GA4 click_daangn */
+  check("v3.64 GA4 click_daangn — stroller_id·brand·model·car_id·verdict",
+    /track\("click_daangn",\s*\{[\s\S]{0,400}stroller_id:[\s\S]{0,200}brand:[\s\S]{0,200}model:[\s\S]{0,200}car_id:[\s\S]{0,200}verdict:/.test(app64));
+  check("v3.64 당근 링크에 data-verdict 부착",
+    /data-verdict="' \+ escAttr\(verdictKey \|\| ""\)/.test(app64));
+  check("v3.64 기존 click_coupang·subId 유지",
+    STF.COUPANG_SUBID_DEFAULT === "trunkfit" && STF.PROMO_XMAS.subId === "trunkfit-xmas" &&
+    DATA.strollers.every((s) => STF.coupangHref(s).includes("subId=trunkfit") || /www\.coupang\.com/.test(STF.coupangHref(s))) &&
+    STF.coupangHref(st("stokke-yoyo3")) === "https://link.coupang.com/a/jzpw4V7GEK?subId=trunkfit");
+
+  /* ④ 검증·수익 기준 모달 */
+  check("v3.64 푸터에 '검증·수익 기준' 텍스트 링크(버튼)",
+    /id="how-open"[^>]*>검증·수익 기준<\/button>/.test(html64) && /\.footer__how\s*\{/.test(css64));
+  check("v3.64 모달 마크업: role=dialog · aria-modal · how-close · hidden 기본",
+    /<div class="howbox" id="how-modal" role="dialog" aria-modal="true"/.test(html64) &&
+    /id="how-modal"[^>]* hidden>/.test(html64) && /id="how-close"/.test(html64));
+  const howBlock = (html64.match(/<div class="howbox" id="how-modal"[\s\S]*?<div class="toast"/) || [""])[0];
+  ["광고비·협찬 0원", "브랜드 광고·협찬을 받지 않습니다", "수수료 동일",
+    "쿠팡 파트너스 활동으로 일정액의 수수료를 받을 수 있으며", "적재 판정·정렬에는 영향을 주지 않습니다",
+    "실측 출처와 한계", "km77·ADAC·RiDC", "연식·트림·바닥 옵션·타 짐",
+    "모르면 미확인", "추정해서", "미확인으로 남깁니다", "데이터 오류·정정 요청"
+  ].forEach((txt) => check("v3.64 모달 문구 포함: " + txt, howBlock.includes(txt)));
+  check("v3.64 모달 제보 폼 = 기존 구글 폼 URL 그대로",
+    howBlock.includes('href="https://docs.google.com/forms/d/e/1FAIpQLSdXBH7cQmHCEjAA4JI7cijGn5XPDVZGAC9mFWQ9zf46iWLW5A/viewform" target="_blank" rel="noopener noreferrer"'));
+  check("v3.64 모달 열기/닫기 핸들러 + ESC + 배경 클릭",
+    /function openHow\(/.test(app64) && /function closeHow\(/.test(app64) &&
+    /els\.howOpen\.addEventListener\("click", openHow\)/.test(app64) &&
+    /els\.howClose\.addEventListener\("click", closeHow\)/.test(app64) &&
+    /e\.target === els\.howBox\) closeHow\(\)/.test(app64) &&
+    /els\.howBox && !els\.howBox\.hidden\) \{ closeHow\(\); return; \}/.test(app64));
+  check("v3.64 CSS: howbox 모달 스타일", /\.howbox\s*\{[^}]*position:\s*fixed/.test(css64) &&
+    /\.howbox\[hidden\]\s*\{\s*display:\s*none/.test(css64) && /\.howlist\s*\{/.test(css64));
+
+  /* ⑤ 캐시 버스팅 */
+  check("v3.64 캐시 버스팅 ?v=364 (styles·data·app)",
+    html64.includes('href="styles.css?v=364"') && html64.includes('src="data.js?v=364"') && html64.includes('src="app.js?v=364"'));
 }
 
 /* ---------- 결과 ---------- */

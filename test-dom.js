@@ -14,6 +14,29 @@ try {
   process.exit(0);
 }
 
+/* 이 환경(메모리 ~2GB)에서는 jsdom 페이지 수십 개를 만드는 동안 RSS 가 한도에 붙어
+   간헐적으로 OOM 이 납니다. --expose-gc 로 한 번 더 실행해 window.close() 뒤 full GC 를 돌립니다. */
+if (typeof global.gc !== "function" && !process.env.TRUNKFIT_TEST_NO_REEXEC) {
+  const { spawnSync } = require("child_process");
+  const child = spawnSync(process.execPath, ["--expose-gc", __filename], {
+    stdio: "inherit",
+    env: Object.assign({}, process.env, { TRUNKFIT_TEST_NO_REEXEC: "1" })
+  });
+  process.exit(child.status == null ? 1 : child.status);
+}
+const RealJSDOM = JSDOM;
+JSDOM = function () {
+  const inst = new RealJSDOM(...arguments);
+  const realClose = inst.window.close.bind(inst.window);
+  inst.window.close = function () {
+    realClose();
+    if (typeof global.gc === "function") {
+      try { global.gc(); global.gc(); } catch (e) { /* 무시 */ }
+    }
+  };
+  return inst;
+};
+
 let pass = 0, fail = 0;
 const failures = [];
 function check(name, cond, extra) {
@@ -1616,6 +1639,11 @@ setTimeout(() => {
 
     /* ---------- 도면 PNG 저장 (Canvas 스텁으로 실제 경로 실행) ---------- */
     (async () => {
+      /* v3.64 — jsdom 페이지 메모리 회수: 큰 블록이 끝날 때마다 이벤트 루프에 양보하고 GC 를 돌린다 */
+      const gcTick = async () => {
+        await new Promise((r) => setTimeout(r, 0));
+        if (typeof global.gc === "function") { try { global.gc(); global.gc(); } catch (e) { /* 무시 */ } }
+      };
       const saveButtons = qsa(".btn--saveimg");
       check("카드마다 이미지 저장 버튼", saveButtons.length === qsa(".stroller").length,
         saveButtons.length + "/" + qsa(".stroller").length);
@@ -1630,7 +1658,9 @@ setTimeout(() => {
         Array.from(qsa(".stroller__actions")[0].children).map((c) => c.className).join(" | "));
       check("상세·출처는 액션 줄 다음 형제", (() => {
         const acts = qsa(".stroller__actions")[0];
-        const sib = acts && acts.nextElementSibling;
+        let sib = acts && acts.nextElementSibling;
+        /* v3.64 — 액션 줄 바로 아래 작은 당근 보조 줄(.stroller__alt)을 지나면 상세·출처 */
+        if (sib && /stroller__alt/.test(sib.className)) sib = sib.nextElementSibling;
         return !!sib && /note/.test(sib.className) && sib.tagName === "DETAILS" &&
           /상세·출처/.test(sib.textContent || "");
       })(), qsa(".stroller__actions")[0] && qsa(".stroller__actions")[0].nextElementSibling &&
@@ -1736,8 +1766,9 @@ setTimeout(() => {
       check("PNG 카드 하단에 점선 범례(시트·바퀴 여유)", /점선=시트·바퀴 여유\(\+(3|5)cm\)/.test(cardText), cardText.slice(-240));
       click(qsa("#cargo-chips .cargo-chip").find((c) => c.dataset.cargoId === "carry20"));
 
+      await gcTick();
       /* ---------- v3.22 유모차 타입별 실사 컷아웃 (화면) ---------- */
-      {
+      await (async () => {
         const nine = /assets\/stroller-(deluxe|mid|compact)-(front|side|flat)\.webp/;
         const planImg = doc.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-photo"]');
         const planGroup = doc.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
@@ -1873,10 +1904,11 @@ setTimeout(() => {
         } else {
           check("공유 카드: 새 컷아웃이 모두 data URI 로 인라인된다", false, "도면 SVG 또는 인라인 함수 없음");
         }
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.24 — UI 다이어트 4종 · 컷 방향 · 차종 목록 · 카드 자리 고정 ---------- */
-      {
+      await (async () => {
         const css24 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
 
         /* ① 상단 브랜드 헤더 고정 해제 + 컨트롤 바 슬림 */
@@ -1979,10 +2011,11 @@ setTimeout(() => {
         click(rowAvante);
         check("v3.24 C 차종을 바꾸면 다시 정렬(추천 5 + 불가 목록)", qsa(".block--picks .stroller").length <= 5 &&
           qsa(".block--no").length === 1);
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.25 — 유모차 검색 목록 · 1탭 닫힘 · 엔터 닫기 · 필터 충돌 · 자세 자동 초기화 ---------- */
-      {
+      await (async () => {
         const css25 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
         const search25 = $("stroller-search");
         const type25 = (v) => {
@@ -2153,10 +2186,11 @@ setTimeout(() => {
         check("v3.25 오이스터4 자동으로 복귀(정면·회전 없음)", rearCut25() && rearCut25().cut === "front" &&
           rearCut25().rot === false, JSON.stringify(rearCut25()));
         type25("");
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.28 — 탑뷰 적재 불가 사유 스탬프 배경 잘림 수정 ---------- */
-      {
+      await (async () => {
         const dm28 = new JSDOM(html, { url: "https://example.com/?car=avante&q=" + encodeURIComponent("오이스터4"), runScripts: "dangerously", pretendToBeVisual: true });
         const w28 = dm28.window, d28 = w28.document;
         const put28 = (src) => { const el = d28.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d28.body.appendChild(el); };
@@ -2190,10 +2224,11 @@ setTimeout(() => {
         check("v3.28 탑뷰 치수 칩(plan-stroller-dims-bg)도 글자를 감싼다", !!dbg28 && !!dt28 &&
           n28(dbg28, "width") >= tw28(dt28.textContent, 9.4) + 6, [dbg28 && n28(dbg28, "width"), dt28 && tw28(dt28.textContent, 9.4).toFixed(1)].join(" / "));
         w28.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.30 — 차량·추가 짐 변경 시 자세·회전 자동 초기화 ---------- */
-      {
+      await (async () => {
         const dm30 = new JSDOM(html, { url: "https://example.com/?car=carnival-ka4&q=" + encodeURIComponent("오이스터4"), runScripts: "dangerously", pretendToBeVisual: true });
         const w30 = dm30.window, d30 = w30.document;
         const put30 = (src) => { const el = d30.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d30.body.appendChild(el); };
@@ -2289,10 +2324,11 @@ setTimeout(() => {
           !url30().includes("pose=") && !url30().includes("rot=") && /직접 입력/.test($30("ctrl-car-value").textContent),
           url30() + " / " + activePose30() + " / " + $30("ctrl-car-value").textContent);
         w30.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.31 — 다중 추가 짐(−/+ 수량·최대 4개·2단 적재 도면) ---------- */
-      {
+      await (async () => {
         const dm31 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("폭스5"),
           runScripts: "dangerously", pretendToBeVisual: true });
         const w31 = dm31.window, d31 = w31.document;
@@ -2425,10 +2461,11 @@ setTimeout(() => {
         check("v3.31 URL 복원 화면: 다중 배지 + 도면 3개", !!hero31b && /2단 적재 포함/.test((hero31b.querySelector(".cbadge") || {}).textContent || "") &&
           qsa31b('[data-el="carrier"]', hero31b).length === 6, hero31b && qsa31b('[data-el="carrier"]', hero31b).length + "개");
         w31b.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.32 추가 짐 실사 컷아웃 12종 ---------- */
-      {
+      await (async () => {
         const dm32 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&cargos=carry20:2,diaper-bag:1&q=" + encodeURIComponent("폭스5"),
           runScripts: "dangerously", pretendToBeVisual: true });
         const w32 = dm32.window, d32 = w32.document;
@@ -2479,10 +2516,11 @@ setTimeout(() => {
           if (origFetch32 === undefined) delete w32.fetch; else w32.fetch = origFetch32;
         }
         w32.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.33 도면 캡션 겹침·실사 가림 정리 ---------- */
-      {
+      await (async () => {
         const dm33 = new JSDOM(html, { url: "https://example.com/?car=sonata&cargos=carry20:2,diaper-bag:1&q=" + encodeURIComponent("드래곤플라이 플러스"),
           runScripts: "dangerously", pretendToBeVisual: true });
         const w33 = dm33.window, d33 = w33.document;
@@ -2525,10 +2563,11 @@ setTimeout(() => {
           top33b.querySelector('[data-el="cargo-label"]').getAttribute("data-slim") === "1" &&
           !top33b.querySelector('[data-el="cargo-spec"]') && !!top33b.querySelector('[data-el="cargo-slim-bg"]'));
         w33b.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.34 캐리어 세우기 탑뷰 컷(topStanding) ---------- */
-      {
+      await (async () => {
         /* ① 레이 + 드래곤플라이 + 20인치 세워짐(40×23×55) → topStanding */
         const dm34 = new JSDOM(html, { url: "https://example.com/?car=ray&cargo=carry20&q=" + encodeURIComponent("드래곤플라이"),
           runScripts: "dangerously", pretendToBeVisual: true });
@@ -2611,10 +2650,11 @@ setTimeout(() => {
           !top34c.innerHTML.includes("top-standing"),
           img34c && (img34c.getAttribute("href") + " / " + img34c.getAttribute("data-cut")));
         w34c.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.36 기저귀 가방 위 2단 금지 · UI 3가지 다이어트 ---------- */
-      {
+      await (async () => {
         /* ① 검색 2종 — 베스트 매치 배지 줄 유지 · 광고 고지·개구부 안내 슬림 */
         const dm36 = new JSDOM(html, { url: "https://example.com/?car=sonata&q=" + encodeURIComponent("요요"),
           runScripts: "dangerously", pretendToBeVisual: true });
@@ -2675,10 +2715,11 @@ setTimeout(() => {
           !hero36b.querySelector(".diag-panel--compact"),
           cards36b.length + " / flag=" + !!(hero36b && hero36b.querySelector(".flag")) + " / cmp=" + !!(hero36b && hero36b.querySelector(".cmp-btn")));
         w36b.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.40 추가 짐 바텀시트 문구 다이어트 · 절충형 새 정면 컷 ---------- */
-      {
+      await (async () => {
         const dm40 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("익싸 스위브") + "&pose=upright",
           runScripts: "dangerously", pretendToBeVisual: true });
         const w40 = dm40.window, d40 = w40.document;
@@ -2712,10 +2753,11 @@ setTimeout(() => {
           img40.getAttribute("data-cutout") === "front" && img40.getAttribute("data-type") === "mid",
           img40 && (img40.getAttribute("href") + " / " + img40.getAttribute("data-cutout")));
         w40.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.41 유모차 박스 시각화 · 배지 정리 · 도면 위아래 여백 ---------- */
-      {
+      await (async () => {
         const dm41 = new JSDOM(html, { url: "https://example.com/?car=kia-sportage-sl&q=" + encodeURIComponent("뉴퀴드2"),
           runScripts: "dangerously", pretendToBeVisual: true });
         const w41 = dm41.window, d41 = w41.document;
@@ -2817,10 +2859,11 @@ setTimeout(() => {
         innerTop41.getBoundingClientRect = () => rect41(268);
         w41.STF.syncPanelHeight(panel41);
         check("v3.42 ① 화면: syncPanelHeight 정상 동작(두 도면 중 큰 값 325px)", slides41.style.height === "325px", slides41.style.height);
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.43 트라이크 7종 · 트라이크 필터 · trike 컷아웃 ---------- */
-      {
+      await (async () => {
         const dm43 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5",
           runScripts: "dangerously", pretendToBeVisual: true });
         const w43 = dm43.window, d43 = w43.document;
@@ -2967,10 +3010,11 @@ setTimeout(() => {
           (hero344.querySelector(".btn--coupang") || {}).getAttribute("href") === "https://link.coupang.com/a/jzWkJNpzJk?subId=trunkfit",
           hero344 && hero344.textContent.slice(0, 200));
         w344.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.45.1 유형 가이드 — 4칸 미니 수치표 · 제목+기간칩+문장 1줄 (+ v3.45 세부 필터 아코디언) ---------- */
-      {
+      await (async () => {
         const dm45 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5",
           runScripts: "dangerously", pretendToBeVisual: true });
         const w45 = dm45.window, d45 = w45.document;
@@ -3201,10 +3245,11 @@ setTimeout(() => {
           /\.typeguide__sub\s*\{[^}]*font-size:\s*11px/.test(cssSrc) &&
           /\.typeguide__period\s*\{[^}]*border-radius:\s*999px/.test(cssSrc) &&
           /\.typeguide__sentence\s*\{[^}]*font-size:\s*11px/.test(cssSrc));
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.46 트라이크 눕힘 90° 회전 끝면 컷(flat-end) ---------- */
-      {
+      await (async () => {
         const mk46 = (query) => {
           const dm = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("리키") + query,
             runScripts: "dangerously", pretendToBeVisual: true });
@@ -3288,10 +3333,11 @@ setTimeout(() => {
           if (origFetch46 === undefined) delete end46.w.fetch; else end46.w.fetch = origFetch46;
         }
         end46.w.close(); base46.w.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.47 지프 랭글러 4도어(JL) 실측 카드(실화면) ---------- */
-      {
+      await (async () => {
         const dm47 = new JSDOM(html, { url: "https://example.com/?car=jeep-wrangler-jl&q=" + encodeURIComponent("요요3"),
           runScripts: "dangerously", pretendToBeVisual: true });
         const w47 = dm47.window, d47 = w47.document;
@@ -3325,10 +3371,11 @@ setTimeout(() => {
         check("v3.47 화면: 상단 배지 차 117종", d47.getElementById("data-badge").textContent === "차 117종 · 유모차 67종",
           d47.getElementById("data-badge").textContent);
         w47.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.48 해치백·왜건 전용 트렁크 이미지(trunk-hatch.webp) ---------- */
-      {
+      await (async () => {
         const mk48 = (carId) => {
           const dm = new JSDOM(html, { url: "https://example.com/?car=" + carId + "&q=" + encodeURIComponent("요요3"),
             runScripts: "dangerously", pretendToBeVisual: true });
@@ -3399,10 +3446,11 @@ setTimeout(() => {
           ["aveo-hatch", "vw-golf8", "hyundai-ioniq", "hyundai-i30-gd", "kia-stinger", "volvo-v60-1", "mini-clubman"]
             .every((id) => golf48.w.STF.bodyTypeFor(golf48.w.STF_DATA.cars.filter((c) => c.id === id)[0]) === "hatch"));
         golf48.w.close(); v6048.w.close(); sonata48.w.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.49 BMW X6 (G06) 실측 카드(실화면) ---------- */
-      {
+      await (async () => {
         const dm49 = new JSDOM(html, { url: "https://example.com/?car=bmw-x6-g06&q=" + encodeURIComponent("요요3"),
           runScripts: "dangerously", pretendToBeVisual: true });
         const w49 = dm49.window, d49 = w49.document;
@@ -3434,10 +3482,11 @@ setTimeout(() => {
           d49.getElementById("data-badge").textContent === "차 117종 · 유모차 67종",
           (d49.querySelector('#car-list [data-car-id="bmw-x6-g06"]') || {}).textContent + " / " + d49.getElementById("data-badge").textContent);
         w49.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.50 쿠팡 X-MAS 프로모션 B안 가로형 미니 카드(실화면) ---------- */
-      {
+      await (async () => {
         const dm50 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("요요3"),
           runScripts: "dangerously", pretendToBeVisual: true });
         const w50 = dm50.window, d50 = w50.document;
@@ -3487,10 +3536,11 @@ setTimeout(() => {
           /herofit/.test(disc50b.nextElementSibling.className) &&
           !/promo-xmas/.test(d50b.getElementById("results").innerHTML));
         w50b.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.51 쌍둥이(가로형) — 유형 필터·5칸 가이드·?stroller= 딥링크·도면(실화면) ---------- */
-      {
+      await (async () => {
         const dm51 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&stroller=inglesina-twin-sketch",
           runScripts: "dangerously", pretendToBeVisual: true });
         const w51 = dm51.window, d51 = w51.document;
@@ -3597,10 +3647,11 @@ setTimeout(() => {
           q51b(".stroller").length === 5 && /data-type="twin"/.test(q51b(".stroller")[0].innerHTML) &&
           /stroller-twin-/.test(q51b(".stroller")[0].innerHTML));
         w51b.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.53 화면: 추가 짐 방향 전수(뒤/위 × 0°/90°) ---------- */
-      {
+      await (async () => {
         const dm53 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&stroller=bugaboo-fox5",
           runScripts: "dangerously", pretendToBeVisual: true });
         const w53 = dm53.window, d53 = w53.document;
@@ -3656,10 +3707,11 @@ setTimeout(() => {
         pickCargo53("carry20");
         pickRot53(false);
         w53.close();
-      }
+      })();
 
+      await gcTick();
       /* ---------- v3.58 화면: 상단 알약 필터 토글 · 쿠팡 버튼 문구 ---------- */
-      {
+      await (async () => {
         const dm58 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5",
           runScripts: "dangerously", pretendToBeVisual: true });
         const w58 = dm58.window, d58 = w58.document;
@@ -3753,10 +3805,12 @@ setTimeout(() => {
         check("v3.58 화면: 검색 지우면 알약 다시 활성·전체 보기", q58(".vpill").every((b) => !b.disabled) &&
           !!d58.querySelector(".herofit"));
         w58.close();
-      }
+      })();
 
+
+      await gcTick();
       /* ---------- v3.60 화면: 세단 개구부 실측 보완(입구 안내·경고·상세 근거) ---------- */
-      {
+      await (async () => {
         const openPage60 = (carId) => {
           const dm = new JSDOM(html, { url: "https://example.com/?car=" + carId,
             runScripts: "dangerously", pretendToBeVisual: true });
@@ -3817,10 +3871,12 @@ setTimeout(() => {
           !!n60g70 && /개구부 38cm/.test(n60g70.textContent) && g70warn === 7,
           (n60g70 && n60g70.textContent) + " / " + g70warn);
         p60g70.w.close();
-      }
+      })();
 
+
+      await gcTick();
       /* ---------- v3.61 화면: 세단 적재 턱 단차(sillStep) 안내 — 판정 불변 ---------- */
-      {
+      await (async () => {
         const openPage61 = (carId) => {
           const dm = new JSDOM(html, { url: "https://example.com/?car=" + carId,
             runScripts: "dangerously", pretendToBeVisual: true });
@@ -3935,10 +3991,12 @@ setTimeout(() => {
         check("v3.61 화면: G80 적재 턱 줄은 요약 바 아래 · [광고] 고지 위에 렌더",
           pos61.hasBar && pos61.note === "⚠적재 턱 16cm · 턱 위 순수 구멍 33cm (기울여 넣기)" &&
           pos61.noteBeforeDisclosure, JSON.stringify(pos61));
-      }
+      })();
 
+
+      await gcTick();
       /* ---------- v3.62 회귀: 아반떼 (AD) + 빠듯 필터 — 카드 자세 변경 시 상단 숫자·카드 ID 불변 ---------- */
-      {
+      await (async () => {
         const dm62 = new JSDOM(html, { url: "https://example.com/?car=avante-ad",
           runScripts: "dangerously", pretendToBeVisual: true });
         const w62 = dm62.window, d62 = w62.document;
@@ -4030,10 +4088,12 @@ setTimeout(() => {
           cardIds62() === tightIds0 && !!xplory62 && rotOn62(xplory62) && activePose62(xplory62) === "flat" &&
           counts62() === "64/2/1", cardIds62() + " / " + counts62());
         w62.close();
-      }
+      })();
 
+
+      await gcTick();
       /* ---------- v3.63 화면: 뉴나 표기·검색 별칭 · 카드/배너 subId ---------- */
-      {
+      await (async () => {
         const dm63 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5",
           runScripts: "dangerously", pretendToBeVisual: true });
         const w63 = dm63.window, d63 = w63.document;
@@ -4058,9 +4118,119 @@ setTimeout(() => {
         check("v3.63 화면: X-MAS 배너 href 에 ?subId=trunkfit-xmas",
           !!promo63 && promo63.getAttribute("href") === "https://link.coupang.com/a/jA4ixvB1oW?subId=trunkfit-xmas",
           promo63 && promo63.getAttribute("href"));
-        w63.close();
-      }
 
+        /* ---------- v3.64 화면: 당근 보조 링크 · click_daangn · 검증·수익 기준 모달 ----------
+         * 메모리 절약을 위해 새 JSDOM 을 만들지 않고 바로 위 v3.63 JSDOM 을 재사용합니다. */
+        {
+          const w64 = w63, d64 = d63;
+          const ev64 = [];
+          w64.gtag = (t, n, p) => { if (t === "event") ev64.push([n, p]); };
+          const click64 = (el) => el.dispatchEvent(new w64.MouseEvent("click", { bubbles: true, cancelable: true }));
+
+        /* v3.63 에서 '뉴나'로 검색해 둔 4장 카드를 그대로 쓴다 — 전체 목록을 다시 그리면 jsdom 메모리가 넘침 */
+        const cards64 = Array.from(d64.querySelectorAll(".stroller"));
+        const links64 = cards64.map((c) => c.querySelector(".btn--daangn"));
+        check("v3.64 화면: 렌더된 모든 유모차 카드에 당근 보조 링크 1개씩", cards64.length > 0 &&
+          links64.every(Boolean) && cards64.every((c) => c.querySelectorAll(".btn--daangn").length === 1),
+          cards64.length + "장 / " + links64.filter(Boolean).length);
+        check("v3.64 화면: 당근 링크 문구 '당근 중고 시세 보기 ↗' · target=_blank · rel=noopener noreferrer",
+          links64.every((a) => a && /당근 중고 시세 보기/.test(a.textContent) &&
+            a.getAttribute("target") === "_blank" && a.getAttribute("rel") === "noopener noreferrer"),
+          links64[0] && links64[0].outerHTML);
+        check("v3.64 화면: 당근 링크는 쿠팡 버튼이 있는 액션 줄 바로 다음(같은 카드 안)",
+          cards64.every((c) => {
+            const actions = c.querySelector(".stroller__actions");
+            const alt = c.querySelector(".stroller__alt");
+            return !!actions && !!alt && actions.nextElementSibling === alt &&
+              !!alt.querySelector(".btn--daangn") && !!actions.querySelector(".btn--coupang");
+          }));
+        check("v3.64 화면: 당근 href = 브랜드+모델명 검색 URL",
+          links64.every((a) => {
+            const s = DATA.strollers.find((x) => x.id === a.dataset.stroller);
+            return a.getAttribute("href") === w64.STF.daangnSearchUrl(s) &&
+              /^https:\/\/www\.daangn\.com\/kr\/buy-sell\/\?search=/.test(a.getAttribute("href") || "");
+          }), links64[0] && links64[0].getAttribute("href"));
+        check("v3.64 화면: 당근 링크에 현재 카드 판정 key(data-verdict: roomy|tight|no)",
+          links64.every((a) => ["roomy", "tight", "no"].includes(a.dataset.verdict)),
+          links64.slice(0, 3).map((a) => a.dataset.verdict).join(","));
+        check("v3.64 화면: 기존 쿠팡 버튼 ?subId=trunkfit · X-MAS 배너 ?subId=trunkfit-xmas 유지",
+          cards64.every((c) => /\?subId=trunkfit$/.test((c.querySelector(".btn--coupang") || {}).getAttribute ? c.querySelector(".btn--coupang").getAttribute("href") : "")) &&
+          (d64.getElementById("promo-xmas") || {}).getAttribute("href") === "https://link.coupang.com/a/jA4ixvB1oW?subId=trunkfit-xmas");
+
+        /* click_daangn 계측 — 당근 클릭은 click_daangn만, 쿠팡 클릭은 기존 click_coupang만 */
+        const firstLink64 = links64[0];
+        const firstId64 = firstLink64.dataset.stroller;
+        const firstS64 = DATA.strollers.find((x) => x.id === firstId64);
+        ev64.length = 0;
+        click64(firstLink64);
+        const evD64 = ev64.filter((x) => x[0] === "click_daangn");
+        check("v3.64 화면: 당근 클릭 → click_daangn 1회 (stroller_id·brand·model·car_id·verdict·stroller_name)",
+          evD64.length === 1 && evD64[0][1].stroller_id === firstId64 &&
+          evD64[0][1].brand === firstS64.brand && evD64[0][1].model === firstS64.model &&
+          evD64[0][1].stroller_name === firstS64.brand + " " + firstS64.model &&
+          evD64[0][1].car_id === "sportage-nq5" &&
+          evD64[0][1].verdict === firstLink64.dataset.verdict &&
+          evD64[0][1].availability === firstLink64.dataset.avail,
+          JSON.stringify(evD64[0] && evD64[0][1]));
+        check("v3.64 화면: 당근 클릭은 click_coupang 을 보내지 않는다", !ev64.some((x) => x[0] === "click_coupang"));
+
+        ev64.length = 0;
+        click64(cards64[0].querySelector(".btn--coupang"));
+        const evC64 = ev64.filter((x) => x[0] === "click_coupang");
+        check("v3.64 화면: 쿠팡 클릭 → 기존 click_coupang 그대로(stroller_id·stroller_name·car_id·availability) · click_daangn 없음",
+          evC64.length === 1 && evC64[0][1].stroller_id === firstId64 &&
+          !!evC64[0][1].stroller_name && evC64[0][1].car_id === "sportage-nq5" &&
+          evC64[0][1].availability === firstLink64.dataset.avail &&
+          !ev64.some((x) => x[0] === "click_daangn"), JSON.stringify(evC64[0] && evC64[0][1]));
+
+        /* 검색해서 괄호 있는 모델도 확인 — 잉글레시나 앱티카 (뉴앱티카) → '잉글레시나 앱티카' */
+        const inp64 = d64.getElementById("stroller-search");
+        inp64.value = "잉글레시나";
+        inp64.dispatchEvent(new w64.Event("input", { bubbles: true }));
+        const apt64 = d64.querySelector('.stroller[data-id="inglesina-aptica"] .btn--daangn');
+        check("v3.64 화면: 앱티카 당근 href 에서 괄호 부연 제거(잉글레시나 앱티카)",
+          !!apt64 && apt64.getAttribute("href") ===
+            "https://www.daangn.com/kr/buy-sell/?search=" + encodeURIComponent("잉글레시나 앱티카") &&
+          !/\(|\)|%28|%29/.test(apt64.getAttribute("href")),
+          apt64 && apt64.getAttribute("href"));
+
+        /* 검증·수익 기준 모달 */
+        const howOpen64 = d64.getElementById("how-open");
+        const howModal64 = d64.getElementById("how-modal");
+        const howClose64 = d64.getElementById("how-close");
+        check("v3.64 화면: 푸터에 '검증·수익 기준' 버튼 · 모달은 기본 hidden",
+          !!howOpen64 && howOpen64.textContent.trim() === "검증·수익 기준" &&
+          !!howModal64 && howModal64.hidden === true && !d64.body.classList.contains("modal-open"));
+        click64(howOpen64);
+        check("v3.64 화면: '검증·수익 기준' 클릭 → 모달 열림 + body.modal-open",
+          howModal64.hidden === false && d64.body.classList.contains("modal-open"));
+        const howTxt64 = howModal64.textContent.replace(/\s+/g, " ");
+        ["검증·수익 기준", "광고비·협찬 0원", "브랜드 광고·협찬을 받지 않습니다",
+          "수수료 동일", "쿠팡 파트너스 활동으로 일정액의 수수료를 받을 수 있으며", "적재 판정·정렬에는 영향을 주지 않습니다",
+          "실측 출처와 한계", "km77·ADAC·RiDC", "연식·트림·바닥 옵션·타 짐",
+          "모르면 미확인", "추정해서", "미확인으로 남깁니다", "데이터 오류·정정 요청"
+        ].forEach((txt) => check("v3.64 화면 모달 문구: " + txt, howTxt64.includes(txt), howTxt64.slice(0, 60)));
+        const howLink64 = howModal64.querySelector("a[href*='docs.google.com/forms']");
+        check("v3.64 화면: 모달 제보 링크 = 기존 구글 폼 · 새 창",
+          !!howLink64 && howLink64.getAttribute("href") === w64.STF.REPORT_URL &&
+          howLink64.getAttribute("target") === "_blank");
+        click64(howModal64.querySelector(".howbox__card"));
+        check("v3.64 화면: 모달 안쪽 클릭으로는 닫히지 않음", howModal64.hidden === false);
+        click64(howClose64);
+        check("v3.64 화면: X 닫기 → hidden + modal-open 해제",
+          howModal64.hidden === true && !d64.body.classList.contains("modal-open"));
+        click64(howOpen64);
+        click64(howModal64);
+        check("v3.64 화면: 배경 클릭 → 닫힘", howModal64.hidden === true && !d64.body.classList.contains("modal-open"));
+        click64(howOpen64);
+        d64.dispatchEvent(new w64.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        check("v3.64 화면: ESC → 닫힘", howModal64.hidden === true && !d64.body.classList.contains("modal-open"));
+        }
+        w63.close();
+      })();
+
+
+      await gcTick();
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
         failures.forEach((f) => console.log("  - " + f));
