@@ -1402,7 +1402,7 @@
   function commentFor(row, opts) {
     var fit = row.fit;
     opts = opts || {};
-    if (fit.status === "unknown") return "폭 치수 미확인 — 직접 입력하면 바로 판정";
+    if (fit.status === "unknown") return "내부 치수 미확인 — 직접 입력하면 바로 판정";
     if (fit.rating === "no") {
       if (fit.rotated && fit.baseStatus === "fit") {
         return "90° 회전하면 " + AXIS_KO[fit.missAxis] + " " + fmtNum(fit.deficit) + "cm 부족 — 회전을 풀면 들어감";
@@ -5407,7 +5407,7 @@
       state.trunk = null;
       renderResults();
       els.customW.focus();
-      showToast("이 차종은 폭 치수가 확인되지 않아 직접 입력이 필요합니다.");
+      showToast("이 차종은 일부 내부 치수가 확인되지 않아 직접 입력이 필요합니다.");
       return;
     }
     renderResults();
@@ -5892,7 +5892,7 @@
       els.ctrlCarAction.textContent = "변경 ▾";
     } else {
       els.ctrlCarValue.textContent = state.carId ? "치수 직접 입력" : "차종을 선택하세요";
-      els.ctrlCarDims.textContent = state.carId ? "폭 치수가 확인되지 않았어요" : "내 차 트렁크 실측";
+      els.ctrlCarDims.textContent = state.carId ? "일부 내부 치수가 확인되지 않았어요" : "내 차 트렁크 실측";
       els.ctrlCarAction.textContent = "선택 ▾";
     }
     els.ctrlCar.setAttribute("aria-label", "내 차: " + els.ctrlCarValue.textContent +
@@ -6062,7 +6062,7 @@
     return '<section class="startcard" id="startcard">' +
       '<p class="startcard__kicker">내 차 트렁크 · 유모차 ' + DATA.meta.strollerCount + "종</p>" +
       '<h2 class="startcard__title">' +
-        (partial ? "이 차종은 폭 치수가 확인되지 않았어요" : "내 차를 고르면 트렁크 도면에<br />유모차를 바로 그려 드려요") +
+        (partial ? "이 차종은 일부 내부 치수가 확인되지 않았어요" : "내 차를 고르면 트렁크 도면에<br />유모차를 바로 그려 드려요") +
       "</h2>" +
       '<button type="button" class="btn btn--primary" id="start-car-btn">' +
         (partial ? "치수 직접 입력하기" : "내 차 선택하기") + "</button>" +
@@ -6612,15 +6612,17 @@
   function openingNoteHTML(trunk) {
     if (!trunk) return "";
     var sill = trunkSillStep(trunk);
+    var unknown = typeof trunk.openingW !== "number" || typeof trunk.openingH !== "number";
+    var qualifier = unknown ? " · 입구 실측 미확인" : "";
     if (typeof trunk.openingH === "number" && trunk.openingH < trunk.h - 0.05) {
       return '<p class="openingnote"><span aria-hidden="true">⚠</span>' +
-        "개구부 " + fmtNum(trunk.openingH) + "cm · 넣을 때 문 턱 걸림 주의</p>";
+        "개구부 " + fmtNum(trunk.openingH) + "cm · 넣을 때 문 턱 걸림 주의" + qualifier + "</p>";
     }
     if (sill != null) {
       return '<p class="openingnote openingnote--sill"><span aria-hidden="true">⚠</span>' +
         "적재 턱 " + fmtNum(sill) + "cm · 턱 위 순수 구멍 " + fmtNum(sillClearHeight(trunk)) + "cm (기울여 넣기)</p>";
     }
-    return "";
+    return unknown ? '<p class="openingnote">트렁크 내부 기준 · 입구 실측 미확인</p>' : "";
   }
 
   /* 처음에는 상위 추천만 보여 주고, 나머지는 "더 보기"로 펼칩니다 */
@@ -6649,7 +6651,7 @@
       els.results.innerHTML = startHTML();
       els.resultTitle.textContent = "차종을 선택하면 결과가 나옵니다";
       els.resultSub.textContent = state.carId
-        ? "선택한 차종의 치수가 일부 비어 있습니다. 직접 입력으로 폭을 채워 주세요."
+        ? "선택한 차종의 치수가 일부 비어 있습니다. 직접 입력으로 누락된 치수를 채워 주세요."
         : "차종을 고르면 트렁크 도면 위에 유모차가 어디에 어떻게 들어가는지 그려 드립니다.";
       els.actionbar.hidden = true;
       updateFilterFoot();

@@ -4179,7 +4179,7 @@ console.log("\n== v3.36 기저귀 가방 위 2단 금지·UI 다이어트 ==");
   const note36 = STF.openingNoteHTML({ w: 102, d: 113, h: 52.5, openingW: 117, openingH: 45 });
   check("v3.36 ② 개구부 안내 1줄 축약 — 개구부 45cm · 넣을 때 문 턱 걸림 주의",
     note36.includes("개구부 45cm · 넣을 때 문 턱 걸림 주의") && !note36.includes("본체가 들어가도") && !note36.includes("<br"), note36);
-  check("v3.36 ② 개구부 안내 개구부 높이 없으면 그대로 없음", STF.openingNoteHTML({ w: 103, d: 100, h: 78, openingW: null, openingH: null }) === "");
+  check("v3.36 ② 개구부 안내 개구부 높이 없으면 그대로 없음", /입구 실측 미확인/.test(STF.openingNoteHTML({ w: 103, d: 100, h: 78, openingW: null, openingH: null })));
 }
 
 /* ---------- 8-f. v3.38 판정기준 축약 · 단종 버튼 1줄 · 도면 축척 복원 ---------- */
@@ -5280,7 +5280,7 @@ console.log("\n== v3.49 BMW X6 (G06) 실측 추가 ==");
   const x6 = car("bmw-x6-g06");
   check("v3.49 BMW X6(G06) 데이터 있음", !!x6 && x6.brand === "BMW" && /X6/.test(x6.name) && /G06/.test(x6.name), x6 && (x6.brand + " " + x6.name));
   eq("v3.49 X6 3변 110 × 104 × 69", [x6.w, x6.d, x6.h].join("/"), "110/104/69");
-  eq("v3.49 X6 개구부 110 × 69", [x6.openingW, x6.openingH].join("/"), "110/69");
+  check("X6 개구부는 내부 치수와 별개로 미확인", x6.openingW === null && x6.openingH === null);
   eq("v3.49 X6 quality measured", x6.quality, "measured");
   eq("v3.49 X6 적재 용량 580L(VDA)", x6.volumeL, 580);
   eq("v3.49 X6 차급 = 대형 SUV", x6.segment, "대형 SUV");
