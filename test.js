@@ -5358,9 +5358,9 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.67 캐시 버스팅 ?v=367 (styles·data·app)", html50.includes('href="styles.css?v=367"') &&
-    html50.includes('src="data.js?v=367"') && html50.includes('src="app.js?v=367"'));
-  check("v3.67 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361·?v=362·?v=363·?v=364·?v=365·?v=366) 잔존 없음",
+  check("v3.68 캐시 버스팅 ?v=368 (styles·data·app)", html50.includes('href="styles.css?v=368"') &&
+    html50.includes('src="data.js?v=368"') && html50.includes('src="app.js?v=368"'));
+  check("v3.68 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361·?v=362·?v=363·?v=364·?v=365·?v=366·?v=367) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
     !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
     !html50.includes('styles.css?v=355') && !html50.includes('data.js?v=355') && !html50.includes('app.js?v=355') &&
@@ -5371,7 +5371,8 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
     !html50.includes('styles.css?v=363') && !html50.includes('data.js?v=363') && !html50.includes('app.js?v=363') &&
     !html50.includes('styles.css?v=364') && !html50.includes('data.js?v=364') && !html50.includes('app.js?v=364') &&
     !html50.includes('styles.css?v=365') && !html50.includes('data.js?v=365') && !html50.includes('app.js?v=365') &&
-    !html50.includes('styles.css?v=366') && !html50.includes('data.js?v=366') && !html50.includes('app.js?v=366'));
+    !html50.includes('styles.css?v=366') && !html50.includes('data.js?v=366') && !html50.includes('app.js?v=366') &&
+    !html50.includes('styles.css?v=367') && !html50.includes('data.js?v=367') && !html50.includes('app.js?v=367'));
 }
 
 /* ---------- 17. v3.51 쌍둥이(가로형) 유형 · 5종 · 3뷰 컷아웃 · 도면 방향 · ?stroller= 딥링크 ---------- */
@@ -5826,8 +5827,8 @@ console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
     /\.btn--coupang \.btn-sub\s*\{[^}]*color:\s*var\(--muted-2\)/.test(css58) &&
     /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
   const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.67 index.html 캐시 버스팅 ?v=367",
-    html58.includes('href="styles.css?v=367"') && html58.includes('src="data.js?v=367"') && html58.includes('src="app.js?v=367"'));
+  check("v3.68 index.html 캐시 버스팅 ?v=368",
+    html58.includes('href="styles.css?v=368"') && html58.includes('src="data.js?v=368"') && html58.includes('src="app.js?v=368"'));
 }
 
 /* ---------- 18. v3.60 세단 개구부(openingW·openingH) 공개 실측 보완 ---------- */
@@ -6201,10 +6202,9 @@ console.log("\n== v3.64 당근 시세 · click_daangn · 검증·수익 기준 =
     bad64.concat(missing64).slice(0, 5).join(", "));
 
   /* ② 카드: 쿠팡 메인 버튼 아래 작은 보조 링크 */
-  check("v3.67 카드: stroller__actions 바로 뒤 stroller__alt 에 당근 + 리콜 뉴스 링크",
-    app64.includes("'<div class=\"stroller__alt\">' + daangnButtonHTML(s, meta.cls) + recallButtonHTML(s, meta.cls) + \"</div>\" +") &&
-    app64.indexOf("daangnButtonHTML(s, meta.cls)") > app64.indexOf("coupangButtonHTML(s) +") &&
-    app64.indexOf("recallButtonHTML(s, meta.cls)") > app64.indexOf("daangnButtonHTML(s, meta.cls)"));
+  check("v3.64 카드: stroller__actions 바로 뒤 stroller__alt 에 당근 링크",
+    app64.includes("'<div class=\"stroller__alt\">' + daangnButtonHTML(s, meta.cls) + \"</div>\" +") &&
+    app64.indexOf("daangnButtonHTML(s, meta.cls)") > app64.indexOf("coupangButtonHTML(s) +"));
   check("v3.64 CSS: btn--daangn 작은 보조 링크(11.5px · 테두리 · 둥근 알약)",
     /\.btn--daangn\s*\{[^}]*font-size:\s*11\.5px/.test(css64) &&
     /\.btn--daangn\s*\{[^}]*border:\s*1px solid/.test(css64) &&
@@ -6247,8 +6247,8 @@ console.log("\n== v3.64 당근 시세 · click_daangn · 검증·수익 기준 =
     /\.howbox\[hidden\]\s*\{\s*display:\s*none/.test(css64) && /\.howlist\s*\{/.test(css64));
 
   /* ⑤ 캐시 버스팅 */
-  check("v3.67 캐시 버스팅 ?v=367 (styles·data·app)",
-    html64.includes('href="styles.css?v=367"') && html64.includes('src="data.js?v=367"') && html64.includes('src="app.js?v=367"'));
+  check("v3.68 캐시 버스팅 ?v=368 (styles·data·app)",
+    html64.includes('href="styles.css?v=368"') && html64.includes('src="data.js?v=368"') && html64.includes('src="app.js?v=368"'));
 }
 
 /* ---------- 23. v3.65 트라이크 정밀 누끼 4컷 · 중간 90° 뒤뷰 끝면 컷 · v3.64 기능 보존 ---------- */
@@ -6299,8 +6299,8 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
     /cardPose:\s*\{\}/.test(app65) && sill65.length === 8 && cast65.length >= 20, "sill " + sill65.length + " · opening " + cast65.length);
   check("v3.65 보존: SILL 안내·개구부 경고 판정 로직 불변(골프 G70·G60 기존 테스트 통과)",
     /function trunkSillStep\(/.test(app65) && typeof STF.evaluateFit === "function");
-  check("v3.67 캐시 버스팅 ?v=367 (index.html 3종)",
-    html65.includes('href="styles.css?v=367"') && html65.includes('src="data.js?v=367"') && html65.includes('src="app.js?v=367"'));
+  check("v3.68 캐시 버스팅 ?v=368 (index.html 3종)",
+    html65.includes('href="styles.css?v=368"') && html65.includes('src="data.js?v=368"') && html65.includes('src="app.js?v=368"'));
 }
 
 /* ---------- 24. v3.66 인기 5차종 SEO 가이드 페이지 · sitemap 124 · 푸터 링크 ---------- */
@@ -6434,97 +6434,82 @@ console.log("\n== v3.66 인기 5차종 SEO 가이드 · sitemap 124 · 푸터 �
   check("v3.66 메인 index.html 푸터에 '차종별 가이드'(guide/) 링크 · 기존 제보하기·검증·수익 기준 옆",
     /<footer class="footer">[\s\S]*?<a href="guide\/">차종별 가이드<\/a>[\s\S]*?제보하기<\/a>[\s\S]*?id="how-open"[^>]*>검증·수익 기준<\/button>[\s\S]*?<\/footer>/.test(html66));
   check("v3.66 메인 index.html 푸터 링크 대상 guide/index.html 존재", fs.existsSync(path.join(guideDir66, "index.html")));
-  check("v3.67 캐시 버스팅 ?v=367 (index.html styles·data·app)",
-    html66.includes('href="styles.css?v=367"') && html66.includes('src="data.js?v=367"') && html66.includes('src="app.js?v=367"'));
+  check("v3.68 캐시 버스팅 ?v=368 (index.html styles·data·app)",
+    html66.includes('href="styles.css?v=368"') && html66.includes('src="data.js?v=368"') && html66.includes('src="app.js?v=368"'));
   check("v3.66 미니앱 sync 스크립트에 guide 복사 포함",
     /guide\/\*\.html/.test(fs.readFileSync(path.join(__dirname, "tools", "sync-mini-app.sh"), "utf8")));
 }
 
-/* ---------- 25. v3.67 실사용 한 줄 요약(20종) · 리콜 뉴스 확인(67종) · click_recall_news ---------- */
-console.log("\n== v3.67 실사용 한 줄 요약 · 리콜 뉴스 확인 ==");
+/* ---------- 25. v3.68 v3.67 요소 제거(실사용 한 줄 요약·리콜 뉴스 확인) · 100% 실측 순도 복귀 · v3.66 보존 ---------- */
+console.log("\n== v3.68 v3.67 요소 제거 · 100% 실측 순도 복귀 ==");
 {
-  const app67 = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  const html67 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  const css67 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
-  const RS = STF.REVIEW_SUMMARIES || {};
-  const rids = Object.keys(RS);
-  check("v3.67 실사용 한 줄 요약 — 검증 20종(18~22종 범위)", rids.length >= 18 && rids.length <= 22, rids.length + "종");
-  check("v3.67 reviewSummary 키 전부 DATA.strollers id 와 일치", rids.every((id) => DATA.strollers.some((s) => s.id === id)),
-    rids.filter((id) => !DATA.strollers.some((s) => s.id === id)).join(", "));
-  const bad67 = rids.filter((id) => {
-    const r = RS[id];
-    return !r || typeof r.good !== "string" || typeof r.bad !== "string" || !r.good.trim() || !r.bad.trim() || r.good.length > 30 || r.bad.length > 30;
-  });
-  check("v3.67 reviewSummary 모든 항목 good·bad 비어 있지 않고 짧은 1줄(≤30자)", bad67.length === 0, bad67.join(", "));
-  /* 브리프 지정 7종 문구 그대로 */
-  const brief67 = {
-    "bugaboo-fox5": ["한 손 핸들링 부드러움 · 하단 짐칸 넉넉", "무거움 · 컵홀더 달면 폴딩 안 됨"],
-    "oyster3": ["핸들링 부드럽고 밀기 편함", "아기가 미끄러져 내려온다는 후기"],
-    "bugaboo-dragonfly": ["핸들링이 좋음", "차에 싣기엔 무거움"],
-    "ryan-solo": ["서스펜션 좋아 덜컹거림 적음", "무거워 차에 싣기 힘듦"],
-    "oyster4": ["허리 숙임 적어 부담 적음", "무거워 트렁크 적재 힘듦"],
-    "inglesina-electa": ["절충형치고 가볍고 한 손 폴딩", "아기가 미끄러져 내려온다는 후기"],
-    "joolz-hub2": ["폴딩이 쉽고 간편함", "정품 액세서리 가격이 비쌈"]
-  };
-  const missBrief67 = Object.keys(brief67).filter((id) => !RS[id] || RS[id].good !== brief67[id][0] || RS[id].bad !== brief67[id][1]);
-  check("v3.67 브리프 지정 7종 요약 문구 정확히 반영", missBrief67.length === 0, missBrief67.join(", "));
-  /* 박스 렌더: 있는 모델만, 없는 모델은 빈 문자열 */
-  const htmlFox67 = STF.reviewSummaryHTML(st("bugaboo-fox5"));
-  check("v3.67 요약 있는 모델 — 실사용 한 줄 요약·좋은 점·아쉬운 점·공개 후기 참고 박스 렌더",
-    htmlFox67.includes('class="reviewbox"') && htmlFox67.includes("실사용 한 줄 요약") &&
-    htmlFox67.includes("공개 후기 참고") && htmlFox67.includes("좋은 점") && htmlFox67.includes("아쉬운 점") &&
-    htmlFox67.includes(RS["bugaboo-fox5"].good) && htmlFox67.includes(RS["bugaboo-fox5"].bad), htmlFox67.slice(0, 80));
-  const unreviewed67 = DATA.strollers.filter((s) => !RS[s.id]);
-  check("v3.67 요약 없는 모델 — reviewSummaryHTML 빈 문자열(박스 자체 미렌더)", unreviewed67.length > 0 &&
-    unreviewed67.every((s) => STF.reviewSummaryHTML(s) === ""), unreviewed67.length + "종");
-  /* 카드 위치: 스펙 줄 바로 아래, 쿠팡 액션 바로 위 */
-  const tr67 = trunk(100, 100, 80);
-  const cardFox67 = STF.strollerCardHTML({ stroller: st("bugaboo-fox5"), fit: STF.evaluateFit(tr67, st("bugaboo-fox5")), carrier: { status: "na" }, carrierAlt: false }, tr67, {});
-  const iSpec67 = cardFox67.indexOf('<div class="specs">');
-  const iRev67 = cardFox67.indexOf('<div class="reviewbox">');
-  const iAct67 = cardFox67.indexOf('<div class="stroller__actions">');
-  check("v3.67 카드 위치: 스펙 줄 바로 아래 · 쿠팡 액션 바로 위에 reviewbox", iSpec67 > -1 && iRev67 > iSpec67 && iAct67 > iRev67 &&
-    cardFox67.slice(iRev67, iAct67).includes("</div>") &&
-    !cardFox67.slice(iRev67 + 20, iAct67).includes("btn--coupang"),
-    [iSpec67, iRev67, iAct67].join(","));
-  const cardEgg67 = STF.strollerCardHTML({ stroller: st("egg3"), fit: STF.evaluateFit(tr67, st("egg3")), carrier: { status: "na" }, carrierAlt: false }, tr67, {});
-  check("v3.67 요약 없는 카드(에그3)에는 reviewbox 마크업 없음", !cardEgg67.includes("reviewbox") && !cardEgg67.includes("실사용 한 줄 요약"));
-
-  /* 리콜 뉴스 URL · 버튼 전 67종 */
-  check("v3.67 recallNewsUrl — 부가부 폭스 5 리뉴", STF.recallNewsUrl(st("bugaboo-fox5")) ===
-    "https://search.naver.com/search.naver?where=news&query=" + encodeURIComponent("부가부 폭스 5 리뉴 리콜"), STF.recallNewsUrl(st("bugaboo-fox5")));
-  check("v3.67 recallNewsUrl — 빈 값·null 안전", STF.recallNewsUrl(null) === "" && STF.recallNewsUrl({}) === "" && STF.recallButtonHTML(null) === "");
-  const bad67r = [], miss67r = [];
+  const app68 = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  const html68 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const css68 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+  /* ① v3.67 잔존 0 — 코드·마크업·스타일 어디에도 없음 */
+  check("v3.68 제거(1줄 검증): app.js·index.html·styles.css 에 REVIEW_SUMMARIES·recallNewsUrl·click_recall_news 없음",
+    !/REVIEW_SUMMARIES/.test(app68) && !/recallNewsUrl/.test(app68) && !/click_recall_news/.test(app68) &&
+    !/REVIEW_SUMMARIES/.test(html68) && !/recallNewsUrl/.test(html68) && !/click_recall_news/.test(html68) &&
+    !/REVIEW_SUMMARIES/.test(css68) && !/recallNewsUrl/.test(css68) && !/click_recall_news/.test(css68));
+  check("v3.68 제거: reviewSummaryOf·reviewSummaryHTML·recallButtonHTML·reviewbox·btn--recall 잔존 없음 (app·index·css)",
+    !/reviewSummaryOf|reviewSummaryHTML|recallButtonHTML|reviewbox|btn--recall/.test(app68) &&
+    !/reviewbox|btn--recall/.test(html68) && !/reviewbox|btn--recall/.test(css68) &&
+    !/리콜 뉴스 확인|실사용 한 줄 요약/.test(app68) && !/리콜 뉴스 확인|실사용 한 줄 요약/.test(css68));
+  check("v3.68 STF 공개 객체에 v3.67 메서드 5종 없음",
+    STF.REVIEW_SUMMARIES === undefined && STF.reviewSummaryOf === undefined && STF.reviewSummaryHTML === undefined &&
+    STF.recallNewsUrl === undefined && STF.recallButtonHTML === undefined);
+  check("v3.68 styles.css: .stroller__alt v3.64 원상 복구(margin-top: 8px · flex 아님) · .reviewbox·.btn--recall 스타일 없음",
+    /\.stroller__alt\s*\{\s*margin-top:\s*8px;\s*\}/.test(css68) &&
+    !/\.stroller__alt\s*\{[^}]*display:\s*flex/.test(css68) &&
+    !/\.reviewbox/.test(css68) && !/\.btn--recall/.test(css68));
+  /* ② 카드: 스펙 줄 → 액션 → .stroller__alt(당근 링크만) */
+  const tr68 = trunk(100, 100, 80);
+  const card68 = (s) => STF.strollerCardHTML({ stroller: s, fit: STF.evaluateFit(tr68, s), carrier: { status: "na" }, carrierAlt: false }, tr68, {});
+  const cardFox68 = card68(st("bugaboo-fox5"));
+  check("v3.68 카드(부가부 폭스 5): 스펙 줄 바로 아래 액션 · .stroller__alt 에 당근 링크만 · 요약 박스·리콜 알약 없음",
+    app68.includes("'<div class=\"stroller__alt\">' + daangnButtonHTML(s, meta.cls) + \"</div>\" +") &&
+    cardFox68.includes('<div class="specs">') && cardFox68.includes('<div class="stroller__actions">') &&
+    cardFox68.includes("stroller__alt") && cardFox68.includes("btn--daangn") && cardFox68.includes("당근 중고 시세 보기") &&
+    !cardFox68.includes("reviewbox") && !cardFox68.includes("btn--recall") &&
+    !cardFox68.includes("리콜 뉴스 확인") && !cardFox68.includes("실사용 한 줄 요약") &&
+    cardFox68.indexOf('<div class="specs">') < cardFox68.indexOf('<div class="stroller__actions">') &&
+    cardFox68.indexOf('<div class="stroller__actions">') < cardFox68.indexOf('<div class="stroller__alt">') &&
+    /<div class="stroller__alt"><a class="btn--daangn"[^>]*>[\s\S]*?<\/a><\/div>\s*<details/.test(cardFox68),
+    (cardFox68.match(/<div class="stroller__alt">[\s\S]{0,60}/) || [""])[0]);
+  const altBad68 = [], recallBad68 = [], boxBad68 = [];
   DATA.strollers.forEach((s) => {
-    const href = STF.recallNewsUrl(s);
-    const btn = STF.recallButtonHTML(s, "roomy");
-    if (!href || !href.startsWith("https://search.naver.com/search.naver?where=news&query=") || /\s/.test(href) ||
-      href !== "https://search.naver.com/search.naver?where=news&query=" + encodeURIComponent(STF.daangnQuery(s) + " 리콜")) bad67r.push(s.id);
-    if (!btn || !btn.includes('class="btn--recall"') || !btn.includes("리콜 뉴스 확인") || !btn.includes('target="_blank"') ||
-      !btn.includes('rel="noopener noreferrer"') || !btn.includes(encodeURIComponent(STF.daangnQuery(s) + " 리콜"))) miss67r.push(s.id);
+    const c = card68(s);
+    const alt = (c.match(/<div class="stroller__alt">[\s\S]*?<\/div>/) || [""])[0];
+    if (!alt || (alt.match(/class="btn--daangn"/g) || []).length !== 1 || !alt.includes("당근 중고 시세 보기") || alt.includes("btn--recall")) altBad68.push(s.id);
+    if (c.includes("btn--recall") || c.includes("리콜 뉴스 확인")) recallBad68.push(s.id);
+    if (c.includes("reviewbox") || c.includes("실사용 한 줄 요약")) boxBad68.push(s.id);
   });
-  check("v3.67 유모차 67종 리콜 뉴스 URL·버튼 누락 0건 (새 창 · noreferrer · 브랜드+모델 리콜 검색)",
-    DATA.strollers.length === 67 && bad67r.length === 0 && miss67r.length === 0, bad67r.concat(miss67r).slice(0, 5).join(", "));
-  check("v3.67 카드 alt 줄: 당근 + 리콜 뉴스 나란히 · 기존 당근 링크 보존",
-    cardFox67.includes("stroller__alt") && /class="btn--daangn"[^>]*>[\s\S]*?class="btn--recall"[^>]*>[\s\S]*?<\/div>\s*<details/.test(cardFox67) &&
-    cardFox67.indexOf("btn--daangn") < cardFox67.indexOf("btn--recall"));
-  check("v3.67 CSS: .stroller__alt flex-wrap · .reviewbox · .btn--recall 알약 스타일",
-    /\.stroller__alt\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/.test(css67) &&
-    /\.reviewbox\s*\{/.test(css67) && /\.reviewbox__tag--good\s*\{[^}]*var\(--teal\)/.test(css67) &&
-    /\.reviewbox__tag--bad\s*\{[^}]*#b45309/.test(css67) &&
-    /\.btn--recall\s*\{[^}]*border-radius:\s*999px/.test(css67));
-  /* GA4 click_recall_news */
-  check("v3.67 GA4 click_recall_news — stroller_id·brand·model·car_id·verdict·from card",
-    /track\("click_recall_news",\s*\{[\s\S]{0,500}stroller_id:[\s\S]{0,200}brand:[\s\S]{0,200}model:[\s\S]{0,200}car_id:[\s\S]{0,200}verdict:[\s\S]{0,300}from:\s*"card"/.test(app67));
-  check("v3.67 리콜 링크에 data-verdict·data-avail 부착",
-    /class="btn--recall"[\s\S]{0,300}data-verdict="' \+ escAttr\(verdictKey \|\| ""\)/.test(app67));
-  /* 기존 기능 보존 */
-  check("v3.67 보존: click_coupang·click_daangn·subId·당근·검증 모달 그대로",
-    /track\("click_coupang"/.test(app67) && /track\("click_daangn"/.test(app67) &&
+  check("v3.68 유모차 67종 카드: .stroller__alt 당근 링크 1개씩 100% 유지 · 리콜 알약 0건 · 요약 박스 0건",
+    DATA.strollers.length === 67 && altBad68.length === 0 && recallBad68.length === 0 && boxBad68.length === 0,
+    altBad68.concat(recallBad68, boxBad68).slice(0, 5).join(", "));
+  /* ③ v3.66 이전 핵심 기능 100% 보존 */
+  const guideDir68 = path.join(__dirname, "guide");
+  const guide68 = ["index.html", "avante-cn7.html", "sportage-nq5.html", "sorento-mq4.html", "carnival-ka4.html", "grandeur-gn7.html"];
+  const sm68 = fs.readFileSync(path.join(__dirname, "sitemap.xml"), "utf8");
+  check("v3.68 보존: guide/ 6파일 · sitemap 124 URL · 푸터 '차종별 가이드' 링크",
+    guide68.length === 6 && guide68.every((f) => fs.existsSync(path.join(guideDir68, f))) &&
+    (sm68.match(/<loc>/g) || []).length === 124 && /<a href="guide\/">차종별 가이드<\/a>/.test(html68));
+  check("v3.68 보존: 당근 시세·click_daangn·검증·수익 기준 모달·쿠팡 subId(trunkfit)·뉴나/누나",
+    /function daangnSearchUrl\(/.test(app68) && /function daangnButtonHTML\(/.test(app68) &&
+    /track\("click_daangn"/.test(app68) && /track\("click_coupang"/.test(app68) &&
+    /id="how-modal"/.test(html68) && /function openHow\(/.test(app68) &&
     STF.COUPANG_SUBID_DEFAULT === "trunkfit" && STF.coupangHref(st("stokke-yoyo3")) === "https://link.coupang.com/a/jzpw4V7GEK?subId=trunkfit" &&
-    /id="how-modal"/.test(html67) && /function daangnSearchUrl\(/.test(app67));
-  check("v3.67 캐시 버스팅 ?v=367 (index.html styles·data·app)",
-    html67.includes('href="styles.css?v=367"') && html67.includes('src="data.js?v=367"') && html67.includes('src="app.js?v=367"'));
+    Array.isArray(STF.BRAND_EN["뉴나"]) && STF.BRAND_EN["뉴나"].includes("누나"));
+  check("v3.68 보존: state.cardPose·sillStep(8종)·개구부(20종+)·트라이크 4컷/중간 90°(flat-end)",
+    /cardPose:\s*\{\}/.test(app68) && /function trunkSillStep\(/.test(app68) &&
+    DATA.cars.filter((c) => typeof c.sillStep === "number").length === 8 &&
+    DATA.cars.filter((c) => typeof c.openingW === "number" && typeof c.openingH === "number").length >= 20 &&
+    ["front", "side", "flat", "flat-end"].every((k) => fs.existsSync(path.join(__dirname, "assets", "stroller-trike-" + k + ".webp"))) &&
+    STF.stanceOf(st("doona-liki-s5"), { w: 23.3, d: 59.5, h: 32 }) === "mid");
+  /* ④ 캐시 버스팅 */
+  check("v3.68 캐시 버스팅 ?v=368 (index.html styles·data·app · ?v=367 자산 참조 잔존 없음)",
+    html68.includes('href="styles.css?v=368"') && html68.includes('src="data.js?v=368"') && html68.includes('src="app.js?v=368"') &&
+    !html68.includes('styles.css?v=367') && !html68.includes('data.js?v=367') && !html68.includes('app.js?v=367'));
 }
 
 /* ---------- 결과 ---------- */
