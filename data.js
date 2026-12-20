@@ -1839,7 +1839,7 @@ const STROLLERS = [
   },
   {
     id: "nuna-mixx-next",
-    brand: "누나",
+    brand: "뉴나",
     model: "믹스 넥스트",
     type: "디럭스",
     w: 60, d: 42, h: 76,
@@ -1848,17 +1848,17 @@ const STROLLERS = [
     price: 1169910,
     priceNote: "쿠팡 최저가(2026-12-16)",
     priceSource: { label: "더타이밍 쿠팡 가격 추적", url: "https://thetiming.kr/p/1345/" },
-    keyword: "누나 믹스 넥스트 유모차",
-    aliases: ["뉴나", "nuna", "믹스 넥스트"],
+    keyword: "뉴나 믹스 넥스트 유모차",
+    aliases: ["뉴나", "누나", "nuna", "믹스 넥스트"],
     coupangUrl: "https://link.coupang.com/a/jzpGpxPK8G",
-    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8668999681, 누나 믹스 넥스트). */
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 8668999681, 뉴나 믹스 넥스트). */
     coupangUrlType: "product",
     note: "폴딩 L76×W60×H42cm(공식).",
-    source: { label: "누나 공식", url: "https://nunababy.com/kr/mixx-next-magnetic-buckle" }
+    source: { label: "뉴나 공식", url: "https://nunababy.com/kr/mixx-next-magnetic-buckle" }
   },
   {
     id: "nuna-trvl-lx",
-    brand: "누나",
+    brand: "뉴나",
     model: "트래블 LX",
     type: "휴대용",
     w: 52, d: 34, h: 71,
@@ -1866,13 +1866,13 @@ const STROLLERS = [
     cabin: false,
     price: 860000,
     priceNote: "판매처 최저가(2026-12-16)",
-    keyword: "누나 트래블 LX 유모차",
-    aliases: ["뉴나", "nuna", "트래블", "trvl"],
+    keyword: "뉴나 트래블 LX 유모차",
+    aliases: ["뉴나", "누나", "nuna", "트래블", "trvl"],
     coupangUrl: "https://link.coupang.com/a/jzpHRbyFdA",
-    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 9609487314, 누나 트래블 LX). */
+    /* 2026-12-18 쿠팡 링크 전수 점검: 상품 상세 딥링크(productId 9609487314, 뉴나 트래블 LX). */
     coupangUrlType: "product",
     note: "폴딩 L34×W52×H71cm(공식). 기내 규격은 아님(게이트 체크).",
-    source: { label: "누나 공식", url: "https://nunababy.com/kr/trvl-lx-pushchair-bmw-collection" }
+    source: { label: "뉴나 공식", url: "https://nunababy.com/kr/trvl-lx-pushchair-bmw-collection" }
   },
   {
     id: "silvercross-jet",
@@ -2489,7 +2489,7 @@ const STROLLERS = [
   },
   {
     id: "nuna-triv-next",
-    brand: "누나",
+    brand: "뉴나",
     model: "트리브 넥스트",
     type: "절충형",
     w: 57.5, d: 31.5, h: 69,
@@ -2497,19 +2497,19 @@ const STROLLERS = [
     cabin: false,
     price: null,
     priceLabel: "판매처 문의",
-    keyword: "누나 트리브 넥스트 유모차",
-    aliases: ["뉴나", "nuna", "트리브", "triv"],
+    keyword: "뉴나 트리브 넥스트 유모차",
+    aliases: ["뉴나", "누나", "nuna", "트리브", "triv"],
     /* 쿠팡 파트너스 2026-12-17: 판매 중인 '뉴나 트리브넥스트 절충형 유모차'(productId 7735442838) 상품 상세 딥링크. */
     coupangUrl: "https://link.coupang.com/a/jx2rz8sw3g",
     coupangUrlType: "product",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%EB%88%84%EB%82%98%20%ED%8A%B8%EB%A6%AC%EB%B8%8C%20%EB%84%A5%EC%8A%A4%ED%8A%B8%20%EC%9C%A0%EB%AA%A8%EC%B0%A8",
     note: "폴딩 31.5×57.5×69cm(길이×폭×높이, 공식). 무게 8.72kg(안전가드·이너시트 제외). 양대면 시트, 신생아부터 22kg까지.",
-    source: { label: "누나 공식", url: "https://nunababy.com/kr/triv-next-lightweight-pushchair" },
+    source: { label: "뉴나 공식", url: "https://nunababy.com/kr/triv-next-lightweight-pushchair" },
   },
-  /* ---------- 2026-12-18 방문자 제보 반영: 누나 익싸 스위브(IXXA swiv) ---------- */
+  /* ---------- 2026-12-18 방문자 제보 반영: 뉴나 익싸 스위브(IXXA swiv) ---------- */
   {
     id: "nuna-ixxa-swiv",
-    brand: "누나",
+    brand: "뉴나",
     model: "익싸 스위브",
     type: "절충형",
     w: 54, d: 42.5, h: 74,

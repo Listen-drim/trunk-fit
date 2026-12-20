@@ -1061,7 +1061,7 @@
   /**
    * v3.25 — 브랜드 영문 표기. `bugaboo`·`joolz`·`nuna` 처럼 영문으로 쳐도 같은 유모차가 걸리게
    * app.js 안에서만 매핑합니다(data.js 는 건드리지 않음). 한 브랜드에 여러 표기가 있으면 모두 넣습니다
-   * (누나 ↔ 뉴나 ↔ nuna, 스토케 요요 ↔ babyzen yoyo).
+   * (뉴나 ↔ 누나 ↔ nuna, 스토케 요요 ↔ babyzen yoyo).
    */
   var BRAND_EN = {
     "부가부": ["bugaboo"],
@@ -1071,7 +1071,7 @@
     "에그": ["egg"],
     "줄즈": ["joolz"],
     "싸이벡스": ["cybex"],
-    "누나": ["nuna"],
+    "뉴나": ["nuna", "누나"],
     "실버크로스": ["silvercross"],
     "오이스터": ["oyster"],
     "조이": ["joie"],
@@ -6238,6 +6238,8 @@
   var PROMO_XMAS = {
     id: "xmas-2026",
     href: "https://link.coupang.com/a/jA4ixvB1oW",
+    /* v3.63 — 쿠팡 리포트에서 이 배너 클릭을 따로 집계하도록 subId 부착 */
+    subId: "trunkfit-xmas",
     img: "assets/promo-xmas-2026.webp",
     title: "출산/유아동 X-MAS 홀리데이 특가",
     sub: "최대 50% OFF · ~12/25",
@@ -6256,7 +6258,7 @@
   /** v3.50 — B안 가로형 미니 카드: 왼쪽 64×64 썸네일 · 가운데 제목/보조문구 · 오른쪽 '보기 ›' */
   function promoBannerHTML(now) {
     if (!promoXmasActive(now)) return "";
-    return '<a class="promo-card" id="promo-xmas" href="' + PROMO_XMAS.href + '"' +
+    return '<a class="promo-card" id="promo-xmas" href="' + coupangWithSubId(PROMO_XMAS.href, PROMO_XMAS.subId) + '"' +
       ' target="_blank" rel="noopener noreferrer sponsored"' +
       ' data-promo="' + PROMO_XMAS.id + '"' +
       ' aria-label="' + PROMO_XMAS.title + ' — ' + PROMO_XMAS.sub + ', 쿠팡에서 보기 (새 창)">' +
@@ -6360,10 +6362,26 @@
    * 단종·품절 모델은 "최저가"라고 말하지 않습니다(존재하지 않는 가격을 약속하지 않기 위해).
    * rel 은 noopener 만 둡니다 — noreferrer 로 리퍼러까지 지우면 데스크탑 첫 접속이 봇 요청처럼 보입니다.
    */
+  /**
+   * v3.63 — 쿠팡 파트너스 subId 부착.
+   * 쿠팡 리포트 CSV 의 subId 칸이 비어 있으면 addtag/ctag 로만 섞여 타 채널과 구분되지 않습니다.
+   * 2026-12-20 리다이렉트 실측: link.coupang.com/a/<token>?subId=trunkfit → 302 Location 에 subid=trunkfit 전달 확인.
+   * link.coupang.com/ 링크일 때만 붙이고(일반 www.coupang.com 검색 URL 은 그대로), 이미 subId 가 있으면 중복으로 붙이지 않습니다.
+   */
+  var COUPANG_SUBID_DEFAULT = "trunkfit";
+  function coupangWithSubId(url, subId) {
+    if (typeof url !== "string" || !url) return "";
+    if (!/^https?:\/\/link\.coupang\.com\//i.test(url)) return url;
+    if (!subId) return url;
+    if (/[?&]subid=/i.test(url)) return url;
+    var sep = url.indexOf("?") === -1 ? "?" : (/[?&]$/.test(url) ? "" : "&");
+    return url + sep + "subId=" + encodeURIComponent(subId);
+  }
+
   /** 구매 버튼 링크 — 파트너스 딥링크(coupangUrl)가 없으면 검색 링크(coupangSearchUrl)로 대체합니다. */
   function coupangHref(s) {
-    if (s && typeof s.coupangUrl === "string" && s.coupangUrl) return s.coupangUrl;
-    if (s && typeof s.coupangSearchUrl === "string" && s.coupangSearchUrl) return s.coupangSearchUrl;
+    if (s && typeof s.coupangUrl === "string" && s.coupangUrl) return coupangWithSubId(s.coupangUrl, COUPANG_SUBID_DEFAULT);
+    if (s && typeof s.coupangSearchUrl === "string" && s.coupangSearchUrl) return coupangWithSubId(s.coupangSearchUrl, COUPANG_SUBID_DEFAULT);
     return "";
   }
 
@@ -8096,6 +8114,8 @@
     saveShareImage: saveShareImage,
     saveImageButtonHTML: saveImageButtonHTML,
     shareOrDownloadCard: shareOrDownloadCard,
+    COUPANG_SUBID_DEFAULT: COUPANG_SUBID_DEFAULT,
+    coupangWithSubId: coupangWithSubId,
     coupangHref: coupangHref,
     coupangButtonHTML: coupangButtonHTML,
     availabilityBadgeHTML: availabilityBadgeHTML,

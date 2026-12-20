@@ -813,9 +813,11 @@ setTimeout(() => {
   const coupangBtns = qsa(".btn--coupang");
   const byId = new Map(DATA.strollers.map((s) => [s.id, s]));
   check("쿠팡 버튼이 앵커(href)", coupangBtns.every((b) => b.tagName === "A" && !!b.getAttribute("href")));
-  check("쿠팡 버튼 href = 딥링크 또는 검색 링크", coupangBtns.every((b) => {
+  check("쿠팡 버튼 href = 딥링크 또는 검색 링크(v3.63 subId=trunkfit)", coupangBtns.every((b) => {
     const s = byId.get(b.dataset.stroller);
-    return s && b.getAttribute("href") === (s.coupangUrl || s.coupangSearchUrl);
+    const raw = s && (s.coupangUrl || s.coupangSearchUrl);
+    const want = raw && (/^https:\/\/link\.coupang\.com\//.test(raw) ? raw + "?subId=trunkfit" : raw);
+    return !!want && b.getAttribute("href") === want;
   }), coupangBtns[0] && coupangBtns[0].getAttribute("href"));
   check("쿠팡 버튼 새 탭 + noopener", coupangBtns.every((b) =>
     b.getAttribute("target") === "_blank" && /noopener/.test(b.getAttribute("rel") || "")));
@@ -1109,13 +1111,21 @@ setTimeout(() => {
       qsa(".stroller .stroller__name").map((n) => n.textContent).join(","));
     check("익싸 스위브 카드는 판매 중으로 표시", qsa(".stroller[data-avail=\"on\"]").length === 1,
       qsa(".stroller").map((c) => c.dataset.id + ":" + c.dataset.avail).join(","));
-    check("익싸 스위브 쿠팡 버튼은 파트너스 상품 딥링크", (() => {
+    check("익싸 스위브 쿠팡 버튼은 파트너스 상품 딥링크(+subId=trunkfit)", (() => {
       const a = doc.querySelector(".stroller .btn--coupang");
-      return !!a && a.tagName === "A" && /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(a.getAttribute("href") || "") &&
+      return !!a && a.tagName === "A" && /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+\?subId=trunkfit$/.test(a.getAttribute("href") || "") &&
         /실구매가·후기 보기/.test(a.textContent) && /쿠팡/.test(a.textContent) && a.getAttribute("target") === "_blank";
     })(), (doc.querySelector(".stroller .btn--coupang") || {}).outerHTML);
     typeStroller("뉴나");
-    check("별칭 '뉴나' 검색 → 누나 4종", qsa(".stroller").length === 4,
+    check("별칭 '뉴나' 검색 → 뉴나 4종", qsa(".stroller").length === 4 &&
+      qsa(".stroller .stroller__brand").every((n) => /^뉴나 · /.test(n.textContent)),
+      qsa(".stroller .stroller__name").map((n) => n.textContent).join(","));
+    typeStroller("누나");
+    check("v3.63 별칭 '누나' 검색 → 뉴나 4종(표시는 뉴나)", qsa(".stroller").length === 4 &&
+      qsa(".stroller .stroller__brand").every((n) => /^뉴나 · /.test(n.textContent)),
+      qsa(".stroller .stroller__brand").map((n) => n.textContent).join(","));
+    typeStroller("nuna");
+    check("v3.63 영문 'nuna' 검색 → 뉴나 4종", qsa(".stroller").length === 4,
       qsa(".stroller .stroller__name").map((n) => n.textContent).join(","));
     typeStroller("");
     check("검색어 지우면 추천 5개 복귀(제보 모델 추가 후에도)", qsa(".block--picks .stroller").length === 5,
@@ -1163,7 +1173,7 @@ setTimeout(() => {
     check("비교 시트 쿠팡 버튼 = 선택한 모델", qsa("#compare-body .btn--coupang").length === 2 &&
       qsa("#compare-body .btn--coupang").every((a) => {
         const s = DATA.strollers.find((x) => x.id === a.dataset.stroller);
-        return a.tagName === "A" && s && a.getAttribute("href") === (s.coupangUrl || s.coupangSearchUrl);
+        return a.tagName === "A" && s && a.getAttribute("href") === (s.coupangUrl || s.coupangSearchUrl) + (/^https:\/\/link\.coupang\.com\//.test(s.coupangUrl || "") ? "?subId=trunkfit" : "");
       }), qsa("#compare-body .btn--coupang").map((a) => a.getAttribute("href")).join(","));
     check("비교 시트에 선택 모델 이름·크기·무게", cmpCols.every((c) => {
       const s = DATA.strollers.find((x) => x.id === c.dataset.stroller);
@@ -2868,7 +2878,7 @@ setTimeout(() => {
         check("v3.44 화면: 트라이크 10종 카드 쿠팡 버튼 = 파트너스 딥링크", cards43.every((c) => {
           const a = c.querySelector(".btn--coupang");
           return a && /^https:\/\/link\.coupang\.com\/a\//.test(a.getAttribute("href") || "") &&
-            a.getAttribute("href") === (DATA.strollers.find((x) => x.id === c.dataset.id) || {}).coupangUrl;
+            a.getAttribute("href") === ((DATA.strollers.find((x) => x.id === c.dataset.id) || {}).coupangUrl || "") + "?subId=trunkfit";
         }), cards43.map((c) => (c.querySelector(".btn--coupang") || {}).getAttribute && c.querySelector(".btn--coupang").getAttribute("href")).join(","));
         const new344 = cards43.filter((c) => ["tavo-traveler-s4", "aalborg-alvin-trike", "able-yumoca-plus"].includes(c.dataset.id));
         check("v3.44 화면: 신규 3종 카드(타보 트래블러 S4 · 올보르 앨빈 트라이크 · 에이블 유모카 플러스) 표시",
@@ -2876,7 +2886,7 @@ setTimeout(() => {
             const txt = c.textContent;
             const d = DATA.strollers.find((x) => x.id === c.dataset.id);
             return d && txt.includes(d.brand) && txt.includes(d.model) &&
-              (c.querySelector(".btn--coupang") || {}).getAttribute("href") === d.coupangUrl;
+              (c.querySelector(".btn--coupang") || {}).getAttribute("href") === d.coupangUrl + "?subId=trunkfit";
           }), new344.map((c) => c.dataset.id).join(","));
         w43.close();
 
@@ -2954,7 +2964,7 @@ setTimeout(() => {
         check("v3.44 화면: 타보 트래블러 S4 카드 스펙(40 × 55 × 59cm · 6.5kg) + 파트너스 딥링크",
           !!hero344 && /40\s*×\s*55\s*×\s*59cm/.test(hero344.textContent) &&
           /6\.5kg/.test(hero344.textContent) &&
-          (hero344.querySelector(".btn--coupang") || {}).getAttribute("href") === "https://link.coupang.com/a/jzWkJNpzJk",
+          (hero344.querySelector(".btn--coupang") || {}).getAttribute("href") === "https://link.coupang.com/a/jzWkJNpzJk?subId=trunkfit",
           hero344 && hero344.textContent.slice(0, 200));
         w344.close();
       }
@@ -3442,7 +3452,7 @@ setTimeout(() => {
           /promo-card/.test(promo50.className) && promo50.tagName === "A" &&
           promo50.nextElementSibling && /herofit/.test(promo50.nextElementSibling.className),
           (d50.getElementById("disclosure") || {}).nextElementSibling && d50.getElementById("disclosure").nextElementSibling.className);
-        check("v3.50 화면: 링크·target·rel", !!promo50 && promo50.getAttribute("href") === "https://link.coupang.com/a/jA4ixvB1oW" &&
+        check("v3.50 화면: 링크·target·rel (v3.63 subId=trunkfit-xmas)", !!promo50 && promo50.getAttribute("href") === "https://link.coupang.com/a/jA4ixvB1oW?subId=trunkfit-xmas" &&
           promo50.getAttribute("target") === "_blank" && promo50.getAttribute("rel") === "noopener noreferrer sponsored",
           promo50 && [promo50.getAttribute("href"), promo50.getAttribute("target"), promo50.getAttribute("rel")].join(" / "));
         const pImg50 = promo50 && promo50.querySelector(".promo-card__thumb");
@@ -4020,6 +4030,35 @@ setTimeout(() => {
           cardIds62() === tightIds0 && !!xplory62 && rotOn62(xplory62) && activePose62(xplory62) === "flat" &&
           counts62() === "64/2/1", cardIds62() + " / " + counts62());
         w62.close();
+      }
+
+      /* ---------- v3.63 화면: 뉴나 표기·검색 별칭 · 카드/배너 subId ---------- */
+      {
+        const dm63 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w63 = dm63.window, d63 = w63.document;
+        const put63 = (src) => { const el = d63.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d63.body.appendChild(el); };
+        put63("data.js"); put63("app.js");
+        d63.dispatchEvent(new w63.Event("DOMContentLoaded", { bubbles: true }));
+        const inp63 = d63.getElementById("stroller-search");
+        const type63 = (v) => { inp63.value = v; inp63.dispatchEvent(new w63.Event("input", { bubbles: true })); };
+        ["뉴나", "누나", "nuna"].forEach((q) => {
+          type63(q);
+          const cards = Array.from(d63.querySelectorAll(".stroller"));
+          check("v3.63 화면: '" + q + "' 검색 → 뉴나 4종 카드 · 브랜드 '뉴나 · …'",
+            cards.length === 4 && cards.every((c) => /^뉴나 · /.test((c.querySelector(".stroller__brand") || {}).textContent || "")),
+            cards.map((c) => (c.querySelector(".stroller__brand") || {}).textContent + ":" + c.dataset.id).join(", "));
+        });
+        type63("뉴나");
+        const btns63 = Array.from(d63.querySelectorAll(".stroller .btn--coupang"));
+        check("v3.63 화면: 뉴나 카드 쿠팡 버튼 href 전부 ?subId=trunkfit",
+          btns63.length === 4 && btns63.every((a) => /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+\?subId=trunkfit$/.test(a.getAttribute("href") || "")),
+          btns63.map((a) => a.getAttribute("href")).join(","));
+        const promo63 = d63.getElementById("promo-xmas");
+        check("v3.63 화면: X-MAS 배너 href 에 ?subId=trunkfit-xmas",
+          !!promo63 && promo63.getAttribute("href") === "https://link.coupang.com/a/jA4ixvB1oW?subId=trunkfit-xmas",
+          promo63 && promo63.getAttribute("href"));
+        w63.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
