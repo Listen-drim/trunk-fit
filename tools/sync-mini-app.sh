@@ -5,9 +5,13 @@
 # 사용: bash tools/sync-mini-app.sh && mini-app update 9cbac994-… --file mini-apps/trunk-fit/index.html --seen <marker>
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-# 미니앱의 source_path 는 워크스페이스 기준 "mini-apps/trunk-fit" — 프로젝트 바로 옆(projects/mini-apps)이 아니다.
+# 미니앱의 source_path 는 워크스페이스 기준 "mini-apps/trunk-fit" — 배포 폴더 위치에 따라
+# 바로 위(워크스페이스/deploy-trunk-fit) 또는 두 단계 위(워크스페이스/projects/stroller-trunk-fit)에 있다.
 # (v3.25 스크립트는 projects/mini-apps 에 복사해 mini-app update 가 'unchanged'로 끝나던 버그)
-DST="$(cd "$ROOT/../.." && pwd)/mini-apps/trunk-fit"
+UP1="$(cd "$ROOT/.." && pwd)"
+UP2="$(cd "$ROOT/../.." && pwd)"
+if [ -d "$UP1/mini-apps" ]; then WS="$UP1"; else WS="$UP2"; fi
+DST="$WS/mini-apps/trunk-fit"
 mkdir -p "$DST/assets"
 cp "$ROOT/index.html" "$ROOT/app.js" "$ROOT/data.js" "$ROOT/styles.css" "$ROOT/favicon-48x48.png" "$ROOT/apple-touch-icon.png" "$DST/"
 # favicon.ico 는 미니앱 업로더가 허용하지 않는 형식(format)이라 폴더에 넣지 않는다 — 웹 파비콘 전용.

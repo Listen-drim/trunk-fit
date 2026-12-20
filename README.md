@@ -1579,3 +1579,21 @@ DOM 동작 검증 통과 ✅
 - **캐시 버스팅**: `styles.css`·`data.js`·`app.js` `?v=362` (`index.html`). v3.59 트라이크 미배포분은 포함하지 않았습니다.
 - **라이브 캡처(390×844, `tools/shot-live-v362.js` → `browser/v362-live.json`, 페이지 에러 0 · 깨진 이미지 0 · 가로 넘침 0)**: `browser/v362-live-01-tight-auto.png`(아반떼 (AD) + 빠듯 필터 ON·자동 — 상단 `여유 64 · 빠듯 2 · 불가 1`, 익스플로리 X `빠듯함`, 가로 +2·세로 +43·높이 +8cm) · `browser/v362-live-02-tight-upright.png`(같은 카드 `세우기` — 상단 64/2/1 동일, 같은 익스플로리 X, 배지 `적재 불가`, 높이 49cm 부족, 세로 선 도면) · `browser/v362-live-03-tight-flat.png`(같은 카드 `눕히기` — 상단 64/2/1 동일, 같은 익스플로리 X, 배지 `빠듯함`·눕힌 도면 복귀)
 - **배포 확인**: 커밋 `4055570`(작성자 `Listen-drim <Listen-drim@users.noreply.github.com>`) · GitHub Pages run **50571119943** `completed/success` · 라이브 md5 로컬과 일치 — index.html `1b610f5e` · app.js `6b4085f4` · data.js `b1b43082` · styles.css `bac08cf5` · 라이브 `?v=362`. 미니앱 `9cbac994-3a97-4941-b5d6-4762dacaac24` **updated(49개 파일)** · `mini-app pull` 페이지가 배포 index.html과 바이트 동일(`1b610f5e`). `git diff --stat 3bf35f4..4055570` — app.js · index.html · test.js · test-dom.js · tools/shot-live-v362.js 5개 파일만 변경(v3.59 미혼입).
+
+---
+
+## v3.63 — 쿠팡 파트너스 subId 부착 · 브랜드 표기 누나→뉴나 (2026-12-20)
+
+- **배경**: 쿠팡 파트너스 리포트 CSV의 `subId` 칸이 전부 비어 `addtag`/`ctag`로만 집계돼 타 채널(`addtag 602/6095` X-MAS 배너, `addtag 460` 요요3·버터플라이2·에어2 등)과 섞였습니다. 같은 날 `brand: "누나"` 표기도 한국 공식 표기(뉴나 코리아, Nuna)에 맞춰 `뉴나`로 통일했습니다.
+- **subId 리다이렉트 실측(2026-12-20, 1회씩)**:
+  - `https://link.coupang.com/a/jzpw4V7GEK?subId=trunkfit` (요요3) → `HTTP/2 302`, `location: https://www.coupang.com/vp/products/9562874133?...&addtag=400&ctag=9562874133&lptag=AF4958643&...&pageType=PRODUCT...&subid=trunkfit&...` — 소문자 `subid=trunkfit` 전달 확인.
+  - `https://link.coupang.com/a/jA4ixvB1oW?subId=trunkfit-xmas` (X-MAS 배너) → `HTTP/2 302`, `location: https://www.coupang.com/mlp/web/mlp-landing-page?landingId=6095&subSourceType=gm_crm_externallanding_s1139000_p0_a602_c6095&...&addtag=602&ctag=6095&lptag=AF4958643&...&pageType=CRMEVENT...&subid=trunkfit-xmas&...` — `subid=trunkfit-xmas` 전달 확인.
+- **적용(`app.js`)**:
+  - `coupangWithSubId(url, subId)` 헬퍼 — `http(s)://link.coupang.com/` 단축 링크일 때만 `subId` 쿼리를 붙입니다(`?` 또는 `&`, 이미 `subId`/`subid`가 있으면 중복 부착 안 함, `www.coupang.com` 일반 검색 URL은 그대로).
+  - `coupangHref(s)` 가 `coupangUrl`(상품 상세 28 + 검색형 39 = 67종)에 `trunkfit` 을 부착 → 카드·히어로·비교 시트(`cmp-buyrow` 도 같은 `coupangButtonHTML`) 모두 적용. 비교 시트는 별도 `trunkfit-compare` 로 나누지 않고 권장안대로 `trunkfit` / `trunkfit-xmas` 2값 체계로 통일했습니다.
+  - `PROMO_XMAS.subId = "trunkfit-xmas"`, `promoBannerHTML()` 이 렌더링 시 `PROMO_XMAS.href` 에 부착(원본 URL은 그대로).
+- **누나 → 뉴나(`data.js`·`app.js`)**: 뉴나 4종(`nuna-mixx-next`·`nuna-trvl-lx`·`nuna-triv-next`·`nuna-ixxa-swiv`)의 `brand`·`keyword`·`source.label` 을 `뉴나` 로 변경. `id`(`nuna-*`)는 딥링크 `?stroller=` 호환을 위해 유지. 검색 별칭은 4종 `aliases` 에 `누나`·`뉴나`·`nuna` 모두 넣고 `BRAND_EN["뉴나"] = ["nuna", "누나"]` 로 변경 — 검색창에 `뉴나`, `누나`, `nuna` 어느 걸 쳐도 4종이 동일하게 나옵니다. `index.html` title/meta·`sitemap.xml` 에는 `누나` 없음(확인).
+- **캐시 버스팅**: `styles.css`·`data.js`·`app.js` `?v=363` (`index.html`).
+- **테스트**: `node test.js` 통과 **3625 / 실패 0**(+21) · `node test-dom.js` 통과 **808 / 실패 0**(+7) — `coupangWithSubId` 단위(쿼리 유무·중복·비대상 URL·빈 값), 67종 버튼 href 전부 `?subId=trunkfit`, 비교 시트 동일 헬퍼, X-MAS 배너 `?subId=trunkfit-xmas`, 뉴나 4종 브랜드·id 유지·`뉴나`/`누나`/`nuna` 검색 4종 일치·딥링크 복원, DOM 화면(뉴나/누나/nuna 검색 4종·카드 href·배너 href) 검사. v3.59 트라이크 미배포분은 포함하지 않았습니다.
+- **라이브 캡처(390×844, `tools/shot-live-v363.js` → `browser/v363-live.json`, 페이지 에러 0 · 깨진 이미지 0 · 가로 넘침 0)**: `browser/v363-live-01-nuna-search.png`(스포티지 NQ5 + `뉴나` 검색 — 4종 카드, 브랜드 `뉴나 · …`, X-MAS 배너) · `browser/v363-live-02-nuna-subid.png`(같은 화면 + 실측 HUD — 4종 카드 href `…?subId=trunkfit`, X-MAS `…?subId=trunkfit-xmas`). 라이브 `q=누나`·`q=nuna` 도 같은 4종 확인.
+- **배포 확인**: 커밋 `05227e0`(작성자 `Listen-drim <Listen-drim@users.noreply.github.com>`) · GitHub Pages run **50601896945** `completed/success` · 라이브 HTTP 200 및 md5 로컬과 일치 — index.html `26d620f5` · app.js `3749c3a3` · data.js `cb207047` · styles.css `bac08cf5` · 라이브 `?v=363`. 미니앱 `9cbac994-3a97-4941-b5d6-4762dacaac24` **updated(49개 파일)** · `mini-app pull` 페이지가 배포 index.html과 바이트 동일(`26d620f5`). `tools/sync-mini-app.sh` 의 대상 경로를 배포 폴더 위치(`/workspace/deploy-trunk-fit`)에서도 찾게 보완(`..`/`../..` 의 `mini-apps` 자동 선택).
