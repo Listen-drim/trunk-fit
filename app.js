@@ -1680,6 +1680,14 @@
    * opts.vector 면 예전 SVG 벡터(planStrollerTopVector)로 되돌린다 — 백업 경로.
    */
   var PLAN_CUT_BY_STANCE = { upright: "flat", flat: "front", mid: "side" };
+  /* v3.65 (= v3.59 이관) — 트라이크(3륜) 전용 위에서 보기 컷. 접힌 트라이크는 세 변이 제각각(예: 두나 리키 S5
+     32×59.5×23.3)이라 '높이로 선 변'이 무엇이냐에 따라 위에서 내려다보이는 면이 다르다.
+       · 눕히기(flat, 높이=가장 짧은 변)   → 위에서 본 눕힌 윗모습 `flat`(핸들바·시트·바퀴, 세로 0.697)
+       · 세우기(upright, 높이=가장 긴 변)  → 긴 길이 축을 내려다본 끝면 `flatEnd`(가로 1.359 · 32×23.3 박스 비율과 맞음)
+       · 중간(mid, 높이=중간 변)          → 옆모습 `side`(세로 0.617)
+     v3.58 까지는 트라이크도 일반 유모차 매핑(세우기=flat · 눕히기=front)을 써서, 눕힌 트라이크를
+     위에서 보면 선 정면 3륜차 사진이 나왔다. 일반 유모차·쌍둥이는 PLAN_CUT_BY_STANCE 그대로다. */
+  var PLAN_CUT_BY_STANCE_TRIKE = { upright: "flatEnd", flat: "flat", mid: "side" };
 
   /* v3.41 — 유모차 컷아웃 미세 비율 보정 상한(±15%).
      박스 비율과 그림 비율이 어긋나면 meet 배치가 한 축에 빈 띠를 남긴다.
@@ -1712,7 +1720,8 @@
     if (opts.item && !opts.vector) {
       var rotated0 = !!opts.rotated;
       var stance0 = opts.stance === "upright" ? "upright" : (opts.stance === "mid" ? "mid" : "flat");
-      var key0 = PLAN_CUT_BY_STANCE[stance0] || "flat";
+      var keyMap0 = strollerTypeKey(opts.item) === "trike" ? PLAN_CUT_BY_STANCE_TRIKE : PLAN_CUT_BY_STANCE;
+      var key0 = keyMap0[stance0] || "flat";
       /* 자세가 컷을 정하고, 컷 원본의 방향이 회전 여부를 정한다 */
       var cut0 = strollerCutout(opts.item, cw, ch, stance0, key0);
       var boxLand = cw > ch, cutLand = cut0.ratio > 1;
@@ -2645,11 +2654,14 @@
    * + 트라이크 3종 (v3.43) — 확정 3뷰 시트에서 누끼를 딴 것 — tools/prep-stroller-types.py · prep-stroller-trike.py.
    *   ratio: 실제 픽셀 비율(가로/세로). 배치 박스 비율과 비교해 가장 덜 찌그러지는 컷을 고른다.
    *   front = 세운 정면, side = 세운 측면(좁고 김), flat = 눕힌 모습(가로로 넓음)
-   *   ※ 트라이크의 flat 은 다른 3종과 달리 '위에서 본 윗모습'이며 세로로 길다(ratio 0.699).
-   *     위에서 보기(세우기)에 쓰이고, 뒤에서 보기·위에서 보기의 회전(rot)은 컷 비율로 판단한다.
+   *   ※ 트라이크의 flat 은 다른 3종과 달리 '위에서 본 윗모습'이며 세로로 길다(ratio 0.697).
+   *     위에서 보기(눕히기)와 뒤에서 보기 중간 90°에 쓰이고, 뒤에서 보기·위에서 보기의 회전(rot)은 컷 비율로 판단한다.
    *   + 트라이크 눕힘 끝면 컷 flatEnd (v3.46) — downloads/stroller-trike-flat-end-v2.png 누끼
    *     (tools/prep-stroller-trike-flat-end.py). 눕힌 트라이크를 끝면 쪽에서 본 모습(가로 1.359).
-   *     뒤에서 보기 눕히기에서 끝면이 앞을 향할 때(w <= d)만 쓴다 — 위에서 보기에는 쓰지 않는다.
+   *     뒤에서 보기 눕히기에서 끝면이 앞을 향할 때(w <= d), 위에서 보기 세우기(v3.65부터),
+   *     그리고 뒤에서 보기 중간 90°(v3.65)에 쓴다.
+   *   v3.65 (= v3.59 이관) — 트라이크 4컷 닫힌 순백 배경 구멍·바닥 그림자 틈 전수 제거(tools/prep-stroller-trike-fix.py),
+   *     크롭 경계가 1~2px 달라져 ratio 갱신 · 캐시 버스팅 ?v=365.
    */
   var STROLLER_CUTOUT = {
     deluxe: {
@@ -2672,10 +2684,10 @@
     },
     trike: {
       ko: "트라이크",
-      front: { src: "assets/stroller-trike-front.webp", ratio: 0.590 },
-      side: { src: "assets/stroller-trike-side.webp", ratio: 0.618 },
-      flat: { src: "assets/stroller-trike-flat.webp", ratio: 0.699 },
-      flatEnd: { src: "assets/stroller-trike-flat-end.webp", ratio: 1.359 }
+      front: { src: "assets/stroller-trike-front.webp?v=365", ratio: 0.591 },
+      side: { src: "assets/stroller-trike-side.webp?v=365", ratio: 0.617 },
+      flat: { src: "assets/stroller-trike-flat.webp?v=365", ratio: 0.697 },
+      flatEnd: { src: "assets/stroller-trike-flat-end.webp?v=365", ratio: 1.359 }
     },
     /* v3.51 쌍둥이(가로형) — 가로로 넓은 3뷰: 정면(세우기, 460×435) · 측면(90° 회전, 300×733) · 윗모습(눕히기, 560×253).
        tools/prep-stroller-twin.py — downloads/stroller-twin-{front,side,flat-v2}.png 누끼.
@@ -2794,6 +2806,17 @@
       /* v3.32 — 가로로 긴 중간(옆세움) 배치는 긴 옆면이 시청자를 향한다 → side 컷을 90° 눕혀 그린다.
          (이전에는 flat(위에서 본 손잡이·캐노피) 컷이 나와 뒤에서 보기에 손잡이만 보였다) */
       return { cut: strollerCutout(item, h, w, "mid", "side"), rot: true };
+    }
+    if (st === "mid" && strollerTypeKey(item) === "trike") {
+      /* v3.65 — 트라이크 중간(mid) 자세 = 가운데 변을 높이로 둔 자세. 두나 리키 S5(32×59.5×23.3)면 높이 32 ·
+         바닥 59.5×23.3(0°) 또는 23.3×59.5(90°). 90° 쪽은 폭 w(가장 짧은 변 23.3)가 높이 h(32)보다 작아 세로 박스다.
+         · 90°(w < h) — 긴 길이 축(59.5)이 앞뒤(깊이)로 놓여 시청자가 끝면을 본다 → 눕힌 트라이크의 끝면 컷
+           flatEnd(가로 1.359)를 90° 돌려 그린다. 23.3×32 박스 비율(0.728)과 flatEnd 90°(0.736)가 거의 같고
+           높이 32cm에 맞는 낮은 실루엣이 된다. v3.59~3.64 는 이 자리에도 세운 옆모습 side(세로 0.617, 높이 59.5cm 컷)를
+           써서 낮은 박스 안에 세운 트라이크를 쪼그라뜨려 넣었다(사용자 지적).
+         · 0°(w >= h) — 긴 옆면이 가로로 눕는 자세라 위쪽 landscape 분기의 side rot90(또는 근사 정사각형이면
+           아래 세우기·중간 분기의 front) 그대로 둔다. */
+      if (w < h - 1e-6) return { cut: strollerCutout(item, h, w, st, "flatEnd"), rot: true };
     }
 
     /* 세우기·중간 — 넓은 면이 앞이면 정면(front), 좁은 면이 앞이면 옆면(side). 회전해서 그릴 필요는 없다 */
@@ -8180,6 +8203,7 @@
     DIAG_TONE: DIAG_TONE,
     cutPhotoFit: cutPhotoFit,
     PLAN_CUT_BY_STANCE: PLAN_CUT_BY_STANCE,
+    PLAN_CUT_BY_STANCE_TRIKE: PLAN_CUT_BY_STANCE_TRIKE,
     planStrollerTop: planStrollerTop,
     planStrollerTopVector: planStrollerTopVector,
     cardImageFit: cardImageFit,

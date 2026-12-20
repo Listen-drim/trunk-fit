@@ -1611,3 +1611,18 @@ DOM 동작 검증 통과 ✅
 - **캐시 버스팅**: `styles.css`·`data.js`·`app.js` `?v=364` (`index.html`). v3.59 트라이크 미배포분은 포함하지 않았습니다.
 - **라이브 캡처(390×844, `tools/shot-live-v364.js` → `browser/v364-live.json`, 페이지 에러 0 · 깨진 이미지 0 · 가로 넘침 0)**: `browser/v364-live-01-card-daangn.png`(스포티지 NQ5 + `뉴나` 검색 — 트리브 넥스트 카드, 쿠팡 44px 버튼 아래 27px `당근 중고 시세 보기 ↗` 보조 링크) · `browser/v364-live-02-how-modal.png`(`검증·수익 기준` 모달 — 5항목·제보 폼 링크, 높이 448px). 닫기 3경로(X·배경·ESC) 모두 `hidden` 복귀·`body.modal-open` 해제 확인.
 - **배포 확인**: 커밋 `46a8733`(작성자 `Listen-drim <Listen-drim@users.noreply.github.com>`) · GitHub Pages run **50631695136** `completed/success` · 라이브 HTTP 200 및 md5 로컬과 일치 — index.html `6fcc9a30` · app.js `aa620415` · data.js `cb207047` · styles.css `ade5277e` · 라이브 `?v=364`. 미니앱 `9cbac994-3a97-4941-b5d6-4762dacaac24` **updated(49개 파일)**. `git diff --stat 88ef64a..HEAD` — app.js · index.html · styles.css · test.js · test-dom.js · tools/shot-live-v364.js 6개 파일만 변경(v3.59 미혼입).
+
+---
+
+## v3.65 — 트라이크 4컷 정밀 누끼 이관 · 위에서 보기 전용 매핑 · 중간 90° 뒤뷰 끝면 컷 수정 (2026-12-20)
+
+- **배경**: v3.59 보류분(소스 `/workspace/projects/stroller-trunk-fit`, 미배포) 중 트라이크 4컷 정밀 누끼와 `PLAN_CUT_BY_STANCE_TRIKE` 매핑만 선별해 `v3.64` 위에 올렸습니다. 반려된 AI 시안(`trike-v2-*`·`trike-v3-*`)은 쓰지 않았습니다.
+- **① 정밀 누끼 4컷 반영(`assets/stroller-trike-{front,side,flat,flat-end}.webp`)**: 테두리와 끊긴 닫힌 순백 배경 구멍·바닥 그림자 틈을 전수 제거한 v3.59 본(원본 `tools/prep-stroller-trike-fix.py`)으로 교체. MD5 — front `04492c1d` · side `049fee0b` · flat `f2eb87ef` · flat-end `825effe9`. 크롭 경계가 1~2px 달라져 `STROLLER_CUTOUT.trike` ratio 갱신(front 0.590→**0.591** · side 0.618→**0.617** · flat 0.699→**0.697** · flatEnd **1.359** 유지) · `tools/stroller-cutouts.json` 도 같은 값으로 동기화 · 4컷 src 에 `?v=365`. 픽셀 크기 283×479 · 292×473 · 400×574 · 382×281.
+- **② 위에서 보기 트라이크 전용 매핑(`PLAN_CUT_BY_STANCE_TRIKE = { upright: "flatEnd", flat: "flat", mid: "side" }`)**: v3.58까지 트라이크도 일반 매핑(세우기→flat·눕히기→front)을 써서 눕힌 트라이크를 위에서 보면 선 정면 3륜차가 나왔고, 세우기를 보면 눕힌 윗모습이 나왔습니다. 이제 트라이크만 세우기=끝면 `flatEnd`(32×23.3 박스에 회전 없이 1.359↔1.374) · 눕히기=눕힌 윗모습 `flat`(가로 박스면 rot90) · 중간=`side`. 일반 유모차 3타입·쌍둥이는 `PLAN_CUT_BY_STANCE` 그대로입니다.
+- **③ 중간 90° 뒤뷰 매핑 수정(`rearCutout`)**:
+  - 변경 전 — 두나 리키 S5(32×59.5×23.3) 중간(mid) 자세 = 높이 32cm, 바닥 23.3×59.5(90° 회전). 뒤뷰 박스는 23.3×32. 이 자리에 `side`(세운 옆모습, 세로 0.617 · 높이 59.5cm 기준 컷)가 그려져 낮은 박스 안에 세운 트라이크가 쪼그라들어 보였습니다.
+  - 변경 후 — 트라이크 `mid` 이고 `w < h`(긴 길이 축이 깊이 쪽 = 시청자가 끝면을 보는 90° 배치)이면 눕힌 트라이크의 끝면 컷 `flatEnd`(가로 1.359)를 **90° 돌려(rot:true)** 그립니다. 박스 비율 23.3/32=0.728 ↔ flatEnd rot90 1/1.359=0.736(1.01배), 높이 32cm에 맞는 낮은 실루엣으로 박스를 꽉 채웁니다. 중간 0°(59.5×32)는 가로로 누운 `side rot90` 유지. 자동(최적)·눕히기·세우기·90° 회전 등 다른 자세의 뒤뷰·위뷰 매핑은 v3.59 시트 그대로입니다.
+  - 실제 발생 조합: 베뉴(107×64×70)·모닝·스파크·아베오 등 + 두나 리키 S5 자동→90° 회전이 중간 90°(23.3×59.5×32)로 적재됩니다. 전 차종×트라이크 10종 fit 조합에서 중간 90° 뒤뷰가 `side`를 쓰는 경우 **0건**.
+- **캐시 버스팅**: `styles.css`·`data.js`·`app.js` `?v=365` (`index.html`) · 트라이크 컷 4종 `?v=365`.
+- **검증**: `node test.js` 통과 **3675 / 실패 0**(+20) · `node test-dom.js` 통과 **840 / 실패 0**(+2) — v3.65 추가: 4컷 MD5·ratio·`?v=365`, `PLAN_CUT_BY_STANCE_TRIKE` 매핑·세우기 가로/세로 박스(flatEnd·rot90)·눕히기 flat rot90·중간 side, 중간 90° 뒤뷰 `flatEnd rot90`(side 아님)·비율 1.01배·트라이크 10종 모두·실제 fit 전 조합 side 0건·실제 뒤뷰 SVG, 베뉴+리키 S5 자동+90° 회전 DOM 화면(flat-end.webp?v=365·flatEnd·mid·rot90·박스 23.3×32·보정 1.15배 이하). 기존 v3.58~v3.64(알약 필터·개구부·sillStep 8종·cardPose·subId·뉴나/누나·당근 링크·click_daangn·검증·수익 기준 모달) 전건 통과.
+- **라이브 캡처(390×844)**: `browser/v365-live-01-trike-mid90-rear.png`(베뉴 + 두나 리키 S5 자동+90° 회전 중간 90° 뒤뷰 — `tools/shot-live-v365.js`) · `browser/v365-live-02-trike-views-sheet.png`(두나 리키 S5 3자세×0°/90° 뒤·위 6조합 비교 시트 — `tools/sheet-v365.js`).

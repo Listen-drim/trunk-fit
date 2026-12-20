@@ -83,26 +83,26 @@
   "stroller-trike-front": {
     "src": "assets/stroller-trike-front.webp",
     "w": 283,
-    "h": 480,
-    "ratio": 0.5896,
+    "h": 479,
+    "ratio": 0.5908,
     "ko": "트라이크",
     "view": "front",
     "type": "trike"
   },
   "stroller-trike-side": {
     "src": "assets/stroller-trike-side.webp",
-    "w": 293,
-    "h": 474,
-    "ratio": 0.6181,
+    "w": 292,
+    "h": 473,
+    "ratio": 0.6173,
     "ko": "트라이크",
     "view": "side",
     "type": "trike"
   },
   "stroller-trike-flat": {
     "src": "assets/stroller-trike-flat.webp",
-    "w": 402,
-    "h": 575,
-    "ratio": 0.6991,
+    "w": 400,
+    "h": 574,
+    "ratio": 0.6969,
     "ko": "트라이크",
     "view": "flat",
     "type": "trike"

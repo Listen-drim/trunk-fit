@@ -2901,7 +2901,7 @@ setTimeout(() => {
           const pg = c.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
           const box = c.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
           if (!rimg || !pimg || !pg || !box ||
-              !/assets\/stroller-trike-(front|side|flat|flat-end)\.webp$/.test(rimg.getAttribute("href") || "") ||
+              !/assets\/stroller-trike-(front|side|flat|flat-end)\.webp(\?v=\d+)?$/.test(rimg.getAttribute("href") || "") ||
               rimg.getAttribute("data-type") !== "trike" || !/assets\/stroller-trike-/.test(pimg.getAttribute("href") || "") ||
               pg.getAttribute("data-stroller-type") !== "trike") { cutBad43.push(c.dataset.id + ":src"); return; }
           const key43 = rimg.getAttribute("data-cutout");
@@ -2948,21 +2948,21 @@ setTimeout(() => {
         const planUp43 = heroUp43 && heroUp43.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
         const pimgUp43 = heroUp43 && heroUp43.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-photo"]');
         const rimgUp43 = heroUp43 && heroUp43.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
-        check("v3.43 화면: 두나 리키 S5 세우기 — 위에서 보기 flat(윗모습) 컷 + 데이터 trike",
+        check("v3.65 화면: 두나 리키 S5 세우기 — 위에서 보기 끝면(flatEnd) 컷 + 데이터 trike",
           !!heroUp43 && heroUp43.dataset.id === "doona-liki-s5" && !!planUp43 && !!pimgUp43 &&
-          planUp43.getAttribute("data-cutout") === "flat" && planUp43.getAttribute("data-stroller-type") === "trike" &&
-          /assets\/stroller-trike-flat\.webp$/.test(pimgUp43.getAttribute("href") || ""),
+          planUp43.getAttribute("data-cutout") === "flatEnd" && planUp43.getAttribute("data-stroller-type") === "trike" &&
+          /assets\/stroller-trike-flat-end\.webp\?v=365$/.test(pimgUp43.getAttribute("href") || ""),
           heroUp43 && [heroUp43.dataset.id, planUp43 && planUp43.getAttribute("data-cutout"), pimgUp43 && pimgUp43.getAttribute("href")].join(" / "));
-        check("v3.43 화면: 두나 리키 S5 세우기 — 위에서 보기는 박스 방향에 맞춰 회전(data-rot90), 컷 긴 축 = 박스 긴 축",
+        check("v3.65 화면: 두나 리키 S5 세우기 — 위에서 보기 flatEnd(가로 1.359)는 32×23.3 가로 박스에 회전 없이",
           !!planUp43 && (() => {
             const rot = planUp43.getAttribute("data-rot90") === "1";
             const box = heroUp43.querySelector('.diag-slide[data-slide="top"] [data-box="plan-stroller"]');
             if (!box) return false;
             const bw = parseFloat(box.getAttribute("width")), bh = parseFloat(box.getAttribute("height"));
-            const ratio = up43.w.STF.STROLLER_CUTOUT.trike.flat.ratio;
+            const ratio = up43.w.STF.STROLLER_CUTOUT.trike.flatEnd.ratio;
             const drawnLand = (ratio > 1) !== rot;
-            return Math.abs(bw - bh) < 2 || (drawnLand === (bw > bh) && rot === (bw > bh));
-          })());
+            return Math.abs(bw - bh) < 2 || (drawnLand === (bw > bh) && rot === ((bw > bh) !== (ratio > 1)));
+          })(), planUp43 && planUp43.outerHTML.slice(0, 200));
         check("v3.43 화면: 두나 리키 S5 세우기 — 뒤에서 보기 trike 입면 컷(front/side, 회전 없음)",
           !!rimgUp43 && ["front", "side"].includes(rimgUp43.getAttribute("data-cutout")) &&
           rimgUp43.getAttribute("data-type") === "trike" && rimgUp43.getAttribute("data-align") !== "rot90",
@@ -3265,9 +3265,9 @@ setTimeout(() => {
         const rimgEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
         const boxEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
         const slideEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"]');
-        check("v3.46 화면 ①: 리키 S5 뒤에서 보기+눕히기+90° 회전 → stroller-trike-flat-end.webp · data-cutout=flatEnd · 회전 없음",
+        check("v3.46 화면 ①: 리키 S5 뒤에서 보기+눕히기+90° 회전 → stroller-trike-flat-end.webp?v=365 · data-cutout=flatEnd · 회전 없음",
           !!heroEnd46 && heroEnd46.dataset.id === "doona-liki-s5" && !!rimgEnd46 && !!boxEnd46 &&
-          /assets\/stroller-trike-flat-end\.webp$/.test(rimgEnd46.getAttribute("href") || "") &&
+          /assets\/stroller-trike-flat-end\.webp\?v=365$/.test(rimgEnd46.getAttribute("href") || "") &&
           rimgEnd46.getAttribute("data-cutout") === "flatEnd" &&
           rimgEnd46.getAttribute("data-type") === "trike" &&
           rimgEnd46.getAttribute("data-stance") === "flat" &&
@@ -3289,33 +3289,63 @@ setTimeout(() => {
         const heroBase46 = base46.d.querySelector(".stroller--hero");
         const rimgBase46 = heroBase46 && heroBase46.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
         const slideBase46 = heroBase46 && heroBase46.querySelector('.diag-slide[data-slide="rear"]');
-        check("v3.46 화면 ②: 리키 S5 뒤에서 보기+눕히기(기본) → 기존 side.webp · rot90 유지",
+        check("v3.46 화면 ②: 리키 S5 뒤에서 보기+눕히기(기본) → 기존 side.webp?v=365 · rot90 유지",
           !!heroBase46 && !!rimgBase46 &&
-          /assets\/stroller-trike-side\.webp$/.test(rimgBase46.getAttribute("href") || "") &&
+          /assets\/stroller-trike-side\.webp\?v=365$/.test(rimgBase46.getAttribute("href") || "") &&
           rimgBase46.getAttribute("data-cutout") === "side" && rimgBase46.getAttribute("data-align") === "rot90" &&
           !!slideBase46 && /<g transform="rotate\(90 /.test(slideBase46.innerHTML) &&
           !/stroller-trike-flat-end/.test(slideBase46.innerHTML),
           heroBase46 && rimgBase46 && [rimgBase46.getAttribute("href"), rimgBase46.getAttribute("data-cutout"),
             rimgBase46.getAttribute("data-align")].join(" / "));
 
-        /* ③ 위에서 보기 + 눕히기 + 90° 회전 → 기존 front.webp 그대로(flat-end 미사용) */
+        /* ③ 위에서 보기 + 눕히기 + 90° 회전 → v3.65 트라이크 전용 매핑: 눕힌 윗모습 flat.webp (flat-end 미사용) */
         const planTop46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="top"]');
         const pg46 = planTop46 && planTop46.querySelector('[data-el="plan-stroller"]');
         const pimg46 = planTop46 && planTop46.querySelector('[data-el="plan-stroller-photo"]');
-        check("v3.46 화면 ③: 리키 S5 위에서 보기+눕히기+90° 회전 → 기존 front.webp · data-cutout=front · 회전 없음",
+        check("v3.65 화면 ③: 리키 S5 위에서 보기+눕히기+90° 회전 → 눕힌 윗모습 flat.webp?v=365 · data-cutout=flat · 회전 없음",
           !!pg46 && !!pimg46 &&
-          pg46.getAttribute("data-cutout") === "front" &&
+          pg46.getAttribute("data-cutout") === "flat" &&
           pg46.getAttribute("data-stroller-type") === "trike" &&
-          /assets\/stroller-trike-front\.webp$/.test(pimg46.getAttribute("href") || "") &&
+          /assets\/stroller-trike-flat\.webp\?v=365$/.test(pimg46.getAttribute("href") || "") &&
           pg46.getAttribute("data-rot90") === "0" &&
           !/flat-end|flatEnd/.test(planTop46.innerHTML),
           pg46 && pimg46 && [pg46.getAttribute("data-cutout"), pg46.getAttribute("data-rot90"),
             pimg46.getAttribute("href")].join(" / "));
-        /* 위에서 보기 + 눕히기(기본)도 front 컷 그대로 */
+        /* 위에서 보기 + 눕히기(기본)도 flat 컷(가로 박스라 90° 회전) */
         const planBase46 = heroBase46 && heroBase46.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
-        check("v3.46 화면 ③-2: 위에서 보기+눕히기(기본)도 front 컷 그대로(불변)",
-          !!planBase46 && planBase46.getAttribute("data-cutout") === "front" &&
-          /stroller-trike-front\.webp/.test((heroBase46.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-photo"]') || { getAttribute: () => "" }).getAttribute("href") || ""));
+        const planBaseImg46 = heroBase46 && heroBase46.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller-photo"]');
+        check("v3.65 화면 ③-2: 위에서 보기+눕히기(기본)도 flat 컷(가로 박스 59.5×32 → rot90)",
+          !!planBase46 && planBase46.getAttribute("data-cutout") === "flat" &&
+          planBase46.getAttribute("data-rot90") === "1" &&
+          /stroller-trike-flat\.webp\?v=365/.test((planBaseImg46 || { getAttribute: () => "" }).getAttribute("href") || ""),
+          planBase46 && [planBase46.getAttribute("data-cutout"), planBase46.getAttribute("data-rot90")].join(" / "));
+
+        /* v3.65 — 베뉴 + 두나 리키 S5 자동+90° 회전 = 중간 90°(23.3×59.5×32) 화면: 뒤뷰가 세운 side 가 아니라 끝면 flatEnd rot90 */
+        const dm65 = new JSDOM(html, { url: "https://example.com/?car=venue&stroller=doona-liki-s5&rot=1",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w65 = dm65.window, d65 = w65.document;
+        const put65 = (src) => { const el = d65.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d65.body.appendChild(el); };
+        put65("data.js"); put65("app.js");
+        d65.dispatchEvent(new w65.Event("DOMContentLoaded", { bubbles: true }));
+        const hero65 = d65.querySelector(".stroller--hero");
+        const rimg65 = hero65 && hero65.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+        const box65 = hero65 && hero65.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
+        const slide65 = hero65 && hero65.querySelector('.diag-slide[data-slide="rear"]');
+        check("v3.65 화면: 베뉴+리키 S5 자동+90° 회전(중간 90°) 뒤뷰 → flat-end.webp?v=365 · flatEnd · mid · rot90(side 없음)",
+          !!hero65 && hero65.dataset.id === "doona-liki-s5" && !!rimg65 && !!box65 &&
+          /assets\/stroller-trike-flat-end\.webp\?v=365$/.test(rimg65.getAttribute("href") || "") &&
+          rimg65.getAttribute("data-cutout") === "flatEnd" && rimg65.getAttribute("data-type") === "trike" &&
+          rimg65.getAttribute("data-stance") === "mid" && rimg65.getAttribute("data-align") === "rot90" &&
+          !!slide65 && /<g transform="rotate\(90 /.test(slide65.innerHTML) && !/data-cutout="side"/.test(slide65.innerHTML),
+          hero65 && rimg65 && [hero65.dataset.id, rimg65.getAttribute("href"), rimg65.getAttribute("data-cutout"),
+            rimg65.getAttribute("data-stance"), rimg65.getAttribute("data-align")].join(" / "));
+        check("v3.65 화면: 베뉴+리키 S5 중간 90° 뒤뷰 박스 23.3×32(세로) · 미세 비율 보정 1.15배 이하", (() => {
+          if (!box65 || !rimg65) return false;
+          const bw = parseFloat(box65.getAttribute("width")), bh = parseFloat(box65.getAttribute("height"));
+          const sx = parseFloat(rimg65.getAttribute("data-fit-sx") || "0"), sy = parseFloat(rimg65.getAttribute("data-fit-sy") || "0");
+          return Math.abs(bw / bh - 23.3 / 32) < 0.03 && sx >= 1 && sy >= 1 && sx <= 1.1501 && sy <= 1.1501;
+        })(), box65 && [box65.getAttribute("width"), box65.getAttribute("height")].join("×"));
+        w65.close();
 
         /* 공유 카드 인라인 — flat-end.webp 가 data URI 로 치환된다 */
         const origFetch46 = end46.w.fetch;
