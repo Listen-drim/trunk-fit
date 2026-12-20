@@ -13,7 +13,7 @@ UP2="$(cd "$ROOT/../.." && pwd)"
 if [ -d "$UP1/mini-apps" ]; then WS="$UP1"; else WS="$UP2"; fi
 DST="$WS/mini-apps/trunk-fit"
 mkdir -p "$DST/assets"
-cp "$ROOT/index.html" "$ROOT/app.js" "$ROOT/data.js" "$ROOT/styles.css" "$ROOT/favicon-48x48.png" "$ROOT/apple-touch-icon.png" "$DST/"
+cp "$ROOT/index.html" "$ROOT/app.js" "$ROOT/data.js" "$ROOT/stroller-3d.js" "$ROOT/styles.css" "$ROOT/favicon-48x48.png" "$ROOT/apple-touch-icon.png" "$DST/"
 # favicon.ico 는 미니앱 업로더가 허용하지 않는 형식(format)이라 폴더에 넣지 않는다 — 웹 파비콘 전용.
 rm -f "$DST/favicon.ico"
 rm -f "$DST"/assets/*.webp

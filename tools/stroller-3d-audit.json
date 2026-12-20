@@ -1,0 +1,4635 @@
+{
+  "summary": {
+    "faces": 402,
+    "maxError": 1.1484978540772532,
+    "uniqueCutouts": 224,
+    "intactSixSets": 50
+  },
+  "models": [
+    {
+      "id": "bugaboo-fox5",
+      "profile": "deluxe",
+      "dimensions": [
+        60,
+        45,
+        90
+      ],
+      "extents": [
+        60.0,
+        45.0,
+        90.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9991
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "bugaboo-dragonfly",
+      "profile": "mid",
+      "dimensions": [
+        52,
+        36,
+        90
+      ],
+      "extents": [
+        52.0,
+        36.0,
+        90.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9981
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "bugaboo-butterfly2",
+      "profile": "compact",
+      "dimensions": [
+        44.8,
+        24.5,
+        55.5
+      ],
+      "extents": [
+        44.8,
+        24.5,
+        55.5
+      ],
+      "geometryNormalization": [
+        0.9899,
+        1.0,
+        0.9974
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "stokke-yoyo3",
+      "profile": "compact",
+      "dimensions": [
+        44,
+        18,
+        52
+      ],
+      "extents": [
+        44.0,
+        18.0,
+        52.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9973
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "stokke-xploryx",
+      "profile": "deluxe",
+      "dimensions": [
+        56,
+        48,
+        105
+      ],
+      "extents": [
+        56.0,
+        48.0,
+        105.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9983
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "ryan-solo",
+      "profile": "mid",
+      "dimensions": [
+        62,
+        59,
+        92
+      ],
+      "extents": [
+        62.0,
+        59.0,
+        92.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9997
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "ryan-gramplus",
+      "profile": "compact",
+      "dimensions": [
+        51,
+        32,
+        59
+      ],
+      "extents": [
+        51.0,
+        32.0,
+        59.0
+      ],
+      "geometryNormalization": [
+        0.9901,
+        1.0,
+        0.9972
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "inglesina-aptica",
+      "profile": "mid",
+      "dimensions": [
+        51.5,
+        42,
+        87
+      ],
+      "extents": [
+        51.5,
+        42.0,
+        87.0
+      ],
+      "geometryNormalization": [
+        0.9998,
+        1.0,
+        0.9981
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "inglesina-quid3",
+      "profile": "compact",
+      "dimensions": [
+        46.5,
+        19,
+        59
+      ],
+      "extents": [
+        46.5,
+        19.0,
+        59.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9974
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "egg3",
+      "profile": "deluxe",
+      "dimensions": [
+        59,
+        32,
+        71
+      ],
+      "extents": [
+        59.0,
+        32.0,
+        71.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9985
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "joolz-aer2",
+      "profile": "compact",
+      "dimensions": [
+        44,
+        23.5,
+        53
+      ],
+      "extents": [
+        44.0,
+        23.5,
+        53.0
+      ],
+      "geometryNormalization": [
+        0.9901,
+        1.0,
+        0.9973
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "joolz-hub2",
+      "profile": "mid",
+      "dimensions": [
+        52.5,
+        29.2,
+        66.5
+      ],
+      "extents": [
+        52.5,
+        29.2,
+        66.5
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9974
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "cybex-priam",
+      "profile": "deluxe",
+      "dimensions": [
+        51.5,
+        31.5,
+        85
+      ],
+      "extents": [
+        51.5,
+        31.5,
+        85.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.998
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "cybex-coya",
+      "profile": "compact",
+      "dimensions": [
+        44,
+        18,
+        52
+      ],
+      "extents": [
+        44.0,
+        18.0,
+        52.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9973
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "cybex-libelle",
+      "profile": "compact",
+      "dimensions": [
+        32,
+        20,
+        48
+      ],
+      "extents": [
+        32.0,
+        20.0,
+        48.0
+      ],
+      "geometryNormalization": [
+        0.9822,
+        1.0,
+        0.9978
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "nuna-mixx-next",
+      "profile": "deluxe",
+      "dimensions": [
+        60,
+        42,
+        76
+      ],
+      "extents": [
+        60.0,
+        42.0,
+        76.00001
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9989
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "nuna-trvl-lx",
+      "profile": "compact",
+      "dimensions": [
+        52,
+        34,
+        71
+      ],
+      "extents": [
+        52.0,
+        34.0,
+        71.0
+      ],
+      "geometryNormalization": [
+        0.9974,
+        1.0,
+        0.9976
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "silvercross-jet",
+      "profile": "compact",
+      "dimensions": [
+        30,
+        18,
+        55
+      ],
+      "extents": [
+        30.0,
+        18.0,
+        55.0
+      ],
+      "geometryNormalization": [
+        0.9831,
+        1.0,
+        0.9991
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "oyster4",
+      "profile": "mid",
+      "dimensions": [
+        57,
+        37,
+        70
+      ],
+      "extents": [
+        57.0,
+        37.0,
+        70.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9978
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "joie-finiti",
+      "profile": "mid",
+      "dimensions": [
+        63,
+        43,
+        68
+      ],
+      "extents": [
+        63.0,
+        43.0,
+        68.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9999
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "maxicosi-oxford",
+      "profile": "deluxe",
+      "dimensions": [
+        58,
+        30.6,
+        68
+      ],
+      "extents": [
+        58.0,
+        30.6,
+        68.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9981
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "bugaboo-bee6",
+      "profile": "mid",
+      "dimensions": [
+        47,
+        34,
+        76
+      ],
+      "extents": [
+        47.0,
+        34.0,
+        76.0
+      ],
+      "geometryNormalization": [
+        0.9968,
+        1.0,
+        0.998
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "inglesina-electa",
+      "profile": "mid",
+      "dimensions": [
+        50,
+        32,
+        80
+      ],
+      "extents": [
+        50.0,
+        32.0,
+        80.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.998
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "joolz-day5",
+      "profile": "deluxe",
+      "dimensions": [
+        60,
+        46,
+        83
+      ],
+      "extents": [
+        60.0,
+        46.0,
+        83.00001
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.999
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "cybex-melio-carbon",
+      "profile": "mid",
+      "dimensions": [
+        49,
+        29,
+        74
+      ],
+      "extents": [
+        49.0,
+        29.0,
+        74.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9979
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "hamilton-x1plus",
+      "profile": "compact",
+      "dimensions": [
+        45,
+        28,
+        57
+      ],
+      "extents": [
+        45.0,
+        28.0,
+        57.0
+      ],
+      "geometryNormalization": [
+        0.9871,
+        1.0,
+        0.9974
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "whyup-genie-s3",
+      "profile": "compact",
+      "dimensions": [
+        42,
+        25,
+        58
+      ],
+      "extents": [
+        42.0,
+        25.0,
+        58.0
+      ],
+      "geometryNormalization": [
+        0.9891,
+        1.0,
+        0.9977
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "silvercross-clic2",
+      "profile": "compact",
+      "dimensions": [
+        46.5,
+        25,
+        54
+      ],
+      "extents": [
+        46.5,
+        25.0,
+        54.0
+      ],
+      "geometryNormalization": [
+        0.9902,
+        1.0,
+        0.9972
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "ryan-nest-compact",
+      "profile": "mid",
+      "dimensions": [
+        57,
+        40,
+        60
+      ],
+      "extents": [
+        57.0,
+        40.0,
+        60.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9974
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "oyster3",
+      "profile": "mid",
+      "dimensions": [
+        57,
+        37,
+        70
+      ],
+      "extents": [
+        57.0,
+        37.0,
+        70.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9978
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "bugaboo-fox3",
+      "profile": "deluxe",
+      "dimensions": [
+        60,
+        47,
+        90
+      ],
+      "extents": [
+        60.0,
+        47.0,
+        90.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9991
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "bugaboo-bee5",
+      "profile": "mid",
+      "dimensions": [
+        46.5,
+        32,
+        90
+      ],
+      "extents": [
+        46.5,
+        32.0,
+        90.0
+      ],
+      "geometryNormalization": [
+        0.9959,
+        1.0,
+        0.9983
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "bugaboo-cameleon3",
+      "profile": "deluxe",
+      "dimensions": [
+        50,
+        31,
+        90
+      ],
+      "extents": [
+        50.0,
+        31.0,
+        90.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9982
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "stokke-xplory-v6",
+      "profile": "deluxe",
+      "dimensions": [
+        51,
+        47.5,
+        105
+      ],
+      "extents": [
+        51.0,
+        47.5,
+        105.0
+      ],
+      "geometryNormalization": [
+        0.9976,
+        1.0,
+        0.9984
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "stokke-scoot2",
+      "profile": "mid",
+      "dimensions": [
+        55,
+        32,
+        72
+      ],
+      "extents": [
+        55.0,
+        32.0,
+        72.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9975
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "cybex-balios-slux",
+      "profile": "mid",
+      "dimensions": [
+        60,
+        45,
+        77.5
+      ],
+      "extents": [
+        60.0,
+        45.0,
+        77.5
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9989
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "inglesina-trilogy",
+      "profile": "deluxe",
+      "dimensions": [
+        44,
+        34,
+        98
+      ],
+      "extents": [
+        44.0,
+        34.0,
+        98.0
+      ],
+      "geometryNormalization": [
+        0.9887,
+        1.0,
+        0.9985
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "joolz-hubplus",
+      "profile": "mid",
+      "dimensions": [
+        53,
+        31,
+        63
+      ],
+      "extents": [
+        53.0,
+        31.0,
+        63.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9973
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "joolz-dayplus",
+      "profile": "deluxe",
+      "dimensions": [
+        59.5,
+        35,
+        94
+      ],
+      "extents": [
+        59.5,
+        35.0,
+        94.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.999
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "ryan-spinroyal",
+      "profile": "deluxe",
+      "dimensions": [
+        58,
+        35,
+        75
+      ],
+      "extents": [
+        58.0,
+        35.0,
+        75.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9982
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "fedora-l5",
+      "profile": "deluxe",
+      "dimensions": [
+        62.8,
+        37.5,
+        100
+      ],
+      "extents": [
+        62.8,
+        37.5,
+        100.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9999
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "silvercross-wayfarer",
+      "profile": "mid",
+      "dimensions": [
+        53.5,
+        33.5,
+        84
+      ],
+      "extents": [
+        53.5,
+        33.5,
+        84.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9979
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "silvercross-surf",
+      "profile": "deluxe",
+      "dimensions": [
+        58,
+        28,
+        71
+      ],
+      "extents": [
+        58.0,
+        28.0,
+        71.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9981
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "oyster-mini-plus",
+      "profile": "compact",
+      "dimensions": [
+        48.3,
+        38.5,
+        60
+      ],
+      "extents": [
+        48.3,
+        38.5,
+        60.0
+      ],
+      "geometryNormalization": [
+        0.9882,
+        1.0,
+        0.9974
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "babyzen-yoyo2",
+      "profile": "compact",
+      "dimensions": [
+        44,
+        18,
+        52
+      ],
+      "extents": [
+        44.0,
+        18.0,
+        52.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9973
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "bugaboo-ant",
+      "profile": "compact",
+      "dimensions": [
+        38,
+        23,
+        55
+      ],
+      "extents": [
+        38.0,
+        23.0,
+        55.0
+      ],
+      "geometryNormalization": [
+        0.9863,
+        1.0,
+        0.9978
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "inglesina-quid2",
+      "profile": "compact",
+      "dimensions": [
+        46.5,
+        17.5,
+        58
+      ],
+      "extents": [
+        46.5,
+        17.5,
+        58.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9974
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "cybex-eezy-s-twist",
+      "profile": "compact",
+      "dimensions": [
+        45,
+        26,
+        56
+      ],
+      "extents": [
+        45.0,
+        26.0,
+        56.0
+      ],
+      "geometryNormalization": [
+        0.9883,
+        1.0,
+        0.9974
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "hamilton-r1",
+      "profile": "compact",
+      "dimensions": [
+        45,
+        28,
+        57
+      ],
+      "extents": [
+        45.0,
+        28.0,
+        57.0
+      ],
+      "geometryNormalization": [
+        0.9871,
+        1.0,
+        0.9974
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "joie-pact",
+      "profile": "compact",
+      "dimensions": [
+        52.5,
+        24,
+        56.5
+      ],
+      "extents": [
+        52.5,
+        24.0,
+        56.5
+      ],
+      "geometryNormalization": [
+        0.9958,
+        1.0,
+        0.997
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "nuna-triv-next",
+      "profile": "mid",
+      "dimensions": [
+        57.5,
+        31.5,
+        69
+      ],
+      "extents": [
+        57.5,
+        31.5,
+        69.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9979
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "nuna-ixxa-swiv",
+      "profile": "mid",
+      "dimensions": [
+        54,
+        42.5,
+        74
+      ],
+      "extents": [
+        54.0,
+        42.5,
+        74.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9976
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "doona-liki-s5",
+      "profile": "liki",
+      "dimensions": [
+        32,
+        23.3,
+        59.5
+      ],
+      "extents": [
+        32.0,
+        23.3,
+        59.5
+      ],
+      "geometryNormalization": [
+        0.9976,
+        1.0638,
+        1.0526
+      ],
+      "wheelCount": 3,
+      "evidence": "manufacturer-reference-illustration"
+    },
+    {
+      "id": "able-cozy-premium",
+      "profile": "cozy",
+      "dimensions": [
+        53,
+        43,
+        63
+      ],
+      "extents": [
+        53.0,
+        43.0,
+        63.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9973
+      ],
+      "wheelCount": 4,
+      "evidence": "manufacturer-reference-illustration"
+    },
+    {
+      "id": "able-cozy-shine",
+      "profile": "shine",
+      "dimensions": [
+        52.5,
+        40,
+        63
+      ],
+      "extents": [
+        52.5,
+        40.0,
+        63.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9973
+      ],
+      "wheelCount": 4,
+      "evidence": "manufacturer-reference-illustration"
+    },
+    {
+      "id": "able-yumoca-air",
+      "profile": "air",
+      "dimensions": [
+        44,
+        23,
+        69
+      ],
+      "extents": [
+        44.0,
+        23.0,
+        69.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wheelCount": 4,
+      "evidence": "manufacturer-reference-illustration"
+    },
+    {
+      "id": "able-travel-camper",
+      "profile": "camper",
+      "dimensions": [
+        42,
+        22,
+        55
+      ],
+      "extents": [
+        42.0,
+        22.0,
+        55.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9975
+      ],
+      "wheelCount": 4,
+      "evidence": "manufacturer-reference-illustration"
+    },
+    {
+      "id": "ryan-zen-trike",
+      "profile": "zen",
+      "dimensions": [
+        43,
+        25,
+        56
+      ],
+      "extents": [
+        43.0,
+        25.0,
+        56.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9975
+      ],
+      "wheelCount": 4,
+      "evidence": "manufacturer-reference-illustration"
+    },
+    {
+      "id": "samchully-samtrike-compact",
+      "profile": "sam",
+      "dimensions": [
+        50,
+        40,
+        95
+      ],
+      "extents": [
+        50.0,
+        40.0,
+        95.0
+      ],
+      "geometryNormalization": [
+        0.9686,
+        1.2012,
+        1.0128
+      ],
+      "wheelCount": 3,
+      "evidence": "manufacturer-reference-illustration"
+    },
+    {
+      "id": "tavo-traveler-s4",
+      "profile": "s4",
+      "dimensions": [
+        55,
+        40,
+        59
+      ],
+      "extents": [
+        55.0,
+        40.0,
+        59.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.997
+      ],
+      "wheelCount": 4,
+      "evidence": "manufacturer-reference-illustration"
+    },
+    {
+      "id": "aalborg-alvin-trike",
+      "profile": "alvin",
+      "dimensions": [
+        53,
+        32,
+        60
+      ],
+      "extents": [
+        53.0,
+        32.0,
+        60.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9971
+      ],
+      "wheelCount": 4,
+      "evidence": "manufacturer-reference-illustration"
+    },
+    {
+      "id": "able-yumoca-plus",
+      "profile": "plus",
+      "dimensions": [
+        44,
+        35,
+        76
+      ],
+      "extents": [
+        44.0,
+        35.0,
+        76.0
+      ],
+      "geometryNormalization": [
+        0.9982,
+        1.0133,
+        1.0
+      ],
+      "wheelCount": 4,
+      "evidence": "manufacturer-reference-illustration"
+    },
+    {
+      "id": "inglesina-twin-sketch",
+      "profile": "twin",
+      "dimensions": [
+        77,
+        32,
+        57
+      ],
+      "extents": [
+        77.0,
+        32.0,
+        57.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        1.0061
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "whyup-genie-twin3",
+      "profile": "twin",
+      "dimensions": [
+        77,
+        25,
+        58
+      ],
+      "extents": [
+        77.0,
+        25.0,
+        58.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        1.0059
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "ryan-twin",
+      "profile": "twin",
+      "dimensions": [
+        78,
+        30,
+        73
+      ],
+      "extents": [
+        78.0,
+        30.0,
+        73.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        1.0051
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "soonsung-minigo-twin",
+      "profile": "twin",
+      "dimensions": [
+        68,
+        33,
+        55
+      ],
+      "extents": [
+        68.0,
+        33.0,
+        55.0
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        1.0022
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    },
+    {
+      "id": "babyjogger-city-tour2-double",
+      "profile": "twin",
+      "dimensions": [
+        63,
+        25,
+        66.5
+      ],
+      "extents": [
+        63.0,
+        25.0,
+        66.5
+      ],
+      "geometryNormalization": [
+        1.0,
+        1.0,
+        0.9999
+      ],
+      "wheelCount": 4,
+      "evidence": "representative-folded-type"
+    }
+  ],
+  "faces": [
+    {
+      "id": "bugaboo-fox5",
+      "face": "F",
+      "target": 0.6666666666666666,
+      "actual": 0.71875,
+      "error": 1.078125,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-fox5",
+      "face": "-F",
+      "target": 0.6666666666666666,
+      "actual": 0.7208333333333333,
+      "error": 1.08125,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-fox5",
+      "face": "W",
+      "target": 0.5,
+      "actual": 0.47950819672131145,
+      "error": 1.0427350427350428,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-fox5",
+      "face": "-W",
+      "target": 0.5,
+      "actual": 0.48770491803278687,
+      "error": 1.0252100840336136,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-fox5",
+      "face": "H",
+      "target": 1.3333333333333333,
+      "actual": 1.304054054054054,
+      "error": 1.0224525043177892,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-fox5",
+      "face": "-H",
+      "target": 1.3333333333333333,
+      "actual": 1.2365591397849462,
+      "error": 1.0782608695652174,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-dragonfly",
+      "face": "F",
+      "target": 0.5777777777777777,
+      "actual": 0.570264765784114,
+      "error": 1.0131746031746032,
+      "sourceGroup": "mid-06-repair"
+    },
+    {
+      "id": "bugaboo-dragonfly",
+      "face": "-F",
+      "target": 0.5777777777777777,
+      "actual": 0.594704684317719,
+      "error": 1.0292965690114366,
+      "sourceGroup": "mid-06-repair"
+    },
+    {
+      "id": "bugaboo-dragonfly",
+      "face": "W",
+      "target": 0.4,
+      "actual": 0.3902439024390244,
+      "error": 1.025,
+      "sourceGroup": "mid-06-repair"
+    },
+    {
+      "id": "bugaboo-dragonfly",
+      "face": "-W",
+      "target": 0.4,
+      "actual": 0.39553752535496955,
+      "error": 1.0112820512820513,
+      "sourceGroup": "mid-06-repair"
+    },
+    {
+      "id": "bugaboo-dragonfly",
+      "face": "H",
+      "target": 1.4444444444444444,
+      "actual": 1.4691358024691359,
+      "error": 1.0170940170940173,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "bugaboo-dragonfly",
+      "face": "-H",
+      "target": 1.4444444444444444,
+      "actual": 1.4610591900311527,
+      "error": 1.0115025161754134,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "bugaboo-butterfly2",
+      "face": "F",
+      "target": 0.8072072072072072,
+      "actual": 0.7516339869281046,
+      "error": 1.073936545240893,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "bugaboo-butterfly2",
+      "face": "-F",
+      "target": 0.8072072072072072,
+      "actual": 0.7538126361655774,
+      "error": 1.070832682393376,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "bugaboo-butterfly2",
+      "face": "W",
+      "target": 0.44144144144144143,
+      "actual": 0.4177215189873418,
+      "error": 1.0567840567840567,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "bugaboo-butterfly2",
+      "face": "-W",
+      "target": 0.44144144144144143,
+      "actual": 0.42917547568710357,
+      "error": 1.0285803044423734,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "bugaboo-butterfly2",
+      "face": "H",
+      "target": 1.8285714285714285,
+      "actual": 1.7325581395348837,
+      "error": 1.0554170661553213,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "bugaboo-butterfly2",
+      "face": "-H",
+      "target": 1.8285714285714285,
+      "actual": 1.892116182572614,
+      "error": 1.0347510373443984,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "stokke-yoyo3",
+      "face": "F",
+      "target": 0.8461538461538461,
+      "actual": 0.8090128755364807,
+      "error": 1.04590899816364,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "stokke-yoyo3",
+      "face": "-F",
+      "target": 0.8461538461538461,
+      "actual": 0.8047210300429185,
+      "error": 1.0514871794871794,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "stokke-yoyo3",
+      "face": "W",
+      "target": 0.34615384615384615,
+      "actual": 0.3673036093418259,
+      "error": 1.061099315876386,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "stokke-yoyo3",
+      "face": "-W",
+      "target": 0.34615384615384615,
+      "actual": 0.3574468085106383,
+      "error": 1.0326241134751775,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "stokke-yoyo3",
+      "face": "H",
+      "target": 2.4444444444444446,
+      "actual": 2.492146596858639,
+      "error": 1.019514516896716,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "stokke-yoyo3",
+      "face": "-H",
+      "target": 2.4444444444444446,
+      "actual": 2.4607329842931938,
+      "error": 1.0066634935744883,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "stokke-xploryx",
+      "face": "F",
+      "target": 0.5333333333333333,
+      "actual": 0.4949290060851927,
+      "error": 1.0775956284153005,
+      "sourceGroup": "deluxe-F-0.465"
+    },
+    {
+      "id": "stokke-xploryx",
+      "face": "-F",
+      "target": 0.5333333333333333,
+      "actual": 0.4949290060851927,
+      "error": 1.0775956284153005,
+      "sourceGroup": "deluxe-F-0.465"
+    },
+    {
+      "id": "stokke-xploryx",
+      "face": "W",
+      "target": 0.45714285714285713,
+      "actual": 0.47619047619047616,
+      "error": 1.0416666666666667,
+      "sourceGroup": "deluxe-03"
+    },
+    {
+      "id": "stokke-xploryx",
+      "face": "-W",
+      "target": 0.45714285714285713,
+      "actual": 0.48414376321353064,
+      "error": 1.0590644820295982,
+      "sourceGroup": "deluxe-03"
+    },
+    {
+      "id": "stokke-xploryx",
+      "face": "H",
+      "target": 1.1666666666666667,
+      "actual": 1.2222222222222223,
+      "error": 1.0476190476190477,
+      "sourceGroup": "deluxe-03"
+    },
+    {
+      "id": "stokke-xploryx",
+      "face": "-H",
+      "target": 1.1666666666666667,
+      "actual": 1.1988636363636365,
+      "error": 1.0275974025974026,
+      "sourceGroup": "deluxe-03"
+    },
+    {
+      "id": "ryan-solo",
+      "face": "F",
+      "target": 0.6739130434782609,
+      "actual": 0.7320675105485233,
+      "error": 1.0862937253300669,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "ryan-solo",
+      "face": "-F",
+      "target": 0.6739130434782609,
+      "actual": 0.7341772151898734,
+      "error": 1.0894242547978767,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "ryan-solo",
+      "face": "W",
+      "target": 0.6413043478260869,
+      "actual": 0.6317907444668008,
+      "error": 1.015058155635558,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "ryan-solo",
+      "face": "-W",
+      "target": 0.6413043478260869,
+      "actual": 0.618,
+      "error": 1.037709300689461,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "ryan-solo",
+      "face": "H",
+      "target": 1.0508474576271187,
+      "actual": 1.1976401179941003,
+      "error": 1.1396897897040632,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "ryan-solo",
+      "face": "-H",
+      "target": 1.0508474576271187,
+      "actual": 1.1095890410958904,
+      "error": 1.055899248784799,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "ryan-gramplus",
+      "face": "F",
+      "target": 0.864406779661017,
+      "actual": 0.8179871520342612,
+      "error": 1.056748602360458,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "ryan-gramplus",
+      "face": "-F",
+      "target": 0.864406779661017,
+      "actual": 0.8333333333333334,
+      "error": 1.0372881355932204,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "ryan-gramplus",
+      "face": "W",
+      "target": 0.5423728813559322,
+      "actual": 0.47835051546391755,
+      "error": 1.1338398597311514,
+      "sourceGroup": "compact-01"
+    },
+    {
+      "id": "ryan-gramplus",
+      "face": "-W",
+      "target": 0.5423728813559322,
+      "actual": 0.4915254237288136,
+      "error": 1.103448275862069,
+      "sourceGroup": "compact-01"
+    },
+    {
+      "id": "ryan-gramplus",
+      "face": "H",
+      "target": 1.59375,
+      "actual": 1.504950495049505,
+      "error": 1.0590049342105263,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "ryan-gramplus",
+      "face": "-H",
+      "target": 1.59375,
+      "actual": 1.778546712802768,
+      "error": 1.1159508786213448,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "inglesina-aptica",
+      "face": "F",
+      "target": 0.5919540229885057,
+      "actual": 0.5850202429149798,
+      "error": 1.0118522053851966,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "inglesina-aptica",
+      "face": "-F",
+      "target": 0.5919540229885057,
+      "actual": 0.582995951417004,
+      "error": 1.0153655810983397,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "inglesina-aptica",
+      "face": "W",
+      "target": 0.4827586206896552,
+      "actual": 0.48520710059171596,
+      "error": 1.0050718512256973,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "inglesina-aptica",
+      "face": "-W",
+      "target": 0.4827586206896552,
+      "actual": 0.4822834645669291,
+      "error": 1.000985221674877,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "inglesina-aptica",
+      "face": "H",
+      "target": 1.2261904761904763,
+      "actual": 1.1976401179941003,
+      "error": 1.0238388458831809,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "inglesina-aptica",
+      "face": "-H",
+      "target": 1.2261904761904763,
+      "actual": 1.1095890410958904,
+      "error": 1.105085243974133,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "inglesina-quid3",
+      "face": "F",
+      "target": 0.788135593220339,
+      "actual": 0.8090128755364807,
+      "error": 1.0264894549817711,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "inglesina-quid3",
+      "face": "-F",
+      "target": 0.788135593220339,
+      "actual": 0.8047210300429185,
+      "error": 1.0210438875813375,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "inglesina-quid3",
+      "face": "W",
+      "target": 0.3220338983050847,
+      "actual": 0.3673036093418259,
+      "error": 1.140574365850933,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "inglesina-quid3",
+      "face": "-W",
+      "target": 0.3220338983050847,
+      "actual": 0.3574468085106383,
+      "error": 1.1099664053751401,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "inglesina-quid3",
+      "face": "H",
+      "target": 2.4473684210526314,
+      "actual": 2.492146596858639,
+      "error": 1.018296458931487,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "inglesina-quid3",
+      "face": "-H",
+      "target": 2.4473684210526314,
+      "actual": 2.4607329842931938,
+      "error": 1.00546078928109,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "egg3",
+      "face": "F",
+      "target": 0.8309859154929577,
+      "actual": 0.8720682302771855,
+      "error": 1.0494380398250875,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "egg3",
+      "face": "-F",
+      "target": 0.8309859154929577,
+      "actual": 0.8742004264392325,
+      "error": 1.052003903003144,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "egg3",
+      "face": "W",
+      "target": 0.4507042253521127,
+      "actual": 0.46794871794871795,
+      "error": 1.0382612179487178,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "egg3",
+      "face": "-W",
+      "target": 0.4507042253521127,
+      "actual": 0.47121535181236673,
+      "error": 1.0455090618336886,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "egg3",
+      "face": "H",
+      "target": 1.84375,
+      "actual": 1.85546875,
+      "error": 1.00635593220339,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "egg3",
+      "face": "-H",
+      "target": 1.84375,
+      "actual": 1.8735177865612649,
+      "error": 1.0161452401688216,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "joolz-aer2",
+      "face": "F",
+      "target": 0.8301886792452831,
+      "actual": 0.7516339869281046,
+      "error": 1.1045118949958983,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "joolz-aer2",
+      "face": "-F",
+      "target": 0.8301886792452831,
+      "actual": 0.7538126361655774,
+      "error": 1.1013196640855056,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "joolz-aer2",
+      "face": "W",
+      "target": 0.44339622641509435,
+      "actual": 0.4177215189873418,
+      "error": 1.0614636935391653,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "joolz-aer2",
+      "face": "-W",
+      "target": 0.44339622641509435,
+      "actual": 0.42917547568710357,
+      "error": 1.033135049725811,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "joolz-aer2",
+      "face": "H",
+      "target": 1.872340425531915,
+      "actual": 1.7325581395348837,
+      "error": 1.0806797086962732,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "joolz-aer2",
+      "face": "-H",
+      "target": 1.872340425531915,
+      "actual": 1.892116182572614,
+      "error": 1.0105620520558278,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "joolz-hub2",
+      "face": "F",
+      "target": 0.7894736842105263,
+      "actual": 0.7071713147410359,
+      "error": 1.1163825055596739,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "joolz-hub2",
+      "face": "-F",
+      "target": 0.7894736842105263,
+      "actual": 0.751984126984127,
+      "error": 1.0498541869184836,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "joolz-hub2",
+      "face": "W",
+      "target": 0.43909774436090226,
+      "actual": 0.48520710059171596,
+      "error": 1.1050093215530516,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "joolz-hub2",
+      "face": "-W",
+      "target": 0.43909774436090226,
+      "actual": 0.4822834645669291,
+      "error": 1.0983510408801638,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "joolz-hub2",
+      "face": "H",
+      "target": 1.797945205479452,
+      "actual": 1.6904761904761905,
+      "error": 1.0635732201427743,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "joolz-hub2",
+      "face": "-H",
+      "target": 1.797945205479452,
+      "actual": 1.875,
+      "error": 1.042857142857143,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "cybex-priam",
+      "face": "F",
+      "target": 0.6058823529411764,
+      "actual": 0.6115537848605578,
+      "error": 1.0093606157892703,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "cybex-priam",
+      "face": "-F",
+      "target": 0.6058823529411764,
+      "actual": 0.6573705179282868,
+      "error": 1.0849804664835803,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "cybex-priam",
+      "face": "W",
+      "target": 0.37058823529411766,
+      "actual": 0.3794466403162055,
+      "error": 1.0239036325992847,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "cybex-priam",
+      "face": "-W",
+      "target": 0.37058823529411766,
+      "actual": 0.3836734693877551,
+      "error": 1.035309361839974,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "cybex-priam",
+      "face": "H",
+      "target": 1.6349206349206349,
+      "actual": 1.55956678700361,
+      "error": 1.048317166372722,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "cybex-priam",
+      "face": "-H",
+      "target": 1.6349206349206349,
+      "actual": 1.6702898550724639,
+      "error": 1.0216336006753906,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "cybex-coya",
+      "face": "F",
+      "target": 0.8461538461538461,
+      "actual": 0.8090128755364807,
+      "error": 1.04590899816364,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "cybex-coya",
+      "face": "-F",
+      "target": 0.8461538461538461,
+      "actual": 0.8047210300429185,
+      "error": 1.0514871794871794,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "cybex-coya",
+      "face": "W",
+      "target": 0.34615384615384615,
+      "actual": 0.3673036093418259,
+      "error": 1.061099315876386,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "cybex-coya",
+      "face": "-W",
+      "target": 0.34615384615384615,
+      "actual": 0.3574468085106383,
+      "error": 1.0326241134751775,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "cybex-coya",
+      "face": "H",
+      "target": 2.4444444444444446,
+      "actual": 2.492146596858639,
+      "error": 1.019514516896716,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "cybex-coya",
+      "face": "-H",
+      "target": 2.4444444444444446,
+      "actual": 2.4607329842931938,
+      "error": 1.0066634935744883,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "cybex-libelle",
+      "face": "F",
+      "target": 0.6666666666666666,
+      "actual": 0.6742596810933941,
+      "error": 1.0113895216400912,
+      "sourceGroup": "compact-06"
+    },
+    {
+      "id": "cybex-libelle",
+      "face": "-F",
+      "target": 0.6666666666666666,
+      "actual": 0.6993166287015945,
+      "error": 1.0489749430523918,
+      "sourceGroup": "compact-06"
+    },
+    {
+      "id": "cybex-libelle",
+      "face": "W",
+      "target": 0.4166666666666667,
+      "actual": 0.39819004524886875,
+      "error": 1.0464015151515154,
+      "sourceGroup": "compact-06"
+    },
+    {
+      "id": "cybex-libelle",
+      "face": "-W",
+      "target": 0.4166666666666667,
+      "actual": 0.4009009009009009,
+      "error": 1.0393258426966292,
+      "sourceGroup": "compact-06"
+    },
+    {
+      "id": "cybex-libelle",
+      "face": "H",
+      "target": 1.6,
+      "actual": 1.5171232876712328,
+      "error": 1.0546275395033862,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "cybex-libelle",
+      "face": "-H",
+      "target": 1.6,
+      "actual": 1.657992565055762,
+      "error": 1.0362453531598512,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "nuna-mixx-next",
+      "face": "F",
+      "target": 0.7894736842105263,
+      "actual": 0.7245762711864406,
+      "error": 1.0895660203139428,
+      "sourceGroup": "deluxe-06"
+    },
+    {
+      "id": "nuna-mixx-next",
+      "face": "-F",
+      "target": 0.7894736842105263,
+      "actual": 0.7310924369747899,
+      "error": 1.0798548094373865,
+      "sourceGroup": "deluxe-06"
+    },
+    {
+      "id": "nuna-mixx-next",
+      "face": "W",
+      "target": 0.5526315789473685,
+      "actual": 0.4906054279749478,
+      "error": 1.126427771556551,
+      "sourceGroup": "deluxe-06"
+    },
+    {
+      "id": "nuna-mixx-next",
+      "face": "-W",
+      "target": 0.5526315789473685,
+      "actual": 0.49473684210526314,
+      "error": 1.1170212765957448,
+      "sourceGroup": "deluxe-06"
+    },
+    {
+      "id": "nuna-mixx-next",
+      "face": "H",
+      "target": 1.4285714285714286,
+      "actual": 1.3826923076923077,
+      "error": 1.0331810053645938,
+      "sourceGroup": "deluxe-H-1.970"
+    },
+    {
+      "id": "nuna-mixx-next",
+      "face": "-H",
+      "target": 1.4285714285714286,
+      "actual": 1.4636015325670497,
+      "error": 1.0245210727969347,
+      "sourceGroup": "deluxe-H-1.970"
+    },
+    {
+      "id": "nuna-trvl-lx",
+      "face": "F",
+      "target": 0.7323943661971831,
+      "actual": 0.7288135593220338,
+      "error": 1.0049132001310188,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "nuna-trvl-lx",
+      "face": "-F",
+      "target": 0.7323943661971831,
+      "actual": 0.7713675213675214,
+      "error": 1.0532133464825773,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "nuna-trvl-lx",
+      "face": "W",
+      "target": 0.4788732394366197,
+      "actual": 0.44,
+      "error": 1.0883482714468629,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "nuna-trvl-lx",
+      "face": "-W",
+      "target": 0.4788732394366197,
+      "actual": 0.4264705882352941,
+      "error": 1.1228751821272462,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "nuna-trvl-lx",
+      "face": "H",
+      "target": 1.5294117647058822,
+      "actual": 1.5171232876712328,
+      "error": 1.00809985393706,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "nuna-trvl-lx",
+      "face": "-H",
+      "target": 1.5294117647058822,
+      "actual": 1.657992565055762,
+      "error": 1.084072061767229,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "silvercross-jet",
+      "face": "F",
+      "target": 0.5454545454545454,
+      "actual": 0.6089517078916372,
+      "error": 1.1164114644680017,
+      "sourceGroup": "compact-F-0.545"
+    },
+    {
+      "id": "silvercross-jet",
+      "face": "-F",
+      "target": 0.5454545454545454,
+      "actual": 0.6101295641931684,
+      "error": 1.1185708676874755,
+      "sourceGroup": "compact-F-0.545"
+    },
+    {
+      "id": "silvercross-jet",
+      "face": "W",
+      "target": 0.32727272727272727,
+      "actual": 0.352549889135255,
+      "error": 1.0772357723577235,
+      "sourceGroup": "compact-03"
+    },
+    {
+      "id": "silvercross-jet",
+      "face": "-W",
+      "target": 0.32727272727272727,
+      "actual": 0.3579418344519016,
+      "error": 1.0937111608252548,
+      "sourceGroup": "compact-03"
+    },
+    {
+      "id": "silvercross-jet",
+      "face": "H",
+      "target": 1.6666666666666667,
+      "actual": 1.7926829268292683,
+      "error": 1.075609756097561,
+      "sourceGroup": "compact-03"
+    },
+    {
+      "id": "silvercross-jet",
+      "face": "-H",
+      "target": 1.6666666666666667,
+      "actual": 1.9141630901287554,
+      "error": 1.1484978540772532,
+      "sourceGroup": "compact-03"
+    },
+    {
+      "id": "oyster4",
+      "face": "F",
+      "target": 0.8142857142857143,
+      "actual": 0.728952772073922,
+      "error": 1.1170623742454728,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "oyster4",
+      "face": "-F",
+      "target": 0.8142857142857143,
+      "actual": 0.7660455486542443,
+      "error": 1.0629729729729729,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "oyster4",
+      "face": "W",
+      "target": 0.5285714285714286,
+      "actual": 0.4774590163934426,
+      "error": 1.107050889025138,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "oyster4",
+      "face": "-W",
+      "target": 0.5285714285714286,
+      "actual": 0.4784394250513347,
+      "error": 1.104782342121398,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "oyster4",
+      "face": "H",
+      "target": 1.5405405405405406,
+      "actual": 1.434017595307918,
+      "error": 1.0742828718288842,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "oyster4",
+      "face": "-H",
+      "target": 1.5405405405405406,
+      "actual": 1.7198581560283688,
+      "error": 1.1163991539131517,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "joie-finiti",
+      "face": "F",
+      "target": 0.9264705882352942,
+      "actual": 0.9340425531914893,
+      "error": 1.008172914555893,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "joie-finiti",
+      "face": "-F",
+      "target": 0.9264705882352942,
+      "actual": 0.9404255319148936,
+      "error": 1.0150624788922662,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "joie-finiti",
+      "face": "W",
+      "target": 0.6323529411764706,
+      "actual": 0.6326963906581741,
+      "error": 1.0005431294129266,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "joie-finiti",
+      "face": "-W",
+      "target": 0.6323529411764706,
+      "actual": 0.6326963906581741,
+      "error": 1.0005431294129266,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "joie-finiti",
+      "face": "H",
+      "target": 1.4651162790697674,
+      "actual": 1.4691358024691359,
+      "error": 1.0027434842249658,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "joie-finiti",
+      "face": "-H",
+      "target": 1.4651162790697674,
+      "actual": 1.4610591900311527,
+      "error": 1.0027768136063866,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "maxicosi-oxford",
+      "face": "F",
+      "target": 0.8529411764705882,
+      "actual": 0.8720682302771855,
+      "error": 1.0224248217042864,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "maxicosi-oxford",
+      "face": "-F",
+      "target": 0.8529411764705882,
+      "actual": 0.8742004264392325,
+      "error": 1.0249246378942727,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "maxicosi-oxford",
+      "face": "W",
+      "target": 0.45,
+      "actual": 0.46794871794871795,
+      "error": 1.03988603988604,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "maxicosi-oxford",
+      "face": "-W",
+      "target": 0.45,
+      "actual": 0.47121535181236673,
+      "error": 1.0471452262497039,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "maxicosi-oxford",
+      "face": "H",
+      "target": 1.8954248366013071,
+      "actual": 1.85546875,
+      "error": 1.021534227726178,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "maxicosi-oxford",
+      "face": "-H",
+      "target": 1.8954248366013071,
+      "actual": 1.8735177865612649,
+      "error": 1.0116930035023854,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "bugaboo-bee6",
+      "face": "F",
+      "target": 0.618421052631579,
+      "actual": 0.5850202429149798,
+      "error": 1.0570934256055364,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "bugaboo-bee6",
+      "face": "-F",
+      "target": 0.618421052631579,
+      "actual": 0.582995951417004,
+      "error": 1.060763888888889,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "bugaboo-bee6",
+      "face": "W",
+      "target": 0.4473684210526316,
+      "actual": 0.4389233954451346,
+      "error": 1.019240317775571,
+      "sourceGroup": "mid-04"
+    },
+    {
+      "id": "bugaboo-bee6",
+      "face": "-W",
+      "target": 0.4473684210526316,
+      "actual": 0.44763860369609854,
+      "error": 1.000603937673632,
+      "sourceGroup": "mid-04"
+    },
+    {
+      "id": "bugaboo-bee6",
+      "face": "H",
+      "target": 1.3823529411764706,
+      "actual": 1.3160919540229885,
+      "error": 1.050346776265091,
+      "sourceGroup": "mid-04"
+    },
+    {
+      "id": "bugaboo-bee6",
+      "face": "-H",
+      "target": 1.3823529411764706,
+      "actual": 1.411214953271028,
+      "error": 1.0208789023662757,
+      "sourceGroup": "mid-04"
+    },
+    {
+      "id": "inglesina-electa",
+      "face": "F",
+      "target": 0.625,
+      "actual": 0.570264765784114,
+      "error": 1.095982142857143,
+      "sourceGroup": "mid-06-repair"
+    },
+    {
+      "id": "inglesina-electa",
+      "face": "-F",
+      "target": 0.625,
+      "actual": 0.594704684317719,
+      "error": 1.0509417808219177,
+      "sourceGroup": "mid-06-repair"
+    },
+    {
+      "id": "inglesina-electa",
+      "face": "W",
+      "target": 0.4,
+      "actual": 0.3902439024390244,
+      "error": 1.025,
+      "sourceGroup": "mid-06-repair"
+    },
+    {
+      "id": "inglesina-electa",
+      "face": "-W",
+      "target": 0.4,
+      "actual": 0.39553752535496955,
+      "error": 1.0112820512820513,
+      "sourceGroup": "mid-06-repair"
+    },
+    {
+      "id": "inglesina-electa",
+      "face": "H",
+      "target": 1.5625,
+      "actual": 1.4691358024691359,
+      "error": 1.0635504201680672,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "inglesina-electa",
+      "face": "-H",
+      "target": 1.5625,
+      "actual": 1.4610591900311527,
+      "error": 1.0694296375266523,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "joolz-day5",
+      "face": "F",
+      "target": 0.7228915662650602,
+      "actual": 0.7245762711864406,
+      "error": 1.0023305084745762,
+      "sourceGroup": "deluxe-06"
+    },
+    {
+      "id": "joolz-day5",
+      "face": "-F",
+      "target": 0.7228915662650602,
+      "actual": 0.7310924369747899,
+      "error": 1.011344537815126,
+      "sourceGroup": "deluxe-06"
+    },
+    {
+      "id": "joolz-day5",
+      "face": "W",
+      "target": 0.5542168674698795,
+      "actual": 0.4906054279749478,
+      "error": 1.129659061779031,
+      "sourceGroup": "deluxe-06"
+    },
+    {
+      "id": "joolz-day5",
+      "face": "-W",
+      "target": 0.5542168674698795,
+      "actual": 0.49473684210526314,
+      "error": 1.120225583183799,
+      "sourceGroup": "deluxe-06"
+    },
+    {
+      "id": "joolz-day5",
+      "face": "H",
+      "target": 1.3043478260869565,
+      "actual": 1.3112391930835734,
+      "error": 1.005283381364073,
+      "sourceGroup": "deluxe-06"
+    },
+    {
+      "id": "joolz-day5",
+      "face": "-H",
+      "target": 1.3043478260869565,
+      "actual": 1.2091690544412608,
+      "error": 1.0787141974036678,
+      "sourceGroup": "deluxe-06"
+    },
+    {
+      "id": "cybex-melio-carbon",
+      "face": "F",
+      "target": 0.6621621621621622,
+      "actual": 0.5850202429149798,
+      "error": 1.1318619657720004,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "cybex-melio-carbon",
+      "face": "-F",
+      "target": 0.6621621621621622,
+      "actual": 0.582995951417004,
+      "error": 1.1357920420420422,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "cybex-melio-carbon",
+      "face": "W",
+      "target": 0.3918918918918919,
+      "actual": 0.3595959595959596,
+      "error": 1.0898117218341938,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "cybex-melio-carbon",
+      "face": "-W",
+      "target": 0.3918918918918919,
+      "actual": 0.3504950495049505,
+      "error": 1.1181096350587876,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "cybex-melio-carbon",
+      "face": "H",
+      "target": 1.6896551724137931,
+      "actual": 1.6980392156862745,
+      "error": 1.0049619847939175,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "cybex-melio-carbon",
+      "face": "-H",
+      "target": 1.6896551724137931,
+      "actual": 1.7992125984251968,
+      "error": 1.0648401092720552,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "hamilton-x1plus",
+      "face": "F",
+      "target": 0.7894736842105263,
+      "actual": 0.8179871520342612,
+      "error": 1.0361170592433975,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "hamilton-x1plus",
+      "face": "-F",
+      "target": 0.7894736842105263,
+      "actual": 0.8333333333333334,
+      "error": 1.0555555555555556,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "hamilton-x1plus",
+      "face": "W",
+      "target": 0.49122807017543857,
+      "actual": 0.44842105263157894,
+      "error": 1.0954616588419406,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "hamilton-x1plus",
+      "face": "-W",
+      "target": 0.49122807017543857,
+      "actual": 0.4395833333333333,
+      "error": 1.1174856572711398,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "hamilton-x1plus",
+      "face": "H",
+      "target": 1.6071428571428572,
+      "actual": 1.504950495049505,
+      "error": 1.0679041353383458,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "hamilton-x1plus",
+      "face": "-H",
+      "target": 1.6071428571428572,
+      "actual": 1.778546712802768,
+      "error": 1.1066512879661667,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "whyup-genie-s3",
+      "face": "F",
+      "target": 0.7241379310344828,
+      "actual": 0.7288135593220338,
+      "error": 1.006456820016142,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "whyup-genie-s3",
+      "face": "-F",
+      "target": 0.7241379310344828,
+      "actual": 0.7713675213675214,
+      "error": 1.0652218152218154,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "whyup-genie-s3",
+      "face": "W",
+      "target": 0.43103448275862066,
+      "actual": 0.44,
+      "error": 1.0208000000000002,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "whyup-genie-s3",
+      "face": "-W",
+      "target": 0.43103448275862066,
+      "actual": 0.4264705882352941,
+      "error": 1.0107015457788346,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "whyup-genie-s3",
+      "face": "H",
+      "target": 1.68,
+      "actual": 1.5171232876712328,
+      "error": 1.1073589164785553,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "whyup-genie-s3",
+      "face": "-H",
+      "target": 1.68,
+      "actual": 1.657992565055762,
+      "error": 1.0132735426008967,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "silvercross-clic2",
+      "face": "F",
+      "target": 0.8611111111111112,
+      "actual": 0.7516339869281046,
+      "error": 1.1456521739130436,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "silvercross-clic2",
+      "face": "-F",
+      "target": 0.8611111111111112,
+      "actual": 0.7538126361655774,
+      "error": 1.1423410404624277,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "silvercross-clic2",
+      "face": "W",
+      "target": 0.46296296296296297,
+      "actual": 0.4177215189873418,
+      "error": 1.1083052749719415,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "silvercross-clic2",
+      "face": "-W",
+      "target": 0.46296296296296297,
+      "actual": 0.42917547568710357,
+      "error": 1.0787265097609926,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "silvercross-clic2",
+      "face": "H",
+      "target": 1.86,
+      "actual": 1.7325581395348837,
+      "error": 1.0735570469798659,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "silvercross-clic2",
+      "face": "-H",
+      "target": 1.86,
+      "actual": 1.892116182572614,
+      "error": 1.017266764823986,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "ryan-nest-compact",
+      "face": "F",
+      "target": 0.95,
+      "actual": 0.9340425531914893,
+      "error": 1.0170842824601367,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "ryan-nest-compact",
+      "face": "-F",
+      "target": 0.95,
+      "actual": 0.9404255319148936,
+      "error": 1.010180995475113,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "ryan-nest-compact",
+      "face": "W",
+      "target": 0.6666666666666666,
+      "actual": 0.6326963906581741,
+      "error": 1.0536912751677852,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "ryan-nest-compact",
+      "face": "-W",
+      "target": 0.6666666666666666,
+      "actual": 0.6326963906581741,
+      "error": 1.0536912751677852,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "ryan-nest-compact",
+      "face": "H",
+      "target": 1.425,
+      "actual": 1.4691358024691359,
+      "error": 1.030972492960797,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "ryan-nest-compact",
+      "face": "-H",
+      "target": 1.425,
+      "actual": 1.4610591900311527,
+      "error": 1.0253046947587037,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "oyster3",
+      "face": "F",
+      "target": 0.8142857142857143,
+      "actual": 0.728952772073922,
+      "error": 1.1170623742454728,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "oyster3",
+      "face": "-F",
+      "target": 0.8142857142857143,
+      "actual": 0.7660455486542443,
+      "error": 1.0629729729729729,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "oyster3",
+      "face": "W",
+      "target": 0.5285714285714286,
+      "actual": 0.4774590163934426,
+      "error": 1.107050889025138,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "oyster3",
+      "face": "-W",
+      "target": 0.5285714285714286,
+      "actual": 0.4784394250513347,
+      "error": 1.104782342121398,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "oyster3",
+      "face": "H",
+      "target": 1.5405405405405406,
+      "actual": 1.434017595307918,
+      "error": 1.0742828718288842,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "oyster3",
+      "face": "-H",
+      "target": 1.5405405405405406,
+      "actual": 1.7198581560283688,
+      "error": 1.1163991539131517,
+      "sourceGroup": "mid-03"
+    },
+    {
+      "id": "bugaboo-fox3",
+      "face": "F",
+      "target": 0.6666666666666666,
+      "actual": 0.71875,
+      "error": 1.078125,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-fox3",
+      "face": "-F",
+      "target": 0.6666666666666666,
+      "actual": 0.7208333333333333,
+      "error": 1.08125,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-fox3",
+      "face": "W",
+      "target": 0.5222222222222223,
+      "actual": 0.47950819672131145,
+      "error": 1.089078822412156,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-fox3",
+      "face": "-W",
+      "target": 0.5222222222222223,
+      "actual": 0.48770491803278687,
+      "error": 1.0707749766573298,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-fox3",
+      "face": "H",
+      "target": 1.2765957446808511,
+      "actual": 1.304054054054054,
+      "error": 1.0215090090090089,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-fox3",
+      "face": "-H",
+      "target": 1.2765957446808511,
+      "actual": 1.2365591397849462,
+      "error": 1.032377428307123,
+      "sourceGroup": "bugaboo-fox5"
+    },
+    {
+      "id": "bugaboo-bee5",
+      "face": "F",
+      "target": 0.5166666666666667,
+      "actual": 0.5850202429149798,
+      "error": 1.1322972443515738,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "bugaboo-bee5",
+      "face": "-F",
+      "target": 0.5166666666666667,
+      "actual": 0.582995951417004,
+      "error": 1.1283792608071044,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "bugaboo-bee5",
+      "face": "W",
+      "target": 0.35555555555555557,
+      "actual": 0.3595959595959596,
+      "error": 1.0113636363636362,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "bugaboo-bee5",
+      "face": "-W",
+      "target": 0.35555555555555557,
+      "actual": 0.3504950495049505,
+      "error": 1.01443816698054,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "bugaboo-bee5",
+      "face": "H",
+      "target": 1.453125,
+      "actual": 1.4691358024691359,
+      "error": 1.0110181866454269,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "bugaboo-bee5",
+      "face": "-H",
+      "target": 1.453125,
+      "actual": 1.4610591900311527,
+      "error": 1.005460087763374,
+      "sourceGroup": "mid-05-shaperepair"
+    },
+    {
+      "id": "bugaboo-cameleon3",
+      "face": "F",
+      "target": 0.5555555555555556,
+      "actual": 0.5826612903225806,
+      "error": 1.048790322580645,
+      "sourceGroup": "deluxe-05-repair"
+    },
+    {
+      "id": "bugaboo-cameleon3",
+      "face": "-F",
+      "target": 0.5555555555555556,
+      "actual": 0.592741935483871,
+      "error": 1.0669354838709677,
+      "sourceGroup": "deluxe-05-repair"
+    },
+    {
+      "id": "bugaboo-cameleon3",
+      "face": "W",
+      "target": 0.34444444444444444,
+      "actual": 0.3794466403162055,
+      "error": 1.1016192783373708,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "bugaboo-cameleon3",
+      "face": "-W",
+      "target": 0.34444444444444444,
+      "actual": 0.3836734693877551,
+      "error": 1.1138907175773536,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "bugaboo-cameleon3",
+      "face": "H",
+      "target": 1.6129032258064515,
+      "actual": 1.55956678700361,
+      "error": 1.0341995221027478,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "bugaboo-cameleon3",
+      "face": "-H",
+      "target": 1.6129032258064515,
+      "actual": 1.6702898550724639,
+      "error": 1.0355797101449276,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "stokke-xplory-v6",
+      "face": "F",
+      "target": 0.4857142857142857,
+      "actual": 0.4949290060851927,
+      "error": 1.0189714831165733,
+      "sourceGroup": "deluxe-F-0.465"
+    },
+    {
+      "id": "stokke-xplory-v6",
+      "face": "-F",
+      "target": 0.4857142857142857,
+      "actual": 0.4949290060851927,
+      "error": 1.0189714831165733,
+      "sourceGroup": "deluxe-F-0.465"
+    },
+    {
+      "id": "stokke-xplory-v6",
+      "face": "W",
+      "target": 0.4523809523809524,
+      "actual": 0.47619047619047616,
+      "error": 1.0526315789473684,
+      "sourceGroup": "deluxe-03"
+    },
+    {
+      "id": "stokke-xplory-v6",
+      "face": "-W",
+      "target": 0.4523809523809524,
+      "actual": 0.48414376321353064,
+      "error": 1.0702125292088571,
+      "sourceGroup": "deluxe-03"
+    },
+    {
+      "id": "stokke-xplory-v6",
+      "face": "H",
+      "target": 1.0736842105263158,
+      "actual": 1.2222222222222223,
+      "error": 1.1383442265795207,
+      "sourceGroup": "deluxe-03"
+    },
+    {
+      "id": "stokke-xplory-v6",
+      "face": "-H",
+      "target": 1.0736842105263158,
+      "actual": 1.1988636363636365,
+      "error": 1.1165886809269163,
+      "sourceGroup": "deluxe-03"
+    },
+    {
+      "id": "stokke-scoot2",
+      "face": "F",
+      "target": 0.7638888888888888,
+      "actual": 0.7071713147410359,
+      "error": 1.080203442879499,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "stokke-scoot2",
+      "face": "-F",
+      "target": 0.7638888888888888,
+      "actual": 0.751984126984127,
+      "error": 1.0158311345646438,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "stokke-scoot2",
+      "face": "W",
+      "target": 0.4444444444444444,
+      "actual": 0.48520710059171596,
+      "error": 1.0917159763313609,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "stokke-scoot2",
+      "face": "-W",
+      "target": 0.4444444444444444,
+      "actual": 0.4822834645669291,
+      "error": 1.0851377952755905,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "stokke-scoot2",
+      "face": "H",
+      "target": 1.71875,
+      "actual": 1.6904761904761905,
+      "error": 1.016725352112676,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "stokke-scoot2",
+      "face": "-H",
+      "target": 1.71875,
+      "actual": 1.875,
+      "error": 1.0909090909090908,
+      "sourceGroup": "mid-05-repair"
+    },
+    {
+      "id": "cybex-balios-slux",
+      "face": "F",
+      "target": 0.7741935483870968,
+      "actual": 0.7320675105485233,
+      "error": 1.0575439248861205,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "cybex-balios-slux",
+      "face": "-F",
+      "target": 0.7741935483870968,
+      "actual": 0.7341772151898734,
+      "error": 1.054505005561735,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "cybex-balios-slux",
+      "face": "W",
+      "target": 0.5806451612903226,
+      "actual": 0.6317907444668008,
+      "error": 1.0880840599150459,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "cybex-balios-slux",
+      "face": "-W",
+      "target": 0.5806451612903226,
+      "actual": 0.618,
+      "error": 1.0643333333333334,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "cybex-balios-slux",
+      "face": "H",
+      "target": 1.3333333333333333,
+      "actual": 1.3160919540229885,
+      "error": 1.0131004366812226,
+      "sourceGroup": "mid-04"
+    },
+    {
+      "id": "cybex-balios-slux",
+      "face": "-H",
+      "target": 1.3333333333333333,
+      "actual": 1.411214953271028,
+      "error": 1.0584112149532712,
+      "sourceGroup": "mid-04"
+    },
+    {
+      "id": "inglesina-trilogy",
+      "face": "F",
+      "target": 0.4489795918367347,
+      "actual": 0.4553191489361702,
+      "error": 1.0141199226305608,
+      "sourceGroup": "deluxe-05-shaperepair"
+    },
+    {
+      "id": "inglesina-trilogy",
+      "face": "-F",
+      "target": 0.4489795918367347,
+      "actual": 0.4574468085106383,
+      "error": 1.0188588007736943,
+      "sourceGroup": "deluxe-05-shaperepair"
+    },
+    {
+      "id": "inglesina-trilogy",
+      "face": "W",
+      "target": 0.3469387755102041,
+      "actual": 0.3524416135881104,
+      "error": 1.015861121518671,
+      "sourceGroup": "deluxe-05-shaperepair"
+    },
+    {
+      "id": "inglesina-trilogy",
+      "face": "-W",
+      "target": 0.3469387755102041,
+      "actual": 0.3516949152542373,
+      "error": 1.0137088733798605,
+      "sourceGroup": "deluxe-05-shaperepair"
+    },
+    {
+      "id": "inglesina-trilogy",
+      "face": "H",
+      "target": 1.2941176470588236,
+      "actual": 1.2899728997289972,
+      "error": 1.003213049925853,
+      "sourceGroup": "deluxe-05-shaperepair"
+    },
+    {
+      "id": "inglesina-trilogy",
+      "face": "-H",
+      "target": 1.2941176470588236,
+      "actual": 1.281081081081081,
+      "error": 1.0101762223876893,
+      "sourceGroup": "deluxe-05-shaperepair"
+    },
+    {
+      "id": "joolz-hubplus",
+      "face": "F",
+      "target": 0.8412698412698413,
+      "actual": 0.7396449704142012,
+      "error": 1.1373968253968254,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "joolz-hubplus",
+      "face": "-F",
+      "target": 0.8412698412698413,
+      "actual": 0.7416173570019724,
+      "error": 1.134371833839919,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "joolz-hubplus",
+      "face": "W",
+      "target": 0.49206349206349204,
+      "actual": 0.4931506849315068,
+      "error": 1.0022094564737074,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "joolz-hubplus",
+      "face": "-W",
+      "target": 0.49206349206349204,
+      "actual": 0.49510763209393344,
+      "error": 1.006186478126381,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "joolz-hubplus",
+      "face": "H",
+      "target": 1.7096774193548387,
+      "actual": 1.6228956228956228,
+      "error": 1.0534734305983136,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "joolz-hubplus",
+      "face": "-H",
+      "target": 1.7096774193548387,
+      "actual": 1.721476510067114,
+      "error": 1.0069013549449157,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "joolz-dayplus",
+      "face": "F",
+      "target": 0.6329787234042553,
+      "actual": 0.6115537848605578,
+      "error": 1.0350336128629842,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "joolz-dayplus",
+      "face": "-F",
+      "target": 0.6329787234042553,
+      "actual": 0.6573705179282868,
+      "error": 1.0385349358867053,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "joolz-dayplus",
+      "face": "W",
+      "target": 0.3723404255319149,
+      "actual": 0.3794466403162055,
+      "error": 1.0190852625635234,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "joolz-dayplus",
+      "face": "-W",
+      "target": 0.3723404255319149,
+      "actual": 0.3836734693877551,
+      "error": 1.0304373177842565,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "joolz-dayplus",
+      "face": "H",
+      "target": 1.7,
+      "actual": 1.55956678700361,
+      "error": 1.0900462962962962,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "joolz-dayplus",
+      "face": "-H",
+      "target": 1.7,
+      "actual": 1.6702898550724639,
+      "error": 1.0177874186550975,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "ryan-spinroyal",
+      "face": "F",
+      "target": 0.7733333333333333,
+      "actual": 0.7256461232604374,
+      "error": 1.065716894977169,
+      "sourceGroup": "deluxe-04-repair"
+    },
+    {
+      "id": "ryan-spinroyal",
+      "face": "-F",
+      "target": 0.7733333333333333,
+      "actual": 0.7350597609561753,
+      "error": 1.0520686540198736,
+      "sourceGroup": "deluxe-04-repair"
+    },
+    {
+      "id": "ryan-spinroyal",
+      "face": "W",
+      "target": 0.4666666666666667,
+      "actual": 0.4862204724409449,
+      "error": 1.0419010123734533,
+      "sourceGroup": "deluxe-04-repair"
+    },
+    {
+      "id": "ryan-spinroyal",
+      "face": "-W",
+      "target": 0.4666666666666667,
+      "actual": 0.47904191616766467,
+      "error": 1.0265183917878529,
+      "sourceGroup": "deluxe-04-repair"
+    },
+    {
+      "id": "ryan-spinroyal",
+      "face": "H",
+      "target": 1.6571428571428573,
+      "actual": 1.575657894736842,
+      "error": 1.0517148821950493,
+      "sourceGroup": "deluxe-04-repair"
+    },
+    {
+      "id": "ryan-spinroyal",
+      "face": "-H",
+      "target": 1.6571428571428573,
+      "actual": 1.68,
+      "error": 1.0137931034482757,
+      "sourceGroup": "deluxe-04-repair"
+    },
+    {
+      "id": "fedora-l5",
+      "face": "F",
+      "target": 0.628,
+      "actual": 0.6115537848605578,
+      "error": 1.0268925081433224,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "fedora-l5",
+      "face": "-F",
+      "target": 0.628,
+      "actual": 0.6573705179282868,
+      "error": 1.0467683406501382,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "fedora-l5",
+      "face": "W",
+      "target": 0.375,
+      "actual": 0.3794466403162055,
+      "error": 1.0118577075098814,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "fedora-l5",
+      "face": "-W",
+      "target": 0.375,
+      "actual": 0.3836734693877551,
+      "error": 1.0231292517006803,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "fedora-l5",
+      "face": "H",
+      "target": 1.6746666666666665,
+      "actual": 1.55956678700361,
+      "error": 1.0738024691358024,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "fedora-l5",
+      "face": "-H",
+      "target": 1.6746666666666665,
+      "actual": 1.6702898550724639,
+      "error": 1.0026203904555313,
+      "sourceGroup": "deluxe-02-repair"
+    },
+    {
+      "id": "silvercross-wayfarer",
+      "face": "F",
+      "target": 0.6369047619047619,
+      "actual": 0.5850202429149798,
+      "error": 1.0886884165430877,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "silvercross-wayfarer",
+      "face": "-F",
+      "target": 0.6369047619047619,
+      "actual": 0.582995951417004,
+      "error": 1.0924685846560847,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "silvercross-wayfarer",
+      "face": "W",
+      "target": 0.39880952380952384,
+      "actual": 0.3595959595959596,
+      "error": 1.1090489566613164,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "silvercross-wayfarer",
+      "face": "-W",
+      "target": 0.39880952380952384,
+      "actual": 0.3504950495049505,
+      "error": 1.1378463814904494,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "silvercross-wayfarer",
+      "face": "H",
+      "target": 1.5970149253731343,
+      "actual": 1.6980392156862745,
+      "error": 1.0632582004764524,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "silvercross-wayfarer",
+      "face": "-H",
+      "target": 1.5970149253731343,
+      "actual": 1.7992125984251968,
+      "error": 1.126609757892413,
+      "sourceGroup": "mid-01-repair"
+    },
+    {
+      "id": "silvercross-surf",
+      "face": "F",
+      "target": 0.8169014084507042,
+      "actual": 0.8720682302771855,
+      "error": 1.0675317991324167,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "silvercross-surf",
+      "face": "-F",
+      "target": 0.8169014084507042,
+      "actual": 0.8742004264392325,
+      "error": 1.0701419013307845,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "silvercross-surf",
+      "face": "W",
+      "target": 0.39436619718309857,
+      "actual": 0.3903420523138833,
+      "error": 1.0103092783505154,
+      "sourceGroup": "deluxe-03-repair"
+    },
+    {
+      "id": "silvercross-surf",
+      "face": "-W",
+      "target": 0.39436619718309857,
+      "actual": 0.4036144578313253,
+      "error": 1.0234509466437178,
+      "sourceGroup": "deluxe-03-repair"
+    },
+    {
+      "id": "silvercross-surf",
+      "face": "H",
+      "target": 2.0714285714285716,
+      "actual": 1.85546875,
+      "error": 1.1163909774436092,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "silvercross-surf",
+      "face": "-H",
+      "target": 2.0714285714285716,
+      "actual": 1.8735177865612649,
+      "error": 1.1056359252561785,
+      "sourceGroup": "deluxe-01-shaperepair"
+    },
+    {
+      "id": "oyster-mini-plus",
+      "face": "F",
+      "target": 0.8049999999999999,
+      "actual": 0.814498933901919,
+      "error": 1.0117999178905825,
+      "sourceGroup": "compact-07-shaperepair"
+    },
+    {
+      "id": "oyster-mini-plus",
+      "face": "-F",
+      "target": 0.8049999999999999,
+      "actual": 0.8141025641025641,
+      "error": 1.0113075330466637,
+      "sourceGroup": "compact-07-shaperepair"
+    },
+    {
+      "id": "oyster-mini-plus",
+      "face": "W",
+      "target": 0.6416666666666667,
+      "actual": 0.6357894736842106,
+      "error": 1.0092439293598234,
+      "sourceGroup": "compact-07-shaperepair"
+    },
+    {
+      "id": "oyster-mini-plus",
+      "face": "-W",
+      "target": 0.6416666666666667,
+      "actual": 0.6398305084745762,
+      "error": 1.002869757174393,
+      "sourceGroup": "compact-07-shaperepair"
+    },
+    {
+      "id": "oyster-mini-plus",
+      "face": "H",
+      "target": 1.2545454545454544,
+      "actual": 1.2486772486772486,
+      "error": 1.0046995377503851,
+      "sourceGroup": "compact-07-shaperepair"
+    },
+    {
+      "id": "oyster-mini-plus",
+      "face": "-H",
+      "target": 1.2545454545454544,
+      "actual": 1.246031746031746,
+      "error": 1.0068326577880717,
+      "sourceGroup": "compact-07-shaperepair"
+    },
+    {
+      "id": "babyzen-yoyo2",
+      "face": "F",
+      "target": 0.8461538461538461,
+      "actual": 0.8090128755364807,
+      "error": 1.04590899816364,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "babyzen-yoyo2",
+      "face": "-F",
+      "target": 0.8461538461538461,
+      "actual": 0.8047210300429185,
+      "error": 1.0514871794871794,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "babyzen-yoyo2",
+      "face": "W",
+      "target": 0.34615384615384615,
+      "actual": 0.3673036093418259,
+      "error": 1.061099315876386,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "babyzen-yoyo2",
+      "face": "-W",
+      "target": 0.34615384615384615,
+      "actual": 0.3574468085106383,
+      "error": 1.0326241134751775,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "babyzen-yoyo2",
+      "face": "H",
+      "target": 2.4444444444444446,
+      "actual": 2.492146596858639,
+      "error": 1.019514516896716,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "babyzen-yoyo2",
+      "face": "-H",
+      "target": 2.4444444444444446,
+      "actual": 2.4607329842931938,
+      "error": 1.0066634935744883,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "bugaboo-ant",
+      "face": "F",
+      "target": 0.6909090909090909,
+      "actual": 0.7288135593220338,
+      "error": 1.0548617305976806,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "bugaboo-ant",
+      "face": "-F",
+      "target": 0.6909090909090909,
+      "actual": 0.7713675213675214,
+      "error": 1.1164529914529915,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "bugaboo-ant",
+      "face": "W",
+      "target": 0.41818181818181815,
+      "actual": 0.44,
+      "error": 1.0521739130434784,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "bugaboo-ant",
+      "face": "-W",
+      "target": 0.41818181818181815,
+      "actual": 0.4264705882352941,
+      "error": 1.0198209718670077,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "bugaboo-ant",
+      "face": "H",
+      "target": 1.6521739130434783,
+      "actual": 1.5171232876712328,
+      "error": 1.089017567965453,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "bugaboo-ant",
+      "face": "-H",
+      "target": 1.6521739130434783,
+      "actual": 1.657992565055762,
+      "error": 1.0035218156916454,
+      "sourceGroup": "compact-07"
+    },
+    {
+      "id": "inglesina-quid2",
+      "face": "F",
+      "target": 0.8017241379310345,
+      "actual": 0.8090128755364807,
+      "error": 1.009091328626148,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "inglesina-quid2",
+      "face": "-F",
+      "target": 0.8017241379310345,
+      "actual": 0.8047210300429185,
+      "error": 1.0037380589782638,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "inglesina-quid2",
+      "face": "W",
+      "target": 0.3017241379310345,
+      "actual": 0.3382663847780127,
+      "error": 1.121111446692842,
+      "sourceGroup": "compact-04"
+    },
+    {
+      "id": "inglesina-quid2",
+      "face": "-W",
+      "target": 0.3017241379310345,
+      "actual": 0.34394904458598724,
+      "error": 1.1399454049135578,
+      "sourceGroup": "compact-04"
+    },
+    {
+      "id": "inglesina-quid2",
+      "face": "H",
+      "target": 2.657142857142857,
+      "actual": 2.492146596858639,
+      "error": 1.066206482593037,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "inglesina-quid2",
+      "face": "-H",
+      "target": 2.657142857142857,
+      "actual": 2.4607329842931938,
+      "error": 1.0798176291793313,
+      "sourceGroup": "compact-03-shaperepair"
+    },
+    {
+      "id": "cybex-eezy-s-twist",
+      "face": "F",
+      "target": 0.8035714285714286,
+      "actual": 0.728421052631579,
+      "error": 1.1031688687035508,
+      "sourceGroup": "compact-01"
+    },
+    {
+      "id": "cybex-eezy-s-twist",
+      "face": "-F",
+      "target": 0.8035714285714286,
+      "actual": 0.7705263157894737,
+      "error": 1.0428864168618266,
+      "sourceGroup": "compact-01"
+    },
+    {
+      "id": "cybex-eezy-s-twist",
+      "face": "W",
+      "target": 0.4642857142857143,
+      "actual": 0.47835051546391755,
+      "error": 1.030293417922284,
+      "sourceGroup": "compact-01"
+    },
+    {
+      "id": "cybex-eezy-s-twist",
+      "face": "-W",
+      "target": 0.4642857142857143,
+      "actual": 0.4915254237288136,
+      "error": 1.058670143415906,
+      "sourceGroup": "compact-01"
+    },
+    {
+      "id": "cybex-eezy-s-twist",
+      "face": "H",
+      "target": 1.7307692307692308,
+      "actual": 1.7692307692307692,
+      "error": 1.0222222222222221,
+      "sourceGroup": "compact-01"
+    },
+    {
+      "id": "cybex-eezy-s-twist",
+      "face": "-H",
+      "target": 1.7307692307692308,
+      "actual": 1.8461538461538463,
+      "error": 1.0666666666666667,
+      "sourceGroup": "compact-01"
+    },
+    {
+      "id": "hamilton-r1",
+      "face": "F",
+      "target": 0.7894736842105263,
+      "actual": 0.8179871520342612,
+      "error": 1.0361170592433975,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "hamilton-r1",
+      "face": "-F",
+      "target": 0.7894736842105263,
+      "actual": 0.8333333333333334,
+      "error": 1.0555555555555556,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "hamilton-r1",
+      "face": "W",
+      "target": 0.49122807017543857,
+      "actual": 0.44842105263157894,
+      "error": 1.0954616588419406,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "hamilton-r1",
+      "face": "-W",
+      "target": 0.49122807017543857,
+      "actual": 0.4395833333333333,
+      "error": 1.1174856572711398,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "hamilton-r1",
+      "face": "H",
+      "target": 1.6071428571428572,
+      "actual": 1.504950495049505,
+      "error": 1.0679041353383458,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "hamilton-r1",
+      "face": "-H",
+      "target": 1.6071428571428572,
+      "actual": 1.778546712802768,
+      "error": 1.1066512879661667,
+      "sourceGroup": "compact-07-repair"
+    },
+    {
+      "id": "joie-pact",
+      "face": "F",
+      "target": 0.9292035398230089,
+      "actual": 0.9419953596287703,
+      "error": 1.0137664346481052,
+      "sourceGroup": "stokke-yoyo3"
+    },
+    {
+      "id": "joie-pact",
+      "face": "-F",
+      "target": 0.9292035398230089,
+      "actual": 0.962877030162413,
+      "error": 1.0362390896033586,
+      "sourceGroup": "stokke-yoyo3"
+    },
+    {
+      "id": "joie-pact",
+      "face": "W",
+      "target": 0.4247787610619469,
+      "actual": 0.4177215189873418,
+      "error": 1.0168946098149638,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "joie-pact",
+      "face": "-W",
+      "target": 0.4247787610619469,
+      "actual": 0.42917547568710357,
+      "error": 1.0103505990133896,
+      "sourceGroup": "compact-05"
+    },
+    {
+      "id": "joie-pact",
+      "face": "H",
+      "target": 2.1875,
+      "actual": 2.2598039215686274,
+      "error": 1.0330532212885153,
+      "sourceGroup": "stokke-yoyo3"
+    },
+    {
+      "id": "joie-pact",
+      "face": "-H",
+      "target": 2.1875,
+      "actual": 2.284974093264249,
+      "error": 1.044559585492228,
+      "sourceGroup": "stokke-yoyo3"
+    },
+    {
+      "id": "nuna-triv-next",
+      "face": "F",
+      "target": 0.8333333333333334,
+      "actual": 0.7396449704142012,
+      "error": 1.1266666666666667,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "nuna-triv-next",
+      "face": "-F",
+      "target": 0.8333333333333334,
+      "actual": 0.7416173570019724,
+      "error": 1.1236702127659575,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "nuna-triv-next",
+      "face": "W",
+      "target": 0.45652173913043476,
+      "actual": 0.4931506849315068,
+      "error": 1.0802348336594911,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "nuna-triv-next",
+      "face": "-W",
+      "target": 0.45652173913043476,
+      "actual": 0.49510763209393344,
+      "error": 1.0845214798248066,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "nuna-triv-next",
+      "face": "H",
+      "target": 1.8253968253968254,
+      "actual": 1.6228956228956228,
+      "error": 1.1247777119146414,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "nuna-triv-next",
+      "face": "-H",
+      "target": 1.8253968253968254,
+      "actual": 1.721476510067114,
+      "error": 1.0603669667997153,
+      "sourceGroup": "mid-03-repair"
+    },
+    {
+      "id": "nuna-ixxa-swiv",
+      "face": "F",
+      "target": 0.7297297297297297,
+      "actual": 0.7320675105485233,
+      "error": 1.003203625566495,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "nuna-ixxa-swiv",
+      "face": "-F",
+      "target": 0.7297297297297297,
+      "actual": 0.7341772151898734,
+      "error": 1.006094702297234,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "nuna-ixxa-swiv",
+      "face": "W",
+      "target": 0.5743243243243243,
+      "actual": 0.6317907444668008,
+      "error": 1.1000591786010179,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "nuna-ixxa-swiv",
+      "face": "-W",
+      "target": 0.5743243243243243,
+      "actual": 0.618,
+      "error": 1.0760470588235294,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "nuna-ixxa-swiv",
+      "face": "H",
+      "target": 1.2705882352941176,
+      "actual": 1.1976401179941003,
+      "error": 1.0609098811938569,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "nuna-ixxa-swiv",
+      "face": "-H",
+      "target": 1.2705882352941176,
+      "actual": 1.1095890410958904,
+      "error": 1.1450980392156862,
+      "sourceGroup": "ryan-solo"
+    },
+    {
+      "id": "doona-liki-s5",
+      "face": "F",
+      "target": 0.5378151260504201,
+      "actual": 0.5825242718446602,
+      "error": 1.083131067961165,
+      "sourceGroup": "doona-liki-s5"
+    },
+    {
+      "id": "doona-liki-s5",
+      "face": "-F",
+      "target": 0.5378151260504201,
+      "actual": 0.591715976331361,
+      "error": 1.1002218934911243,
+      "sourceGroup": "doona-liki-s5"
+    },
+    {
+      "id": "doona-liki-s5",
+      "face": "W",
+      "target": 0.3915966386554622,
+      "actual": 0.4017391304347826,
+      "error": 1.0259003545437582,
+      "sourceGroup": "doona-liki-s5"
+    },
+    {
+      "id": "doona-liki-s5",
+      "face": "-W",
+      "target": 0.3915966386554622,
+      "actual": 0.4305555555555556,
+      "error": 1.0994873628993802,
+      "sourceGroup": "doona-liki-s5"
+    },
+    {
+      "id": "doona-liki-s5",
+      "face": "H",
+      "target": 1.3733905579399142,
+      "actual": 1.3399209486166008,
+      "error": 1.024978793978756,
+      "sourceGroup": "doona-liki-s5"
+    },
+    {
+      "id": "doona-liki-s5",
+      "face": "-H",
+      "target": 1.3733905579399142,
+      "actual": 1.3234200743494424,
+      "error": 1.0377585957467328,
+      "sourceGroup": "doona-liki-s5"
+    },
+    {
+      "id": "able-cozy-premium",
+      "face": "F",
+      "target": 0.8412698412698413,
+      "actual": 0.7904967602591793,
+      "error": 1.064229334721138,
+      "sourceGroup": "able-cozy-premium"
+    },
+    {
+      "id": "able-cozy-premium",
+      "face": "-F",
+      "target": 0.8412698412698413,
+      "actual": 0.8051948051948052,
+      "error": 1.0448028673835126,
+      "sourceGroup": "able-cozy-premium"
+    },
+    {
+      "id": "able-cozy-premium",
+      "face": "W",
+      "target": 0.6825396825396826,
+      "actual": 0.7294372294372294,
+      "error": 1.0687103594080338,
+      "sourceGroup": "able-cozy-premium"
+    },
+    {
+      "id": "able-cozy-premium",
+      "face": "-W",
+      "target": 0.6825396825396826,
+      "actual": 0.728051391862955,
+      "error": 1.0666799462178178,
+      "sourceGroup": "able-cozy-premium"
+    },
+    {
+      "id": "able-cozy-premium",
+      "face": "H",
+      "target": 1.2325581395348837,
+      "actual": 1.349056603773585,
+      "error": 1.0945176219295123,
+      "sourceGroup": "able-cozy-premium"
+    },
+    {
+      "id": "able-cozy-premium",
+      "face": "-H",
+      "target": 1.2325581395348837,
+      "actual": 1.2857142857142858,
+      "error": 1.0431266846361187,
+      "sourceGroup": "able-cozy-premium"
+    },
+    {
+      "id": "able-cozy-shine",
+      "face": "F",
+      "target": 0.8333333333333334,
+      "actual": 0.7338877338877339,
+      "error": 1.135505193578848,
+      "sourceGroup": "able-cozy-shine"
+    },
+    {
+      "id": "able-cozy-shine",
+      "face": "-F",
+      "target": 0.8333333333333334,
+      "actual": 0.7891440501043842,
+      "error": 1.0559964726631395,
+      "sourceGroup": "able-cozy-shine"
+    },
+    {
+      "id": "able-cozy-shine",
+      "face": "W",
+      "target": 0.6349206349206349,
+      "actual": 0.6226415094339622,
+      "error": 1.0197210197210198,
+      "sourceGroup": "able-cozy-shine"
+    },
+    {
+      "id": "able-cozy-shine",
+      "face": "-W",
+      "target": 0.6349206349206349,
+      "actual": 0.6152263374485597,
+      "error": 1.0320114667940754,
+      "sourceGroup": "able-cozy-shine"
+    },
+    {
+      "id": "able-cozy-shine",
+      "face": "H",
+      "target": 1.3125,
+      "actual": 1.3624161073825503,
+      "error": 1.0380313199105144,
+      "sourceGroup": "able-cozy-shine"
+    },
+    {
+      "id": "able-cozy-shine",
+      "face": "-H",
+      "target": 1.3125,
+      "actual": 1.355263157894737,
+      "error": 1.0325814536340854,
+      "sourceGroup": "able-cozy-shine"
+    },
+    {
+      "id": "able-yumoca-air",
+      "face": "F",
+      "target": 0.6376811594202898,
+      "actual": 0.6450892857142857,
+      "error": 1.011617288961039,
+      "sourceGroup": "able-yumoca-air"
+    },
+    {
+      "id": "able-yumoca-air",
+      "face": "-F",
+      "target": 0.6376811594202898,
+      "actual": 0.6457399103139013,
+      "error": 1.0126375866286181,
+      "sourceGroup": "able-yumoca-air"
+    },
+    {
+      "id": "able-yumoca-air",
+      "face": "W",
+      "target": 0.3333333333333333,
+      "actual": 0.31104033970276007,
+      "error": 1.0716723549488054,
+      "sourceGroup": "able-yumoca-air"
+    },
+    {
+      "id": "able-yumoca-air",
+      "face": "-W",
+      "target": 0.3333333333333333,
+      "actual": 0.31104033970276007,
+      "error": 1.0716723549488054,
+      "sourceGroup": "able-yumoca-air"
+    },
+    {
+      "id": "able-yumoca-air",
+      "face": "H",
+      "target": 1.9130434782608696,
+      "actual": 1.7243243243243243,
+      "error": 1.1094452773613195,
+      "sourceGroup": "able-yumoca-air"
+    },
+    {
+      "id": "able-yumoca-air",
+      "face": "-H",
+      "target": 1.9130434782608696,
+      "actual": 1.7297297297297298,
+      "error": 1.1059782608695652,
+      "sourceGroup": "able-yumoca-air"
+    },
+    {
+      "id": "able-travel-camper",
+      "face": "F",
+      "target": 0.7636363636363637,
+      "actual": 0.779874213836478,
+      "error": 1.0212638514525307,
+      "sourceGroup": "able-travel-camper"
+    },
+    {
+      "id": "able-travel-camper",
+      "face": "-F",
+      "target": 0.7636363636363637,
+      "actual": 0.8046218487394958,
+      "error": 1.0536714685874349,
+      "sourceGroup": "able-travel-camper"
+    },
+    {
+      "id": "able-travel-camper",
+      "face": "W",
+      "target": 0.4,
+      "actual": 0.453416149068323,
+      "error": 1.1335403726708075,
+      "sourceGroup": "able-travel-camper"
+    },
+    {
+      "id": "able-travel-camper",
+      "face": "-W",
+      "target": 0.4,
+      "actual": 0.4489795918367347,
+      "error": 1.1224489795918366,
+      "sourceGroup": "able-travel-camper"
+    },
+    {
+      "id": "able-travel-camper",
+      "face": "H",
+      "target": 1.9090909090909092,
+      "actual": 1.8632075471698113,
+      "error": 1.024626006904488,
+      "sourceGroup": "able-travel-camper"
+    },
+    {
+      "id": "able-travel-camper",
+      "face": "-H",
+      "target": 1.9090909090909092,
+      "actual": 1.8857142857142857,
+      "error": 1.012396694214876,
+      "sourceGroup": "able-travel-camper"
+    },
+    {
+      "id": "ryan-zen-trike",
+      "face": "F",
+      "target": 0.7678571428571429,
+      "actual": 0.7726027397260274,
+      "error": 1.006180312201338,
+      "sourceGroup": "ryan-zen-trike"
+    },
+    {
+      "id": "ryan-zen-trike",
+      "face": "-F",
+      "target": 0.7678571428571429,
+      "actual": 0.811217510259918,
+      "error": 1.056469315687335,
+      "sourceGroup": "ryan-zen-trike"
+    },
+    {
+      "id": "ryan-zen-trike",
+      "face": "W",
+      "target": 0.44642857142857145,
+      "actual": 0.4957805907172996,
+      "error": 1.110548523206751,
+      "sourceGroup": "ryan-zen-trike"
+    },
+    {
+      "id": "ryan-zen-trike",
+      "face": "-W",
+      "target": 0.44642857142857145,
+      "actual": 0.48466257668711654,
+      "error": 1.085644171779141,
+      "sourceGroup": "ryan-zen-trike"
+    },
+    {
+      "id": "ryan-zen-trike",
+      "face": "H",
+      "target": 1.72,
+      "actual": 1.7142857142857142,
+      "error": 1.0033333333333334,
+      "sourceGroup": "ryan-zen-trike"
+    },
+    {
+      "id": "ryan-zen-trike",
+      "face": "-H",
+      "target": 1.72,
+      "actual": 1.5527426160337552,
+      "error": 1.1077173913043479,
+      "sourceGroup": "ryan-zen-trike"
+    },
+    {
+      "id": "samchully-samtrike-compact",
+      "face": "F",
+      "target": 0.5263157894736842,
+      "actual": 0.5094339622641509,
+      "error": 1.0331384015594542,
+      "sourceGroup": "samchully-samtrike-compact"
+    },
+    {
+      "id": "samchully-samtrike-compact",
+      "face": "-F",
+      "target": 0.5263157894736842,
+      "actual": 0.5157232704402516,
+      "error": 1.0205391527599486,
+      "sourceGroup": "samchully-samtrike-compact"
+    },
+    {
+      "id": "samchully-samtrike-compact",
+      "face": "W",
+      "target": 0.42105263157894735,
+      "actual": 0.4246861924686193,
+      "error": 1.0086297071129708,
+      "sourceGroup": "samchully-samtrike-compact"
+    },
+    {
+      "id": "samchully-samtrike-compact",
+      "face": "-W",
+      "target": 0.42105263157894735,
+      "actual": 0.4161490683229814,
+      "error": 1.011783189316575,
+      "sourceGroup": "samchully-samtrike-compact"
+    },
+    {
+      "id": "samchully-samtrike-compact",
+      "face": "H",
+      "target": 1.25,
+      "actual": 1.1610486891385767,
+      "error": 1.0766129032258065,
+      "sourceGroup": "samchully-samtrike-compact"
+    },
+    {
+      "id": "samchully-samtrike-compact",
+      "face": "-H",
+      "target": 1.25,
+      "actual": 1.2448132780082988,
+      "error": 1.0041666666666667,
+      "sourceGroup": "samchully-samtrike-compact"
+    },
+    {
+      "id": "tavo-traveler-s4",
+      "face": "F",
+      "target": 0.9322033898305084,
+      "actual": 0.9557867360208062,
+      "error": 1.0252984986405012,
+      "sourceGroup": "tavo-traveler-s4"
+    },
+    {
+      "id": "tavo-traveler-s4",
+      "face": "-F",
+      "target": 0.9322033898305084,
+      "actual": 0.9622886866059818,
+      "error": 1.0322733183591442,
+      "sourceGroup": "tavo-traveler-s4"
+    },
+    {
+      "id": "tavo-traveler-s4",
+      "face": "W",
+      "target": 0.6779661016949152,
+      "actual": 0.5967413441955194,
+      "error": 1.1361138427720252,
+      "sourceGroup": "tavo-traveler-s4"
+    },
+    {
+      "id": "tavo-traveler-s4",
+      "face": "-W",
+      "target": 0.6779661016949152,
+      "actual": 0.602020202020202,
+      "error": 1.1261517461039698,
+      "sourceGroup": "tavo-traveler-s4"
+    },
+    {
+      "id": "tavo-traveler-s4",
+      "face": "H",
+      "target": 1.375,
+      "actual": 1.3040752351097178,
+      "error": 1.0543870192307694,
+      "sourceGroup": "tavo-traveler-s4"
+    },
+    {
+      "id": "tavo-traveler-s4",
+      "face": "-H",
+      "target": 1.375,
+      "actual": 1.2896341463414633,
+      "error": 1.066193853427896,
+      "sourceGroup": "tavo-traveler-s4"
+    },
+    {
+      "id": "aalborg-alvin-trike",
+      "face": "F",
+      "target": 0.8833333333333333,
+      "actual": 0.7936842105263158,
+      "error": 1.1129531388152079,
+      "sourceGroup": "aalborg-alvin-trike"
+    },
+    {
+      "id": "aalborg-alvin-trike",
+      "face": "-F",
+      "target": 0.8833333333333333,
+      "actual": 0.859538784067086,
+      "error": 1.0276829268292682,
+      "sourceGroup": "aalborg-alvin-trike"
+    },
+    {
+      "id": "aalborg-alvin-trike",
+      "face": "W",
+      "target": 0.5333333333333333,
+      "actual": 0.5564681724845996,
+      "error": 1.0433778234086242,
+      "sourceGroup": "aalborg-alvin-trike"
+    },
+    {
+      "id": "aalborg-alvin-trike",
+      "face": "-W",
+      "target": 0.5333333333333333,
+      "actual": 0.5480572597137015,
+      "error": 1.0276073619631902,
+      "sourceGroup": "aalborg-alvin-trike"
+    },
+    {
+      "id": "aalborg-alvin-trike",
+      "face": "H",
+      "target": 1.65625,
+      "actual": 1.6785714285714286,
+      "error": 1.0134770889487872,
+      "sourceGroup": "aalborg-alvin-trike"
+    },
+    {
+      "id": "aalborg-alvin-trike",
+      "face": "-H",
+      "target": 1.65625,
+      "actual": 1.5607843137254902,
+      "error": 1.0611652010050252,
+      "sourceGroup": "aalborg-alvin-trike"
+    },
+    {
+      "id": "able-yumoca-plus",
+      "face": "F",
+      "target": 0.5789473684210527,
+      "actual": 0.6252927400468384,
+      "error": 1.0800510964445391,
+      "sourceGroup": "able-yumoca-plus"
+    },
+    {
+      "id": "able-yumoca-plus",
+      "face": "-F",
+      "target": 0.5789473684210527,
+      "actual": 0.6160919540229886,
+      "error": 1.0641588296760711,
+      "sourceGroup": "able-yumoca-plus"
+    },
+    {
+      "id": "able-yumoca-plus",
+      "face": "W",
+      "target": 0.4605263157894737,
+      "actual": 0.4171270718232044,
+      "error": 1.1040432206343673,
+      "sourceGroup": "able-yumoca-plus"
+    },
+    {
+      "id": "able-yumoca-plus",
+      "face": "-W",
+      "target": 0.4605263157894737,
+      "actual": 0.41770401106500693,
+      "error": 1.1025182990589055,
+      "sourceGroup": "able-yumoca-plus"
+    },
+    {
+      "id": "able-yumoca-plus",
+      "face": "H",
+      "target": 1.2571428571428571,
+      "actual": 1.2151394422310757,
+      "error": 1.034566744730679,
+      "sourceGroup": "able-yumoca-plus"
+    },
+    {
+      "id": "able-yumoca-plus",
+      "face": "-H",
+      "target": 1.2571428571428571,
+      "actual": 1.18503937007874,
+      "error": 1.0608448030374942,
+      "sourceGroup": "able-yumoca-plus"
+    },
+    {
+      "id": "inglesina-twin-sketch",
+      "face": "F",
+      "target": 1.3508771929824561,
+      "actual": 1.3554913294797688,
+      "error": 1.0034156594850236,
+      "sourceGroup": "twin-01-shaperepair"
+    },
+    {
+      "id": "inglesina-twin-sketch",
+      "face": "-F",
+      "target": 1.3508771929824561,
+      "actual": 1.3554913294797688,
+      "error": 1.0034156594850236,
+      "sourceGroup": "twin-01-shaperepair"
+    },
+    {
+      "id": "inglesina-twin-sketch",
+      "face": "W",
+      "target": 0.5614035087719298,
+      "actual": 0.565677966101695,
+      "error": 1.0076138771186443,
+      "sourceGroup": "twin-01-shaperepair"
+    },
+    {
+      "id": "inglesina-twin-sketch",
+      "face": "-W",
+      "target": 0.5614035087719298,
+      "actual": 0.5632911392405063,
+      "error": 1.003362341772152,
+      "sourceGroup": "twin-01-shaperepair"
+    },
+    {
+      "id": "inglesina-twin-sketch",
+      "face": "H",
+      "target": 2.40625,
+      "actual": 2.422680412371134,
+      "error": 1.0068282233230685,
+      "sourceGroup": "twin-01-shaperepair"
+    },
+    {
+      "id": "inglesina-twin-sketch",
+      "face": "-H",
+      "target": 2.40625,
+      "actual": 2.4278350515463916,
+      "error": 1.0089704110322666,
+      "sourceGroup": "twin-01-shaperepair"
+    },
+    {
+      "id": "whyup-genie-twin3",
+      "face": "F",
+      "target": 1.3275862068965518,
+      "actual": 1.2818003913894325,
+      "error": 1.0357199262963939,
+      "sourceGroup": "whyup-genie-twin3"
+    },
+    {
+      "id": "whyup-genie-twin3",
+      "face": "-F",
+      "target": 1.3275862068965518,
+      "actual": 1.2629558541266794,
+      "error": 1.0511738811445341,
+      "sourceGroup": "whyup-genie-twin3"
+    },
+    {
+      "id": "whyup-genie-twin3",
+      "face": "W",
+      "target": 0.43103448275862066,
+      "actual": 0.4563894523326572,
+      "error": 1.0588235294117647,
+      "sourceGroup": "whyup-genie-twin3"
+    },
+    {
+      "id": "whyup-genie-twin3",
+      "face": "-W",
+      "target": 0.43103448275862066,
+      "actual": 0.4691358024691358,
+      "error": 1.088395061728395,
+      "sourceGroup": "whyup-genie-twin3"
+    },
+    {
+      "id": "whyup-genie-twin3",
+      "face": "H",
+      "target": 3.08,
+      "actual": 2.8991228070175437,
+      "error": 1.062390317700454,
+      "sourceGroup": "whyup-genie-twin3"
+    },
+    {
+      "id": "whyup-genie-twin3",
+      "face": "-H",
+      "target": 3.08,
+      "actual": 2.74869109947644,
+      "error": 1.1205333333333334,
+      "sourceGroup": "whyup-genie-twin3"
+    },
+    {
+      "id": "ryan-twin",
+      "face": "F",
+      "target": 1.0684931506849316,
+      "actual": 0.9783080260303688,
+      "error": 1.0921847948242869,
+      "sourceGroup": "twin-02-repair"
+    },
+    {
+      "id": "ryan-twin",
+      "face": "-F",
+      "target": 1.0684931506849316,
+      "actual": 0.9804772234273319,
+      "error": 1.0897684567826404,
+      "sourceGroup": "twin-02-repair"
+    },
+    {
+      "id": "ryan-twin",
+      "face": "W",
+      "target": 0.410958904109589,
+      "actual": 0.3747323340471092,
+      "error": 1.0966731898238746,
+      "sourceGroup": "twin-02-repair"
+    },
+    {
+      "id": "ryan-twin",
+      "face": "-W",
+      "target": 0.410958904109589,
+      "actual": 0.37367303609341823,
+      "error": 1.0997820672478207,
+      "sourceGroup": "twin-02-repair"
+    },
+    {
+      "id": "ryan-twin",
+      "face": "H",
+      "target": 2.6,
+      "actual": 2.387978142076503,
+      "error": 1.088787185354691,
+      "sourceGroup": "twin-02-repair"
+    },
+    {
+      "id": "ryan-twin",
+      "face": "-H",
+      "target": 2.6,
+      "actual": 2.601123595505618,
+      "error": 1.0004321521175454,
+      "sourceGroup": "twin-02-repair"
+    },
+    {
+      "id": "soonsung-minigo-twin",
+      "face": "F",
+      "target": 1.2363636363636363,
+      "actual": 1.3554913294797688,
+      "error": 1.096353281196872,
+      "sourceGroup": "twin-01-shaperepair"
+    },
+    {
+      "id": "soonsung-minigo-twin",
+      "face": "-F",
+      "target": 1.2363636363636363,
+      "actual": 1.3554913294797688,
+      "error": 1.096353281196872,
+      "sourceGroup": "twin-01-shaperepair"
+    },
+    {
+      "id": "soonsung-minigo-twin",
+      "face": "W",
+      "target": 0.6,
+      "actual": 0.565677966101695,
+      "error": 1.0606741573033707,
+      "sourceGroup": "twin-01-shaperepair"
+    },
+    {
+      "id": "soonsung-minigo-twin",
+      "face": "-W",
+      "target": 0.6,
+      "actual": 0.5632911392405063,
+      "error": 1.0651685393258425,
+      "sourceGroup": "twin-01-shaperepair"
+    },
+    {
+      "id": "soonsung-minigo-twin",
+      "face": "H",
+      "target": 2.0606060606060606,
+      "actual": 1.9451476793248945,
+      "error": 1.0593571287714454,
+      "sourceGroup": "twin-01"
+    },
+    {
+      "id": "soonsung-minigo-twin",
+      "face": "-H",
+      "target": 2.0606060606060606,
+      "actual": 2.0340425531914894,
+      "error": 1.0130594649423101,
+      "sourceGroup": "twin-01"
+    },
+    {
+      "id": "babyjogger-city-tour2-double",
+      "face": "F",
+      "target": 0.9473684210526315,
+      "actual": 0.9783080260303688,
+      "error": 1.0326584719209448,
+      "sourceGroup": "twin-02-repair"
+    },
+    {
+      "id": "babyjogger-city-tour2-double",
+      "face": "-F",
+      "target": 0.9473684210526315,
+      "actual": 0.9804772234273319,
+      "error": 1.034948180284406,
+      "sourceGroup": "twin-02-repair"
+    },
+    {
+      "id": "babyjogger-city-tour2-double",
+      "face": "W",
+      "target": 0.37593984962406013,
+      "actual": 0.3747323340471092,
+      "error": 1.0032223415682062,
+      "sourceGroup": "twin-02-repair"
+    },
+    {
+      "id": "babyjogger-city-tour2-double",
+      "face": "-W",
+      "target": 0.37593984962406013,
+      "actual": 0.37367303609341823,
+      "error": 1.0060663021189338,
+      "sourceGroup": "twin-02-repair"
+    },
+    {
+      "id": "babyjogger-city-tour2-double",
+      "face": "H",
+      "target": 2.52,
+      "actual": 2.387978142076503,
+      "error": 1.0552860411899312,
+      "sourceGroup": "twin-02-repair"
+    },
+    {
+      "id": "babyjogger-city-tour2-double",
+      "face": "-H",
+      "target": 2.52,
+      "actual": 2.601123595505618,
+      "error": 1.03219190297842,
+      "sourceGroup": "twin-02-repair"
+    }
+  ]
+}
