@@ -5358,9 +5358,9 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.65 캐시 버스팅 ?v=366 (styles·data·app)", html50.includes('href="styles.css?v=366"') &&
+  check("v3.66 캐시 버스팅 ?v=366 (styles·data·app)", html50.includes('href="styles.css?v=366"') &&
     html50.includes('src="data.js?v=366"') && html50.includes('src="app.js?v=366"'));
-  check("v3.65 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361·?v=362·?v=363·?v=364) 잔존 없음",
+  check("v3.65 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361·?v=362·?v=363·?v=364·?v=365) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
     !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
     !html50.includes('styles.css?v=355') && !html50.includes('data.js?v=355') && !html50.includes('app.js?v=355') &&
@@ -5369,7 +5369,8 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
     !html50.includes('styles.css?v=361') && !html50.includes('data.js?v=361') && !html50.includes('app.js?v=361') &&
     !html50.includes('styles.css?v=362') && !html50.includes('data.js?v=362') && !html50.includes('app.js?v=362') &&
     !html50.includes('styles.css?v=363') && !html50.includes('data.js?v=363') && !html50.includes('app.js?v=363') &&
-    !html50.includes('styles.css?v=364') && !html50.includes('data.js?v=364') && !html50.includes('app.js?v=364'));
+    !html50.includes('styles.css?v=364') && !html50.includes('data.js?v=364') && !html50.includes('app.js?v=364') &&
+    !html50.includes('styles.css?v=365') && !html50.includes('data.js?v=365') && !html50.includes('app.js?v=365'));
 }
 
 /* ---------- 17. v3.51 쌍둥이(가로형) 유형 · 5종 · 3뷰 컷아웃 · 도면 방향 · ?stroller= 딥링크 ---------- */
@@ -5824,7 +5825,7 @@ console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
     /\.btn--coupang \.btn-sub\s*\{[^}]*color:\s*var\(--muted-2\)/.test(css58) &&
     /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
   const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.65 index.html 캐시 버스팅 ?v=365",
+  check("v3.66 index.html 캐시 버스팅 ?v=366",
     html58.includes('href="styles.css?v=366"') && html58.includes('src="data.js?v=366"') && html58.includes('src="app.js?v=366"'));
 }
 
@@ -6244,7 +6245,7 @@ console.log("\n== v3.64 당근 시세 · click_daangn · 검증·수익 기준 =
     /\.howbox\[hidden\]\s*\{\s*display:\s*none/.test(css64) && /\.howlist\s*\{/.test(css64));
 
   /* ⑤ 캐시 버스팅 */
-  check("v3.65 캐시 버스팅 ?v=366 (styles·data·app)",
+  check("v3.66 캐시 버스팅 ?v=366 (styles·data·app)",
     html64.includes('href="styles.css?v=366"') && html64.includes('src="data.js?v=366"') && html64.includes('src="app.js?v=366"'));
 }
 
@@ -6296,8 +6297,145 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
     /cardPose:\s*\{\}/.test(app65) && sill65.length === 8 && cast65.length >= 20, "sill " + sill65.length + " · opening " + cast65.length);
   check("v3.65 보존: SILL 안내·개구부 경고 판정 로직 불변(골프 G70·G60 기존 테스트 통과)",
     /function trunkSillStep\(/.test(app65) && typeof STF.evaluateFit === "function");
-  check("v3.65 캐시 버스팅 ?v=366 (index.html 3종)",
+  check("v3.66 캐시 버스팅 ?v=366 (index.html 3종)",
     html65.includes('href="styles.css?v=366"') && html65.includes('src="data.js?v=366"') && html65.includes('src="app.js?v=366"'));
+}
+
+/* ---------- 24. v3.66 인기 5차종 SEO 가이드 페이지 · sitemap 124 · 푸터 링크 ---------- */
+console.log("\n== v3.66 인기 5차종 SEO 가이드 · sitemap 124 · 푸터 링크 ==");
+{
+  const html66 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const sm66 = fs.readFileSync(path.join(__dirname, "sitemap.xml"), "utf8");
+  const guideDir66 = path.join(__dirname, "guide");
+  const fmt66 = (v) => String(Math.round(v * 10) / 10);
+  const dims66 = (o) => [o.w, o.d, o.h].map(fmt66).join("×");
+  const GUIDES66 = [
+    { id: "avante", slug: "avante-cn7", name: "아반떼 (CN7)" },
+    { id: "sportage-nq5", slug: "sportage-nq5", name: "스포티지 (NQ5)" },
+    { id: "sorento-mq4", slug: "sorento-mq4", name: "쏘렌토 (MQ4)" },
+    { id: "carnival-ka4", slug: "carnival-ka4", name: "카니발 (KA4)" },
+    { id: "grandeur", slug: "grandeur-gn7", name: "그랜저 (GN7)" }
+  ];
+  const SITE66 = "https://listen-drim.github.io/trunk-fit/";
+  const page66 = (slug) => fs.readFileSync(path.join(guideDir66, slug + ".html"), "utf8");
+  const guideFiles66 = ["index.html"].concat(GUIDES66.map((g) => g.slug + ".html"));
+  check("v3.66 guide 허브 + 차종 5종 HTML 6개 존재", guideFiles66.every((f) => fs.existsSync(path.join(guideDir66, f))),
+    guideFiles66.filter((f) => !fs.existsSync(path.join(guideDir66, f))).join(", "));
+  const gen66 = fs.existsSync(path.join(__dirname, "tools", "build-guides.js"))
+    ? fs.readFileSync(path.join(__dirname, "tools", "build-guides.js"), "utf8") : "";
+  check("v3.66 tools/build-guides.js 존재 · 실제 판정 함수(buildResults·evaluateFit)로 계산",
+    /STF\.buildResults\(/.test(gen66) && /STF\.evaluateFit\(/.test(gen66) && /STF\.stanceOf\(/.test(gen66));
+
+  /* 허브 */
+  const hub66 = page66("index");
+  check("v3.66 허브 title·canonical·og·GA4",
+    /<title>차종별 유모차 트렁크 적재 가이드 \| 트렁크핏<\/title>/.test(hub66) &&
+    hub66.includes('<link rel="canonical" href="' + SITE66 + 'guide/" />') &&
+    hub66.includes('<meta property="og:url" content="' + SITE66 + 'guide/" />') &&
+    hub66.includes('<meta property="og:title" content="차종별 유모차 트렁크 적재 가이드 | 트렁크핏" />') &&
+    hub66.includes('<meta property="og:description" content="') && hub66.includes("G-80RTWSRES4"),
+    "허브 head");
+  check("v3.66 허브 — 5개 차종 카드 링크(./slug.html) 모두",
+    GUIDES66.every((g) => hub66.includes('href="./' + g.slug + '.html"') && hub66.includes("<b>" + g.name + "</b>")));
+  check("v3.66 허브 — 카드 5장 건수가 실제 판정과 일치(data-roomy·tight·no)",
+    GUIDES66.every((g) => {
+      const car = DATA.cars.find((c) => c.id === g.id);
+      const trunk = STF.trunkForSeatMode(car, STF.defaultSeatMode(car));
+      const r = STF.buildResults(trunk, DATA.strollers, { cargo: "none" }, "auto", false);
+      return hub66.includes('data-car="' + g.id + '" data-roomy="' + r.roomy.length + '" data-tight="' + r.tight.length + '" data-no="' + r.no.length + '"');
+    }));
+  check("v3.66 허브·차종 페이지 모두 광고·쿠팡 링크 없음(정보성 톤)",
+    !/coupang\.com/.test(hub66) && GUIDES66.every((g) => !/coupang\.com/.test(page66(g.slug))));
+
+  /* 차종 페이지 5종 */
+  GUIDES66.forEach((g) => {
+    const html = page66(g.slug);
+    const url = SITE66 + "guide/" + g.slug + ".html";
+    const car = DATA.cars.find((c) => c.id === g.id);
+    const trunk = STF.trunkForSeatMode(car, STF.defaultSeatMode(car));
+    const res = STF.buildResults(trunk, DATA.strollers, { cargo: "none" }, "auto", false);
+    const label = "v3.66 " + g.slug;
+    check(label + " — title·description·canonical·og(title/description/url/image)·twitter",
+      html.includes("<title>" + g.name + " 유모차 트렁크 적재 실측 정리 | 트렁크핏</title>") &&
+      /<meta name="description" content="[^"]+"/.test(html) &&
+      html.includes('<link rel="canonical" href="' + url + '" />') &&
+      html.includes('<meta property="og:title" content="' + g.name + " 유모차 트렁크 적재 실측 정리 | 트렁크핏" + '" />') &&
+      html.includes('<meta property="og:description" content="') &&
+      html.includes('<meta property="og:url" content="' + url + '" />') &&
+      html.includes('<meta property="og:image" content="' + SITE66 + 'og-image.png?v=356" />') &&
+      /<meta name="twitter:card" content="summary_large_image" \/>/.test(html), url);
+    check(label + " — GA4 태그(G-80RTWSRES4) 포함",
+      html.includes("G-80RTWSRES4") && html.includes("googletagmanager.com/gtag/js?id=G-80RTWSRES4"));
+    check(label + " — 트렁크 실측 치수 카드(폭·깊이·높이 = data.js · " + dims66(trunk) + ")",
+      ["폭", "깊이", "높이"].every((lab, i) =>
+        html.includes("<span>" + lab + "</span><b>" + fmt66([trunk.w, trunk.d, trunk.h][i]) + "</b><em>cm</em></div>")));
+    check(label + " — 개구부·적재 턱 null 이면 '미확인 — 공개 실측 없음'(추정 금지)",
+      (typeof car.openingW === "number" && typeof car.openingH === "number"
+        ? html.includes("가로 " + fmt66(car.openingW) + "cm · 높이 " + fmt66(car.openingH) + "cm")
+        : (html.match(/미확인 — 공개 실측 없음/g) || []).length >= 2) &&
+      (typeof car.sillStep === "number" ? html.includes(fmt66(car.sillStep) + "cm</dd>") : html.includes("미확인 — 공개 실측 없음")));
+    check(label + " — 요약 건수 총 67 · 여유/빠듯/불가 = buildResults 계산값(" + res.roomy.length + "/" + res.tight.length + "/" + res.no.length + ")",
+      html.includes('data-total="' + res.total + '" data-roomy="' + res.roomy.length + '" data-tight="' + res.tight.length + '" data-no="' + res.no.length + '"') &&
+      html.includes("여유 " + res.roomy.length + "종 · 빠듯 " + res.tight.length + "종 · 불가 " + res.no.length + "종"));
+    check(label + " — 유형별(디럭스·절충형·휴대용·트라이크) 표 건수 = buildResults 계산값",
+      ["디럭스", "절충형", "휴대용", "트라이크"].every((t) => {
+        const r = STF.buildResults(trunk, DATA.strollers, { cargo: "none", type: t }, "auto", false);
+        return html.includes('data-type="' + t + '" data-total="' + r.total + '" data-roomy="' + r.roomy.length + '" data-tight="' + r.tight.length + '" data-no="' + r.no.length + '"');
+      }));
+    check(label + " — 대표 모델 4종 실제 적재 결과(접은 크기·무게·판정·추천 자세)",
+      ["bugaboo-fox5", "inglesina-aptica", "stokke-yoyo3", "doona-liki-s5"].every((sid) => {
+        const s = DATA.strollers.find((x) => x.id === sid);
+        const fit = STF.evaluateFit(trunk, s, { pose: "auto", rotated: false });
+        const verdict = fit.status === "fit" ? fit.rating : "no";
+        return html.includes('data-stroller="' + sid + '" data-verdict="' + verdict + '"') &&
+          html.includes(s.brand + " " + s.model) &&
+          html.includes("접은 크기 " + dims66(s) + "cm") &&
+          html.includes("무게 " + fmt66(s.weight) + "kg") &&
+          html.includes("추천 자세: ");
+      }));
+    check(label + " — FAQ 3문항 · FAQPage/Article JSON-LD 파싱 가능",
+      (() => {
+        const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => {
+          try { return JSON.parse(m[1]); } catch (e) { return null; }
+        });
+        const art = blocks.find((b) => b && b["@type"] === "Article");
+        const faq = blocks.find((b) => b && b["@type"] === "FAQPage");
+        return !!art && !!faq && Array.isArray(faq.mainEntity) && faq.mainEntity.length === 3 &&
+          faq.mainEntity.every((q) => q["@type"] === "Question" && q.name && q.acceptedAnswer && q.acceptedAnswer.text) &&
+          faq.mainEntity.every((q) => html.includes("Q. " + q.name)) &&
+          art.headline === g.name + " 유모차 트렁크 적재 실측 정리" && art.url === url &&
+          art.mainEntityOfPage && art.mainEntityOfPage["@id"] === url &&
+          art.dateModified === "2026-12-20" && art.inLanguage === "ko-KR";
+      })(), "JSON-LD");
+    check(label + " — FAQ 문항 3개가 화면(h3)에 노출", (html.match(/<h3>Q\. /g) || []).length === 3);
+    check(label + " — 큰 CTA '내 차에서 직접 맞춰 보기 →' → ../?car=" + g.id,
+      html.includes('<a class="cta" href="../?car=' + g.id + '">내 차에서 직접 맞춰 보기 →</a>'));
+    check(label + " — 시트 상태 표(1개 이상) 있으면 실제 계산값",
+      !car.seatModes || car.seatModes.length < 2 || car.seatModes.every((m) => {
+        const tr = STF.trunkForSeatMode(car, m);
+        const r = STF.buildResults(tr, DATA.strollers, { cargo: "none" }, "auto", false);
+        return html.includes('data-seat="' + m.id + '"') &&
+          html.includes('data-roomy="' + r.roomy.length + '" data-tight="' + r.tight.length + '" data-no="' + r.no.length + '"');
+      }));
+  });
+
+  /* sitemap.xml — 총 124 URL · 가이드 6개 · lastmod 2026-12-20 */
+  const locs66 = [...sm66.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  check("v3.66 sitemap.xml 총 URL 124개", locs66.length === 124, locs66.length + "개");
+  check("v3.66 sitemap.xml 가이드 6 URL 포함(허브 + 5차종)",
+    [SITE66 + "guide/"].concat(GUIDES66.map((g) => SITE66 + "guide/" + g.slug + ".html")).every((u) => locs66.includes(u)));
+  const lms66 = [...sm66.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
+  check("v3.66 sitemap.xml 모든 lastmod = 2026-12-20", lms66.length === 124 && lms66.every((v) => v === "2026-12-20"));
+  check("v3.66 sitemap.xml 중복 URL 없음", new Set(locs66).size === locs66.length);
+
+  /* 메인 푸터 '차종별 가이드' 링크 */
+  check("v3.66 메인 index.html 푸터에 '차종별 가이드'(guide/) 링크 · 기존 제보하기·검증·수익 기준 옆",
+    /<footer class="footer">[\s\S]*?<a href="guide\/">차종별 가이드<\/a>[\s\S]*?제보하기<\/a>[\s\S]*?id="how-open"[^>]*>검증·수익 기준<\/button>[\s\S]*?<\/footer>/.test(html66));
+  check("v3.66 메인 index.html 푸터 링크 대상 guide/index.html 존재", fs.existsSync(path.join(guideDir66, "index.html")));
+  check("v3.66 캐시 버스팅 ?v=366 (index.html styles·data·app)",
+    html66.includes('href="styles.css?v=366"') && html66.includes('src="data.js?v=366"') && html66.includes('src="app.js?v=366"'));
+  check("v3.66 미니앱 sync 스크립트에 guide 복사 포함",
+    /guide\/\*\.html/.test(fs.readFileSync(path.join(__dirname, "tools", "sync-mini-app.sh"), "utf8")));
 }
 
 /* ---------- 결과 ---------- */

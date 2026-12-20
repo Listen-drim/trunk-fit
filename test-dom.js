@@ -4262,6 +4262,20 @@ setTimeout(() => {
 
 
       await gcTick();
+      /* ---------- v3.66 메인 푸터 '차종별 가이드' 링크 ---------- */
+      {
+        const guideLink66 = doc.querySelector('footer a[href="guide/"]');
+        const fl66 = doc.querySelector("footer .footer__line");
+        check("v3.66 화면: 메인 푸터에 '차종별 가이드'(guide/) 텍스트 링크",
+          !!guideLink66 && guideLink66.textContent.trim() === "차종별 가이드",
+          guideLink66 && guideLink66.outerHTML);
+        check("v3.66 화면: guide 링크가 제보하기·검증·수익 기준과 같은 푸터 줄에 나란히",
+          !!guideLink66 && !!fl66 && fl66.contains(guideLink66) &&
+          !!fl66.querySelector('a[href*="docs.google.com/forms"]') && !!doc.getElementById("how-open") &&
+          fl66.contains(doc.getElementById("how-open")));
+        check("v3.66 화면: guide 링크 대상 guide/index.html 파일 존재",
+          fs.existsSync(path.join(__dirname, "guide", "index.html")));
+      }
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
         failures.forEach((f) => console.log("  - " + f));

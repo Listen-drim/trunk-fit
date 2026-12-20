@@ -18,5 +18,10 @@ cp "$ROOT/index.html" "$ROOT/app.js" "$ROOT/data.js" "$ROOT/styles.css" "$ROOT/f
 rm -f "$DST/favicon.ico"
 rm -f "$DST"/assets/*.webp
 cp "$ROOT"/assets/*.webp "$DST/assets/"
+# v3.66 — 차종별 SEO 가이드 6장(guide/index.html + 차종 5종)도 미니앱에 포함한다 (상대경로 ../ 로 메인과 연결)
+mkdir -p "$DST/guide"
+rm -f "$DST"/guide/*.html
+cp "$ROOT"/guide/*.html "$DST/guide/"
 echo "synced -> $DST"
 ls -1 "$DST" "$DST/assets" | wc -l
+echo "guide: $(ls -1 "$DST/guide" | wc -l) files"
