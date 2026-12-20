@@ -6327,6 +6327,13 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
   const w=STF.cargoPlanCutout({cargoId:"wagon",fw:76,fd:20,fh:54});
   check("웨건 76×20 긴 면 재사용",w.key==="side" && w.rot && w.err<1.16);
 }
+{
+  const t=car("sportage-nq5"), list=DATA.strollers;
+  const result=STF.buildResults(t,list,{sort:"price",cargos:[]});
+  check("가격 정렬: 판매 중이며 가격이 확인된 후보 오름차순",result.roomy.filter(r=>STF.isBuyable(r.stroller)&&typeof r.stroller.price==="number").every((r,i,arr)=>!i||arr[i-1].stroller.price<=r.stroller.price));
+  eq("정렬 공유 복원", STF.stateFromQuery(STF.buildQueryFromState({carId:"sportage-nq5",sort:"weight"})).sort,"weight");
+  eq("알 수 없는 정렬은 기본값", STF.stateFromQuery("?sort=bogus").sort,"clearance");
+}
 console.log("\n통과 " + pass + " / 실패 " + fail);
 if (fail) {
   console.log("실패 항목:");

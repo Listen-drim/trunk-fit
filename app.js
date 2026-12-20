@@ -1228,6 +1228,21 @@
     return ap - bp;
   }
 
+  function normalizeSort(value) {
+    return ["clearance", "weight", "price"].indexOf(value) >= 0 ? value : "clearance";
+  }
+  function sortByPreference(a, b, preference) {
+    var ab = isBuyable(a.stroller) ? 0 : 1, bb = isBuyable(b.stroller) ? 0 : 1;
+    if (ab !== bb) return ab - bb;
+    var key = normalizeSort(preference);
+    if (key !== "clearance") {
+      var av = typeof a.stroller[key] === "number" && isFinite(a.stroller[key]) ? a.stroller[key] : Infinity;
+      var bv = typeof b.stroller[key] === "number" && isFinite(b.stroller[key]) ? b.stroller[key] : Infinity;
+      if (av !== bv) return av - bv;
+    }
+    return sortByFit(a, b);
+  }
+
   /**
    * 베스트 매치 = "이 트렁크에서 살 수 있는 것 중 가장 여유".
    * 판매 중인 모델이 하나도 없을 때만 단종·품절 모델을 올리고, 배지로 구매 불가를 밝힙니다.
@@ -1332,8 +1347,8 @@
       else no.push(row);
     });
 
-    roomy.sort(sortByFit);
-    tight.sort(sortByFit);
+    roomy.sort(function (a,b) { return sortByPreference(a,b,filters.sort); });
+    tight.sort(function (a,b) { return sortByPreference(a,b,filters.sort); });
     no.sort(function (a, b) {
       var ad = a.fit.deficit === null ? 999 : a.fit.deficit;
       var bd = b.fit.deficit === null ? 999 : b.fit.deficit;
@@ -4874,6 +4889,7 @@
     cargos: [{ id: DEFAULT_CARGO_ID, qty: 1 }],  // v3.31 — 다중 추가 짐 [{id, qty}] (합계 최대 4개)
     pose: "auto",         // v3.62 — 공유 URL에 남기는 마지막으로 누른 카드의 자세(렌더 판정은 카드별 state.cardPose 기준, 상단 집계는 항상 auto)
     rotated: false,       // v3.62 — 공유 URL에 남기는 마지막 카드의 90° 회전 상태
+    sort: "clearance",
     cardPose: {},         // v3.62 — 유모차 ID별 카드 자세 { stance: "auto"|"flat"|"upright", rotated: boolean }. 상단 요약·알약 필터는 항상 자동(최적) 기준
     urlPosePending: null, // v3.62 — 링크(?pose=·?rot=)로 들어온 자세를 첫 렌더에서 대상 카드(히어로/?stroller=)에만 적용
     strollerId: null,     // v3.51 ?stroller= 딥링크 — 이 유모차를 히어로 카드로
@@ -5162,6 +5178,7 @@
     if (typeof f.maxWeight === "number" && isFinite(f.maxWeight)) add("weight", f.maxWeight);
     if (typeof f.maxPrice === "number" && isFinite(f.maxPrice)) add("price", f.maxPrice);
     if (f.carrierOnly) add("carrier", "1");
+    if (normalizeSort(st.sort) !== "clearance") add("sort", normalizeSort(st.sort));
     var q = String(st.query == null ? "" : st.query).trim();
     if (q) add("q", q);
     if (st.compare && st.compare.length) {
@@ -5200,6 +5217,7 @@
       filters: { type: null, maxWeight: null, maxPrice: null, carrierOnly: false },
       query: "", compare: [], custom: null, strollerId: null
     };
+    out.sort = normalizeSort(p.sort);
     if (p.car && carById(p.car)) out.carId = p.car;
     /* v3.51 ?stroller= — 해당 유모차를 히어로로 여는 딥링크(유형 필터가 없으면 그 유형으로 좁혀 보여 준다) */
     if (p.stroller && strollerById(p.stroller)) out.strollerId = p.stroller;
@@ -5294,6 +5312,7 @@
       pose: state.pose,
       rotated: state.rotated,
       cardPose: state.cardPose,
+      sort: state.sort,
       filters: state.filters,
       query: state.query,
       compare: state.compare,
@@ -5748,6 +5767,7 @@
         '" data-price="' + (d.v === null ? "" : d.v) + '">' + d.label + "</button>";
     }).join("");
 
+    if (els.filterSort) els.filterSort.value = normalizeSort(state.sort);
     if (els.filterCarrier) {
       var cargoListF = currentCargoList();
       var cargoTotalF = cargoListTotal(cargoListF);
@@ -6071,6 +6091,7 @@
   }
 
   function resetFilters() {
+    state.sort = "clearance";
     state.filters = { type: "전체", maxWeight: null, maxPrice: null, carrierOnly: false };
     state.query = "";
     state.expanded = false;
@@ -6528,6 +6549,8 @@
     if (!isBuyable(row.stroller)) return "베스트 매치 · " + availabilityLabel(row.stroller) + " 모델";
     /* v3.24 — 자세·회전을 바꿔 불가가 돼도 카드는 제자리에 남긴다. 그때는 문구도 사실대로 */
     if (row.fit.rating === "no") return "지금 자세로는 적재 불가 · 눕히기나 회전을 풀어 보세요";
+    if (state.sort === "weight") return "추천 · 같은 적재 등급에서 가벼운 순";
+    if (state.sort === "price") return "추천 · 같은 적재 등급에서 낮은 가격순";
     return row.fit.rating === "roomy"
       ? "베스트 매치 · 살 수 있는 모델 중 가장 여유"
       : "베스트 매치 · 빠듯하지만 가장 여유";
@@ -6693,7 +6716,7 @@
     }
 
     var filterInput = Object.assign({}, state.filters, {
-      cargoId: state.cargoId, cargos: currentCargoList(), query: state.query
+      cargoId: state.cargoId, cargos: currentCargoList(), query: state.query, sort: state.sort
     });
     /* v3.62 — 상단 요약(여유·빠듯·불가)과 알약 필터 목록은 항상 자동(최적) 판정 기준으로 고정한다.
        카드별 자세(눕히기·세우기·90° 회전)는 strollerCardHTML 에서 그 카드 행에만 적용한다. */
@@ -7018,16 +7041,27 @@
         rows.map(function (r) { return "<td>" + cell(r) + "</td>"; }).join("") + "</tr>";
     }
 
+    function betterValue(r, key) {
+      var v = r.stroller[key];
+      var known = rows.filter(function (x) { return typeof x.stroller[key] === "number" && isFinite(x.stroller[key]); });
+      if (known.length < 2 || typeof v !== "number" || !isFinite(v)) return false;
+      return known.every(function (x) { return x === r || v < x.stroller[key]; });
+    }
     var body =
       row("적재 판정", function (r) { return compareCellVerdict(r); }) +
+      row("입구", function (r) {
+        if (!trunk || typeof trunk.openingW !== "number" || typeof trunk.openingH !== "number") return '<span class="cmp-muted">실측 미확인</span>';
+        if (r.fit.openingWarning) return '<span class="cmp-no">통과 주의</span>';
+        return '<span class="cmp-muted">치수 기준 참고</span>';
+      }) +
       row("추가 짐", function (r) { return compareCellCarrier(r, cargo, cmpCargoTotal); }) +
       row("여유 cm", function (r) { return compareCellClear(r); }) +
       row("접은 크기", function (r) {
         var s = r.stroller;
         return '<span class="cmp-spec">' + fmtNum(s.w) + " × " + fmtNum(s.d) + " × " + fmtNum(s.h) + "cm</span>";
       }) +
-      row("무게", function (r) { return '<span class="cmp-spec">' + fmtNum(r.stroller.weight) + "kg</span>"; }) +
-      row("가격", function (r) { return '<span class="cmp-spec">' + escapeHtml(comparePriceText(r.stroller)) + "</span>"; }) +
+      row("무게", function (r) { return '<span class="cmp-spec' + (betterValue(r, "weight") ? ' cmp-yes' : '') + '">' + fmtNum(r.stroller.weight) + "kg</span>"; }) +
+      row("가격", function (r) { return '<span class="cmp-spec' + (betterValue(r, "price") ? ' cmp-yes' : '') + '">' + escapeHtml(comparePriceText(r.stroller)) + "</span>"; }) +
       '<tr class="cmp-buyrow"><th scope="row"><span class="sr-only">구매</span></th>' +
         rows.map(function (r) { return '<td data-stroller="' + r.stroller.id + '">' + coupangButtonHTML(r.stroller) + "</td>"; }).join("") +
       "</tr>";
@@ -7499,6 +7533,11 @@
       renderResults();
       renderStrollerList();
     });
+    if (els.filterSort) els.filterSort.addEventListener("change", function () {
+      state.sort = normalizeSort(els.filterSort.value);
+      syncUrl();
+      renderResults();
+    });
     els.filterPrice.addEventListener("click", function (e) {
       var btn = e.target.closest(".chip");
       if (!btn) return;
@@ -7958,6 +7997,7 @@
       q = stateFromQuery(location.search || "");
     } catch (e) { return false; }
 
+    state.sort = q.sort;
     if (q.filters.type) state.filters.type = q.filters.type;
     if (q.strollerId) state.strollerId = q.strollerId;
     if (q.filters.maxWeight != null) state.filters.maxWeight = q.filters.maxWeight;
@@ -8056,6 +8096,7 @@
       filterType: $("filter-type"),
       filterWeight: $("filter-weight"),
       filterPrice: $("filter-price"),
+      filterSort: $("filter-sort"),
       filterCarrier: $("filter-carrier"),
       filterMore: $("filter-more"),
       filterMoreLabel: $("filter-more-label"),
@@ -8203,6 +8244,7 @@
     availabilityLabel: availabilityLabel,
     pickHero: pickHero,
     sortByFit: sortByFit,
+    sortByPreference: sortByPreference,
     buildResults: buildResults,
     buildShareText: buildShareText,
     shareUrl: shareUrl,

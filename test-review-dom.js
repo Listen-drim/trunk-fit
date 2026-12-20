@@ -28,3 +28,12 @@ assert.match(c.window.document.querySelector(".openingnote").textContent,/입구
 assert.match(c.window.document.querySelector(".stroller").textContent,/여유 적재/);
 c.window.close();
 console.log("Unknown opening qualifier passed");
+
+let d=open("https://example.com/?car=sportage-nq5");
+const sel=d.window.document.getElementById("filter-sort");
+sel.value="weight";sel.dispatchEvent(new d.window.Event("change",{bubbles:true}));
+assert.match(d.window.location.search,/sort=weight/);
+assert.match(d.window.document.querySelector(".stroller--hero").textContent,/가벼운 순/);
+const sortedUrl=d.window.location.href;d.window.close();
+let e=open(sortedUrl);assert.equal(e.window.document.getElementById("filter-sort").value,"weight");e.window.close();
+console.log("Sort URL round-trip passed");
