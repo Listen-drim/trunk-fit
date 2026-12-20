@@ -6302,6 +6302,19 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
 }
 
 /* ---------- 결과 ---------- */
+// Scoped pose URL round-trip, including a pinned model different from the modified model.
+{
+  const cp = {"stokke-xploryx": {stance:"flat",rotated:true}, "stokke-xplory-v6": {stance:"upright",rotated:false}};
+  const q = STF.buildQueryFromState({carId:"avante-ad",strollerId:"stokke-xploryx",pose:"upright",cardPose:cp});
+  const restored = STF.stateFromQuery(q);
+  eq("공유: X 자세 복원", restored.cardPose["stokke-xploryx"].stance, "flat");
+  eq("공유: X 회전 복원", restored.cardPose["stokke-xploryx"].rotated, true);
+  eq("공유: V6 자세 복원", restored.cardPose["stokke-xplory-v6"].stance, "upright");
+  eq("공유: 히어로 독립", restored.strollerId, "stokke-xploryx");
+  eq("공유: 잘못된 카드 ID 무시", Object.keys(STF.stateFromQuery("?cardposes=unknown:flat:1").cardPose).length, 0);
+  eq("공유: 기존 링크 호환", STF.stateFromQuery("?pose=flat").cardPose, null);
+  check("수동 실패 문구", STF.commentFor({fit:{rating:"no",pose:"upright",missAxis:"h",deficit:49}}).includes("이 자세로는"));
+}
 console.log("\n통과 " + pass + " / 실패 " + fail);
 if (fail) {
   console.log("실패 항목:");

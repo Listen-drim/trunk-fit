@@ -1407,7 +1407,11 @@
       if (fit.rotated && fit.baseStatus === "fit") {
         return "90° 회전하면 " + AXIS_KO[fit.missAxis] + " " + fmtNum(fit.deficit) + "cm 부족 — 회전을 풀면 들어감";
       }
-      return AXIS_KO[fit.missAxis] + " " + fmtNum(fit.deficit) + "cm 부족 — 어떤 방향으로도 들어가지 않음";
+      var prefix = AXIS_KO[fit.missAxis] + " " + fmtNum(fit.deficit) + "cm 부족";
+      if (normalizePose(fit.pose) !== "auto" || fit.rotated) {
+        return prefix + " — 이 자세로는 적재 불가 · 자동 자세로 확인";
+      }
+      return prefix + " — 어떤 방향으로도 들어가지 않음";
     }
     return "";
   }
@@ -5113,6 +5117,15 @@
     }
     if (st.pose && normalizePose(st.pose) !== "auto") add("pose", normalizePose(st.pose));
     if (st.rotated) add("rot", "1");
+    // Model-scoped overrides take precedence over legacy pose/rot on restore.
+    var cardPoses = Object.keys(st.cardPose || {}).sort().filter(function (id) {
+      var cp = st.cardPose[id];
+      return strollerById(id) && cp && (normalizePose(cp.stance) !== "auto" || cp.rotated);
+    }).map(function (id) {
+      var cp = st.cardPose[id];
+      return id + ":" + normalizePose(cp.stance) + ":" + (cp.rotated ? "1" : "0");
+    });
+    if (cardPoses.length) add("cardposes", cardPoses.join(","));
     if (st.strollerId && strollerById(st.strollerId)) add("stroller", st.strollerId);
     if (f.type && f.type !== "전체") add("type", f.type);
     if (typeof f.maxWeight === "number" && isFinite(f.maxWeight)) add("weight", f.maxWeight);
@@ -5182,6 +5195,17 @@
     }
     if (p.pose && normalizePose(p.pose) !== "auto") out.pose = normalizePose(p.pose);
     out.rotated = (p.rot === "1" || p.rot === "true");
+    out.cardPose = null;
+    if (Object.prototype.hasOwnProperty.call(p, "cardposes")) {
+      out.cardPose = {};
+      String(p.cardposes).split(",").forEach(function (entry) {
+        var v = entry.split(":");
+        if (v.length !== 3 || !strollerById(v[0]) ||
+            ["auto", "flat", "upright"].indexOf(v[1]) < 0 ||
+            ["0", "1"].indexOf(v[2]) < 0) return;
+        if (v[1] !== "auto" || v[2] === "1") out.cardPose[v[0]] = { stance: v[1], rotated: v[2] === "1" };
+      });
+    }
     if (p.type && FILTER_TYPES.indexOf(p.type) !== -1) out.filters.type = p.type;
     if (out.strollerId && !out.filters.type) {
       var fsSt = strollerById(out.strollerId);
@@ -5238,6 +5262,7 @@
       cargos: currentCargoList(),
       pose: state.pose,
       rotated: state.rotated,
+      cardPose: state.cardPose,
       filters: state.filters,
       query: state.query,
       compare: state.compare,
@@ -6663,6 +6688,7 @@
           });
         }
       }
+      syncUrl();
     }
 
     /* v3.58 — 상단 알약 필터: 고른 판정만 모아 보기.
@@ -7910,7 +7936,11 @@
     if (q.pose) state.pose = q.pose;
     if (q.rotated) state.rotated = true;
     /* v3.62 — 링크의 pose·rot 은 첫 렌더에서 ?stroller= 또는 히어로 카드 하나에만 적용한다 */
-    if (q.pose || q.rotated) state.urlPosePending = { stance: q.pose || "auto", rotated: !!q.rotated };
+    if (q.cardPose !== null) {
+      state.cardPose = q.cardPose;
+      // Invalid scoped entries must never fall back to a global pose.
+      if (!Object.keys(state.cardPose).length) { state.pose = "auto"; state.rotated = false; }
+    } else if (q.pose || q.rotated) state.urlPosePending = { stance: q.pose || "auto", rotated: !!q.rotated };
     if (!currentCargoList().length) state.filters.carrierOnly = false;
     renderCargoChips();
     if (q.query) {
