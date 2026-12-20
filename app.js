@@ -1263,6 +1263,37 @@
     return normalizeCargoList([{ id: DEFAULT_CARGO_ID, qty: 1 }]);
   }
 
+  // Keep the established automatic placement when it fits every selected item.
+  // Otherwise try each valid stroller orientation using the same cargo evaluator.
+  // Never turn an interior failure into a fit or claim that a doorway is verified.
+  function evaluateFitWithCargo(trunk, stroller, opts, cargoList) {
+    opts = opts || {};
+    var base = evaluateFit(trunk, stroller, opts);
+    if (normalizePose(opts.pose) !== "auto" || opts.rotated ||
+        base.status !== "fit" || !cargoList || !cargoList.length) return base;
+    var margin = fitMargin(stroller, base);
+    if (evaluateCargos(trunk, base.perm, cargoList, margin / 2).status === "fit") return base;
+    var dims = [stroller.w, stroller.d, stroller.h], best = null;
+    PERM_INDEX.forEach(function (p) {
+      var perm = { w: dims[p[0]], d: dims[p[1]], h: dims[p[2]] };
+      if (samePerm(perm, base.perm) || perm.w > trunk.w + EPS ||
+          perm.d > trunk.d + EPS || perm.h > trunk.h + EPS) return;
+      if (evaluateCargos(trunk, perm, cargoList, margin / 2).status !== "fit") return;
+      var clear = { w: Math.max(0, round1(trunk.w - perm.w)),
+        d: Math.max(0, round1(trunk.d - perm.d)), h: Math.max(0, round1(trunk.h - perm.h)) };
+      var clearance = Math.min(clear.w, clear.d, clear.h);
+      var slack = clear.w + clear.d + clear.h;
+      if (!best || clearance > best.clearance + EPS ||
+          (Math.abs(clearance - best.clearance) <= EPS && slack > best.slack + EPS)) {
+        best = { perm: perm, clear: clear, clearance: clearance, slack: slack };
+      }
+    });
+    if (!best) return base;
+    return Object.assign({}, base, { perm: best.perm, clear: best.clear,
+      clearance: best.clearance, rating: best.clearance >= margin - EPS ? "roomy" : "tight",
+      cargoOptimized: true });
+  }
+
   function buildResults(trunk, strollers, filters, pose, rotated) {
     filters = filters || {};
     var poseId = normalizePose(pose);
@@ -1275,7 +1306,7 @@
     var carrierBlocked = 0;
 
     pool.forEach(function (s) {
-      var fit = evaluateFit(trunk, s, { pose: poseId, rotated: rot });
+      var fit = evaluateFitWithCargo(trunk, s, { pose: poseId, rotated: rot }, cargoList);
       var carrier = cargo ? evaluateCarrier(trunk, fit.perm, cargo) : evaluateCarrier(trunk, null, cargoById("none"));
       var cargos = cargoList.length
         ? evaluateCargos(trunk, fit.perm, cargoList, fitMargin(s, fit) / 2)
@@ -1353,7 +1384,7 @@
       var s = strollerById(id);
       if (!s) continue;
       seen[id] = true;
-      var fit = evaluateFit(trunk, s, { pose: poseId, rotated: rot });
+      var fit = evaluateFitWithCargo(trunk, s, { pose: poseId, rotated: rot }, cargoList);
       var carrier = cargo ? evaluateCarrier(trunk, fit.perm, cargo)
         : evaluateCarrier(trunk, null, cargoById("none"));
       var cargos = cargoList.length
@@ -2526,7 +2557,7 @@
    */
   var CARGO_KIND_FACE_CUTS = {
     wagon: {
-      plan: { broad: ["front"], longthin: ["top", "flat"], end: ["top", "flat"] }
+      plan: { broad: ["front"], longthin: ["side"], end: ["top", "flat"] }
     }
   };
 
@@ -6169,7 +6200,9 @@
     var poseState = cp || cardPoseOf(row.stroller.id);
     if (poseState.stance === "auto" && !poseState.rotated) return row;
     var s = row.stroller;
-    var fit = evaluateFit(trunk, s, { pose: poseState.stance, rotated: poseState.rotated });
+    var fit = poseState.stance === "auto" && poseState.rotated
+      ? rotateFit(row.fit, trunk, s)
+      : evaluateFit(trunk, s, { pose: poseState.stance, rotated: poseState.rotated });
     var cargoList = row.cargoList || [];
     var cargo = row.cargo;
     var cargoEmpty = evaluateCargos(trunk, null, [], 0);
@@ -8152,6 +8185,7 @@
     trunkForSeatMode: trunkForSeatMode,
     seatModeHTML: seatModeHTML,
     evaluateFit: evaluateFit,
+    evaluateFitWithCargo: evaluateFitWithCargo,
     POSE_OPTIONS: POSE_OPTIONS,
     normalizePose: normalizePose,
     poseLabel: poseLabel,

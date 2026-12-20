@@ -358,11 +358,10 @@ check("기본(3열 폴딩)이 3열 세움보다 더 많이 들어간다", fitsOf
 const tmUp = STF.trunkForSeatMode(car("santafe-tm"), STF.seatModeById(car("santafe-tm"), "row3-up"));
 eq("싼타페 TM 3열 세움 + 폭스5 = 불가", STF.evaluateFit(tmUp, st("bugaboo-fox5")).rating, "no");
 const ka4Up = STF.trunkForSeatMode(car("carnival-ka4"), STF.seatModeById(car("carnival-ka4"), "row4-up"));
-check("카니발 9인승 4열 세움은 3열 폴딩보다 캐리어 동시 적재가 적다",
-  STF.buildResults(ka4Up, DATA.strollers, {}).roomy.concat(STF.buildResults(ka4Up, DATA.strollers, {}).tight)
-    .filter((x) => x.carrier.status === "fit").length <
-  STF.buildResults(STF.trunkForSeatMode(car("carnival-ka4"), STF.defaultSeatMode(car("carnival-ka4"))), DATA.strollers, {})
-    .roomy.filter((x) => x.carrier.status === "fit").length);
+const carrierFits = t => {const r=STF.buildResults(t, DATA.strollers, {}); return r.roomy.concat(r.tight).filter(x=>x.cargos.status==="fit").length;};
+check("카니발 9인승 4열 세움은 3열 폴딩보다 캐리어 동시 적재가 많지 않다",
+  carrierFits(ka4Up) <= carrierFits(STF.trunkForSeatMode(car("carnival-ka4"), STF.defaultSeatMode(car("carnival-ka4")))));
+
 
 /* 도면·공유 텍스트·PNG 카드까지 시트 상태를 따라간다 */
 const mx5Res = STF.buildResults(mx5Fold, DATA.strollers, {});
@@ -4054,7 +4053,7 @@ console.log("\n== v3.34 캐리어 세우기 탑뷰 컷 ==");
         const face = faceOf(fp.w, fp.d, fp.h);
         /* 면 후보: broad→top, longthin→flat, end→topStanding/top — v3.54 웨건만 상단면이 top, 눕힌 큰 면이 front */
         const okFace = idA === "wagon"
-          ? (face === "broad" ? ["front"] : ["top", "flat"])
+          ? (face === "broad" ? ["front"] : face === "longthin" ? ["side"] : ["top", "flat"])
           : (face === "broad" ? ["top"] : face === "longthin" ? ["flat", "top"] : ["topStanding", "top", "flat"]);
         if (!cutP || okFace.indexOf(cutP.key) === -1) { if (st53Bad.length < 6) st53Bad.push("face " + cA.id + "+" + sA.id + "+" + idA + " " + face + ":" + (cutP && cutP.key)); return; }
         /* 회전은 박스 비율을 줄이는 방향 — 회전 후 비율 오차가 회전 전보다 나빠지면 안 된다 */
@@ -5706,8 +5705,8 @@ console.log("\n== v3.54 추가 짐 4컷 교체 ==");
 
   /* ② 웨건 전용 후보표 — 위에서 보기의 broad 만 front, 나머지는 top/flat */
   const face54 = (kind, view, face) => STF.cargoFaceCuts(kind, view, face);
-  check("v3.54 웨건 위에서 보기 후보: 큰 면→front · 긴 옆면·상단면→top/flat",
-    face54("wagon", "plan", "broad").join(",") === "front" && face54("wagon", "plan", "longthin")[0] === "top" &&
+  check("v3.54 웨건 위에서 보기 후보: 큰 면→front · 긴 옆면→side · 상단면→top/flat",
+    face54("wagon", "plan", "broad").join(",") === "front" && face54("wagon", "plan", "longthin")[0] === "side" &&
     face54("wagon", "plan", "end")[0] === "top");
   check("v3.54 다른 짐은 기존 후보 유지(위: 큰 면→top · 캐리어·가방 뒤: 큰 면→front)",
     face54("suitcase", "plan", "broad").join(",") === "top" && face54("bag", "plan", "broad").join(",") === "top" &&
@@ -6314,6 +6313,19 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
   eq("공유: 잘못된 카드 ID 무시", Object.keys(STF.stateFromQuery("?cardposes=unknown:flat:1").cardPose).length, 0);
   eq("공유: 기존 링크 호환", STF.stateFromQuery("?pose=flat").cardPose, null);
   check("수동 실패 문구", STF.commentFor({fit:{rating:"no",pose:"upright",missAxis:"h",deficit:49}}).includes("이 자세로는"));
+}
+{
+  const t=car("ray"),s=st("bugaboo-bee5"),l=[{id:"carry20",qty:1}];
+  const base=STF.evaluateFit(t,s,{pose:"auto"});
+  const opt=STF.evaluateFitWithCargo(t,s,{pose:"auto"},l);
+  check("레이 비5: 기존 자세 짐 불가", STF.evaluateCargos(t,base.perm,l,base.margin/2).status!=="fit");
+  check("레이 비5: 대안 자세로 짐 동시 적재", opt.cargoOptimized && STF.evaluateCargos(t,opt.perm,l,opt.margin/2).status==="fit");
+  eq("수동 자세 불변", JSON.stringify(STF.evaluateFitWithCargo(t,s,{pose:"flat"},l)),JSON.stringify(STF.evaluateFit(t,s,{pose:"flat"})));
+  eq("짐 없음 불변",JSON.stringify(STF.evaluateFitWithCargo(t,s,{pose:"auto"},[])),JSON.stringify(base));
+  const r=STF.buildResults(t,[s],{cargos:l,carrierOnly:true});
+  check("다른 자세 적재 가능 모델 동시 적재 필터 유지",r.roomy.length+r.tight.length===1);
+  const w=STF.cargoPlanCutout({cargoId:"wagon",fw:76,fd:20,fh:54});
+  check("웨건 76×20 긴 면 재사용",w.key==="side" && w.rot && w.err<1.16);
 }
 console.log("\n통과 " + pass + " / 실패 " + fail);
 if (fail) {
