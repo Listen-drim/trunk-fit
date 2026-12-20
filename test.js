@@ -5256,12 +5256,13 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.58 캐시 버스팅 ?v=358 (styles·data·app)", html50.includes('href="styles.css?v=358"') &&
-    html50.includes('src="data.js?v=358"') && html50.includes('src="app.js?v=358"'));
-  check("v3.58 index.html 에 옛 캐시값(?v=353·?v=354·?v=355) 잔존 없음",
+  check("v3.60 캐시 버스팅 ?v=360 (styles·data·app)", html50.includes('href="styles.css?v=360"') &&
+    html50.includes('src="data.js?v=360"') && html50.includes('src="app.js?v=360"'));
+  check("v3.60 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
     !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
-    !html50.includes('styles.css?v=355') && !html50.includes('data.js?v=355') && !html50.includes('app.js?v=355'));
+    !html50.includes('styles.css?v=355') && !html50.includes('data.js?v=355') && !html50.includes('app.js?v=355') &&
+    !html50.includes('styles.css?v=358') && !html50.includes('data.js?v=358') && !html50.includes('app.js?v=358'));
 }
 
 /* ---------- 17. v3.51 쌍둥이(가로형) 유형 · 5종 · 3뷰 컷아웃 · 도면 방향 · ?stroller= 딥링크 ---------- */
@@ -5716,8 +5717,89 @@ console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
     /\.btn--coupang \.btn-sub\s*\{[^}]*color:\s*var\(--muted-2\)/.test(css58) &&
     /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
   const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.58 index.html 캐시 버스팅 ?v=358",
-    html58.includes('href="styles.css?v=358"') && html58.includes('src="data.js?v=358"') && html58.includes('src="app.js?v=358"'));
+  check("v3.60 index.html 캐시 버스팅 ?v=360",
+    html58.includes('href="styles.css?v=360"') && html58.includes('src="data.js?v=360"') && html58.includes('src="app.js?v=360"'));
+}
+
+/* ---------- 18. v3.60 세단 개구부(openingW·openingH) 공개 실측 보완 ---------- */
+console.log("\n== v3.60 세단 개구부 실측 보완 ==");
+{
+  const sedans60 = DATA.cars.filter((c) => /세단/.test(c.segment));
+  const filled60 = sedans60.filter((c) => typeof c.openingW === "number" && typeof c.openingH === "number");
+  check("v3.60 세단 32종 중 개구부 실측 20종(보완 전 9종)", sedans60.length === 32 && filled60.length === 20,
+    sedans60.length + "종 중 " + filled60.length + "종");
+  const open60 = {
+    "g80": [108.5, 49],
+    "g70": [97, 38],
+    "benz-c-w206": [77, 38.5],
+    "benz-c-w205": [76.6, 45.9],
+    "bmw-5-g60": [86, 42.5],
+    "audi-a4-b9": [98.8, 50.3],
+    "toyota-camry-xv70": [107, 44.5],
+    "kia-k5-jf": [99.2, 56.3],
+    "ioniq6": [103, 46],
+    "polestar-2": [95.2, 64.6],
+    "sonata-dn8": [117, 45]
+  };
+  Object.keys(open60).forEach((id) => {
+    const c = car(id);
+    check("v3.60 " + id + " 개구부 " + open60[id].join("×"),
+      !!c && c.openingW === open60[id][0] && c.openingH === open60[id][1],
+      c ? c.openingW + "×" + c.openingH : "차종 없음");
+  });
+  ["benz-c-w206", "benz-c-w205", "kia-k5-jf", "toyota-camry-xv70"].forEach((id) => {
+    check("v3.60 " + id + " 개구부 보완 후 품질 measured", car(id).quality === "measured", car(id).quality);
+  });
+  ["avante", "grandeur", "grandeur-ig", "sonata-nf", "accent-rb", "sm5-impression",
+   "sm6", "vw-jetta-mk7", "grandeur-hg", "k3-bd", "k5-dl3", "malibu"].forEach((id) => {
+    const c = car(id);
+    check("v3.60 미확인 세단 " + id + " 개구부 null 유지(추정 미기입)",
+      !!c && c.openingW === null && c.openingH === null, c ? c.openingW + "×" + c.openingH : "차종 없음");
+  });
+  Object.keys(open60).forEach((id) => {
+    check("v3.60 " + id + " note에 개구부 근거·출처 URL", /개구부/.test(car(id).note) && /https?:\/\//.test(car(id).note));
+  });
+  const tall60 = item(50, 60, 95);
+  const small60 = item(25, 45, 60);
+  const fit60 = (id, it) => STF.evaluateFit(trunk(car(id).w, car(id).d, car(id).h, car(id).openingW, car(id).openingH), it, { pose: "auto" });
+  ["bmw-5-g60", "toyota-camry-xv70", "sonata-dn8"].forEach((id) => {
+    const r = fit60(id, tall60);
+    check("v3.60 " + id + ": 50×60 유모차는 내부에 들어가지만 개구부 경고",
+      r.status === "fit" && r.openingWarning === true && r.openingOk === false,
+      r.status + " warning=" + r.openingWarning);
+    check("v3.60 " + id + ": 25×45 유모차는 개구부 통과", fit60(id, small60).openingWarning === false);
+  });
+  const mid60 = item(40, 55, 90);
+  const g70r60 = fit60("g70", mid60);
+  check("v3.60 g70: 40×55 유모차는 내부에 들어가지만 개구부 38cm 경고",
+    g70r60.status === "fit" && g70r60.openingWarning === true && g70r60.openingOk === false,
+    g70r60.status + " warning=" + g70r60.openingWarning);
+  check("v3.60 g70: 25×45 유모차는 개구부 통과", fit60("g70", small60).openingWarning === false);
+  const g80t60 = fit60("g80", tall60);
+  check("v3.60 g80: 내부 높이 47.2cm가 먼저 막아 불가(개구부 49cm는 제한 아님)",
+    g80t60.status === "no" && g80t60.missAxis === "h" && g80t60.openingWarning === false);
+  check("v3.60 g80: 작은 단면은 개구부 경고 없음",
+    STF.evaluateFit(trunk(car("g80").w, car("g80").d, car("g80").h, 108.5, 49), item(40, 55, 70)).openingWarning === false);
+  check("v3.60 benz-c-w206: 개구부 77×38.5 · 내부 높이 32cm — 30×45 통과(경고 없음)·40×45 불가",
+    fit60("benz-c-w206", item(30, 45, 60)).openingWarning === false &&
+    fit60("benz-c-w206", item(40, 45, 60)).status === "no");
+  const bmw5c60 = car("bmw-5-g60");
+  const rearG60v60 = STF.renderRearSVG(bmw5c60, st("bugaboo-fox5"), STF.evaluateFit(bmw5c60, st("bugaboo-fox5")), {});
+  check("v3.60 5시리즈 G60 뒤에서 보기: 입구 42.5cm 점선 라벨",
+    rearG60v60.includes("입구 42.5") && rearG60v60.includes('data-el="opening-label"'));
+  const g70c60 = car("g70");
+  const g70tr60 = { w: g70c60.w, d: g70c60.d, h: g70c60.h, openingW: g70c60.openingW, openingH: g70c60.openingH, segment: g70c60.segment };
+  const g70s60 = st("tavo-traveler-s4");
+  const g70f60 = STF.evaluateFit(g70tr60, g70s60, { pose: "auto" });
+  const g70rear60 = STF.renderRearSVG(g70tr60, g70s60, g70f60, {});
+  check("v3.60 G70 타이보 트래블러 S4: 적재 가능이지만 개구부 38cm 경고·도면 사유 문구",
+    g70f60.status === "fit" && g70f60.openingWarning === true && /입구 38cm보다 [\d.]+cm 높음/.test(g70rear60),
+    g70f60.status + " / " + (g70rear60.match(/입구 38cm보다[^<]*/) || [""])[0]);
+  const g60Meta60 = STF.shareCardMeta({ stroller: st("bugaboo-fox5"), fit: STF.evaluateFit(bmw5c60, st("bugaboo-fox5")), carrier: null, carrierAlt: false },
+    { w: bmw5c60.w, d: bmw5c60.d, h: bmw5c60.h, openingW: 86, openingH: 42.5, segment: bmw5c60.segment }, "BMW 5시리즈 (G60)", {});
+  check("v3.60 공유 카드 규격 줄: 입구 높이 42.5cm", /입구 높이 42\.5cm/.test(g60Meta60.trunkSpec), g60Meta60.trunkSpec);
+  const d60src = fs.readFileSync(path.join(__dirname, "data.js"), "utf8");
+  check("v3.60 data.js 주석에 개구부 기준(바닥~개구부 상단) 명시", /바닥~개구부 상단/.test(d60src) && /적재 턱 위 개구부/.test(d60src));
 }
 
 /* ---------- 결과 ---------- */

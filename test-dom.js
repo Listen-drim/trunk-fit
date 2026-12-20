@@ -3733,6 +3733,70 @@ setTimeout(() => {
         w58.close();
       }
 
+      /* ---------- v3.60 화면: 세단 개구부 실측 보완(입구 안내·경고·상세 근거) ---------- */
+      {
+        const openPage60 = (carId) => {
+          const dm = new JSDOM(html, { url: "https://example.com/?car=" + carId,
+            runScripts: "dangerously", pretendToBeVisual: true });
+          const w = dm.window, d = w.document;
+          const put = (src) => { const el = d.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d.body.appendChild(el); };
+          put("data.js"); put("app.js");
+          d.dispatchEvent(new w.Event("DOMContentLoaded", { bubbles: true }));
+          const click = (el) => el && el.dispatchEvent(new w.MouseEvent("click", { bubbles: true, cancelable: true }));
+          return { w, d, click };
+        };
+        const expandAll60 = (p) => {
+          let more = p.d.querySelector(".btn--more"), n = 0;
+          while (more && n < 8) { p.click(more); n++; more = p.d.querySelector(".btn--more"); }
+        };
+        const p60g60 = openPage60("bmw-5-g60");
+        const n60g60 = p60g60.d.querySelector(".openingnote");
+        check("v3.60 화면: 5시리즈 G60 — 개구부 42.5cm 안내 줄",
+          !!n60g60 && /개구부 42\.5cm/.test(n60g60.textContent) && /문 턱/.test(n60g60.textContent),
+          n60g60 && n60g60.textContent);
+        expandAll60(p60g60);
+        const warn60 = [...p60g60.d.querySelectorAll(".warnbox")];
+        const fox60 = p60g60.d.querySelector('.stroller[data-id="bugaboo-fox5"] .warnbox');
+        check("v3.60 화면: 5시리즈 G60 — 개구부 경고 8장 · 폭스5 카드에 '문 높이 42.5cm · 폭 86cm'",
+          warn60.length === 8 && !!fox60 && /문 높이 42\.5cm · 폭 86cm/.test(fox60.textContent) &&
+          /본체 최소 단면 45 × 60cm/.test(fox60.textContent),
+          warn60.length + " / " + (fox60 && fox60.textContent.replace(/\s+/g, " ").slice(0, 120)));
+        check("v3.60 화면: 5시리즈 G60 — 출처 라벨에 ADAC 실측 · 상세에 개구부 근거",
+          /ADAC 실측/.test(p60g60.d.querySelector("#car-info .info__src").textContent) &&
+          /ADAC Autotest\(520d Steptronic/.test(p60g60.d.querySelector("#car-info .info__morebody").textContent));
+        p60g60.w.close();
+
+        const p60dn8 = openPage60("sonata-dn8");
+        const n60dn8 = p60dn8.d.querySelector(".openingnote");
+        const dn8warn = (() => { expandAll60(p60dn8); return p60dn8.d.querySelectorAll(".warnbox").length; })();
+        check("v3.60 화면: 쏘나타 DN8 — 개구부 45cm 안내 · 경고 4장",
+          !!n60dn8 && /개구부 45cm/.test(n60dn8.textContent) && dn8warn === 4,
+          (n60dn8 && n60dn8.textContent) + " / " + dn8warn);
+        p60dn8.w.close();
+
+        const p60g80 = openPage60("g80");
+        check("v3.60 화면: G80 — 개구부 49cm가 내부 47.2cm보다 높아 안내 줄 없음 · 상세에 RiDC 근거",
+          !p60g80.d.querySelector(".openingnote") &&
+          /RiDC 실측/.test(p60g80.d.querySelector("#car-info .info__morebody").textContent) &&
+          /실측 확인/.test(p60g80.d.querySelector("#car-info .info__title").textContent));
+        p60g80.w.close();
+
+        const p60w206 = openPage60("benz-c-w206");
+        check("v3.60 화면: C클래스 W206 — 개구부 보완 후 '실측 확인' 배지 · 상세에 ADAC 근거",
+          /실측 확인/.test(p60w206.d.querySelector("#car-info .info__title").textContent) &&
+          !/일부 치수 미확인/.test(p60w206.d.querySelector("#car-info .info__title").textContent) &&
+          /ADAC Autotest/.test(p60w206.d.querySelector("#car-info .info__morebody").textContent));
+        p60w206.w.close();
+
+        const p60g70 = openPage60("g70");
+        const n60g70 = p60g70.d.querySelector(".openingnote");
+        const g70warn = (() => { expandAll60(p60g70); return p60g70.d.querySelectorAll(".warnbox").length; })();
+        check("v3.60 화면: G70 — 개구부 38cm 안내 · 경고 7장",
+          !!n60g70 && /개구부 38cm/.test(n60g70.textContent) && g70warn === 7,
+          (n60g70 && n60g70.textContent) + " / " + g70warn);
+        p60g70.w.close();
+      }
+
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
       if (fail) {
         failures.forEach((f) => console.log("  - " + f));

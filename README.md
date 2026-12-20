@@ -1535,3 +1535,17 @@ DOM 동작 검증 통과 ✅
 - **390×844 실측**: 요약 줄 한 줄(높이 21.8px — v3.57과 동일), 알약 3개 한 줄(여유 64·빠듯 1·불가 2), 카드 버튼 `[실구매가·후기 보기 쿠팡 ↗]` + `[이미지 저장]` 모두 높이 44.1px 한 줄·가로 넘침 0(scrollWidth = clientWidth). 비교표 버튼(`.cmp-buyrow`)은 `btn-main`·`btn-sub` 두 줄 스택.
 - **캐시 버스팅**: `styles.css`·`data.js`·`app.js` `?v=358` (`index.html`).
 - **검증**: `node test.js` 통과 3501 / 실패 0 · `node test-dom.js` 통과 768 / 실패 0 (v3.58 알약 토글·aria-pressed·disabled·자동 해제·GA4·버튼 문구 테스트 추가).
+
+---
+
+## v3.60 — 세단 트렁크 개구부(openingW·openingH) 공개 실측 보완 (2026-12-20)
+
+- **배경**: 사용자가 "세단은 트렁크 입구가 작아서 들어가지 않는 경우가 있지 않을까? 서비스에 반영됐나?"라고 물어 `data.js`를 전수 감사했습니다. `app.js`에는 이미 `openingW`/`openingH` 판정(뒤에서 보기 점선·"입구 Ncm" 라벨·카드 `개구부 통과 주의` 경고·"입구 Ncm보다 Mcm 높음" 사유)이 있었지만, 세단 32종 중 **9종만** 개구부 치수가 있었고 23종이 비어 있었습니다.
+- **보완 결과(세단 32종 중 개구부 보유 9 → 20종, +11종)**: `g80` 108.5×49 · `g70` 97×38 · `benz-c-w206` 77×38.5 · `benz-c-w205` 76.6×45.9 · `bmw-5-g60` 86×42.5 · `audi-a4-b9` 98.8×50.3 · `toyota-camry-xv70` 107×44.5 · `kia-k5-jf` 99.2×56.3 · `ioniq6` 103×46 · `polestar-2` 95.2×64.6 · `sonata-dn8` 117×45(같은 세대 후기형 마이라이드 실측 준용). 품질 `partial` 4종(`benz-c-w206`·`benz-c-w205`·`kia-k5-jf`·`toyota-camry-xv70`)은 `measured`로 올렸습니다.
+- **측정 기준(기존 km77·마이라이드 값과 동일)**: `openingH` = **트렁크 바닥면~개구부 상단 높이**, `openingW` = **개구부 하단 최소 폭**. RiDC "Vertical height of boot opening"/"Width of boot opening - bottom"(바닥 ~ 최고점·하단 60mm 폭), ADAC Autotest 사진 실측(적재 턱 위 개구부 높이 + 턱 단차, 폭 770·860·1070mm), NAF(아이오닉 6 개구부 103×46), Kofferraum-Check(G70 38~54·97), 마이라이드(DN8 후기형 117×45)를 교차 확인했습니다.
+- **실제 통과 높이 메모**: ADAC 기준 적재 턱 위 개구부 높이는 W206 25.5cm(+단차 13) · G60 28.5cm(+14) · 캠리 28.5~51cm(+16)로, 턱을 넘는 실효 높이는 바닥 기준 값보다 작습니다. 각 차종 `note`에 함께 적었습니다.
+- **미확인 12종은 비워 둠(추정 미기입)**: 아반떼 CN7·그랜저 GN7·그랜저 IG·쏘나타 NF·엑센트 RB·SM5 뉴임프레션·SM6·제타 7세대·그랜저 HG·K3 BD·K5 DL3·말리부 — 공개 실측이 확인되지 않아 `openingW`/`openingH` null 유지, `note`에 한계를 명시했습니다.
+- **이상치 점검**: C클래스 W206 `h=32`는 km77 "적재 커버 아래 최소 높이 32cm"로 확인(비공식 출처 40cm와 차이 — `note`에 기록, 추가 확인 필요). 그랜저 HG·K3 BD의 `w`/`h` 누락은 새 출처를 찾지 못해 `partial` 유지.
+- **테스트**: `node test.js` 통과 3555 / 실패 0(+54) · `node test-dom.js` 통과 775 / 실패 0(+7) — 11종 수치·미확인 12종 null·G60/캠리/DN8/G70 개구부 경고·G80/W206은 내부 높이가 먼저 막음·도면 "입구 42.5cm" 점선과 "입구 38cm보다 Ncm 높음" 사유·공유 카드 규격 줄까지 검사.
+- **캐시 버스팅**: `styles.css`·`data.js`·`app.js` `?v=360` (`index.html`). v3.59 트라이크 미배포분은 포함하지 않았습니다.
+- **라이브 캡처(390×844)**: `browser/v360-live-01-g60-opening.png` · `browser/v360-live-02-dn8-opening.png` · `browser/v360-live-03-g70-warn.png`

@@ -61,7 +61,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "가솔린 기준 실측. 같은 차량의 다른 실측 글에서는 깊이 106cm로 표기(측정 편차).",
+    note: "가솔린 기준 실측. 같은 차량의 다른 실측 글에서는 깊이 106cm로 표기(측정 편차). 개구부(입구) 높이·폭은 공개 실측이 확인되지 않아 비워 둠(추정 미기입; 현대 8세대 CN8 공개 수치 47.5cm가 CN7 대비 +4.5cm라는 언급만 있어 근거로 부족).",
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/1662" }
   },
   {
@@ -97,7 +97,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "가솔린 기준(7세대 GN7). 6세대(IG) 하이브리드는 트렁크 높이가 47.7cm로 낮았지만, GN7은 하이브리드도 가솔린과 같은 480L·설계입니다.",
+    note: "가솔린 기준(7세대 GN7). 6세대(IG) 하이브리드는 트렁크 높이가 47.7cm로 낮았지만, GN7은 하이브리드도 가솔린과 같은 480L·설계입니다. 개구부(입구) 높이·폭은 공개 실측이 확인되지 않아 비워 둠(추정 미기입).",
     source: { label: "마이라이드 실측", url: "https://myride.tistory.com/1771" }
   },
   {
@@ -106,11 +106,11 @@ const CARS = [
     name: "G80",
     segment: "대형 세단",
     w: 88.3, d: 107.7, h: 47.2,
-    openingW: null, openingH: null,
+    openingW: 108.5, openingH: 49,
     volumeL: null,
     quality: "measured",
-    note: "실측(내측 최소 폭 기준). 높이가 낮아 세워 넣는 유모차에 불리.",
-    source: { label: "마이라이드 실측", url: "https://myride.tistory.com/1024" }
+    note: "마이라이드 실측(내측 최소 폭 88.3cm 기준). 높이가 낮아 세워 넣는 유모차에 불리. 개구부는 RiDC 실측(2021 G80 2.5T Luxus AWD): 폭 108.5cm(하단)·바닥~개구부 상단 49.0cm(적재 턱 16.0cm). 카스트로티 줄자 실측 개구부 120×47cm — 폭은 RiDC 하단 최소값을 채택했습니다. https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/g80-25t-luxus-awd-automatik-4dr-saloon-2021",
+    source: { label: "마이라이드 실측 · RiDC 실측", url: "https://myride.tistory.com/1024" }
   },
   {
     id: "g70",
@@ -118,11 +118,11 @@ const CARS = [
     name: "G70",
     segment: "중형 세단",
     w: 98.8, d: 99.4, h: 42.3,
-    openingW: null, openingH: null,
+    openingW: 97, openingH: 38,
     volumeL: null,
     quality: "measured",
-    note: "실측. 세단 중에서도 트렁크 높이가 낮음.",
-    source: { label: "마이라이드 실측", url: "https://myride.tistory.com/1039" }
+    note: "마이라이드 실측. 세단 중에서도 트렁크 높이가 낮음. 개구부는 Kofferraum-Check(Genesis G70 Limousine) 실측: 개구부 높이 38~54cm(최소 38 채택), 트렁크 폭 97cm(개구부 전용 폭 실측이 없어 보수적 대체값). https://kofferraum-check.de/kofferraum-check/genesis-g70-limousine-kofferraum-test/",
+    source: { label: "마이라이드 실측 · Kofferraum-Check", url: "https://myride.tistory.com/1039" }
   },
   {
     id: "seltos",
@@ -428,7 +428,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "더뉴그랜저 IG 3.3 가솔린 실측(인치로 잰 값을 cm로 환산). 하이브리드는 높이 47.7cm·외측 최대 폭 123cm로 더 좁습니다.",
+    note: "더뉴그랜저 IG 3.3 가솔린 실측(인치로 잰 값을 cm로 환산). 하이브리드는 높이 47.7cm·외측 최대 폭 123cm로 더 좁습니다. 개구부(입구) 높이·폭은 공개 실측이 확인되지 않아 비워 둠(추정 미기입).",
     source: { label: "마이라이드 실측 · 더뉴그랜저IG", url: "https://myride.tistory.com/1195" }
   },
   {
@@ -440,7 +440,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "2005년식 NF쏘나타 실측. 2열 암레스트와 스키스루가 있어 긴 짐은 스루로 넣을 수 있습니다.",
+    note: "2005년식 NF쏘나타 실측. 2열 암레스트와 스키스루가 있어 긴 짐은 스루로 넣을 수 있습니다. 개구부(입구) 높이·폭은 공개 실측이 확인되지 않아 비워 둠(추정 미기입).",
     source: { label: "마이라이드 실측 · NF쏘나타", url: "https://myride.tistory.com/1151" }
   },
   {
@@ -452,7 +452,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "2018년식 엑센트 세단(디젤 DCT) 실측. 내측 최소 폭 101cm로 소형 세단 중에서는 무난한 편입니다.",
+    note: "2018년식 엑센트 세단(디젤 DCT) 실측. 내측 최소 폭 101cm로 소형 세단 중에서는 무난한 편입니다. 개구부(입구) 높이·폭은 공개 실측이 확인되지 않아 비워 둠(추정 미기입).",
     source: { label: "마이라이드 실측 · 엑센트 세단", url: "https://myride.tistory.com/1696" }
   },
   {
@@ -464,7 +464,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "2009년식 SM5 뉴임프레션(당시 르노삼성) 2.0 가솔린 실측. 천장 쪽에 공기청정기가 걸린 구간은 높이 44cm로 낮습니다.",
+    note: "2009년식 SM5 뉴임프레션(당시 르노삼성) 2.0 가솔린 실측. 천장 쪽에 공기청정기가 걸린 구간은 높이 44cm로 낮습니다. 개구부(입구) 높이·폭은 공개 실측이 확인되지 않아 비워 둠(추정 미기입).",
     source: { label: "마이라이드 실측 · SM5 뉴임프레션", url: "https://myride.tistory.com/1678" }
   },
   {
@@ -476,7 +476,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "더뉴SM6(당시 르노삼성) 실측. 깊이 120cm로 세단 중 긴 편이지만 높이가 49cm라 세워 넣는 대형 유모차에는 불리합니다.",
+    note: "더뉴SM6(당시 르노삼성) 실측. 깊이 120cm로 세단 중 긴 편이지만 높이가 49cm라 세워 넣는 대형 유모차에는 불리합니다. 개구부(입구) 높이·폭은 공개 실측이 확인되지 않아 비워 둠(추정 미기입).",
     source: { label: "마이라이드 실측 · 더뉴SM6", url: "https://myride.tistory.com/1013" }
   },
   {
@@ -685,11 +685,11 @@ const CARS = [
     name: "C클래스 (W206)",
     segment: "중형 세단",
     w: 93, d: 100, h: 32,
-    openingW: null, openingH: null,
+    openingW: 77, openingH: 38.5,
     volumeL: null,
-    quality: "partial",
-    note: "km77 자체 실측(폭 93cm·깊이 100cm·커버 아래 높이 32cm). 개구부 치수는 원문에 없어 판정에서 제외했습니다.",
-    source: { label: "km77 실측 · Mercedes-Benz Clase C (W206)", url: "https://www.km77.com/coches/mercedes/clase-c/2021/berlina/mediciones-propias/detalle" }
+    quality: "measured",
+    note: "km77 자체 실측(폭 93cm·깊이 100cm·커버 아래 최소 높이 32cm). 개구부는 ADAC Autotest(C 200 Avantgarde 9G-TRONIC, 2021) 사진 실측: 폭 77cm, 적재 턱 위 개구부 높이 25.5cm + 턱 단차 13cm = 바닥 기준 38.5cm. km77 커버 아래 32cm는 최소값으로 보이며 비공식 출처(40cm)와 차이가 있어 추가 확인이 필요합니다. https://assets.adac.de/image/upload/Autodatenbank/Autotest/at6158-mercedes-benz-c-200-avantgarde-9g-tronic/mercedes-benz-c-200-avantgarde-9g-tronic.pdf",
+    source: { label: "km77 실측 · ADAC 실측", url: "https://www.km77.com/coches/mercedes/clase-c/2021/berlina/mediciones-propias/detalle" }
   },
   {
     id: "volvo-xc60",
@@ -807,10 +807,10 @@ const CARS = [
     name: "쏘나타 (DN8)",
     segment: "중형 세단",
     w: 101.9, d: 110.3, h: 51.8,
-    openingW: null, openingH: null,
+    openingW: 117, openingH: 45,
     volumeL: null,
     quality: "measured",
-    note: "8세대 쏘나타(2.0 가솔린, 2020년식) 실측. 하이브리드는 트렁크 구조가 달라 수치가 다를 수 있습니다. 후기형(디엣지) 실측은 깊이 113cm·높이 52.5cm.",
+    note: "8세대 쏘나타(2.0 가솔린, 2020년식) 실측. 하이브리드는 트렁크 구조가 달라 수치가 다를 수 있습니다. 후기형(디엣지) 실측은 깊이 113cm·높이 52.5cm. 개구부 117×45cm는 같은 세대 후기형(쏘나타 디엣지) 마이라이드 실측(입구 앞뒤 45·좌우 117)을 준용했습니다 — 트렁크 뚜껑·개구부 구조 동일. https://myride.tistory.com/1958",
     source: { label: "마이라이드 실측 · 쏘나타 DN8", url: "https://myride.tistory.com/1031" }
   },
   {
@@ -951,11 +951,11 @@ const CARS = [
     name: "K5 (2세대, JF)",
     segment: "중형 세단",
     w: 109, d: 113, h: 54,
-    openingW: null, openingH: null,
+    openingW: 99.2, openingH: 56.3,
     volumeL: null,
-    quality: "partial",
-    note: "km77 자체 실측(해외 4세대 Optima, 국내 2세대 K5와 같은 JF 세대). 휠하우스 사이 109cm·깊이 113cm·트레이 아래 높이 54cm. 개구부 치수는 원문에 없습니다.",
-    source: { label: "km77 실측 · KIA Optima (2016)", url: "https://www.km77.com/coches/kia/optima/2016/4-puertas/mediciones-propias/detalle" }
+    quality: "measured",
+    note: "km77 자체 실측(해외 4세대 Optima, 국내 2세대 K5와 같은 JF 세대): 휠하우스 사이 109cm·깊이 113cm·트레이 아래 54cm. 개구부는 RiDC 실측(Optima 1.7 CRDi Spirit DCT 2016): 폭 99.2cm(하단)·바닥~개구부 상단 56.3cm(적재 턱 21cm). ADAC Autotest 2016의 적재 턱 72cm·단차 21cm와 일치합니다. https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/optima-17-crdi-spirit-dct-4dr-saloon-2016",
+    source: { label: "km77 실측 · RiDC 실측", url: "https://www.km77.com/coches/kia/optima/2016/4-puertas/mediciones-propias/detalle" }
   },
   {
     id: "hyundai-i30-gd",
@@ -987,11 +987,11 @@ const CARS = [
     name: "C클래스 (W205)",
     segment: "중형 세단",
     w: 96, d: 96, h: 47,
-    openingW: null, openingH: null,
+    openingW: 76.6, openingH: 45.9,
     volumeL: null,
-    quality: "partial",
-    note: "km77 자체 실측(휠하우스 사이 96cm·깊이 96cm·트레이 아래 높이 47cm). 개구부 치수는 원문에 없습니다. 4세대 C클래스(W205) 세단.",
-    source: { label: "km77 실측 · Mercedes-Benz Clase C (2014)", url: "https://www.km77.com/coches/mercedes/clase-c/2014/berlina/mediciones-propias/detalle" }
+    quality: "measured",
+    note: "4세대 C클래스(W205) 세단. km77 자체 실측(휠하우스 사이 96cm·깊이 96cm·트레이 아래 47cm). 개구부는 RiDC 실측(C 220 4dr saloon 2018): 폭 76.6cm(하단)·바닥~개구부 상단 45.9cm(적재 턱 12.9cm). https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/c-220-4dr-saloon-2018",
+    source: { label: "km77 실측 · RiDC 실측", url: "https://www.km77.com/coches/mercedes/clase-c/2014/berlina/mediciones-propias/detalle" }
   },
   {
     id: "vw-tiguan-mk2",
@@ -1039,11 +1039,11 @@ const CARS = [
     name: "캠리 (XV70)",
     segment: "중형 세단",
     w: 106, d: 88, h: 53,
-    openingW: null, openingH: null,
+    openingW: 107, openingH: 44.5,
     volumeL: null,
-    quality: "partial",
-    note: "km77 자체 실측(휠하우스 사이 106cm·깊이 88cm·트레이 아래 높이 53cm). 개구부 치수는 원문에 없습니다. 8세대 캠리(XV70) 기준.",
-    source: { label: "km77 실측 · Toyota Camry (2019)", url: "https://www.km77.com/coches/toyota/camry/2019/estandar/mediciones-propias/detalle" }
+    quality: "measured",
+    note: "8세대 캠리(XV70) 기준. km77 자체 실측(휠하우스 사이 106cm·깊이 88cm·트레이 아래 53cm). 개구부는 ADAC Autotest(Camry 2.5 Hybrid Executive, 2019) 실측: 폭 107cm(하단), 적재 턱 위 개구부 높이 28.5~51.0cm + 턱 단차 16cm → 바닥 기준 44.5~67.0cm(최소 44.5 채택). https://assets.adac.de/image/upload/Autodatenbank/Autotest/AT5890_Toyota_Camry_2_5_Hybrid_Executive/Toyota_Camry_2_5_Hybrid_Executive.pdf",
+    source: { label: "km77 실측 · ADAC 실측", url: "https://www.km77.com/coches/toyota/camry/2019/estandar/mediciones-propias/detalle" }
   },
   {
     id: "honda-crv-4",
@@ -1078,7 +1078,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: null,
     quality: "measured",
-    note: "2020년식 디올뉴제타 실측. 2열 폴딩 시 170cm. 2열 폴딩 레버가 트렁크 안쪽에 있습니다.",
+    note: "2020년식 디올뉴제타 실측. 2열 폴딩 시 170cm. 2열 폴딩 레버가 트렁크 안쪽에 있습니다. 개구부(입구) 높이·폭은 공개 실측이 확인되지 않아 비워 둠(추정 미기입).",
     source: { label: "마이라이드 실측 · 디올뉴제타", url: "https://myride.tistory.com/1366" }
   },
   {
@@ -1101,11 +1101,11 @@ const CARS = [
     name: "아이오닉 6",
     segment: "중형 세단 (EV)",
     w: 97, d: 110, h: 45,
-    openingW: null, openingH: null,
+    openingW: 103, openingH: 46,
     volumeL: 401,
     quality: "measured",
-    note: "마이라이드 줄자 실측. 바닥 안쪽 가장 좁은 폭 97·중간 104·외측 최대 121cm, 깊이 110cm(2열 폴딩 173cm), 외측 높이 45cm(2열 등받이 뒤 내측 36cm), 바닥 단차 8cm. km77 자체 실측은 깊이 107·폭 104.5·적재 커버 아래 46cm·VDA 401L. 개구부 실측은 확인되지 않음.",
-    source: { label: "마이라이드 실측 · 아이오닉 6", url: "https://myride.tistory.com/1721" }
+    note: "마이라이드 줄자 실측. 바닥 안쪽 가장 좁은 폭 97·중간 104·외측 최대 121cm, 깊이 110cm(2열 폴딩 173cm), 외측 높이 45cm(2열 등받이 뒤 내측 36cm), 바닥 단차 8cm. km77 자체 실측은 깊이 107·폭 104.5·적재 커버 아래 46cm·VDA 401L. 개구부는 NAF 실측: 폭 103cm·높이 46cm. https://www.naf.no/bilguiden/bilmodell/hyundai-ioniq-6?tab=test",
+    source: { label: "마이라이드 실측 · NAF 실측", url: "https://myride.tistory.com/1721" }
   },
   {
     id: "ioniq9",
@@ -1186,7 +1186,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: 487,
     quality: "partial",
-    note: "가솔린 제원 트렁크 487L(2열 폴딩 불가 — 고정식), 하이브리드 410L(VDA). 가로·깊이·높이 줄자 실측이 공개 자료에서 확인되지 않아 직접 입력이 필요합니다(추정값 미기입).",
+    note: "가솔린 제원 트렁크 487L(2열 폴딩 불가 — 고정식), 하이브리드 410L(VDA). 가로·깊이·높이 줄자 실측과 개구부 치수가 공개 자료에서 확인되지 않아 직접 입력이 필요합니다(추정값 미기입).",
     source: { label: "라마의 자동차 이야기(그랜저 HG 장기 시승기) · 엔카 미디어", url: "https://m.blog.naver.com/0823ans/222000370452" }
   },
   {
@@ -1198,7 +1198,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: 502,
     quality: "partial",
-    note: "더그린 줄자 실측: 가로 최대 114.3cm·가로(세로 깊이) 99.5cm. 휠하우스 사이 최소 폭과 트렁크 높이 실측이 확인되지 않아 직접 입력이 필요합니다(추정값 미기입). 4도어 2열 폴딩 없음, VDA 502L.",
+    note: "더그린 줄자 실측: 가로 최대 114.3cm·가로(세로 깊이) 99.5cm. 휠하우스 사이 최소 폭과 트렁크 높이·개구부 실측이 확인되지 않아 직접 입력이 필요합니다(추정값 미기입). 4도어 2열 폴딩 없음, VDA 502L.",
     source: { label: "더그린 실측(네이버 블로그)", url: "https://m.blog.naver.com/odaecheon/221228164155" }
   },
   {
@@ -1210,7 +1210,7 @@ const CARS = [
     openingW: null, openingH: null,
     volumeL: 510,
     quality: "measured",
-    note: "라스카도르 레이저 실측(2024 K5): 가로 최대 143.9·최저 102.2cm, 깊이 110.1cm, 높이 55.1cm, 2열 접은 길이 203.2cm. VDA 510L.",
+    note: "라스카도르 레이저 실측(2024 K5): 가로 최대 143.9·최저 102.2cm, 깊이 110.1cm, 높이 55.1cm, 2열 접은 길이 203.2cm. VDA 510L. 개구부(입구) 높이·폭은 공개 실측이 확인되지 않아 비워 둠(추정 미기입).",
     source: { label: "라스카도르 실측", url: "https://rartez.co.kr/1849" }
   },
   {
@@ -1429,11 +1429,11 @@ const CARS = [
     name: "5시리즈 (G60)",
     segment: "준대형 세단",
     w: 80, d: 114, h: 50,
-    openingW: null, openingH: null,
+    openingW: 86, openingH: 42.5,
     volumeL: 520,
     quality: "measured",
-    note: "2024년식. km77 자체 실측: 깊이 114·폭 80cm, 적재 커버 아래 50cm, 적재 턱 70cm, VDA 466~520L. 라스카도르 530i xDrive: 가로 최대 140.8·최저 80.6cm, 깊이 113.0cm, 높이 55.5cm.",
-    source: { label: "km77 자체 실측 · 라스카도르", url: "https://www.km77.com/coches/bmw/serie-5/2024/berlina/mediciones-propias" }
+    note: "2024년식. km77 자체 실측: 깊이 114·폭 80cm, 적재 커버 아래 50cm, 적재 턱 70cm, VDA 466~520L. 라스카도르 530i xDrive: 가로 최대 140.8·최저 80.6cm, 깊이 113.0cm, 높이 55.5cm. 개구부는 ADAC Autotest(520d Steptronic, G60) 사진 실측: 폭 86cm, 적재 턱 위 개구부 높이 28.5cm + 턱 단차 14cm = 바닥 기준 42.5cm. https://assets.adac.de/image/upload/v1769495895/ADAC-eV/KOR/Text/PDF/bmw-520d-steptronic_bsxsyn.pdf",
+    source: { label: "km77 자체 실측 · 라스카도르 · ADAC 실측", url: "https://www.km77.com/coches/bmw/serie-5/2024/berlina/mediciones-propias" }
   },
   {
     id: "audi-a4-b9",
@@ -1441,11 +1441,11 @@ const CARS = [
     name: "A4 (B9)",
     segment: "중형 세단",
     w: 100, d: 108, h: 50,
-    openingW: null, openingH: null,
+    openingW: 98.8, openingH: 50.3,
     volumeL: 480,
     quality: "measured",
-    note: "2016년식 4도어 세단. km77 자체 실측: 깊이 108·폭 100cm, 적재 커버 아래 50cm, 적재 턱 68cm, VDA 480L.",
-    source: { label: "km77 자체 실측", url: "https://www.km77.com/coches/audi/a4/2016/4-puertas/mediciones-propias" }
+    note: "2016년식 4도어 세단. km77 자체 실측: 깊이 108·폭 100cm, 적재 커버 아래 50cm, 적재 턱 68cm, VDA 480L. 개구부는 RiDC 실측(A4 2.0 TDI sport S tronic 2016): 폭 98.8cm(하단)·바닥~개구부 상단 50.3cm(적재 턱 14.2cm). https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/a4-20-tdi-sport-s-tronic-4dr-saloon-2016",
+    source: { label: "km77 자체 실측 · RiDC 실측", url: "https://www.km77.com/coches/audi/a4/2016/4-puertas/mediciones-propias" }
   },
   {
     id: "audi-q4-etron",
@@ -1465,11 +1465,11 @@ const CARS = [
     name: "폴스타 2",
     segment: "중형 세단 (EV)",
     w: 99.9, d: 101.2, h: 64.6,
-    openingW: null, openingH: null,
+    openingW: 95.2, openingH: 64.6,
     volumeL: 405,
     quality: "mixed",
-    note: "라스카도르 레이저 실측(2024): 가로 최대 125.1·최저 99.9cm, 깊이 101.2cm, 높이 64.6cm(바닥~입구 천장), 2열 접은 196.0cm. km77 자체 실측(2020): 깊이 99·폭 98cm, 적재 커버 아래 44cm, 적재 턱 76cm, VDA 405~407L.",
-    source: { label: "라스카도르 실측 · km77", url: "https://www.km77.com/coches/polestar/2/2020/estandar/mediciones-propias" }
+    note: "라스카도르 레이저 실측(2024): 가로 최대 125.1·최저 99.9cm, 깊이 101.2cm, 높이 64.6cm(바닥~입구 천장), 2열 접은 196.0cm. km77 자체 실측(2020): 깊이 99·폭 98cm, 적재 커버 아래 44cm, 적재 턱 76cm, VDA 405~407L. 개구부는 RiDC 실측(Polestar 2 LRDM 2022): 폭 95.2cm(하단)·바닥~개구부 상단 64.6cm(적재 턱 10.7cm) — 라스카도르 높이 64.6cm와 일치. https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/2-long-range-dual-motor-78-kwh-5dr-hatch-2022",
+    source: { label: "라스카도르 실측 · km77 · RiDC 실측", url: "https://www.km77.com/coches/polestar/2/2020/estandar/mediciones-propias" }
   },
   {
     id: "polestar-4",
