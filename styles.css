@@ -1409,6 +1409,8 @@ input[type="number"] { -moz-appearance: textfield; }
 .warnbox b { display: block; font-weight: 700; }
 .warnbox br { display: none; }
 @media (min-width: 380px) { .warnbox br { display: inline; } }
+/* v3.61 — 세단 적재 턱 단차 한 줄(실측이 있는 차종에만) */
+.warnbox__sill { display: block; margin-top: 4px; font-weight: 600; }
 
 /* ---------- 스펙 ---------- */
 

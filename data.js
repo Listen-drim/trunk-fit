@@ -12,6 +12,9 @@
  *          자세한 설명은 note 에 둡니다(화면에서는 출처 옆 `상세` 토글 안).
  *          배열의 첫 번째가 기본값이며, 한국 부모들이 유모차를 실제로 싣는 3열 폴딩(2열 기준) 상태를 둡니다.
  *          최상위 w·d·h 는 기본 모드와 같은 값입니다. 실측 출처에 있는 상태만 넣고, 없는 상태는 만들지 않습니다.
+ * sillStep: 세단 적재 턱(문 아래 단차) 실측 높이(cm, 트렁크 바닥~적재 턱 상단). openingH 는 바닥~개구부 상단
+ *          전체 높이이므로 턱 위 순수 구멍은 openingH - sillStep 입니다. 판정에는 쓰지 않고 안내 문구에만 씁니다.
+ *          공개 실측(ADAC 사진 실측 · RiDC)에서 턱 단차까지 확인된 세단 8종에만 넣고, 나머지는 비워 둡니다.
  * 수집일: 2026-12-17 (출처 확인일 기준)
  */
 
@@ -107,6 +110,7 @@ const CARS = [
     segment: "대형 세단",
     w: 88.3, d: 107.7, h: 47.2,
     openingW: 108.5, openingH: 49,
+    sillStep: 16,
     volumeL: null,
     quality: "measured",
     note: "마이라이드 실측(내측 최소 폭 88.3cm 기준). 높이가 낮아 세워 넣는 유모차에 불리. 개구부는 RiDC 실측(2021 G80 2.5T Luxus AWD): 폭 108.5cm(하단)·바닥~개구부 상단 49.0cm(적재 턱 16.0cm). 카스트로티 줄자 실측 개구부 120×47cm — 폭은 RiDC 하단 최소값을 채택했습니다. https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/g80-25t-luxus-awd-automatik-4dr-saloon-2021",
@@ -686,6 +690,7 @@ const CARS = [
     segment: "중형 세단",
     w: 93, d: 100, h: 32,
     openingW: 77, openingH: 38.5,
+    sillStep: 13,
     volumeL: null,
     quality: "measured",
     note: "km77 자체 실측(폭 93cm·깊이 100cm·커버 아래 최소 높이 32cm). 개구부는 ADAC Autotest(C 200 Avantgarde 9G-TRONIC, 2021) 사진 실측: 폭 77cm, 적재 턱 위 개구부 높이 25.5cm + 턱 단차 13cm = 바닥 기준 38.5cm. km77 커버 아래 32cm는 최소값으로 보이며 비공식 출처(40cm)와 차이가 있어 추가 확인이 필요합니다. https://assets.adac.de/image/upload/Autodatenbank/Autotest/at6158-mercedes-benz-c-200-avantgarde-9g-tronic/mercedes-benz-c-200-avantgarde-9g-tronic.pdf",
@@ -952,6 +957,7 @@ const CARS = [
     segment: "중형 세단",
     w: 109, d: 113, h: 54,
     openingW: 99.2, openingH: 56.3,
+    sillStep: 21,
     volumeL: null,
     quality: "measured",
     note: "km77 자체 실측(해외 4세대 Optima, 국내 2세대 K5와 같은 JF 세대): 휠하우스 사이 109cm·깊이 113cm·트레이 아래 54cm. 개구부는 RiDC 실측(Optima 1.7 CRDi Spirit DCT 2016): 폭 99.2cm(하단)·바닥~개구부 상단 56.3cm(적재 턱 21cm). ADAC Autotest 2016의 적재 턱 72cm·단차 21cm와 일치합니다. https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/optima-17-crdi-spirit-dct-4dr-saloon-2016",
@@ -988,6 +994,7 @@ const CARS = [
     segment: "중형 세단",
     w: 96, d: 96, h: 47,
     openingW: 76.6, openingH: 45.9,
+    sillStep: 12.9,
     volumeL: null,
     quality: "measured",
     note: "4세대 C클래스(W205) 세단. km77 자체 실측(휠하우스 사이 96cm·깊이 96cm·트레이 아래 47cm). 개구부는 RiDC 실측(C 220 4dr saloon 2018): 폭 76.6cm(하단)·바닥~개구부 상단 45.9cm(적재 턱 12.9cm). https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/c-220-4dr-saloon-2018",
@@ -1040,6 +1047,7 @@ const CARS = [
     segment: "중형 세단",
     w: 106, d: 88, h: 53,
     openingW: 107, openingH: 44.5,
+    sillStep: 16,
     volumeL: null,
     quality: "measured",
     note: "8세대 캠리(XV70) 기준. km77 자체 실측(휠하우스 사이 106cm·깊이 88cm·트레이 아래 53cm). 개구부는 ADAC Autotest(Camry 2.5 Hybrid Executive, 2019) 실측: 폭 107cm(하단), 적재 턱 위 개구부 높이 28.5~51.0cm + 턱 단차 16cm → 바닥 기준 44.5~67.0cm(최소 44.5 채택). https://assets.adac.de/image/upload/Autodatenbank/Autotest/AT5890_Toyota_Camry_2_5_Hybrid_Executive/Toyota_Camry_2_5_Hybrid_Executive.pdf",
@@ -1430,6 +1438,7 @@ const CARS = [
     segment: "준대형 세단",
     w: 80, d: 114, h: 50,
     openingW: 86, openingH: 42.5,
+    sillStep: 14,
     volumeL: 520,
     quality: "measured",
     note: "2024년식. km77 자체 실측: 깊이 114·폭 80cm, 적재 커버 아래 50cm, 적재 턱 70cm, VDA 466~520L. 라스카도르 530i xDrive: 가로 최대 140.8·최저 80.6cm, 깊이 113.0cm, 높이 55.5cm. 개구부는 ADAC Autotest(520d Steptronic, G60) 사진 실측: 폭 86cm, 적재 턱 위 개구부 높이 28.5cm + 턱 단차 14cm = 바닥 기준 42.5cm. https://assets.adac.de/image/upload/v1769495895/ADAC-eV/KOR/Text/PDF/bmw-520d-steptronic_bsxsyn.pdf",
@@ -1442,6 +1451,7 @@ const CARS = [
     segment: "중형 세단",
     w: 100, d: 108, h: 50,
     openingW: 98.8, openingH: 50.3,
+    sillStep: 14.2,
     volumeL: 480,
     quality: "measured",
     note: "2016년식 4도어 세단. km77 자체 실측: 깊이 108·폭 100cm, 적재 커버 아래 50cm, 적재 턱 68cm, VDA 480L. 개구부는 RiDC 실측(A4 2.0 TDI sport S tronic 2016): 폭 98.8cm(하단)·바닥~개구부 상단 50.3cm(적재 턱 14.2cm). https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/a4-20-tdi-sport-s-tronic-4dr-saloon-2016",
@@ -1466,6 +1476,7 @@ const CARS = [
     segment: "중형 세단 (EV)",
     w: 99.9, d: 101.2, h: 64.6,
     openingW: 95.2, openingH: 64.6,
+    sillStep: 10.7,
     volumeL: 405,
     quality: "mixed",
     note: "라스카도르 레이저 실측(2024): 가로 최대 125.1·최저 99.9cm, 깊이 101.2cm, 높이 64.6cm(바닥~입구 천장), 2열 접은 196.0cm. km77 자체 실측(2020): 깊이 99·폭 98cm, 적재 커버 아래 44cm, 적재 턱 76cm, VDA 405~407L. 개구부는 RiDC 실측(Polestar 2 LRDM 2022): 폭 95.2cm(하단)·바닥~개구부 상단 64.6cm(적재 턱 10.7cm) — 라스카도르 높이 64.6cm와 일치. https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/2-long-range-dual-motor-78-kwh-5dr-hatch-2022",

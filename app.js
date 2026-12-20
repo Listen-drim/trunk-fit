@@ -276,6 +276,8 @@
       segment: car.segment,
       openingW: typeof car.openingW === "number" ? car.openingW : null,
       openingH: typeof car.openingH === "number" ? car.openingH : null,
+      /* v3.61 — 세단 적재 턱 단차 실측(안내 전용, 판정에는 쓰지 않음) */
+      sillStep: typeof car.sillStep === "number" ? car.sillStep : null,
       seatMode: mode ? { id: mode.id, label: mode.label } : null
     };
   }
@@ -6205,8 +6207,23 @@
 
   /* ---------- 카드 ---------- */
 
+  /* ---------- v3.61 — 세단 적재 턱 단차(sillStep) 안내 ----------
+   * 턱 단차는 안내 문구에만 쓰고, 여유/빠듯/불가 판정과 개구부 통과 경고 로직은 v3.60 그대로 둡니다. */
+  function trunkSillStep(trunk) {
+    if (!trunk || typeof trunk.sillStep !== "number" || !(trunk.sillStep > 0)) return null;
+    if (typeof trunk.openingH !== "number") return null;
+    return trunk.sillStep;
+  }
+
+  /** 턱 위 순수 구멍 높이 = 개구부 높이(바닥 기준) − 적재 턱 단차 */
+  function sillClearHeight(trunk) {
+    var s = trunkSillStep(trunk);
+    return s == null ? null : round1(trunk.openingH - s);
+  }
+
   function openingWarnHTML(fit, trunk) {
     if (!fit.openingWarning || !fit.opening) return "";
+    var sill = trunkSillStep(trunk);
     return '<div class="warnbox">' +
       '<span class="warnbox__ico" aria-hidden="true">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">' +
@@ -6214,7 +6231,12 @@
       "</span>" +
       '<span><b>개구부 통과 주의</b> 문 높이 ' + fmtNum(fit.opening.h) + "cm · 폭 " + fmtNum(fit.opening.w) +
         "cm <br />본체 최소 단면 " + fmtNum(fit.need[0]) + " × " + fmtNum(fit.need[1]) +
-        "cm — 들어가도 실을 때 걸릴 수 있어요</span></div>";
+        "cm — 들어가도 실을 때 걸릴 수 있어요" +
+        (sill != null
+          ? '<span class="warnbox__sill">적재 턱 ' + fmtNum(sill) + "cm · 턱 위 순수 구멍 " +
+            fmtNum(sillClearHeight(trunk)) + "cm (기울여 넣기)</span>"
+          : "") +
+        "</span></div>";
   }
 
   function carrierBadgeHTML(row) {
@@ -6404,11 +6426,20 @@
     return null;
   }
 
-  /* 개구부(문) 높이가 내부 높이보다 낮은 차종 — 카드마다 반복하지 않고 상단에 한 번 */
+  /* 개구부(문) 높이가 내부 높이보다 낮은 차종 — 카드마다 반복하지 않고 상단에 한 번.
+     v3.61 — 개구부 안내가 없어도 적재 턱 단차 실측이 있는 세단(예: G80·W206)은 같은 자리에 한 줄로 알립니다. */
   function openingNoteHTML(trunk) {
-    if (!trunk || typeof trunk.openingH !== "number" || trunk.openingH >= trunk.h - 0.05) return "";
-    return '<p class="openingnote"><span aria-hidden="true">⚠</span>' +
-      "개구부 " + fmtNum(trunk.openingH) + "cm · 넣을 때 문 턱 걸림 주의</p>";
+    if (!trunk) return "";
+    var sill = trunkSillStep(trunk);
+    if (typeof trunk.openingH === "number" && trunk.openingH < trunk.h - 0.05) {
+      return '<p class="openingnote"><span aria-hidden="true">⚠</span>' +
+        "개구부 " + fmtNum(trunk.openingH) + "cm · 넣을 때 문 턱 걸림 주의</p>";
+    }
+    if (sill != null) {
+      return '<p class="openingnote openingnote--sill"><span aria-hidden="true">⚠</span>' +
+        "적재 턱 " + fmtNum(sill) + "cm · 턱 위 순수 구멍 " + fmtNum(sillClearHeight(trunk)) + "cm (기울여 넣기)</p>";
+    }
+    return "";
   }
 
   /* 처음에는 상위 추천만 보여 주고, 나머지는 "더 보기"로 펼칩니다 */
@@ -7907,6 +7938,9 @@
     REAR_BODY_STYLE: REAR_BODY_STYLE,
     figureHTML: figureHTML,
     openingNoteHTML: openingNoteHTML,
+    openingWarnHTML: openingWarnHTML,
+    trunkSillStep: trunkSillStep,
+    sillClearHeight: sillClearHeight,
     summaryHTML: summaryHTML,
     verdictFilterLabel: verdictFilterLabel,
     VERDICT_FILTER_KEYS: VERDICT_FILTER_KEYS,

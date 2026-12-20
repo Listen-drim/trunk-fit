@@ -3775,8 +3775,8 @@ setTimeout(() => {
         p60dn8.w.close();
 
         const p60g80 = openPage60("g80");
-        check("v3.60 화면: G80 — 개구부 49cm가 내부 47.2cm보다 높아 안내 줄 없음 · 상세에 RiDC 근거",
-          !p60g80.d.querySelector(".openingnote") &&
+        check("v3.60 화면: G80 — 개구부 49cm가 내부 47.2cm보다 높아 '개구부 49cm' 안내 줄은 없음(대신 v3.61 적재 턱 줄) · 상세에 RiDC 근거",
+          !/개구부 49cm/.test((p60g80.d.querySelector(".openingnote") || {}).textContent || "") &&
           /RiDC 실측/.test(p60g80.d.querySelector("#car-info .info__morebody").textContent) &&
           /실측 확인/.test(p60g80.d.querySelector("#car-info .info__title").textContent));
         p60g80.w.close();
@@ -3795,6 +3795,124 @@ setTimeout(() => {
           !!n60g70 && /개구부 38cm/.test(n60g70.textContent) && g70warn === 7,
           (n60g70 && n60g70.textContent) + " / " + g70warn);
         p60g70.w.close();
+      }
+
+      /* ---------- v3.61 화면: 세단 적재 턱 단차(sillStep) 안내 — 판정 불변 ---------- */
+      {
+        const openPage61 = (carId) => {
+          const dm = new JSDOM(html, { url: "https://example.com/?car=" + carId,
+            runScripts: "dangerously", pretendToBeVisual: true });
+          const w = dm.window, d = w.document;
+          const put = (src) => { const el = d.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d.body.appendChild(el); };
+          put("data.js"); put("app.js");
+          d.dispatchEvent(new w.Event("DOMContentLoaded", { bubbles: true }));
+          const click = (el) => el && el.dispatchEvent(new w.MouseEvent("click", { bubbles: true, cancelable: true }));
+          return { w, d, click };
+        };
+        const expandAll61 = (p) => {
+          let more = p.d.querySelector(".btn--more"), n = 0;
+          while (more && n < 8) { p.click(more); n++; more = p.d.querySelector(".btn--more"); }
+        };
+        const topProbe61 = (carId) => {
+          const dm = new JSDOM(html, { url: "https://example.com/?car=" + carId,
+            runScripts: "dangerously", pretendToBeVisual: true });
+          const w = dm.window, d = w.document;
+          const put = (src) => { const el = d.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d.body.appendChild(el); };
+          put("data.js"); put("app.js");
+          d.dispatchEvent(new w.Event("DOMContentLoaded", { bubbles: true }));
+          const bar = d.getElementById("summaryBar");
+          const note = d.querySelector(".openingnote");
+          const res = { hasBar: !!bar, note: note ? note.textContent.replace(/\s+/g, " ").trim() : null,
+            noteClass: note ? note.className : null,
+            noteBeforeDisclosure: !!(note && d.getElementById("disclosure") &&
+              (note.compareDocumentPosition(d.getElementById("disclosure")) & w.Node.DOCUMENT_POSITION_FOLLOWING)) };
+          w.close();
+          return res;
+        };
+
+        /* ① 경고 박스 안 한 줄 — G60 · 캠리 · W205 */
+        const p61g60 = openPage61("bmw-5-g60");
+        const top61g60 = p61g60.d.querySelector(".openingnote");
+        check("v3.61 화면: G60 상단 개구부 줄은 기존 그대로(개구부 42.5cm · 넣을 때 문 턱 걸림 주의)",
+          !!top61g60 && top61g60.textContent.replace(/\s+/g, " ").trim() === "⚠개구부 42.5cm · 넣을 때 문 턱 걸림 주의" &&
+          !/openingnote--sill/.test(top61g60.className),
+          top61g60 && top61g60.textContent);
+        expandAll61(p61g60);
+        const warn61g60 = [...p61g60.d.querySelectorAll(".warnbox")];
+        const sill61g60 = [...p61g60.d.querySelectorAll(".warnbox__sill")];
+        const fox61g60 = p61g60.d.querySelector('.stroller[data-id="bugaboo-fox5"] .warnbox');
+        const foxSill61 = fox61g60 ? fox61g60.querySelector(".warnbox__sill") : null;
+        check("v3.61 화면: G60 — 경고 박스 8장 모두 하단에 적재 턱 14cm 한 줄 · 기존 문구 유지",
+          warn61g60.length === 8 && sill61g60.length === 8 &&
+          sill61g60.every((el) => el.textContent.trim() === "적재 턱 14cm · 턱 위 순수 구멍 28.5cm (기울여 넣기)") &&
+          !!fox61g60 && /문 높이 42\.5cm · 폭 86cm/.test(fox61g60.textContent) &&
+          /본체 최소 단면 45 × 60cm/.test(fox61g60.textContent) && !!foxSill61 &&
+          foxSill61.textContent.trim() === "적재 턱 14cm · 턱 위 순수 구멍 28.5cm (기울여 넣기)",
+          warn61g60.length + " / " + sill61g60.length + " / " + (foxSill61 && foxSill61.textContent));
+        p61g60.w.close();
+
+        const p61cam = openPage61("toyota-camry-xv70");
+        expandAll61(p61cam);
+        const camSill61 = [...p61cam.d.querySelectorAll(".warnbox .warnbox__sill")];
+        check("v3.61 화면: 캠리 XV70 — 경고 6장의 적재 턱 16cm · 턱 위 순수 구멍 28.5cm 줄",
+          camSill61.length === 6 &&
+          camSill61.every((el) => el.textContent.trim() === "적재 턱 16cm · 턱 위 순수 구멍 28.5cm (기울여 넣기)"),
+          camSill61.length + " / " + (camSill61[0] && camSill61[0].textContent));
+        p61cam.w.close();
+
+        const p61w205 = openPage61("benz-c-w205");
+        expandAll61(p61w205);
+        const w205Sill61 = [...p61w205.d.querySelectorAll(".warnbox .warnbox__sill")];
+        check("v3.61 화면: C클래스 W205 — 경고 2장의 적재 턱 12.9cm · 턱 위 순수 구멍 33cm 줄",
+          w205Sill61.length === 2 &&
+          w205Sill61.every((el) => el.textContent.trim() === "적재 턱 12.9cm · 턱 위 순수 구멍 33cm (기울여 넣기)"),
+          w205Sill61.length + " / " + (w205Sill61[0] && w205Sill61[0].textContent));
+        p61w205.w.close();
+
+        /* ② 경고 박스가 안 뜨는 5종 — 상단 개구부 줄 자리에 짧은 한 줄 */
+        const topExp61 = {
+          "g80": ["적재 턱 16cm · 턱 위 순수 구멍 33cm (기울여 넣기)", 16, 33],
+          "benz-c-w206": ["적재 턱 13cm · 턱 위 순수 구멍 25.5cm (기울여 넣기)", 13, 25.5],
+          "audi-a4-b9": ["적재 턱 14.2cm · 턱 위 순수 구멍 36.1cm (기울여 넣기)", 14.2, 36.1],
+          "kia-k5-jf": ["적재 턱 21cm · 턱 위 순수 구멍 35.3cm (기울여 넣기)", 21, 35.3],
+          "polestar-2": ["적재 턱 10.7cm · 턱 위 순수 구멍 53.9cm (기울여 넣기)", 10.7, 53.9]
+        };
+        Object.keys(topExp61).forEach((carId) => {
+          const p = openPage61(carId);
+          const n = p.d.querySelector(".openingnote");
+          const hasWarnBefore = p.d.querySelectorAll(".warnbox").length;
+          expandAll61(p);
+          const warnCount = p.d.querySelectorAll(".warnbox").length;
+          const sillCount = p.d.querySelectorAll(".warnbox__sill").length;
+          check("v3.61 화면: " + carId + " — 상단 적재 턱 한 줄(개구부 경고 박스 없음)",
+            !!n && n.className.indexOf("openingnote--sill") !== -1 &&
+            n.textContent.replace(/\s+/g, " ").trim() === "⚠" + topExp61[carId][0] &&
+            n.children.length === 1 && !n.querySelector("br") &&
+            warnCount === 0 && sillCount === 0,
+            (n && n.textContent) + " / warn " + warnCount + " / sill " + sillCount);
+          p.w.close();
+        });
+
+        /* ③ sillStep 없는 차종에는 안내가 새로 생기지 않는다 */
+        const p61g70 = openPage61("g70");
+        expandAll61(p61g70);
+        check("v3.61 화면: G70(sillStep 없음) — 상단 개구부 줄 유지 · warnbox__sill 없음",
+          !p61g70.d.querySelector(".openingnote--sill") &&
+          /개구부 38cm · 넣을 때 문 턱 걸림 주의/.test(p61g70.d.querySelector(".openingnote").textContent) &&
+          p61g70.d.querySelectorAll(".warnbox__sill").length === 0 &&
+          !/적재 턱/.test(p61g70.d.getElementById("results").textContent));
+        p61g70.w.close();
+        const p61dn8 = openPage61("sonata-dn8");
+        check("v3.61 화면: 쏘나타 DN8(sillStep 없음) — openingnote--sill 없음",
+          !p61dn8.d.querySelector(".openingnote--sill") &&
+          /개구부 45cm · 넣을 때 문 턱 걸림 주의/.test(p61dn8.d.querySelector(".openingnote").textContent));
+        p61dn8.w.close();
+
+        /* ④ 안내 줄 위치 — 요약 바 바로 아래 · 광고 고지 위 */
+        const pos61 = topProbe61("g80");
+        check("v3.61 화면: G80 적재 턱 줄은 요약 바 아래 · [광고] 고지 위에 렌더",
+          pos61.hasBar && pos61.note === "⚠적재 턱 16cm · 턱 위 순수 구멍 33cm (기울여 넣기)" &&
+          pos61.noteBeforeDisclosure, JSON.stringify(pos61));
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);

@@ -5256,13 +5256,14 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.60 캐시 버스팅 ?v=360 (styles·data·app)", html50.includes('href="styles.css?v=360"') &&
-    html50.includes('src="data.js?v=360"') && html50.includes('src="app.js?v=360"'));
-  check("v3.60 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358) 잔존 없음",
+  check("v3.61 캐시 버스팅 ?v=361 (styles·data·app)", html50.includes('href="styles.css?v=361"') &&
+    html50.includes('src="data.js?v=361"') && html50.includes('src="app.js?v=361"'));
+  check("v3.61 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
     !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
     !html50.includes('styles.css?v=355') && !html50.includes('data.js?v=355') && !html50.includes('app.js?v=355') &&
-    !html50.includes('styles.css?v=358') && !html50.includes('data.js?v=358') && !html50.includes('app.js?v=358'));
+    !html50.includes('styles.css?v=358') && !html50.includes('data.js?v=358') && !html50.includes('app.js?v=358') &&
+    !html50.includes('styles.css?v=360') && !html50.includes('data.js?v=360') && !html50.includes('app.js?v=360'));
 }
 
 /* ---------- 17. v3.51 쌍둥이(가로형) 유형 · 5종 · 3뷰 컷아웃 · 도면 방향 · ?stroller= 딥링크 ---------- */
@@ -5717,8 +5718,8 @@ console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
     /\.btn--coupang \.btn-sub\s*\{[^}]*color:\s*var\(--muted-2\)/.test(css58) &&
     /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
   const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.60 index.html 캐시 버스팅 ?v=360",
-    html58.includes('href="styles.css?v=360"') && html58.includes('src="data.js?v=360"') && html58.includes('src="app.js?v=360"'));
+  check("v3.61 index.html 캐시 버스팅 ?v=361",
+    html58.includes('href="styles.css?v=361"') && html58.includes('src="data.js?v=361"') && html58.includes('src="app.js?v=361"'));
 }
 
 /* ---------- 18. v3.60 세단 개구부(openingW·openingH) 공개 실측 보완 ---------- */
@@ -5800,6 +5801,131 @@ console.log("\n== v3.60 세단 개구부 실측 보완 ==");
   check("v3.60 공유 카드 규격 줄: 입구 높이 42.5cm", /입구 높이 42\.5cm/.test(g60Meta60.trunkSpec), g60Meta60.trunkSpec);
   const d60src = fs.readFileSync(path.join(__dirname, "data.js"), "utf8");
   check("v3.60 data.js 주석에 개구부 기준(바닥~개구부 상단) 명시", /바닥~개구부 상단/.test(d60src) && /적재 턱 위 개구부/.test(d60src));
+}
+
+/* ---------- 19. v3.61 세단 적재 턱 단차(sillStep) 안내 — 판정 로직 불변 ---------- */
+console.log("\n== v3.61 세단 적재 턱 단차(sillStep) 안내 ==");
+{
+  /* 8종 실측: sillStep · openingH · 턱 위 순수 구멍(openingH − sillStep) */
+  const SILL61 = {
+    "g80": { openingH: 49, sillStep: 16, clear: 33 },
+    "benz-c-w206": { openingH: 38.5, sillStep: 13, clear: 25.5 },
+    "toyota-camry-xv70": { openingH: 44.5, sillStep: 16, clear: 28.5 },
+    "kia-k5-jf": { openingH: 56.3, sillStep: 21, clear: 35.3 },
+    "benz-c-w205": { openingH: 45.9, sillStep: 12.9, clear: 33 },
+    "audi-a4-b9": { openingH: 50.3, sillStep: 14.2, clear: 36.1 },
+    "bmw-5-g60": { openingH: 42.5, sillStep: 14, clear: 28.5 },
+    "polestar-2": { openingH: 64.6, sillStep: 10.7, clear: 53.9 }
+  };
+  const sillIds61 = Object.keys(SILL61);
+  const withSill61 = DATA.cars.filter((c) => typeof c.sillStep === "number").map((c) => c.id).sort();
+  check("v3.61 sillStep 실측은 세단 8종에만",
+    withSill61.length === 8 && withSill61.join(",") === sillIds61.slice().sort().join(","), withSill61.join(","));
+  check("v3.61 sillStep 8종 모두 세단", sillIds61.every((id) => /세단/.test(car(id).segment)));
+  sillIds61.forEach((id) => {
+    const c = car(id);
+    const exp = SILL61[id];
+    const t = STF.trunkForSeatMode(c, STF.defaultSeatMode(c));
+    check("v3.61 " + id + " sillStep " + exp.sillStep + "cm · openingH " + exp.openingH + " · 턱 위 순수 구멍 " + exp.clear + "cm",
+      !!c && c.sillStep === exp.sillStep && c.openingH === exp.openingH &&
+      STF.sillClearHeight(t) === exp.clear && STF.trunkSillStep(t) === exp.sillStep,
+      c ? [c.sillStep, c.openingH, STF.sillClearHeight(t)].join("/") : "차종 없음");
+    check("v3.61 " + id + " note 에 적재 턱 근거 기록", /적재 턱/.test(c.note) && /cm/.test(c.note));
+  });
+  /* sillStep 미확인 차종에는 추정값을 넣지 않는다 — 개구부 실측이 있어도 값 없음 · trunk null */
+  ["g70", "sonata-dn8", "ioniq6", "sonata", "sportage-nq5", "avante"].forEach((id) => {
+    const c = car(id);
+    const t = STF.trunkForSeatMode(c, null);
+    check("v3.61 sillStep 미확인 " + id + " — 값 없음 · trunkForSeatMode null · 안내 없음",
+      !!c && c.sillStep === undefined && t.sillStep === null && STF.trunkSillStep(t) === null &&
+      !/적재 턱/.test(STF.openingNoteHTML(t)),
+      c && (c.id + " " + c.sillStep + "/" + t.sillStep));
+  });
+  /* 사용자 확정: 여유/빠듯/불가 판정 100% 불변 — sillStep 필드를 떼어 낸 v3.60 트렁크와 전 조합 비교 */
+  const strip61 = (t) => { const o = Object.assign({}, t); delete o.sillStep; return o; };
+  const sig61 = (r) => [r.roomy.length, r.tight.length, r.no.length, r.unknown.length].join("/");
+  let cmp61 = 0;
+  const diff61 = [];
+  DATA.cars.forEach((c) => {
+    const t61 = STF.trunkForSeatMode(c, STF.defaultSeatMode(c));
+    const tOld = strip61(t61);
+    const poses = typeof c.sillStep === "number" ? ["auto", "flat", "upright"] : ["auto"];
+    DATA.strollers.forEach((s) => {
+      poses.forEach((pose) => {
+        const a = STF.evaluateFit(t61, s, { pose });
+        const b = STF.evaluateFit(tOld, s, { pose });
+        cmp61++;
+        if (JSON.stringify(a) !== JSON.stringify(b)) diff61.push(c.id + "/" + s.id + "/" + pose);
+      });
+    });
+    const ra = STF.buildResults(t61, DATA.strollers, {});
+    const rb = STF.buildResults(tOld, DATA.strollers, {});
+    cmp61++;
+    if (sig61(ra) !== sig61(rb)) diff61.push(c.id + " buckets " + sig61(ra) + " vs " + sig61(rb));
+  });
+  check("v3.61 판정 불변 — 117차종×67유모차 evaluateFit·buildResults 가 sillStep 유무와 100% 동일",
+    diff61.length === 0, cmp61 + "건 비교 / 차이 " + diff61.slice(0, 5).join(", "));
+  const app61 = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  const fitSlice61 = app61.slice(app61.indexOf("function evaluateFit("), app61.indexOf("function carrierOrientations("));
+  check("v3.61 evaluateFit·rotateFit·evaluateFitPose·checkOpening 코드에 sillStep 참조 없음",
+    fitSlice61.length > 500 && !/sillStep/.test(fitSlice61));
+
+  /* 안내 문구 — 경고 박스(개구부 통과 주의) 안 한 줄: G60 · 캠리 · W205 */
+  const warn61 = (carId, sid) => {
+    const t = STF.trunkForSeatMode(car(carId), null);
+    const f = STF.evaluateFit(t, st(sid), { pose: "auto" });
+    return { t: t, f: f, html: STF.openingWarnHTML(f, t) };
+  };
+  const g60w61 = warn61("bmw-5-g60", "bugaboo-fox5");
+  check("v3.61 G60 + 폭스5 경고 박스 — 기존 문구 유지 + 적재 턱 14cm 한 줄",
+    g60w61.f.openingWarning === true && /개구부 통과 주의/.test(g60w61.html) &&
+    /문 높이 42\.5cm · 폭 86cm/.test(g60w61.html) &&
+    /<span class="warnbox__sill">적재 턱 14cm · 턱 위 순수 구멍 28\.5cm \(기울여 넣기\)<\/span>/.test(g60w61.html),
+    g60w61.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 220));
+  const camryW61 = warn61("toyota-camry-xv70", "bugaboo-fox5");
+  check("v3.61 캠리 + 폭스5 경고 박스 — 적재 턱 16cm · 턱 위 순수 구멍 28.5cm",
+    camryW61.f.openingWarning === true &&
+    /적재 턱 16cm · 턱 위 순수 구멍 28\.5cm \(기울여 넣기\)/.test(camryW61.html),
+    camryW61.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 220));
+  const w205W61 = warn61("benz-c-w205", "joolz-day5");
+  check("v3.61 W205 + 줄즈 데이5 경고 박스 — 적재 턱 12.9cm · 턱 위 순수 구멍 33cm(소수점 정리)",
+    w205W61.f.openingWarning === true &&
+    /적재 턱 12\.9cm · 턱 위 순수 구멍 33cm \(기울여 넣기\)/.test(w205W61.html),
+    w205W61.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 220));
+  /* sillStep 없는 차종의 경고 박스에는 적재 턱 줄이 없음 (G70 기존 그대로) */
+  const g70w61 = warn61("g70", "tavo-traveler-s4");
+  check("v3.61 sillStep 없는 G70 경고 박스 — 실측 적재 턱 줄 없음(기존 그대로)",
+    g70w61.f.openingWarning === true && /개구부 통과 주의/.test(g70w61.html) &&
+    !/적재 턱/.test(g70w61.html) && !/warnbox__sill/.test(g70w61.html),
+    g70w61.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200));
+
+  /* 상단 개구부 줄 — 경고 박스가 안 뜨는 5종(G80·W206·A4·K5 JF·폴스타 2)에 짧은 한 줄 */
+  const topNote61 = (id) => STF.openingNoteHTML(STF.trunkForSeatMode(car(id), null));
+  const topExp61 = {
+    "g80": /적재 턱 16cm · 턱 위 순수 구멍 33cm \(기울여 넣기\)/,
+    "benz-c-w206": /적재 턱 13cm · 턱 위 순수 구멍 25\.5cm \(기울여 넣기\)/,
+    "audi-a4-b9": /적재 턱 14\.2cm · 턱 위 순수 구멍 36\.1cm \(기울여 넣기\)/,
+    "kia-k5-jf": /적재 턱 21cm · 턱 위 순수 구멍 35\.3cm \(기울여 넣기\)/,
+    "polestar-2": /적재 턱 10\.7cm · 턱 위 순수 구멍 53\.9cm \(기울여 넣기\)/
+  };
+  Object.keys(topExp61).forEach((id) => {
+    const h = topNote61(id);
+    check("v3.61 " + id + " 상단 개구부 줄 — 적재 턱 한 줄",
+      /openingnote--sill/.test(h) && topExp61[id].test(h) && !/<br/.test(h), h);
+  });
+  /* 개구부 줄이 이미 있는 3종(G60·캠리·W205)은 기존 줄 유지(판정·문구 변경 없음) */
+  ["bmw-5-g60", "toyota-camry-xv70", "benz-c-w205"].forEach((id) => {
+    const h = topNote61(id);
+    check("v3.61 " + id + " 상단 개구부 줄 — 기존 개구부 문구 유지",
+      !/openingnote--sill/.test(h) && /^<p class="openingnote"><span aria-hidden="true">⚠<\/span>개구부 [\d.]+cm · 넣을 때 문 턱 걸림 주의<\/p>$/.test(h), h);
+  });
+  /* CSS·문서 */
+  const css61 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+  check("v3.61 CSS — .warnbox__sill 블록 한 줄(display:block)",
+    /\.warnbox__sill\s*\{[^}]*display:\s*block/.test(css61));
+  const d61src = fs.readFileSync(path.join(__dirname, "data.js"), "utf8");
+  check("v3.61 data.js 주석에 sillStep 정의(적재 턱 · 바닥~적재 턱 상단 · 판정 미사용)",
+    /sillStep:/.test(d61src) && /트렁크 바닥~적재 턱 상단/.test(d61src) && /판정에는 쓰지 않고 안내 문구/.test(d61src));
 }
 
 /* ---------- 결과 ---------- */
