@@ -12,6 +12,10 @@
   "use strict";
 
   var DATA = root.STF_DATA || (typeof require !== "undefined" ? require("./data.js") : null);
+  /* Catalog photos are dimension-matched illustrations, not manufacturer photos/CAD.
+     The legacy cutouts remain only for unregistered/custom items or a failed manifest load. */
+  var STROLLER_3D = root.STF_STROLLER_3D ||
+    (typeof require !== "undefined" ? require("./stroller-3d.js") : null);
   var EPS = 0.05;
   /*
    * 실사용 팽창 마진(cm) — 공식 접이 치수에 드러나지 않는 시트 쿠션·캐노피·안전바·바퀴 돌출.
@@ -1754,6 +1758,8 @@
     if (opts.item && !opts.vector) {
       var rotated0 = !!opts.rotated;
       var stance0 = opts.stance === "upright" ? "upright" : (opts.stance === "mid" ? "mid" : "flat");
+      var p3 = stroller3dProjection(opts.item, opts.perm, stance0, rotated0, "top");
+      if (p3) return stroller3dSVG(p3, cx, cy, cw, ch, "top", 1);
       var orientation = strollerOrientation(opts.item, opts.perm || { w: cw, d: ch }, stance0, rotated0);
       var projection = orientation.top;
       var rot90 = projection.angle % 180 !== 0;
@@ -2805,7 +2811,18 @@
   function turnStrollerAxis(axis) {
     return ({ x: "y", y: "-x", "-x": "-y", "-y": "x", z: "z", "-z": "-z" })[axis];
   }
+  /* Photo atlas assets are matched to dimensioned catalog models.
+     Check id AND current dimensions so edited/custom specs never silently reuse a different model. */
+  function stroller3dModel(item) {
+    var model = item && STROLLER_3D && STROLLER_3D.models && STROLLER_3D.models[item.id];
+    if (!model) return null;
+    var a = model.axes.slice().sort(function (x, y) { return x-y; });
+    var b = [Number(item.w), Number(item.d), Number(item.h)].sort(function (x, y) { return x-y; });
+    return a.every(function (x, i) { return isFinite(b[i]) && Math.abs(x-b[i]) < 1e-6; }) ? model : null;
+  }
   function strollerBodyAxes(item) {
+    var model = stroller3dModel(item);
+    if (model) return { W: model.axes[0], F: model.axes[1], H: model.axes[2] };
     var dims = [Number(item.w), Number(item.d), Number(item.h)].sort(function (a, b) { return a - b; });
     var h = strollerTypeKey(item) === "twin" ? twinUprightH(item) : dims[2];
     var rest = dims.slice();
@@ -2855,6 +2872,56 @@
     }
     return { stance: st, turned: turned, axes: axes, top: project("z", "y", "top"),
       rear: project("y", "-z", "rear") };
+  }
+  /** v3.70 — Project the signed face of the same measured folded envelope.
+      Screen axes are right=x, down=y for top; right=x, down=-z for rear.
+      The source camera's signed basis is stored with the atlas — no heuristic
+      image choice or independent stretching/rotation of a different face. */
+  function stroller3dProjection(item, perm, stance, rotated, view) {
+    var model = stroller3dModel(item);
+    if (!model || !perm || ![perm.w, perm.d, perm.h].every(function (x) { return x > 0 && isFinite(x); })) return null;
+    var o = strollerOrientation(item, perm, stance, rotated);
+    var down = view === "top" ? "y" : "-z", normal = view === "top" ? "z" : "y";
+    function world(local) {
+      return local.charAt(0) === "-" ? oppositeAxis(o.axes[local.slice(1)]) : o.axes[local];
+    }
+    var face = ["W","-W","F","-F","H","-H"].filter(function (a) { return world(a) === normal; })[0];
+    var src = model.faces[face], atlas = STROLLER_3D.atlases[model.type];
+    if (!src || !atlas) return null;
+    function basis(a) {
+      if (a === "x") return [1,0];
+      if (a === "-x") return [-1,0];
+      if (a === down) return [0,1];
+      if (a === oppositeAxis(down)) return [0,-1];
+      return null;
+    }
+    var r = basis(world(src.r)), d = basis(world(src.d));
+    if (!r || !d) return null;
+    var expectedW = r[0] ? src.w : src.h, expectedH = r[1] ? src.w : src.h;
+    /* Protect against mismatched input/stance contracts (the measured box remains authoritative). */
+    if (Math.abs(expectedW - perm.w) > 1e-6 || Math.abs(expectedH - (view === "top" ? perm.d : perm.h)) > 1e-6) return null;
+    return { face:face, source:src, atlas:atlas, matrix:[r[0],r[1],d[0],d[1]], orientation:o,
+      model:item.id, type:model.type, rotated:!!rotated, profile:model.profile, evidence:model.source, screenW:expectedW, screenH:expectedH };
+  }
+  function stroller3dSVG(p, cx, cy, worldPxW, worldPxH, view, opacity) {
+    var mat=p.matrix, src=p.source, atlas=p.atlas;
+    var localW=mat[0] ? worldPxW : worldPxH, localH=mat[1] ? worldPxW : worldPxH;
+    var faceKey=p.face === "H" ? "flat" : p.face === "-H" ? "wheelEnd" : p.face === "F" ? "front" : p.face === "-F" ? "back" : "side";
+    var angle=mat[0] === 1 ? 0 : mat[1] === 1 ? 90 : mat[0] === -1 ? 180 : 270;
+    var el=view === "top" ? "plan-stroller-photo" : "stroller-photo";
+    var attrs=' data-3d-model="' + escAttr(p.model) + '" data-profile="' + escAttr(p.profile) +
+      '" data-face="' + p.face + '" data-cutout="' + faceKey + '" data-stroller-type="' + p.type +
+      '" data-body-axes="' + [p.orientation.axes.W,p.orientation.axes.F,p.orientation.axes.H].join(",") +
+      '" data-handle-axis="' + p.orientation.axes.H + '" data-source-right="' + src.r + '" data-source-down="' + src.d +
+      '" data-angle="' + angle + '" data-mirror="' + ((mat[0]*mat[3]-mat[1]*mat[2]) < 0 ? "1" : "0") +
+      '" data-fit-sx="1" data-fit-sy="1" data-cutout-ratio="' + src.ratio + '"';
+    return '<g data-el="' + (view==="top" ? "plan-stroller" : "rear-stroller-3d") + '"' + attrs +
+      ' style="filter:drop-shadow(0 0 0.9px rgba(242,249,247,.82))" data-stance="' + p.orientation.stance + '" data-rotated="' + (p.rotated ? "1" : "0") + '" transform="matrix(' + mat.join(" ") + " " + f(cx) + " " + f(cy) + ')" opacity="' +
+      (opacity == null ? "1" : opacity) + '">' +
+      '<svg x="' + f(-localW/2) + '" y="' + f(-localH/2) + '" width="' + f(localW) + '" height="' + f(localH) +
+      '" viewBox="' + src.p.join(" ") + '" preserveAspectRatio="xMidYMid meet" overflow="hidden" data-3d-tile="' + src.p.join(",") + '">' +
+      '<image href="' + atlas.src + '" x="0" y="0" width="' + atlas.w + '" height="' + atlas.h +
+      '" preserveAspectRatio="xMidYMid meet" data-el="' + el + '"/></svg></g>';
   }
   function strollerProjectionTransform(p, cx, cy) {
     var t = p.angle ? "rotate(" + p.angle + " " + f(cx) + " " + f(cy) + ")" : "";
@@ -3781,6 +3848,14 @@
     /* v3.69: 탑뷰와 같은 signed orientation을 후면 카메라로 투영한다.
        실사 컷은 실제 박스 내부에만 그리며 같은 면의 비율 후보만 선택한다. */
     var stanceR = stanceOf(item, perm);
+    var p3 = stroller3dProjection(item, perm, stanceR, !!fit.rotated, "rear");
+    if (p3) {
+      /* For overheight cases, keep the actual height and clip the off-canvas portion,
+         rather than shrinking the object to the visible cap. Floor contact remains fixed. */
+      out.push('<g clip-path="url(#' + idClipBox + ')">' +
+        stroller3dSVG(p3, X(boxL + perm.w/2), fy(shownH) + shownH*s - perm.h*s/2,
+          perm.w*s, perm.h*s, "rear", toneKey === "no" ? "0.72" : "1") + '</g>');
+    } else {
     var pick = rearCutout(item, perm, stanceR, !!fit.rotated);
     var cut = pick.cut;
     var boxLandR = perm.w > perm.h * 1.08;
@@ -3811,6 +3886,7 @@
       '" data-fit-sx="' + f(fitR.sx) + '" data-fit-sy="' + f(fitR.sy) + '"' +
       strollerProjectionAttrs(pick.orientation, pick.projection) +
       (fitR.transform ? ' transform="' + fitR.transform + '"' : "") + '/>' + cutGroupClose + "</g>");
+    }
     if (!compact && perm.w * s > 44 && shownH * s > 30) {
       /* 흰 캡션 칩 위에 치수를 적어 사진 위에서도 읽히게 */
       var stTxt = fmtNum(perm.w) + " × " + fmtNum(perm.h);
@@ -4014,7 +4090,7 @@
 
     /* 범례 — 핵심 3개만 한 줄로 */
     var legend = '<span class="diag__legend">' +
-      '<span class="lg-item"><i class="lg lg--stroller"></i>유모차</span>' +
+      ('<span class="lg-item"><i class="lg lg--stroller"></i>' + (stroller3dModel(item) ? "유모차(이미지 예시)" : "유모차") + '</span>') +
       '<span class="lg-item"><i class="lg lg--buffer"></i>시트·바퀴 여유(+' + fmtNum(round1(fitMargin(item, fit))) + 'cm)</span>' +
       (carrier ? '<span class="lg-item"><i class="lg lg--carrier"></i>' + escapeHtml(cargoCardName(carrier)) + "</span>" :
         drawCargos ? '<span class="lg-item"><i class="lg lg--carrier"></i>' + escapeHtml("추가 짐 " + drawCargos.total + "개" + (drawCargos.hasStack ? " · 2단" : "")) + "</span>" : "") +
@@ -8302,6 +8378,9 @@
     planCargoPhoto: planCargoPhoto,
     rearCutout: rearCutout,
     strollerOrientation: strollerOrientation,
+    stroller3dProjection: stroller3dProjection,
+    stroller3dModel: stroller3dModel,
+    stroller3dSVG: stroller3dSVG,
     strollerBodyAxes: strollerBodyAxes,
     STROLLER_WHEEL_END: STROLLER_WHEEL_END,
     STROLLER_CUTOUT: STROLLER_CUTOUT,

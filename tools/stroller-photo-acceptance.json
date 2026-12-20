@@ -1,0 +1,41 @@
+{
+  "baseCommit": "0099bbf564fd2a36d482fe9cbec8cd293fa20a37",
+  "renderedCatalog": {
+    "sprite": {
+      "faces": 402,
+      "maxError": 1.149767441860465,
+      "atlases": 5
+    },
+    "renderedViews": 804,
+    "uiStates": 0,
+    "shareRasterDecodes": 0,
+    "pageErrors": [],
+    "failedLocalAssets": []
+  },
+  "previousPhotoCandidateMobile": {
+    "sprite": {
+      "faces": 318,
+      "maxError": 1.1495764823119083,
+      "atlases": 5
+    },
+    "renderedViews": 636,
+    "uiStates": 12,
+    "shareRasterDecodes": 2,
+    "pageErrors": [],
+    "failedLocalAssets": []
+  },
+  "fitParity": {
+    "stroller": 47034,
+    "additionalCargo": 15678,
+    "differences": 0
+  },
+  "fallbackUnit": {
+    "passed": 3773,
+    "failed": 0
+  },
+  "fallbackDOM": {
+    "passed": 846,
+    "failed": 0
+  },
+  "notes": "Browser 67-model run verified all compiled sprites and forced render views. Earlier mobile interaction run covered 53-model candidate; final user device acceptance and deployment not performed."
+}

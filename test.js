@@ -3,7 +3,10 @@
  * 실행: node test.js
  */
 const DATA = require("./data.js");
+// v3.70: legacy artwork regression suite exercises the missing-manifest/custom fallback.
+global.STF_STROLLER_3D = {models:{},atlases:{}};
 const STF = require("./app.js");
+delete global.STF_STROLLER_3D;
 const fs = require("fs");
 const path = require("path");
 
@@ -5345,8 +5348,8 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.69 캐시 버스팅 ?v=369 (styles·data·app)", html50.includes('href="styles.css?v=369"') &&
-    html50.includes('src="data.js?v=369"') && html50.includes('src="app.js?v=369"'));
+  check("v3.70 캐시 버스팅 ?v=370 (styles·data·app)", html50.includes('href="styles.css?v=370"') &&
+    html50.includes('src="data.js?v=370"') && html50.includes('src="app.js?v=370"'));
   check("v3.68 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361·?v=362·?v=363·?v=364·?v=365·?v=366·?v=367) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
     !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
@@ -5803,8 +5806,8 @@ console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
     /\.btn--coupang \.btn-sub\s*\{[^}]*color:\s*var\(--muted-2\)/.test(css58) &&
     /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
   const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.69 index.html 캐시 버스팅 ?v=369",
-    html58.includes('href="styles.css?v=369"') && html58.includes('src="data.js?v=369"') && html58.includes('src="app.js?v=369"'));
+  check("v3.70 index.html 캐시 버스팅 ?v=370",
+    html58.includes('href="styles.css?v=370"') && html58.includes('src="data.js?v=370"') && html58.includes('src="app.js?v=370"'));
 }
 
 /* ---------- 18. v3.60 세단 개구부(openingW·openingH) 공개 실측 보완 ---------- */
@@ -6223,8 +6226,8 @@ console.log("\n== v3.64 당근 시세 · click_daangn · 검증·수익 기준 =
     /\.howbox\[hidden\]\s*\{\s*display:\s*none/.test(css64) && /\.howlist\s*\{/.test(css64));
 
   /* ⑤ 캐시 버스팅 */
-  check("v3.69 캐시 버스팅 ?v=369 (styles·data·app)",
-    html64.includes('href="styles.css?v=369"') && html64.includes('src="data.js?v=369"') && html64.includes('src="app.js?v=369"'));
+  check("v3.70 캐시 버스팅 ?v=370 (styles·data·app)",
+    html64.includes('href="styles.css?v=370"') && html64.includes('src="data.js?v=370"') && html64.includes('src="app.js?v=370"'));
 }
 
 /* ---------- 23. v3.65 트라이크 정밀 누끼 4컷 · 중간 90° 뒤뷰 끝면 컷 · v3.64 기능 보존 ---------- */
@@ -6275,8 +6278,8 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
     /cardPose:\s*\{\}/.test(app65) && sill65.length === 8 && cast65.length >= 20, "sill " + sill65.length + " · opening " + cast65.length);
   check("v3.65 보존: SILL 안내·개구부 경고 판정 로직 불변(골프 G70·G60 기존 테스트 통과)",
     /function trunkSillStep\(/.test(app65) && typeof STF.evaluateFit === "function");
-  check("v3.69 캐시 버스팅 ?v=369 (index.html 3종)",
-    html65.includes('href="styles.css?v=369"') && html65.includes('src="data.js?v=369"') && html65.includes('src="app.js?v=369"'));
+  check("v3.70 캐시 버스팅 ?v=370 (index.html 3종)",
+    html65.includes('href="styles.css?v=370"') && html65.includes('src="data.js?v=370"') && html65.includes('src="app.js?v=370"'));
 }
 
 /* ---------- 24. v3.66 인기 5차종 SEO 가이드 페이지 · sitemap 124 · 푸터 링크 ---------- */
@@ -6410,8 +6413,8 @@ console.log("\n== v3.66 인기 5차종 SEO 가이드 · sitemap 124 · 푸터 �
   check("v3.66 메인 index.html 푸터에 '차종별 가이드'(guide/) 링크 · 기존 제보하기·검증·수익 기준 옆",
     /<footer class="footer">[\s\S]*?<a href="guide\/">차종별 가이드<\/a>[\s\S]*?제보하기<\/a>[\s\S]*?id="how-open"[^>]*>검증·수익 기준<\/button>[\s\S]*?<\/footer>/.test(html66));
   check("v3.66 메인 index.html 푸터 링크 대상 guide/index.html 존재", fs.existsSync(path.join(guideDir66, "index.html")));
-  check("v3.69 캐시 버스팅 ?v=369 (index.html styles·data·app)",
-    html66.includes('href="styles.css?v=369"') && html66.includes('src="data.js?v=369"') && html66.includes('src="app.js?v=369"'));
+  check("v3.70 캐시 버스팅 ?v=370 (index.html styles·data·app)",
+    html66.includes('href="styles.css?v=370"') && html66.includes('src="data.js?v=370"') && html66.includes('src="app.js?v=370"'));
   check("v3.66 미니앱 sync 스크립트에 guide 복사 포함",
     /guide\/\*\.html/.test(fs.readFileSync(path.join(__dirname, "tools", "sync-mini-app.sh"), "utf8")));
 }
@@ -6483,8 +6486,8 @@ console.log("\n== v3.68 v3.67 요소 제거 · 100% 실측 순도 복귀 ==");
     ["front", "side", "flat", "flat-end"].every((k) => fs.existsSync(path.join(__dirname, "assets", "stroller-trike-" + k + ".webp"))) &&
     STF.stanceOf(st("doona-liki-s5"), { w: 23.3, d: 59.5, h: 32 }) === "mid");
   /* ④ 캐시 버스팅 */
-  check("v3.69 캐시 버스팅 ?v=369 (index.html styles·data·app · ?v=367 자산 참조 잔존 없음)",
-    html68.includes('href="styles.css?v=369"') && html68.includes('src="data.js?v=369"') && html68.includes('src="app.js?v=369"') &&
+  check("v3.70 캐시 버스팅 ?v=370 (index.html styles·data·app · ?v=367 자산 참조 잔존 없음)",
+    html68.includes('href="styles.css?v=370"') && html68.includes('src="data.js?v=370"') && html68.includes('src="app.js?v=370"') &&
     !html68.includes('styles.css?v=367') && !html68.includes('data.js?v=367') && !html68.includes('app.js?v=367'));
 }
 

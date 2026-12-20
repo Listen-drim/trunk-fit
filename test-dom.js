@@ -1,5 +1,5 @@
 /*
- * 트렁크핏 v2 — 화면(DOM) 동작 검증
+ * 트렁크핏 v2 — 화면(DOM) 동작 검증 (v3.70 legacy art fallback fixture; new atlas acceptance: tools/test-stroller-3d-browser.js)
  * 실행: NODE_PATH=<jsdom 설치 경로> node test-dom.js
  * (jsdom 이 없으면 이 파일은 건너뜁니다: node test.js 만으로도 로직 검증은 됩니다)
  */
@@ -1488,7 +1488,7 @@ setTimeout(() => {
       /\.diag-panel__body\s*\{[^}]*display:\s*block[^}]*\.?[^}]*width:\s*100%/.test(css) &&
       !/\.diag-panel__body\s*\{[^}]*flex-direction:\s*row/.test(css) &&
       /\.diag-panel__plan\s*\{[^}]*width:\s*100%/.test(css) &&
-      /\.diag-panel__plan svg\s*\{[^}]*width:\s*100%/.test(css),
+      /\.diag-panel__plan\s*>\s*svg\s*\{[^}]*width:\s*100%/.test(css),
       (css.match(/\.diag-panel__body\s*\{[^}]*\}/) || [])[0]);
     check("v3.20 — 상단 고정 바는 불투명 배경(비침 없음)", (() => {
       const m = css.match(/\.ctrlbar\s*\{[^}]*\}/);

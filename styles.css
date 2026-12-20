@@ -1237,7 +1237,7 @@ input[type="number"] { -moz-appearance: textfield; }
   width: 100%;
   min-width: 0;
 }
-.diag-panel__plan svg { width: 100%; }
+.diag-panel__plan > svg { width: 100%; }
 .diag { width: 100%; height: auto; }
 
 /* 유모차 자세 칩 — 자동(최적) · 눕히기 · 세우기 + 🔄 90° 회전 (v3.20) */
