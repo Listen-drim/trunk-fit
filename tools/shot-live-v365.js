@@ -63,9 +63,16 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       planRot90: planG ? planG.getAttribute("data-rot90") : null,
       planHref: planImg ? planImg.getAttribute("href") : null,
       diagRect: heroDiag ? (() => { const r = heroDiag.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height) }; })() : null,
-      midSideCount: Array.from(document.querySelectorAll(".stroller")).filter((c) => {
+      midPortraitSideCount: Array.from(document.querySelectorAll(".stroller")).filter((c) => {
         const img = c.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
-        return img && img.getAttribute("data-stance") === "mid" && img.getAttribute("data-type") === "trike" && img.getAttribute("data-cutout") === "side";
+        const bx = c.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
+        if (!img || !bx || img.getAttribute("data-stance") !== "mid" || img.getAttribute("data-type") !== "trike") return false;
+        /* 중간 90° = 세로 박스(폭 < 높이). 이 자리에 side 가 남아 있으면 버그 */
+        return parseFloat(bx.getAttribute("width")) < parseFloat(bx.getAttribute("height")) && img.getAttribute("data-cutout") === "side";
+      }).length,
+      midCount: Array.from(document.querySelectorAll(".stroller")).filter((c) => {
+        const img = c.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
+        return img && img.getAttribute("data-stance") === "mid" && img.getAttribute("data-type") === "trike";
       }).length,
       broken: Array.from(document.images).filter((im) => !im.complete || im.naturalWidth === 0).length,
       overflow: document.documentElement.scrollWidth - window.innerWidth
