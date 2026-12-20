@@ -1719,24 +1719,8 @@
     return "mid";
   }
 
-  /**
-   * 위에서 본 유모차 — 자세가 '위에서 보이는 면'을 정한다(v3.26).
-   *  · 세우기(upright) → 3열 `flat` : 위에서 내려다본 상단·핸들바 면(서 있는 유모차를 위에서 본 모습)
-   *  · 눕히기(flat)   → 1열 `front`: 바닥에 넓게 누운 앞면(눕힌 유모차를 위에서 보면 앞면이 보인다)
-   *  · 중간(mid)      → 2열 `side` : 높이를 중간 변으로 둔 배치 — 좁고 긴 옆면이 위로 보인다
-   *  · 회전은 '회전 버튼'이 아니라 **컷 원본의 긴 축**과 **배치 박스의 긴 축**이 어긋날 때만 한다(v3.26).
-   *    front/side 원본은 세로로 길고(ratio<1) flat 원본은 가로로 길어서(ratio>1), 같은 규칙 하나로
-   *    두 경우를 모두 맞춘다 — 어긋나면 90° 돌려 그린다. data-rotated 속성은 회전 버튼 상태(fit.rotated) 그대로.
-   * opts.vector 면 예전 SVG 벡터(planStrollerTopVector)로 되돌린다 — 백업 경로.
-   */
+  /* v3.68 — 위쪽 법선의 자산 이름. 실제 면·회전·좌우 반전은 strollerOrientation에서 결정한다. */
   var PLAN_CUT_BY_STANCE = { upright: "flat", flat: "front", mid: "side" };
-  /* v3.65 (= v3.59 이관) — 트라이크(3륜) 전용 위에서 보기 컷. 접힌 트라이크는 세 변이 제각각(예: 두나 리키 S5
-     32×59.5×23.3)이라 '높이로 선 변'이 무엇이냐에 따라 위에서 내려다보이는 면이 다르다.
-       · 눕히기(flat, 높이=가장 짧은 변)   → 위에서 본 눕힌 윗모습 `flat`(핸들바·시트·바퀴, 세로 0.697)
-       · 세우기(upright, 높이=가장 긴 변)  → 긴 길이 축을 내려다본 끝면 `flatEnd`(가로 1.359 · 32×23.3 박스 비율과 맞음)
-       · 중간(mid, 높이=중간 변)          → 옆모습 `side`(세로 0.617)
-     v3.58 까지는 트라이크도 일반 유모차 매핑(세우기=flat · 눕히기=front)을 써서, 눕힌 트라이크를
-     위에서 보면 선 정면 3륜차 사진이 나왔다. 일반 유모차·쌍둥이는 PLAN_CUT_BY_STANCE 그대로다. */
   var PLAN_CUT_BY_STANCE_TRIKE = { upright: "flatEnd", flat: "flat", mid: "side" };
 
   /* v3.41 — 유모차 컷아웃 미세 비율 보정 상한(±15%).
@@ -1758,7 +1742,7 @@
     var sx = 1, sy = 1;
     if (fitW < bw - 1e-6) sx = Math.min(bw / fitW, CUT_FIT_MAX);
     if (fitH < bh - 1e-6) sy = Math.min(bh / fitH, CUT_FIT_MAX);
-    var cx = x0 + bw / 2;
+    var cx = align === "left" ? x0 : align === "right" ? x0 + bw : x0 + bw / 2;
     var ay = align === "bottom" ? y0 + bh : y0 + bh / 2;
     var transform = (sx === 1 && sy === 1) ? "" :
       "translate(" + f(cx) + " " + f(ay) + ") scale(" + f(sx) + " " + f(sy) + ") translate(" + f(-cx) + " " + f(-ay) + ")";
@@ -1770,22 +1754,20 @@
     if (opts.item && !opts.vector) {
       var rotated0 = !!opts.rotated;
       var stance0 = opts.stance === "upright" ? "upright" : (opts.stance === "mid" ? "mid" : "flat");
-      var keyMap0 = strollerTypeKey(opts.item) === "trike" ? PLAN_CUT_BY_STANCE_TRIKE : PLAN_CUT_BY_STANCE;
-      var key0 = keyMap0[stance0] || "flat";
-      /* 자세가 컷을 정하고, 컷 원본의 방향이 회전 여부를 정한다 */
-      var cut0 = strollerCutout(opts.item, cw, ch, stance0, key0);
-      var boxLand = cw > ch, cutLand = cut0.ratio > 1;
-      var isVertical = cw < ch;
-      var rot90 = boxLand !== cutLand;
+      var orientation = strollerOrientation(opts.item, opts.perm || { w: cw, d: ch }, stance0, rotated0);
+      var projection = orientation.top;
+      var rot90 = projection.angle % 180 !== 0;
       var lw0 = rot90 ? ch : cw, lh0 = rot90 ? cw : ch;
-      /* v3.41 — 위에서 보기는 가로·세로 정중앙(xMidYMid) + 최대 1.15배 미세 비율 보정 */
+      var cut0 = strollerCutout(opts.item, lw0, lh0, stance0, projection.key);
       var fitTop = cutPhotoFit(cx - lw0 / 2, cy - lh0 / 2, lw0, lh0, cut0.ratio, "center");
+      var transform = strollerProjectionTransform(projection, cx, cy);
       var b = [];
       b.push('<g data-el="plan-stroller" data-stance="' + stance0 + '" data-rotated="' + (rotated0 ? "1" : "0") +
         '" data-cutout="' + cut0.key + '" data-stroller-type="' + cut0.type + '" data-cutout-ratio="' + f(cut0.ratio) + '"' +
-        ' data-align="' + (isVertical ? "vertical" : "horizontal") + '" data-rot90="' + (rot90 ? "1" : "0") + '"' +
+        ' data-align="' + (cw < ch ? "vertical" : "horizontal") + '" data-rot90="' + (rot90 ? "1" : "0") + '"' +
         ' data-fit-sx="' + f(fitTop.sx) + '" data-fit-sy="' + f(fitTop.sy) + '"' +
-        (rot90 ? ' transform="rotate(90 ' + f(cx) + " " + f(cy) + ')"' : "") + ">");
+        strollerProjectionAttrs(orientation, projection) +
+        (transform ? ' transform="' + transform + '"' : "") + ">");
       b.push('<image href="' + cut0.src + '" x="' + f(cx - lw0 / 2) + '" y="' + f(cy - lh0 / 2) + '" width="' + f(lw0) +
         '" height="' + f(lh0) + '" preserveAspectRatio="xMidYMid meet" data-el="plan-stroller-photo"' +
         (fitTop.transform ? ' transform="' + fitTop.transform + '"' : "") + "/>");
@@ -2275,12 +2257,12 @@
     /* 유모차 */
     out.push('<rect x="' + f(boxX) + '" y="' + f(boxY) + '" width="' + f(pw) + '" height="' + f(pd) +
       '" rx="3" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.2" data-box="plan-stroller" data-cm-x="' + f(round1((boxX - ux) / s)) + '" />');
-    /* 실사 컷아웃 — 자세가 보이는 면을 정한다(v3.26: 세우기=위에서 본 flat · 눕히기=눕힌 앞면 front · 중간=옆면 side).
-       90° 회전은 컷 원본의 긴 축과 배치 박스의 긴 축이 어긋날 때만 붙는다. */
+    /* 실사 컷아웃 — 후면과 동일한 물체 축(perm)에서 위쪽 법선을 투영한다. */
     if (pw > 10 && pd > 10) {
       out.push(planStrollerTop(boxX + pw / 2, boxY + pd / 2, pw, pd, compact, {
         item: item,
         stance: stanceOf(item, perm),
+        perm: perm,
         rotated: !!fit.rotated
       }));
     }
@@ -2749,6 +2731,14 @@
       flat: { src: "assets/stroller-twin-flat.webp?v=352", ratio: 2.2134 }
     }
   };
+  /* v3.68 — 같은 바퀴 끝면의 후보만 비율에 따라 선택한다. 방향이나 다른 면으로 대체하지 않는다. */
+  var STROLLER_WHEEL_END = {
+    deluxe: [{src: "assets/stroller-deluxe-wheel-end.webp?v=368", ratio: 1.7021}, {src: "assets/stroller-deluxe-wheel-end-narrow.webp?v=368", ratio: 1.206}, {src: "assets/stroller-deluxe-wheel-end-medium.webp?v=368", ratio: 1.3833}, {src: "assets/stroller-deluxe-wheel-end-wide.webp?v=368", ratio: 2.1525}],
+    mid: [{src: "assets/stroller-mid-wheel-end.webp?v=368", ratio: 1.6382}, {src: "assets/stroller-mid-wheel-end-narrow.webp?v=368", ratio: 1.3296}, {src: "assets/stroller-mid-wheel-end-square.webp?v=368", ratio: 1.0714}],
+    compact: [{src: "assets/stroller-compact-wheel-end.webp?v=368", ratio: 1.8113}, {src: "assets/stroller-compact-wheel-end-wide.webp?v=368", ratio: 2.5668}, {src: "assets/stroller-compact-wheel-end-narrow.webp?v=368", ratio: 1.4286}, {src: "assets/stroller-compact-wheel-end-medium.webp?v=368", ratio: 2.1622}],
+    twin: [{src: "assets/stroller-twin-wheel-end.webp?v=368", ratio: 2.3645}, {src: "assets/stroller-twin-wheel-end-wide.webp?v=368", ratio: 3.1579}],
+    trike: [{src: "assets/stroller-trike-wheel-end.webp?v=368", ratio: 1.3559}, {src: "assets/stroller-trike-wheel-end-wide.webp?v=368", ratio: 1.92}]
+  };
   var STROLLER_TYPE_KEYS = { "디럭스": "deluxe", "절충형": "mid", "휴대용": "compact", "트라이크": "trike", "쌍둥이": "twin" };
 
   /** 유모차 item.type("디럭스"/"절충형"/"휴대용"/"트라이크") → 컷아웃 세트 키. 표기 흔들림·미지정은 크기로 보정 */
@@ -2781,6 +2771,14 @@
     var set = STROLLER_CUTOUT[tkey] || STROLLER_CUTOUT.mid;
     var st = stance === "flat" ? "flat" : (stance === "upright" ? "upright" : "mid");
     var want = (boxW > 0 && boxH > 0) ? boxW / boxH : 1;
+    if (forceKey === "wheelEnd") {
+      var candidates = STROLLER_WHEEL_END[tkey];
+      var wheel = candidates.reduce(function (best, c) {
+        return Math.abs(Math.log(want / c.ratio)) < Math.abs(Math.log(want / best.ratio)) ? c : best;
+      }, candidates[0]);
+      return { key: "wheelEnd", src: wheel.src, ratio: wheel.ratio, type: tkey, typeKo: set.ko,
+        stance: st, fit: Math.abs(Math.log(want / wheel.ratio)) };
+    }
     if (forceKey && set[forceKey]) {
       var forced = set[forceKey];
       return { key: forceKey, src: forced.src, ratio: forced.ratio, type: tkey, typeKo: set.ko, stance: st, fit: 0 };
@@ -2798,80 +2796,81 @@
   }
 
   /**
-   * 뒤에서 보기 컷아웃 선택 (v3.25·v3.27) — 컷은 '박스 비율'이 아니라 **시청자를 향한 면**이 정한다.
-   *  · perm.w: 트렁크 폭 방향(화면 가로) / perm.d: 깊이(시청자 반대쪽) / perm.h: 높이(화면 세로)
-   *  · 90° 회전하면 perm.w ↔ perm.d 가 바뀌므로, **perm.w < perm.d 면 좁은 면(옆면)이 앞을 향한 것** → `side`.
-   *    (v3.24까지는 perm.w/perm.h 비율만 봐서, 오이스터4 세우기+회전(37×57×70)이 `front`로 남는 버그가 있었다:
-   *     37/70=0.529 가 side(0.413)보다 front(0.637)에 더 가까웠음)
-   *  · 누움(flat, v3.27) — 바닥에 누운 유모차는 긴 변(길이)이 화면 가로로 놓이면(`w > d`) 그 긴 옆면이
-   *    시청자를 향하므로 `side`, 세로로 밀어 넣어 끝면이 앞을 향하면(`w <= d`) `flat` 컷.
-   *    v3.25~3.26 은 누움에서 `sideFacing = w < d` 를 그대로 써서 반대로 그리고 있었다.
-   *    누움에서 `side` 컷은 세로로 긴 그림이라 가로 박스(`w > h*1.08`)면 90° 눕혀서(rot) 그린다.
-   *  · 가로로 넓적한 중간(mid) 박스는 모양을 우선해 기존처럼 눕힌(flat) 컷을 쓴다.
-   * @returns {{cut: object, rot: boolean}}
+   * v3.68 — 하나의 방향에서 두 시점을 투영한다.
+   * local W(폭), F(시트 앞면/접이 두께), H(바퀴→손잡이) / world x(우), y(입구), z(위).
+   * 6개 배치 치수는 그대로. 길이/부호/회전은 물리 배치의 대표 방향만 정하며 판정에는 관여하지 않는다.
+   * 회전은 세계 z축 기준 시계 방향 90°. 정면과 측면, 손잡이와 바퀴 끝면은 서로 다른 법선이다.
    */
-  function rearCutout(item, perm, stance) {
+  function oppositeAxis(axis) { return axis.charAt(0) === "-" ? axis.slice(1) : "-" + axis; }
+  function turnStrollerAxis(axis) {
+    return ({ x: "y", y: "-x", "-x": "-y", "-y": "x", z: "z", "-z": "-z" })[axis];
+  }
+  function strollerBodyAxes(item) {
+    var dims = [Number(item.w), Number(item.d), Number(item.h)].sort(function (a, b) { return a - b; });
+    var h = strollerTypeKey(item) === "twin" ? twinUprightH(item) : dims[2];
+    var rest = dims.slice();
+    rest.splice(rest.indexOf(h), 1);
+    return { W: rest[1], F: rest[0], H: h };
+  }
+  function strollerOrientation(item, perm, stance, rotated) {
+    var st = stance === "upright" ? "upright" : stance === "mid" ? "mid" : "flat";
+    var dim = strollerBodyAxes(item);
+    var axes, nativeW, nativeD;
+    if (st === "upright") {
+      axes = { W: "x", F: "y", H: "z" };
+      nativeW = dim.W; nativeD = dim.F;
+    } else if (st === "flat") {
+      axes = { W: "x", F: "z", H: "-y" };
+      nativeW = dim.W; nativeD = dim.H;
+    } else {
+      axes = { W: "-z", F: "x", H: "-y" };
+      nativeW = dim.F; nativeD = dim.H;
+    }
+    /* 유효 치수는 순열이므로 정확한 일치. 같은 변(직접 입력)에서는 실제 회전 버튼을 따른다.
+       cw/ch로 직접 호출하는 과거 테스트·미리보기에도 같은 축 비율 계산만 사용한다. */
+    var ratio = Number(perm.w) / Number(perm.d || perm.w);
+    var natural = nativeW / nativeD;
+    var e0 = Math.abs(Math.log(ratio / natural)), e90 = Math.abs(Math.log(ratio * natural));
+    var turned = Math.abs(e0 - e90) < 1e-7 ? !!rotated : e90 < e0;
+    if (turned) Object.keys(axes).forEach(function (k) { axes[k] = turnStrollerAxis(axes[k]); });
+    var type = strollerTypeKey(item);
+    function world(local) {
+      return local.charAt(0) === "-" ? oppositeAxis(axes[local.slice(1)]) : axes[local];
+    }
+    function project(normal, down, view) {
+      var local = ["W", "-W", "F", "-F", "H", "-H"].filter(function (a) { return world(a) === normal; })[0];
+      var key, right, sourceDown, mirror = false;
+      if (local === "H") { key = (type === "trike" ? PLAN_CUT_BY_STANCE_TRIKE : PLAN_CUT_BY_STANCE).upright; right = "W"; sourceDown = "F"; }
+      else if (local === "-H") { key = "wheelEnd"; right = "W"; sourceDown = "-F"; }
+      else if (local === "F") {
+        key = view === "top" ? (type === "trike" ? PLAN_CUT_BY_STANCE_TRIKE : PLAN_CUT_BY_STANCE).flat : "front"; right = "W"; sourceDown = "-H";
+      } else {
+        /* 대표 측면은 좌우 대칭 도식. 트라이크 원본만 앞바퀴가 왼쪽을 향한다. */
+        key = "side"; right = local === "W" ? "-F" : "F"; sourceDown = "-H";
+        mirror = type === "trike" ? local === "-W" : local === "W";
+      }
+      var worldRight = world(right);
+      var angle = worldRight === "x" ? 0 : worldRight === down ? 90 : worldRight === "-x" ? 180 : 270;
+      return { key: key, angle: angle, mirror: mirror, face: local, right: worldRight, down: world(sourceDown) };
+    }
+    return { stance: st, turned: turned, axes: axes, top: project("z", "y", "top"),
+      rear: project("y", "-z", "rear") };
+  }
+  function strollerProjectionTransform(p, cx, cy) {
+    var t = p.angle ? "rotate(" + p.angle + " " + f(cx) + " " + f(cy) + ")" : "";
+    if (p.mirror) t += (t ? " " : "") + "translate(" + f(2 * cx) + " 0) scale(-1 1)";
+    return t;
+  }
+  function strollerProjectionAttrs(o, p) {
+    return ' data-face="' + p.face + '" data-angle="' + p.angle + '" data-mirror="' + (p.mirror ? "1" : "0") +
+      '" data-handle-axis="' + o.axes.H + '" data-body-axes="' + [o.axes.W, o.axes.F, o.axes.H].join(",") + '"';
+  }
+  function rearCutout(item, perm, stance, rotated) {
     if (!item || !perm) return null;
-    var st = stance === "flat" ? "flat" : (stance === "upright" ? "upright" : "mid");
-    var w = perm.w, h = perm.h;
-    var d = typeof perm.d === "number" && isFinite(perm.d) ? perm.d : w;
-    var sideFacing = w < d - 1e-6;        // 좁은 면(옆면)이 시청자를 향함
-    var landscape = w > h * 1.08;
-
-    if (st === "flat") {
-      /* v3.52 쌍둥이(가로형) 눕히기 — 바닥 방향으로 두 면을 가른다.
-         · w > d (눕히기 0°): 넓은 두 좌석 면(윗모습 flat 컷)이 시청자를 향한다 → flat, 회전 없음(예: 잉글레시나 77×32).
-         · w <= d (눕히기 90°): 좁은 옆면(side 컷)이 시청자를 향한다 → side 를 90° 눕혀(rot) 그린다(예: 57×32).
-         v3.51 은 두 방향 모두 side+rot:true 라서 90° 회전 버튼을 눌러도 이미지가 바뀌지 않았다. */
-      if (strollerTypeKey(item) === "twin") {
-        if (w > d + 1e-6) return { cut: strollerCutout(item, w, h, "flat", "flat"), rot: false };
-        return { cut: strollerCutout(item, h, w, "flat", "side"), rot: true };
-      }
-      /* 누움(v3.27) — 긴 옆면이 가로로 놓이면(w > d) side 컷(가로 박스면 90° 눕힘), 끝면이 앞이면(w <= d) flat 컷 */
-      if (w > d + 1e-6) {
-        if (w > h * 1.08) return { cut: strollerCutout(item, h, w, "flat", "side"), rot: true };
-        return { cut: strollerCutout(item, w, h, "flat", "side"), rot: false };
-      }
-      /* v3.46 — 트라이크는 끝면이 앞을 향할 때(w <= d) 전용 끝면 컷(flatEnd)을 회전 없이 그린다.
-         v3.43~3.45 는 윗모습(flat, 세로 0.699)을 90° 돌려(rot) 그려서 눕힌 트라이크의 끝면이 아니었다.
-         다른 유형(디럭스·절충형·휴대용) flat 컷(ratio 1.5~1.76)은 기존 그대로다. */
-      if (strollerTypeKey(item) === "trike" && STROLLER_CUTOUT.trike.flatEnd) {
-        return { cut: strollerCutout(item, w, h, "flat", "flatEnd"), rot: false };
-      }
-      var cutFlat = strollerCutout(item, w, h, "flat");
-      /* v3.43 — 기존 3종 flat 컷은 가로로 넓지만(ratio 1.5~1.76) 트라이크 flat(윗모습)은 세로로 길다(0.699).
-         세로 컷이 가로 박스(w > h)에 meet 로 앉으면 좌우를 비우므로, 박스가 가로로 넓고 컷이
-         세로로 길면 90° 돌려(rot) 긴 축을 맞춘다(기존 3종은 cut.ratio > 1 이라 그대로 rot=false). */
-      var rotFlat = (w > h * 1.08) && !(cutFlat.ratio > 1);
-      return { cut: cutFlat, rot: rotFlat };
-    }
-
-    if (st === "mid" && strollerTypeKey(item) === "twin") {
-      /* v3.51 쌍둥이(가로형)의 중간 자세 = 가장 긴 가로 변(77 등)을 세운 자세.
-         넓은 정면이 앞이면(front 컷은 가로 1.06) 90° 돌려 세로로 세우고, 좁은 옆면이 앞이면 side 컷을 회전 없이 그린다. */
-      if (sideFacing) return { cut: strollerCutout(item, w, h, st, "side"), rot: false };
-      return { cut: strollerCutout(item, h, w, st, "front"), rot: true };
-    }
-    if (st === "mid" && landscape) {
-      /* v3.32 — 가로로 긴 중간(옆세움) 배치는 긴 옆면이 시청자를 향한다 → side 컷을 90° 눕혀 그린다.
-         (이전에는 flat(위에서 본 손잡이·캐노피) 컷이 나와 뒤에서 보기에 손잡이만 보였다) */
-      return { cut: strollerCutout(item, h, w, "mid", "side"), rot: true };
-    }
-    if (st === "mid" && strollerTypeKey(item) === "trike") {
-      /* v3.65 — 트라이크 중간(mid) 자세 = 가운데 변을 높이로 둔 자세. 두나 리키 S5(32×59.5×23.3)면 높이 32 ·
-         바닥 59.5×23.3(0°) 또는 23.3×59.5(90°). 90° 쪽은 폭 w(가장 짧은 변 23.3)가 높이 h(32)보다 작아 세로 박스다.
-         · 90°(w < h) — 긴 길이 축(59.5)이 앞뒤(깊이)로 놓여 시청자가 끝면을 본다 → 눕힌 트라이크의 끝면 컷
-           flatEnd(가로 1.359)를 90° 돌려 그린다. 23.3×32 박스 비율(0.728)과 flatEnd 90°(0.736)가 거의 같고
-           높이 32cm에 맞는 낮은 실루엣이 된다. v3.59~3.64 는 이 자리에도 세운 옆모습 side(세로 0.617, 높이 59.5cm 컷)를
-           써서 낮은 박스 안에 세운 트라이크를 쪼그라뜨려 넣었다(사용자 지적).
-         · 0°(w >= h) — 긴 옆면이 가로로 눕는 자세라 위쪽 landscape 분기의 side rot90(또는 근사 정사각형이면
-           아래 세우기·중간 분기의 front) 그대로 둔다. */
-      if (w < h - 1e-6) return { cut: strollerCutout(item, h, w, st, "flatEnd"), rot: true };
-    }
-
-    /* 세우기·중간 — 넓은 면이 앞이면 정면(front), 좁은 면이 앞이면 옆면(side). 회전해서 그릴 필요는 없다 */
-    var key = sideFacing ? "side" : "front";
-    return { cut: strollerCutout(item, w, h, st, key), rot: false };
+    var o = strollerOrientation(item, perm, stance, rotated), p = o.rear;
+    var rot = p.angle % 180 !== 0;
+    return { cut: strollerCutout(item, rot ? perm.h : perm.w, rot ? perm.w : perm.h, o.stance, p.key),
+      rot: rot, projection: p, orientation: o };
   }
 
   function trunkPhoto(bodyType) {
@@ -3779,37 +3778,38 @@
     out.push('<rect x="' + f(X(boxL)) + '" y="' + f(fy(shownH)) + '" width="' + f(perm.w * s) + '" height="' + f(shownH * s) +
       '" rx="' + f(2.2 * s) + '" fill="' + tone.fill + '" stroke="' + tone.stroke + '" stroke-width="1.7"' +
       (toneKey === "no" ? ' stroke-dasharray="5 3"' : "") + ' data-box="stroller" data-cm-x="' + f(round1(boxL - bandL)) + '"/>');
-    /* 유모차 실사 컷아웃 — 타입(디럭스/절충형/휴대용) × 자세. 비율 그대로(meet) 바닥에 앉히고,
-       천장을 넘는 경우엔 클립이 위쪽만 잘라 낸다(늘려 그리지 않으므로 찌그러지지 않는다).
-       v3.25 — 컷은 박스 비율이 아니라 '시청자를 향한 면'이 정한다(rearCutout):
-         · 90° 회전으로 좁은 면(옆면)이 앞을 향하면 side, 넓은 면이 앞이면 front
-         · 누움에서 옆면이 앞이면 side 컷을 90° 눕혀(rotR) 가로로 그린다 */
+    /* v3.68: 탑뷰와 같은 signed orientation을 후면 카메라로 투영한다.
+       실사 컷은 실제 박스 내부에만 그리며 같은 면의 비율 후보만 선택한다. */
     var stanceR = stanceOf(item, perm);
-    var pick = rearCutout(item, perm, stanceR) || { cut: strollerCutout(item, perm.w, perm.h, stanceR), rot: false };
+    var pick = rearCutout(item, perm, stanceR, !!fit.rotated);
     var cut = pick.cut;
     var boxLandR = perm.w > perm.h * 1.08;
     var rotR = !!pick.rot;
-    /* v3.41 — 정렬: 눕히기(flat)는 가로·세로 정중앙(xMidYMid)으로 쏠리지 않게,
-       세우기·중간(upright·mid)은 가로 중앙·바닥 밀착(xMidYMax)을 유지한다.
-       컷이 박스보다 좁은 축은 최대 1.15배까지만 넓혀(미세 비율 보정) 빈 띠를 줄인다. */
+    /* v3.68: 회전한 로컬 좌표에서 세계 바닥 쪽으로 앉힌다.
+       눕힘은 기존 중앙 정렬, 모든 미세 보정 상한 1.15배 유지. */
     var flatR = stanceR === "flat";
-    var parR = flatR ? "xMidYMid meet" : "xMidYMax meet";
+    var alignR = flatR ? "center" : (rotR ? (pick.projection.angle === 90 ? (pick.projection.mirror ? "left" : "right") : (pick.projection.mirror ? "right" : "left")) : "bottom");
+    var parR = ({ center: "xMidYMid meet", bottom: "xMidYMax meet", left: "xMinYMid meet", right: "xMaxYMid meet" })[alignR];
     var boxCx = X(boxL + perm.w / 2), boxCy = fy(shownH) + (shownH * s) / 2;
-    var cutGroupOpen = rotR
-      ? '<g transform="rotate(90 ' + f(boxCx) + " " + f(boxCy) + ')">'
-      : "";
-    var cutGroupClose = rotR ? "</g>" : "";
+    var cutGroupOpen = pick.projection.angle
+      ? '<g transform="rotate(' + pick.projection.angle + " " + f(boxCx) + " " + f(boxCy) + ')">' : "";
+    var cutGroupClose = pick.projection.angle ? "</g>" : "";
+    if (pick.projection.mirror) {
+      cutGroupOpen += '<g transform="translate(' + f(2 * boxCx) + ' 0) scale(-1 1)">';
+      cutGroupClose = "</g>" + cutGroupClose;
+    }
     var cutLocalW = (rotR ? shownH : perm.w) * s;   /* 회전한 로컬 좌표계에서의 이미지 영역 폭·높이 */
     var cutLocalH = (rotR ? perm.w : shownH) * s;
     var cutX = boxCx - cutLocalW / 2;
     var cutY = boxCy - cutLocalH / 2;
-    var fitR = cutPhotoFit(cutX, cutY, cutLocalW, cutLocalH, cut.ratio, flatR ? "center" : "bottom");
+    var fitR = cutPhotoFit(cutX, cutY, cutLocalW, cutLocalH, cut.ratio, alignR);
     out.push('<g clip-path="url(#' + idClipBox + ')">' + cutGroupOpen +
       '<image href="' + cut.src + '" x="' + f(cutX) + '" y="' + f(cutY) + '" width="' + f(cutLocalW) +
       '" height="' + f(cutLocalH) + '" preserveAspectRatio="' + parR + '" opacity="' + (toneKey === "no" ? "0.72" : "1") +
       '" data-el="stroller-photo" data-cutout="' + cut.key + '" data-type="' + cut.type + '" data-stance="' + cut.stance +
       '" data-align="' + (rotR ? "rot90" : (boxLandR ? "horizontal" : "vertical")) +
       '" data-fit-sx="' + f(fitR.sx) + '" data-fit-sy="' + f(fitR.sy) + '"' +
+      strollerProjectionAttrs(pick.orientation, pick.projection) +
       (fitR.transform ? ' transform="' + fitR.transform + '"' : "") + '/>' + cutGroupClose + "</g>");
     if (!compact && perm.w * s > 44 && shownH * s > 30) {
       /* 흰 캡션 칩 위에 치수를 적어 사진 위에서도 읽히게 */
@@ -6539,7 +6539,7 @@
       '당근 중고 시세 보기 <span class="btn-arrow" aria-hidden="true">↗</span></a>';
   }
 
-  /* ---------- v3.67 — 실사용 한 줄 요약 (공개 후기 검증 모델만) ----------
+  /* ---------- v3.68 — 실사용 한 줄 요약 (공개 후기 검증 모델만) ----------
    * 출처: 베베노니(https://bebenoni.com/guide/stroller/ · 각 모델 페이지, 2026-12-20 확인)의
    *       공개 후기 요약과, 베베노니가 없는 모델은 실제 공개 후기(블로그·리뷰)에서 확인된 내용만.
    *       추정·지어내기 금지 — 확인된 모델만 두고, 없는 모델은 reviewSummaryHTML 이 박스 자체를 안 그립니다.
@@ -6591,7 +6591,7 @@
       "</div>";
   }
 
-  /* ---------- v3.67 — 리콜 뉴스 확인 보조 링크 (전 유모차 67종) ----------
+  /* ---------- v3.68 — 리콜 뉴스 확인 보조 링크 (전 유모차 67종) ----------
    * 리콜 여부를 직접 판정하지 않고 네이버 뉴스 검색 결과만 새 창으로 엽니다 (오탐·법적 리스크 0). */
   function recallNewsUrl(s) {
     var q = daangnQuery(s);
@@ -6696,13 +6696,13 @@
         '<span class="spec spec--price"><b>' + priceLine + "</b>" +
           (priceNote ? "<small>(" + escapeHtml(priceNote) + ")</small>" : "") + "</span>" +
       "</div>" +
-      /* v3.67 — 스펙 줄 바로 아래, 쿠팡 버튼 바로 위에 실사용 한 줄 요약(검증 모델만 · 없으면 안 그림) */
+      /* v3.68 — 스펙 줄 바로 아래, 쿠팡 버튼 바로 위에 실사용 한 줄 요약(검증 모델만 · 없으면 안 그림) */
       reviewSummaryHTML(s) +
       '<div class="stroller__actions">' +
         coupangButtonHTML(s) +
         saveImageButtonHTML(s) +
       "</div>" +
-      /* v3.64 — 쿠팡(신품) 아래 작은 보조 링크. v3.67 — 당근 시세 옆에 리콜 뉴스 확인. 비교 시트는 열이 좁아 넣지 않습니다. */
+      /* v3.64 — 쿠팡(신품) 아래 작은 보조 링크. v3.68 — 당근 시세 옆에 리콜 뉴스 확인. 비교 시트는 열이 좁아 넣지 않습니다. */
       '<div class="stroller__alt">' + daangnButtonHTML(s, meta.cls) + recallButtonHTML(s, meta.cls) + "</div>" +
       /* 상세·출처는 메인 버튼 줄에서 떼어 아래 줄에 담백하게 — 펼쳐도 버튼 폭이 흔들리지 않습니다. */
       '<details class="note"><summary>상세·출처</summary>' +
@@ -8389,6 +8389,9 @@
     cargoPlanCutout: cargoPlanCutout,
     planCargoPhoto: planCargoPhoto,
     rearCutout: rearCutout,
+    strollerOrientation: strollerOrientation,
+    strollerBodyAxes: strollerBodyAxes,
+    STROLLER_WHEEL_END: STROLLER_WHEEL_END,
     STROLLER_CUTOUT: STROLLER_CUTOUT,
     STROLLER_TYPE_KEYS: STROLLER_TYPE_KEYS,
     strollerTypeKey: strollerTypeKey,

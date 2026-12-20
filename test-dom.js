@@ -2157,7 +2157,7 @@ setTimeout(() => {
           return img && {
             cut: img.getAttribute("data-cutout"),
             align: img.getAttribute("data-align"),
-            rot: !!(g && /rotate\(90/.test(g.getAttribute("transform") || ""))
+            rot: Number(img.getAttribute("data-angle")) % 180 !== 0
           };
         };
         const poseClick25 = (p) => { const b = doc.querySelector('.stroller--hero [data-pose="' + p + '"]'); if (b) click(b); };
@@ -2178,7 +2178,7 @@ setTimeout(() => {
           rFlat.rot === true && rFlat.align === "rot90", JSON.stringify(rFlat));
         rotClick25();
         const rFlatRot = rearCut25();
-        check("v3.27 오이스터4 눕히기+90° 회전(57×37) → 끝면이 앞이라 flat 컷(회전 없음)", !!rFlatRot && rFlatRot.cut === "flat" &&
+        check("v3.27 오이스터4 눕히기+90° 회전(57×37) → 바퀴 끝면 wheelEnd 컷(회전 없음)", !!rFlatRot && rFlatRot.cut === "wheelEnd" &&
           rFlatRot.rot === false && rFlatRot.align === "horizontal", JSON.stringify(rFlatRot));
         check("v3.25 회전을 바꿔도 결과 카드는 오이스터4 하나", qsa(".stroller").length === 1 &&
           qsa(".stroller")[0].dataset.id === "oyster4", qsa(".stroller").map((c) => c.dataset.id).join(","));
@@ -2902,11 +2902,11 @@ setTimeout(() => {
           const pg = c.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]');
           const box = c.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
           if (!rimg || !pimg || !pg || !box ||
-              !/assets\/stroller-trike-(front|side|flat|flat-end)\.webp(\?v=\d+)?$/.test(rimg.getAttribute("href") || "") ||
+              !/assets\/stroller-trike-(front|side|flat|flat-end|wheel-end(?:-wide)?)\.webp(\?v=\d+)?$/.test(rimg.getAttribute("href") || "") ||
               rimg.getAttribute("data-type") !== "trike" || !/assets\/stroller-trike-/.test(pimg.getAttribute("href") || "") ||
               pg.getAttribute("data-stroller-type") !== "trike") { cutBad43.push(c.dataset.id + ":src"); return; }
           const key43 = rimg.getAttribute("data-cutout");
-          const ratio43 = w43.STF.STROLLER_CUTOUT.trike[key43].ratio;
+          const ratio43 = (key43==="wheelEnd" ? w43.STF.STROLLER_WHEEL_END.trike.find(c=>c.src===rimg.getAttribute("href")) : w43.STF.STROLLER_CUTOUT.trike[key43]).ratio;
           const rotR43 = rimg.getAttribute("data-align") === "rot90";
           const drawnLand43 = (ratio43 > 1) !== rotR43;
           const bw43 = parseFloat(box.getAttribute("width")), bh43 = parseFloat(box.getAttribute("height"));
@@ -2978,7 +2978,7 @@ setTimeout(() => {
           !!heroFl43 && heroFl43.dataset.id === "doona-liki-s5" && !!rimgFl43 && !!boxFl43 &&
           rimgFl43.getAttribute("data-type") === "trike" && (() => {
             const key = rimgFl43.getAttribute("data-cutout");
-            const ratio = fl43.w.STF.STROLLER_CUTOUT.trike[key].ratio;
+            const ratio = (key==="wheelEnd" ? fl43.w.STF.STROLLER_WHEEL_END.trike.find(c=>c.src===rimgFl43.getAttribute("href")) : fl43.w.STF.STROLLER_CUTOUT.trike[key]).ratio;
             const rot = rimgFl43.getAttribute("data-align") === "rot90";
             const drawnLand = (ratio > 1) !== rot;
             const bw = parseFloat(boxFl43.getAttribute("width")), bh = parseFloat(boxFl43.getAttribute("height"));
@@ -3266,10 +3266,10 @@ setTimeout(() => {
         const rimgEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
         const boxEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
         const slideEnd46 = heroEnd46 && heroEnd46.querySelector('.diag-slide[data-slide="rear"]');
-        check("v3.46 화면 ①: 리키 S5 뒤에서 보기+눕히기+90° 회전 → stroller-trike-flat-end.webp?v=365 · data-cutout=flatEnd · 회전 없음",
+        check("v3.46 화면 ①: 리키 S5 뒤에서 보기+눕히기+90° 회전 → stroller-trike-wheel-end.webp?v=368 · data-cutout=wheelEnd · 회전 없음",
           !!heroEnd46 && heroEnd46.dataset.id === "doona-liki-s5" && !!rimgEnd46 && !!boxEnd46 &&
-          /assets\/stroller-trike-flat-end\.webp\?v=365$/.test(rimgEnd46.getAttribute("href") || "") &&
-          rimgEnd46.getAttribute("data-cutout") === "flatEnd" &&
+          /assets\/stroller-trike-wheel-end(?:-wide)?\.webp\?v=368$/.test(rimgEnd46.getAttribute("href") || "") &&
+          rimgEnd46.getAttribute("data-cutout") === "wheelEnd" &&
           rimgEnd46.getAttribute("data-type") === "trike" &&
           rimgEnd46.getAttribute("data-stance") === "flat" &&
           rimgEnd46.getAttribute("data-align") !== "rot90" &&
@@ -3332,10 +3332,10 @@ setTimeout(() => {
         const rimg65 = hero65 && hero65.querySelector('.diag-slide[data-slide="rear"] [data-el="stroller-photo"]');
         const box65 = hero65 && hero65.querySelector('.diag-slide[data-slide="rear"] [data-box="stroller"]');
         const slide65 = hero65 && hero65.querySelector('.diag-slide[data-slide="rear"]');
-        check("v3.65 화면: 베뉴+리키 S5 자동+90° 회전(중간 90°) 뒤뷰 → flat-end.webp?v=365 · flatEnd · mid · rot90(side 없음)",
+        check("v3.65 화면: 베뉴+리키 S5 자동+90° 회전(중간 90°) 뒤뷰 → wheel-end.webp?v=368 · wheelEnd · mid · rot90(side 없음)",
           !!hero65 && hero65.dataset.id === "doona-liki-s5" && !!rimg65 && !!box65 &&
-          /assets\/stroller-trike-flat-end\.webp\?v=365$/.test(rimg65.getAttribute("href") || "") &&
-          rimg65.getAttribute("data-cutout") === "flatEnd" && rimg65.getAttribute("data-type") === "trike" &&
+          /assets\/stroller-trike-wheel-end(?:-wide)?\.webp\?v=368$/.test(rimg65.getAttribute("href") || "") &&
+          rimg65.getAttribute("data-cutout") === "wheelEnd" && rimg65.getAttribute("data-type") === "trike" &&
           rimg65.getAttribute("data-stance") === "mid" && rimg65.getAttribute("data-align") === "rot90" &&
           !!slide65 && /<g transform="rotate\(90 /.test(slide65.innerHTML) && !/data-cutout="side"/.test(slide65.innerHTML),
           hero65 && rimg65 && [hero65.dataset.id, rimg65.getAttribute("href"), rimg65.getAttribute("data-cutout"),
@@ -3355,11 +3355,11 @@ setTimeout(() => {
         try {
           const rearSvg46 = slideEnd46 ? slideEnd46.innerHTML : "";
           const inl46 = await end46.w.STF.svgWithInlineAssets("<svg xmlns=\"http://www.w3.org/2000/svg\">" + rearSvg46 + "</svg>");
-          check("v3.46 공유 카드 인라인: stroller-trike-flat-end.webp 가 data URI 로 치환",
-            /stroller-trike-flat-end\.webp/.test(rearSvg46) && !/href="assets\//.test(inl46) && /href="data:/.test(inl46),
+          check("v3.46 공유 카드 인라인: stroller-trike-wheel-end.webp 가 data URI 로 치환",
+            /stroller-trike-wheel-end(?:-wide)?\.webp/.test(rearSvg46) && !/href="assets\//.test(inl46) && /href="data:/.test(inl46),
             "남은 외부 " + ((inl46.match(/href="assets\//g) || []).length) + " · data URI " + ((inl46.match(/href="data:/g) || []).length));
         } catch (e) {
-          check("v3.46 공유 카드 인라인: stroller-trike-flat-end.webp 가 data URI 로 치환", false, String(e && e.message || e));
+          check("v3.46 공유 카드 인라인: stroller-trike-wheel-end.webp 가 data URI 로 치환", false, String(e && e.message || e));
         } finally {
           if (origFetch46 === undefined) delete end46.w.fetch; else end46.w.fetch = origFetch46;
         }
@@ -3604,10 +3604,10 @@ setTimeout(() => {
         check("v3.51 화면: 쌍둥이 5종 카드 모두 렌더",
           ["inglesina-twin-sketch", "whyup-genie-twin3", "ryan-twin", "soonsung-minigo-twin", "babyjogger-city-tour2-double"]
             .every((id) => ids51.includes(id)) && ids51.length === 5, ids51.join(","));
-        check("v3.52 화면: 초기 자동(눕히기 0° 77×57×32) — 히어로 뒤에서 보기 flat 컷·회전 없음",
-          /data-cutout="flat"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+        check("v3.52 화면: 초기 자동(눕히기 0° 77×57×32) — 히어로 뒤에서 보기 wheelEnd 컷·회전 없음",
+          /data-cutout="wheelEnd"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
           /data-align="horizontal"/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
-          /stroller-twin-flat\.webp\?v=352/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
+          /stroller-twin-wheel-end(?:-wide)?\.webp\?v=368/.test(hero51().querySelector(".diag-panel__rear").innerHTML) &&
           !/<g transform="rotate\(90 /.test(hero51().querySelector(".diag-panel__rear").innerHTML));
 
         /* 세우기 → 뒤에서 보기 front(twin-front) · 위에서 보기 flat(윗모습) */
@@ -3627,9 +3627,9 @@ setTimeout(() => {
         click51(hero51().querySelector('[data-pose="flat"]'));
         click51(hero51().querySelector('.diag-tab[data-view="rear"]'));
         const rearFlat051 = hero51().querySelector(".diag-panel__rear").innerHTML;
-        check("v3.52 화면: 눕히기 0° — 뒤에서 보기 flat 컷(회전 없음 · 넓은 두 좌석 면 · side 미사용)",
-          /data-cutout="flat"/.test(rearFlat051) && /data-align="horizontal"/.test(rearFlat051) &&
-          /stroller-twin-flat\.webp\?v=352/.test(rearFlat051) && !/<g transform="rotate\(90 /.test(rearFlat051) &&
+        check("v3.52 화면: 눕히기 0° — 뒤에서 보기 wheelEnd 컷(회전 없음 · 바퀴 끝면 · side 미사용)",
+          /data-cutout="wheelEnd"/.test(rearFlat051) && /data-align="horizontal"/.test(rearFlat051) &&
+          /stroller-twin-wheel-end(?:-wide)?\.webp\?v=368/.test(rearFlat051) && !/<g transform="rotate\(90 /.test(rearFlat051) &&
           !/stroller-twin-side\.webp/.test(rearFlat051), (rearFlat051.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
         click51(hero51().querySelector('[data-rot="1"]'));
         const rearRot51 = hero51().querySelector(".diag-panel__rear").innerHTML;
@@ -3637,8 +3637,8 @@ setTimeout(() => {
           /data-cutout="side"/.test(rearRot51) && /data-align="rot90"/.test(rearRot51) &&
           /stroller-twin-side\.webp\?v=352/.test(rearRot51) && /<g transform="rotate\(90 /.test(rearRot51) &&
           !/stroller-twin-flat\.webp/.test(rearRot51), (rearRot51.match(/<image[^>]*data-el="stroller-photo"[^>]*>/) || [])[0]);
-        check("v3.52 화면: 눕히기 0° → 90° 회전 시 뒤에서 보기 이미지가 실제로 바뀐다(flat → side)",
-          rearFlat051 !== rearRot51 && /stroller-twin-flat\.webp/.test(rearFlat051) && /stroller-twin-side\.webp/.test(rearRot51));
+        check("v3.52 화면: 눕히기 0° → 90° 회전 시 뒤에서 보기 이미지가 실제로 바뀐다(wheelEnd → side)",
+          rearFlat051 !== rearRot51 && /stroller-twin-wheel-end(?:-wide)?\.webp/.test(rearFlat051) && /stroller-twin-side\.webp/.test(rearRot51));
         check("v3.52 화면: 눕히기+90° 회전 — 뒤에서 보기 박스 57×32(data-box cm)",
           /data-box="stroller" data-cm-x="0"[^>]*/.test(rearRot51) || /data-box="stroller"/.test(rearRot51) && /57 × 32/.test(hero51().querySelector(".diag-panel__rear").textContent),
           hero51().querySelector(".diag-panel__rear").textContent.replace(/\s+/g, " ").slice(0, 120));

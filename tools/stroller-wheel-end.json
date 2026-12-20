@@ -1,0 +1,167 @@
+{
+  "deluxe": {
+    "file": "stroller-deluxe-wheel-end.webp",
+    "width": 480,
+    "height": 282,
+    "ratio": 1.7021,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 27186
+  },
+  "mid": {
+    "file": "stroller-mid-wheel-end.webp",
+    "width": 480,
+    "height": 293,
+    "ratio": 1.6382,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 29592
+  },
+  "compact": {
+    "file": "stroller-compact-wheel-end.webp",
+    "width": 480,
+    "height": 265,
+    "ratio": 1.8113,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 23950
+  },
+  "twin": {
+    "file": "stroller-twin-wheel-end.webp",
+    "width": 480,
+    "height": 203,
+    "ratio": 2.3645,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 23480
+  },
+  "trike": {
+    "file": "stroller-trike-wheel-end.webp",
+    "width": 480,
+    "height": 354,
+    "ratio": 1.3559,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 28106
+  },
+  "deluxe-narrow": {
+    "file": "stroller-deluxe-wheel-end-narrow.webp",
+    "width": 480,
+    "height": 398,
+    "ratio": 1.206,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 32956
+  },
+  "mid-narrow": {
+    "file": "stroller-mid-wheel-end-narrow.webp",
+    "width": 480,
+    "height": 361,
+    "ratio": 1.3296,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 33182
+  },
+  "compact-wide": {
+    "file": "stroller-compact-wheel-end-wide.webp",
+    "width": 480,
+    "height": 187,
+    "ratio": 2.5668,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 20038
+  },
+  "trike-wide": {
+    "file": "stroller-trike-wheel-end-wide.webp",
+    "width": 480,
+    "height": 250,
+    "ratio": 1.92,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 21974
+  },
+  "deluxe-medium": {
+    "file": "stroller-deluxe-wheel-end-medium.webp",
+    "width": 480,
+    "height": 347,
+    "ratio": 1.3833,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 30480
+  },
+  "deluxe-wide": {
+    "file": "stroller-deluxe-wheel-end-wide.webp",
+    "width": 480,
+    "height": 223,
+    "ratio": 2.1525,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 22866
+  },
+  "compact-narrow": {
+    "file": "stroller-compact-wheel-end-narrow.webp",
+    "width": 480,
+    "height": 336,
+    "ratio": 1.4286,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 31274
+  },
+  "mid-square": {
+    "file": "stroller-mid-wheel-end-square.webp",
+    "width": 480,
+    "height": 448,
+    "ratio": 1.0714,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 39642
+  },
+  "compact-medium": {
+    "file": "stroller-compact-wheel-end-medium.webp",
+    "width": 480,
+    "height": 222,
+    "ratio": 2.1622,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 21466
+  },
+  "twin-wide": {
+    "file": "stroller-twin-wheel-end-wide.webp",
+    "width": 480,
+    "height": 152,
+    "ratio": 3.1579,
+    "alpha": [
+      0,
+      255
+    ],
+    "bytes": 19072
+  }
+}
