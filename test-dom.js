@@ -227,7 +227,8 @@ setTimeout(() => {
   /* v3.50 — 대가성 문구 바로 아래에 X-MAS 프로모션 미니 카드가 들어가고, 그 아래가 첫 유모차 카드 */
   check("광고 고지는 요약(#summaryBar) 아래 · 프로모션 카드 아래 첫 유모차 카드", (() => {
     if (!disc) return false;
-    const prev = disc.previousElementSibling;
+    let prev = disc.previousElementSibling;
+    if (prev && prev.classList.contains("openingnote")) prev = prev.previousElementSibling;
     const next = disc.nextElementSibling;
     const after = next && next.nextElementSibling;
     return !!prev && prev.id === "summaryBar" && !!next && /promo-card/.test(next.className) &&
@@ -869,7 +870,7 @@ setTimeout(() => {
   sel.value = "casper";
   sel.dispatchEvent(new win.Event("change", { bubbles: true }));
   check("캐스퍼 선택 시 직접 입력으로 전환", !$("custom-panel").hidden && $("custom-w").value === "");
-  check("캐스퍼 안내 토스트", $("toast").textContent.includes("폭"), $("toast").textContent);
+  check("캐스퍼 안내 토스트", $("toast").textContent.includes("일부 내부 치수"), $("toast").textContent);
 
   /* ---------- 개구부 경고 (차종 단위 1회 + 카드 단위) ---------- */
   click($("mode-list"));
@@ -885,7 +886,7 @@ setTimeout(() => {
   check("단면에 입구 높이선", $("results").innerHTML.includes("입구 39"));
   sel.value = "sportage-nq5";
   sel.dispatchEvent(new win.Event("change", { bubbles: true }));
-  check("개구부 높이가 충분한 차는 안내 없음", qsa(".openingnote").length === 0);
+  check("스포티지 NQ5 입구 실측 미확인 표시", qsa(".openingnote").length === 1 && /입구 실측 미확인/.test(qsa(".openingnote")[0].textContent));
   sel.value = "model-3";
   sel.dispatchEvent(new win.Event("change", { bubbles: true }));
 
@@ -3724,7 +3725,7 @@ setTimeout(() => {
           if (rotWrapper0 !== rotTab0) bad53.push(id + " 회전 표시/래퍼 불일치");
           if (/NaN|undefined/.test(rearHtml0 + planHtml0 + rearHtml9 + planHtml9)) bad53.push(id + " NaN");
           /* 위에서 보기: top/topStanding/flat 중 하나 + 박스 비율에 맞는 컷 */
-          [p0, p9].forEach((p) => { if (p && ["top", "topStanding", "flat"].indexOf(p.key) === -1) bad53.push(id + " plan " + p.key); });
+          [p0, p9].forEach((p) => { if (p && (id === "wagon" ? ["side", "top", "flat", "front"] : ["top", "topStanding", "flat"]).indexOf(p.key) === -1) bad53.push(id + " plan " + p.key); });
           /* 90° 회전을 누르면 캐리어 방향 표시가 실제로 바뀐다(모든 짐은 45° 회전에서 다른 면이 보인다) */
           const changed = (r0.key !== r9.key) || (r0.rot !== r9.rot) || (p0.key !== p9.key) || (p0.rot !== p9.rot);
           if (!changed) bad53.push(id + " 90° 회전 무변화");

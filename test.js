@@ -5358,8 +5358,8 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.65 캐시 버스팅 ?v=365 (styles·data·app)", html50.includes('href="styles.css?v=365"') &&
-    html50.includes('src="data.js?v=365"') && html50.includes('src="app.js?v=365"'));
+  check("v3.65 캐시 버스팅 ?v=366 (styles·data·app)", html50.includes('href="styles.css?v=366"') &&
+    html50.includes('src="data.js?v=366"') && html50.includes('src="app.js?v=366"'));
   check("v3.65 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361·?v=362·?v=363·?v=364) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
     !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
@@ -5825,7 +5825,7 @@ console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
     /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
   const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   check("v3.65 index.html 캐시 버스팅 ?v=365",
-    html58.includes('href="styles.css?v=365"') && html58.includes('src="data.js?v=365"') && html58.includes('src="app.js?v=365"'));
+    html58.includes('href="styles.css?v=366"') && html58.includes('src="data.js?v=366"') && html58.includes('src="app.js?v=366"'));
 }
 
 /* ---------- 18. v3.60 세단 개구부(openingW·openingH) 공개 실측 보완 ---------- */
@@ -6244,8 +6244,8 @@ console.log("\n== v3.64 당근 시세 · click_daangn · 검증·수익 기준 =
     /\.howbox\[hidden\]\s*\{\s*display:\s*none/.test(css64) && /\.howlist\s*\{/.test(css64));
 
   /* ⑤ 캐시 버스팅 */
-  check("v3.65 캐시 버스팅 ?v=365 (styles·data·app)",
-    html64.includes('href="styles.css?v=365"') && html64.includes('src="data.js?v=365"') && html64.includes('src="app.js?v=365"'));
+  check("v3.65 캐시 버스팅 ?v=366 (styles·data·app)",
+    html64.includes('href="styles.css?v=366"') && html64.includes('src="data.js?v=366"') && html64.includes('src="app.js?v=366"'));
 }
 
 /* ---------- 23. v3.65 트라이크 정밀 누끼 4컷 · 중간 90° 뒤뷰 끝면 컷 · v3.64 기능 보존 ---------- */
@@ -6296,8 +6296,8 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
     /cardPose:\s*\{\}/.test(app65) && sill65.length === 8 && cast65.length >= 20, "sill " + sill65.length + " · opening " + cast65.length);
   check("v3.65 보존: SILL 안내·개구부 경고 판정 로직 불변(골프 G70·G60 기존 테스트 통과)",
     /function trunkSillStep\(/.test(app65) && typeof STF.evaluateFit === "function");
-  check("v3.65 캐시 버스팅 ?v=365 (index.html 3종)",
-    html65.includes('href="styles.css?v=365"') && html65.includes('src="data.js?v=365"') && html65.includes('src="app.js?v=365"'));
+  check("v3.65 캐시 버스팅 ?v=366 (index.html 3종)",
+    html65.includes('href="styles.css?v=366"') && html65.includes('src="data.js?v=366"') && html65.includes('src="app.js?v=366"'));
 }
 
 /* ---------- 결과 ---------- */
