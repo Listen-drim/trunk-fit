@@ -4814,8 +4814,10 @@
     compare: [],          // 비교 선택 유모차 id (최대 3)
     cargoId: DEFAULT_CARGO_ID,
     cargos: [{ id: DEFAULT_CARGO_ID, qty: 1 }],  // v3.31 — 다중 추가 짐 [{id, qty}] (합계 최대 4개)
-    pose: "auto",         // 유모차 자세: auto(최적) · flat(눕히기) · upright(세우기)
-    rotated: false,       // 90° 회전 — 고른 자세의 바닥 가로·세로를 맞바꿔 판정
+    pose: "auto",         // v3.62 — 공유 URL에 남기는 마지막으로 누른 카드의 자세(렌더 판정은 카드별 state.cardPose 기준, 상단 집계는 항상 auto)
+    rotated: false,       // v3.62 — 공유 URL에 남기는 마지막 카드의 90° 회전 상태
+    cardPose: {},         // v3.62 — 유모차 ID별 카드 자세 { stance: "auto"|"flat"|"upright", rotated: boolean }. 상단 요약·알약 필터는 항상 자동(최적) 기준
+    urlPosePending: null, // v3.62 — 링크(?pose=·?rot=)로 들어온 자세를 첫 렌더에서 대상 카드(히어로/?stroller=)에만 적용
     strollerId: null,     // v3.51 ?stroller= 딥링크 — 이 유모차를 히어로 카드로
     view: "rear",         // 도면 보기: rear(뒤에서 보기) · top(위에서 보기) — 렌더 후에도 유지
     expanded: false,      // "나머지 N개 더 보기" 상태
@@ -5594,7 +5596,8 @@
     var car = state.carId ? carById(state.carId) : null;
     var hasTrunk = !!state.trunk && hasDims(state.trunk);
     var carName = car ? guideCarDisplayName(car) : (hasTrunk ? "직접 입력" : "");
-    var g = typeGuideLines(state.trunk, state.filters.type, carName, state.pose, state.rotated);
+    /* v3.62 — 유형별 적재 가능 개수도 상단 요약·알약 필터와 같은 자동(최적) 기준으로 고정 */
+    var g = typeGuideLines(state.trunk, state.filters.type, carName, "auto", false);
     var isAll = g.mode === "all";
     var isType = g.mode === "type";
     if (els.typeGuideMain) {
@@ -6092,46 +6095,110 @@
 
   /* ---------- 광고 고지 (첫 쿠팡 링크 바로 위) ---------- */
 
+  /** v3.62 — 카드(유모차 ID)별 자세 상태 조회. 없으면 자동(최적)·회전 없음 */
+  function cardPoseOf(strollerId) {
+    var cp = state.cardPose && state.cardPose[strollerId];
+    if (!cp) return { stance: "auto", rotated: false };
+    return { stance: normalizePose(cp.stance), rotated: !!cp.rotated };
+  }
+
+  /** v3.62 — 카드 자세 저장. 기본값(자동·회전 없음)은 항목을 지워 상태를 단순하게 유지 */
+  function setCardPose(strollerId, stance, rotated) {
+    if (!strollerId) return;
+    if (!state.cardPose) state.cardPose = {};
+    var cp = { stance: normalizePose(stance), rotated: !!rotated };
+    if (cp.stance === "auto" && !cp.rotated) delete state.cardPose[strollerId];
+    else state.cardPose[strollerId] = cp;
+  }
+
   /**
-   * 유모차 자세 전환 — 눕히기/세우기로 바뀌면 트렁크 판정·도면·공유 카드가 모두 그 자세로 다시 계산된다.
-   * (사용자 지적: "시트를 바꿨는데 유모차가 제멋대로 돌아가서 크기가 바뀐 것처럼 보인다")
+   * v3.62 — 자동 기준 행에 그 카드의 자세(눕히기·세우기·90° 회전)를 적용한 표시용 행.
+   * 카드의 도면·여유 수치·배지·개구부 경고 박스·추가 짐 판정만 이 행으로 바뀌고,
+   * 상단 여유/빠듯/불가 집계와 알약 필터 목록은 자동(최적) 기준 결과(state.results)를 그대로 쓴다.
    */
-  function setPose(id) {
+  function applyCardPoseToRow(row, trunk, cp) {
+    if (!row || !row.stroller || !trunk) return row;
+    var poseState = cp || cardPoseOf(row.stroller.id);
+    if (poseState.stance === "auto" && !poseState.rotated) return row;
+    var s = row.stroller;
+    var fit = evaluateFit(trunk, s, { pose: poseState.stance, rotated: poseState.rotated });
+    var cargoList = row.cargoList || [];
+    var cargo = row.cargo;
+    var cargoEmpty = evaluateCargos(trunk, null, [], 0);
+    var carrier = cargo ? evaluateCarrier(trunk, fit.perm, cargo) : evaluateCarrier(trunk, null, cargoById("none"));
+    var cargos = cargoList.length
+      ? evaluateCargos(trunk, fit.perm, cargoList, fitMargin(s, fit) / 2)
+      : cargoEmpty;
+    return Object.assign({}, row, {
+      fit: fit,
+      carrier: carrier,
+      cargos: cargos,
+      carrierAlt: cargo && carrier.status === "no" ? carrierFitsOtherOrientation(trunk, s, fit.perm, cargo) : false
+    });
+  }
+
+  /** v3.62 — 나란히 비교도 카드별 자세를 각 유모차에 적용해 자동 기준 행을 변환한다 */
+  function buildCompareRowsWithCardPose(ids, trunk, cargoList) {
+    return buildCompareRows(ids, trunk, cargoList, "auto", false).map(function (r) {
+      var cp = cardPoseOf(r.stroller.id);
+      return (cp.stance !== "auto" || cp.rotated) ? applyCardPoseToRow(r, trunk, cp) : r;
+    });
+  }
+
+  /**
+   * v3.62 — 유모차 자세 전환은 **누른 카드(유모차 ID) 하나만** 바꾼다.
+   * 상단 요약·알약 필터는 자동(최적) 기준으로 고정이므로 보고 있던 카드가 필터에서 사라지지 않는다.
+   * state.pose·state.rotated 는 공유 URL에 남길 마지막 카드 자세로만 동기화한다.
+   */
+  function setPose(id, strollerId) {
     var next = normalizePose(id);
-    if (next === state.pose) return false;
+    var sid = strollerId || state.lastTouchedId;
+    if (!sid) return false;
+    var cp = cardPoseOf(sid);
+    if (next === cp.stance) return false;
+    setCardPose(sid, next, cp.rotated);
     state.pose = next;
+    state.rotated = cp.rotated;
     state.expanded = false;
     syncUrl();
     track("select_pose", {
       pose: next,
       pose_label: poseLabel(next),
-      car_id: state.carId || "custom"
+      car_id: state.carId || "custom",
+      stroller_id: sid
     });
     renderResults({ pin: true });
     showToast(next === "auto"
-      ? "유모차 방향을 자동(최적)으로 다시 판정합니다."
-      : "유모차를 " + poseLabel(next) + " 자세로 다시 판정합니다.");
+      ? "이 유모차를 자동(최적)으로 다시 판정합니다."
+      : "이 유모차를 " + poseLabel(next) + " 자세로 다시 판정합니다.");
     return true;
   }
 
   /**
-   * 90° 회전 토글 — 고른 자세로 놓인 유모차의 바닥 가로·세로를 맞바꿔 다시 판정한다.
-   * 판정·도면(위·뒤)·추가 짐 배치·공유 카드가 모두 회전한 방향으로 다시 계산된다.
+   * v3.62 — 90° 회전 토글은 누른 카드 하나만 바꾼다.
+   * 그 카드의 판정·도면(위·뒤)·추가 짐 배치·공유 카드가 회전한 방향으로 다시 계산된다.
    */
-  function setRotated(on) {
+  function setRotated(on, strollerId) {
+    var sid = strollerId || state.lastTouchedId;
+    if (!sid) return false;
+    var cp = cardPoseOf(sid);
     var next = !!on;
-    if (next === state.rotated) return false;
+    if (next === cp.rotated) return false;
+    setCardPose(sid, cp.stance, next);
+    state.pose = cp.stance;
     state.rotated = next;
     state.expanded = false;
     syncUrl();
-    track("rotate_stroller", { rotated: next ? 1 : 0, car_id: state.carId || "custom" });
+    track("rotate_stroller", { rotated: next ? 1 : 0, car_id: state.carId || "custom", stroller_id: sid });
     renderResults({ pin: true });
-    showToast(next ? "유모차를 90° 돌려 다시 판정합니다." : "90° 회전을 풀고 원래 방향으로 판정합니다.");
+    showToast(next ? "이 유모차를 90° 돌려 다시 판정합니다." : "이 유모차의 90° 회전을 풀고 원래 방향으로 판정합니다.");
     return true;
   }
 
-  function toggleRotated() {
-    return setRotated(!state.rotated);
+  function toggleRotated(strollerId) {
+    var sid = strollerId || state.lastTouchedId;
+    var cp = cardPoseOf(sid);
+    return setRotated(!cp.rotated, sid);
   }
 
   /**
@@ -6140,13 +6207,22 @@
    * 앞 유모차에 맞춰 둔 세우기·회전이 다음 유모차에 그대로 남으면 헷갈리기 때문입니다.
    * v3.30 — 차량(selectCar · 직접 입력)과 추가 짐(setCargo)을 바꿀 때도 같은 초기화를 한다.
    * (카니발에서 고른 `세우기`가 아반떼 세단에 남아 전 모델이 `적재 불가`로 보이던 문제)
+   * v3.62 — 카드별 자세(state.cardPose)가 생겨 초기화도 모든 카드 자세를 함께 비운다.
    * 같은 차 안의 시트 상태(state.seatModeId)와 보기 탭(state.view)만 바꿀 때는 부르지 않는다(자세 유지).
    * @returns {boolean} 실제로 자세·회전을 되돌렸는지
    */
   function resetPoseToAuto() {
     var changed = normalizePose(state.pose) !== "auto" || !!state.rotated;
+    if (state.cardPose) {
+      Object.keys(state.cardPose).forEach(function (id) {
+        var cp = state.cardPose[id];
+        if (cp && (normalizePose(cp.stance) !== "auto" || !!cp.rotated)) changed = true;
+      });
+    }
     state.pose = "auto";
     state.rotated = false;
+    state.cardPose = {};
+    state.urlPosePending = null;
     return changed;
   }
 
@@ -6338,15 +6414,21 @@
 
   function strollerCardHTML(row, trunk, opts) {
     opts = opts || {};
-    var s = row.stroller, fit = row.fit;
+    var s = row.stroller;
+    /* v3.62 — 카드별 자세(눕히기·세우기·90° 회전)가 있으면 이 카드만 그 자세로 다시 판정한 표시용 행을 쓴다.
+       자동 기준 묶음·순서(row)는 그대로라서 카드가 다른 묶음/다른 유모차로 바뀌지 않는다. */
+    var cardPose = cardPoseOf(s.id);
+    var viewRow = (cardPose.stance !== "auto" || cardPose.rotated)
+      ? applyCardPoseToRow(row, trunk, cardPose) : row;
+    var fit = viewRow.fit;
     var hero = !!opts.hero;
     var meta = verdictMeta(fit.rating);
     var cargoList = currentCargoList();
     var cargoTotal = cargoListTotal(cargoList);
-    var showCarrier = cargoTotal === 1 && !!cargoList.length && row.carrier && row.carrier.status === "fit";
-    var showCargos = cargoTotal > 1 && row.cargos && (row.cargos.status === "fit" || row.cargos.status === "no")
-      ? row.cargos : null;
-    var comment = commentFor(row, { carrier: cargoList.length > 0 });
+    var showCarrier = cargoTotal === 1 && !!cargoList.length && viewRow.carrier && viewRow.carrier.status === "fit";
+    var showCargos = cargoTotal > 1 && viewRow.cargos && (viewRow.cargos.status === "fit" || viewRow.cargos.status === "no")
+      ? viewRow.cargos : null;
+    var comment = commentFor(viewRow, { carrier: cargoList.length > 0 });
 
     var badges = "";
     if (s.cabin) badges += '<span class="pill pill--cabin">기내 반입</span>';
@@ -6361,7 +6443,7 @@
 
     return '<article class="stroller stroller--' + meta.cls + (hero ? " stroller--hero" : "") +
       '" data-id="' + s.id + '" data-avail="' + purchaseState(s) + '">' +
-      (hero && !opts.hideFlag ? '<div class="flag"><span class="flag__dot"></span><span class="flag__text">' + escapeHtml(heroFlagText(row)) +
+      (hero && !opts.hideFlag ? '<div class="flag"><span class="flag__dot"></span><span class="flag__text">' + escapeHtml(heroFlagText(viewRow)) +
         "</span>" + compareButtonHTML(s) + "</div>" : "") +
       '<div class="stroller__top">' +
         '<div class="stroller__ident">' +
@@ -6379,8 +6461,8 @@
           ((hero && !opts.hideFlag) ? "" : compareButtonHTML(s)) + "</div>" +
       "</div>" +
       (comment ? '<p class="comment">' + escapeHtml(comment) + "</p>" : "") +
-      figureHTML(trunk, s, fit, { compact: !hero, carrier: showCarrier ? row.carrier : null, cargos: showCargos, pose: state.pose, rotated: state.rotated, view: state.view }) +
-      carrierBadgeHTML(row) +
+      figureHTML(trunk, s, fit, { compact: !hero, carrier: showCarrier ? viewRow.carrier : null, cargos: showCargos, pose: cardPose.stance, rotated: cardPose.rotated, view: state.view }) +
+      carrierBadgeHTML(viewRow) +
       openingWarnHTML(fit, trunk) +
       '<div class="specs">' +
         '<span class="spec"><b>' + fmtNum(s.w) + " × " + fmtNum(s.d) + " × " + fmtNum(s.h) + "</b>cm</span>" +
@@ -6464,6 +6546,7 @@
     if (!trunk || !hasDims(trunk)) {
       state.results = null;
       state.verdictFilter = null; /* v3.58 — 차종이 없으면 알약 필터도 해제 */
+      state.urlPosePending = null;
       els.results.innerHTML = startHTML();
       els.resultTitle.textContent = "차종을 선택하면 결과가 나옵니다";
       els.resultSub.textContent = state.carId
@@ -6478,7 +6561,9 @@
     var filterInput = Object.assign({}, state.filters, {
       cargoId: state.cargoId, cargos: currentCargoList(), query: state.query
     });
-    var res = buildResults(trunk, DATA.strollers, filterInput, state.pose, state.rotated);
+    /* v3.62 — 상단 요약(여유·빠듯·불가)과 알약 필터 목록은 항상 자동(최적) 판정 기준으로 고정한다.
+       카드별 자세(눕히기·세우기·90° 회전)는 strollerCardHTML 에서 그 카드 행에만 적용한다. */
+    var res = buildResults(trunk, DATA.strollers, filterInput, "auto", false);
     state.results = res;
 
     els.resultTitle.textContent = state.trunkLabel +
@@ -6488,6 +6573,23 @@
       "종 · 불가 " + res.no.length + "종" + (res.filteredOut ? " (필터로 " + res.filteredOut + "종 제외)" : "");
 
     var best = pickHero(res);
+
+    /* v3.62 — 공유 링크(?pose=·?rot=)로 들어온 자세는 첫 화면에 한해 카드별 자세의 초기값으로만 적용한다.
+       ?stroller= 딥링크가 있으면 그 유모차 하나에, 아니면 지금 결과에 보이는 유모차에만 적용(legacy 링크 호환).
+       이후 카드 버튼 클릭은 누른 카드 하나만 바꾼다. */
+    if (state.urlPosePending) {
+      var urlPose = state.urlPosePending;
+      state.urlPosePending = null;
+      if (urlPose && (urlPose.stance !== "auto" || urlPose.rotated)) {
+        if (state.strollerId && rowById(res, state.strollerId)) {
+          setCardPose(state.strollerId, urlPose.stance, urlPose.rotated);
+        } else {
+          res.roomy.concat(res.tight, res.no, res.unknown).forEach(function (r) {
+            if (r && r.stroller) setCardPose(r.stroller.id, urlPose.stance, urlPose.rotated);
+          });
+        }
+      }
+    }
 
     /* v3.58 — 상단 알약 필터: 고른 판정만 모아 보기.
        그사이 차종·유모차 필터·추가 짐이 바뀌어 0건이 되면 자동 해제해 빈 화면에 갇히지 않게 한다.
@@ -6751,7 +6853,7 @@
     var trunk = state.trunk;
     var cmpCargoList = currentCargoList();
     var cmpCargoTotal = cargoListTotal(cmpCargoList);
-    var rows = buildCompareRows(state.compare, trunk, cmpCargoList, state.pose, state.rotated);
+    var rows = buildCompareRowsWithCardPose(state.compare, trunk, cmpCargoList);
     var cargo = cmpCargoList.length ? cargoById(cmpCargoList[0].id) : null;
 
     var subBits = [state.trunkLabel];
@@ -6800,7 +6902,7 @@
 
   function openCompare() {
     if (!state.trunk || !hasDims(state.trunk)) return;
-    var ids = buildCompareRows(state.compare, state.trunk, currentCargoList(), state.pose, state.rotated).map(function (r) { return r.stroller.id; });
+    var ids = buildCompareRowsWithCardPose(state.compare, state.trunk, currentCargoList()).map(function (r) { return r.stroller.id; });
     if (ids.length < 2) { showToast("2종 이상 선택하면 비교할 수 있어요."); return; }
     renderCompareSheet();
     if (els.compareBox) els.compareBox.hidden = false;
@@ -7345,21 +7447,25 @@
       }
       var saveBtn = e.target.closest(".btn--saveimg");
       if (saveBtn) {
-        var saveRow = findRow(saveBtn.getAttribute("data-stroller"));
+        var saveId = saveBtn.getAttribute("data-stroller");
+        var saveRow = findRow(saveId);
         if (!saveRow) {
           showToast("결과를 다시 불러온 뒤 시도해 주세요.");
           return;
         }
         if (saveBtn.disabled) return;
         saveBtn.disabled = true;
+        /* v3.62 — 이미지 저장도 그 카드의 자세(눕히기·세우기·90° 회전) 기준 도면·수치로 만든다 */
+        var savePose = cardPoseOf(saveId);
+        if (savePose.stance !== "auto" || savePose.rotated) saveRow = applyCardPoseToRow(saveRow, state.trunk, savePose);
         saveShareImage(saveRow, {
           trunk: state.trunk,
           trunkLabel: state.trunkLabel,
           carId: state.carId,
           cargoId: state.cargoId,
           cargos: currentCargoList(),
-          pose: state.pose,
-          rotated: state.rotated
+          pose: savePose.stance,
+          rotated: savePose.rotated
         }).then(function () { saveBtn.disabled = false; });
         return;
       }
@@ -7377,15 +7483,17 @@
       var rotBtn = e.target.closest("[data-rot]");
       if (rotBtn) {
         var rotCard = rotBtn.closest(".stroller");
-        state.lastTouchedId = rotCard ? rotCard.getAttribute("data-id") : null;
-        toggleRotated();
+        var rotCardId = rotCard ? rotCard.getAttribute("data-id") : null;
+        state.lastTouchedId = rotCardId;
+        toggleRotated(rotCardId);
         return;
       }
       var poseBtn = e.target.closest("[data-pose]");
       if (poseBtn) {
         var poseCard = poseBtn.closest(".stroller");
-        state.lastTouchedId = poseCard ? poseCard.getAttribute("data-id") : null;
-        setPose(poseBtn.getAttribute("data-pose"));
+        var poseCardId = poseCard ? poseCard.getAttribute("data-id") : null;
+        state.lastTouchedId = poseCardId;
+        setPose(poseBtn.getAttribute("data-pose"), poseCardId);
         return;
       }
       var buy = e.target.closest(".btn--coupang");
@@ -7688,6 +7796,8 @@
     }
     if (q.pose) state.pose = q.pose;
     if (q.rotated) state.rotated = true;
+    /* v3.62 — 링크의 pose·rot 은 첫 렌더에서 ?stroller= 또는 히어로 카드 하나에만 적용한다 */
+    if (q.pose || q.rotated) state.urlPosePending = { stance: q.pose || "auto", rotated: !!q.rotated };
     if (!currentCargoList().length) state.filters.carrierOnly = false;
     renderCargoChips();
     if (q.query) {
@@ -7717,6 +7827,7 @@
       applyCustom({ scroll: false, method: "deeplink", keepPose: true });
       return true;
     }
+    state.urlPosePending = null;
     renderCompareBar();
     return false;
   }

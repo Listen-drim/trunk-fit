@@ -5256,14 +5256,15 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.61 캐시 버스팅 ?v=361 (styles·data·app)", html50.includes('href="styles.css?v=361"') &&
-    html50.includes('src="data.js?v=361"') && html50.includes('src="app.js?v=361"'));
-  check("v3.61 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360) 잔존 없음",
+  check("v3.62 캐시 버스팅 ?v=362 (styles·data·app)", html50.includes('href="styles.css?v=362"') &&
+    html50.includes('src="data.js?v=362"') && html50.includes('src="app.js?v=362"'));
+  check("v3.61 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
     !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
     !html50.includes('styles.css?v=355') && !html50.includes('data.js?v=355') && !html50.includes('app.js?v=355') &&
     !html50.includes('styles.css?v=358') && !html50.includes('data.js?v=358') && !html50.includes('app.js?v=358') &&
-    !html50.includes('styles.css?v=360') && !html50.includes('data.js?v=360') && !html50.includes('app.js?v=360'));
+    !html50.includes('styles.css?v=360') && !html50.includes('data.js?v=360') && !html50.includes('app.js?v=360') &&
+    !html50.includes('styles.css?v=361') && !html50.includes('data.js?v=361') && !html50.includes('app.js?v=361'));
 }
 
 /* ---------- 17. v3.51 쌍둥이(가로형) 유형 · 5종 · 3뷰 컷아웃 · 도면 방향 · ?stroller= 딥링크 ---------- */
@@ -5718,8 +5719,8 @@ console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
     /\.btn--coupang \.btn-sub\s*\{[^}]*color:\s*var\(--muted-2\)/.test(css58) &&
     /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
   const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.61 index.html 캐시 버스팅 ?v=361",
-    html58.includes('href="styles.css?v=361"') && html58.includes('src="data.js?v=361"') && html58.includes('src="app.js?v=361"'));
+  check("v3.62 index.html 캐시 버스팅 ?v=362",
+    html58.includes('href="styles.css?v=362"') && html58.includes('src="data.js?v=362"') && html58.includes('src="app.js?v=362"'));
 }
 
 /* ---------- 18. v3.60 세단 개구부(openingW·openingH) 공개 실측 보완 ---------- */
@@ -5926,6 +5927,45 @@ console.log("\n== v3.61 세단 적재 턱 단차(sillStep) 안내 ==");
   const d61src = fs.readFileSync(path.join(__dirname, "data.js"), "utf8");
   check("v3.61 data.js 주석에 sillStep 정의(적재 턱 · 바닥~적재 턱 상단 · 판정 미사용)",
     /sillStep:/.test(d61src) && /트렁크 바닥~적재 턱 상단/.test(d61src) && /판정에는 쓰지 않고 안내 문구/.test(d61src));
+}
+
+/* ---------- 20. v3.62 카드별 자세 독립 · 상단 요약·알약 필터는 자동(최적) 기준 고정 ---------- */
+console.log("\n== v3.62 카드별 자세 독립 · 상단 요약·알약 필터 자동 기준 고정 ==");
+{
+  const app62 = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  const av62 = car("avante-ad");
+  const t62 = STF.trunkForSeatMode(av62, STF.defaultSeatMode(av62));
+  /* 버그 재현 데이터 — 전역 자세로 67종을 다시 판정하면 자동 64/2/1 이 세우기 5/8/54 · 눕히기 64/2/1 로 급변한다 */
+  const auto62 = STF.buildResults(t62, DATA.strollers, {});
+  const up62 = STF.buildResults(t62, DATA.strollers, {}, "upright");
+  const flat62 = STF.buildResults(t62, DATA.strollers, {}, "flat");
+  check("v3.62 기준: 아반떼 (AD) 자동(최적) 집계 = 여유 64 · 빠듯 2 · 불가 1",
+    auto62.roomy.length === 64 && auto62.tight.length === 2 && auto62.no.length === 1,
+    [auto62.roomy.length, auto62.tight.length, auto62.no.length].join("/"));
+  check("v3.62 기준: 아반떼 (AD) 빠듯 목록은 익스플로리 X·V6 2종",
+    auto62.tight.map((r) => r.stroller.id).join(",") === "stokke-xploryx,stokke-xplory-v6",
+    auto62.tight.map((r) => r.stroller.id).join(","));
+  check("v3.62 원인 재현: 전역 세우기 재판정 5/8/54 · 눕히기 64/2/1 (전역 자세였으면 목록이 뒤바뀐다)",
+    up62.roomy.length === 5 && up62.tight.length === 8 && up62.no.length === 54 &&
+    flat62.roomy.length === 64 && flat62.tight.length === 2 && flat62.no.length === 1,
+    [up62.roomy.length, up62.tight.length, up62.no.length, flat62.roomy.length, flat62.tight.length, flat62.no.length].join("/"));
+  const clic62 = st("silvercross-clic2");
+  check("v3.62 원인 재현: 클릭 2.0 — 자동=여유 · 세우기=빠듯 (카드별 자세로만 표시가 달라져야 한다)",
+    STF.evaluateFit(t62, clic62, { pose: "auto" }).rating === "roomy" &&
+    STF.evaluateFit(t62, clic62, { pose: "upright" }).rating === "tight");
+  /* 코드 구조 — 상단/필터는 자동 고정, 카드 자세는 유모차 ID별 state.cardPose */
+  check("v3.62 구조: renderResults 가 자동(최적) 기준으로 결과를 만든다",
+    /buildResults\(trunk, DATA\.strollers, filterInput, "auto", false\)/.test(app62));
+  check("v3.62 구조: 카드별 자세 저장소 state.cardPose · cardPoseOf · setCardPose · applyCardPoseToRow",
+    /cardPose:\s*\{\}/.test(app62) && /function cardPoseOf\(/.test(app62) &&
+    /function setCardPose\(/.test(app62) && /function applyCardPoseToRow\(/.test(app62));
+  check("v3.62 구조: strollerCardHTML 이 그 카드 자세로만 표시 행을 바꾸고 figureHTML 에 카드 자세를 넘긴다",
+    /var cardPose = cardPoseOf\(s\.id\)/.test(app62) &&
+    /pose: cardPose\.stance, rotated: cardPose\.rotated, view: state\.view/.test(app62));
+  check("v3.62 구조: resetPoseToAuto 가 모든 카드 자세(state.cardPose)를 비운다",
+    /state\.cardPose = \{\};/.test(app62));
+  check("v3.62 구조: 유형 가이드도 자동 기준 고정",
+    /typeGuideLines\(state\.trunk, state\.filters\.type, carName, "auto", false\)/.test(app62));
 }
 
 /* ---------- 결과 ---------- */

@@ -607,7 +607,12 @@ setTimeout(() => {
     check("2번째 카드에서 세우기 클릭 → 활성 표시", secondAfter.querySelector('[data-pose="upright"]').classList.contains("is-active") &&
       secondAfter.querySelector('[data-pose="upright"]').getAttribute("aria-checked") === "true");
     check("2번째 카드 세우기 → 주소에 pose=upright", /pose=upright/.test(win.location.search), win.location.search);
-    check("2번째 카드 세우기 → 모든 카드가 그 자세", qsa(".diag-panel").every((p) => p.querySelector('[data-pose="upright"]').classList.contains("is-active")));
+    /* v3.62 — 카드별 자세 독립: 2번째 카드만 세우기로 바뀌고 첫 카드는 자동 그대로 */
+    check("v3.62 2번째 카드 세우기 → 그 카드만 바뀌고 다른 카드는 자동 유지",
+      secondAfter.querySelector('[data-pose="upright"]').classList.contains("is-active") &&
+      qsa(".diag-panel")[0].querySelector('[data-pose="auto"]').classList.contains("is-active") &&
+      !qsa(".diag-panel")[0].querySelector('[data-pose="upright"]').classList.contains("is-active"),
+      qsa(".diag-panel").map((p) => (p.querySelector(".posechip.is-active[data-pose]") || {}).dataset && p.querySelector(".posechip.is-active[data-pose]").dataset.pose).join(","));
     /* 2번째 카드에서 90° 회전 */
     click(qsa(".diag-panel")[1].querySelector("[data-rot]"));
     check("2번째 카드에서 90° 회전 → 눌린 상태", qsa(".diag-panel")[1].querySelector("[data-rot]").classList.contains("is-active"));
@@ -2081,10 +2086,17 @@ setTimeout(() => {
           !url25().includes("pose=") && !url25().includes("rot="), url25() + " / " + activePose());
         setPose25("upright");
         toggleRot25();
+        const seatCardId25 = (qsa(".stroller")[0] || { dataset: {} }).dataset.id;
         const seat25 = doc.querySelector('#seat-quick [data-seat-mode="row4-up"]');
         if (seat25) click(seat25);
-        check("v3.25 시트 상태를 바꿔도 자세·회전 유지", !!seat25 && activePose() === "upright" && rotOn() &&
-          url25().includes("pose=upright") && url25().includes("seat=row4-up"), url25());
+        /* v3.62 — 자세는 카드(유모차 ID)별 상태라, 시트 상태로 히어로가 바뀌어도 그 카드의 자세·회전이 유지된다 */
+        const seatCard25 = seatCardId25 ? doc.querySelector('.stroller[data-id="' + seatCardId25 + '"]') : null;
+        const seatActive25 = seatCard25 ? seatCard25.querySelector(".posechip.is-active[data-pose]") : null;
+        const seatRot25 = seatCard25 ? seatCard25.querySelector(".posechip--rot.is-active") : null;
+        check("v3.25 시트 상태를 바꿔도 그 카드의 자세·회전 유지", !!seat25 && !!seatCard25 && !!seatActive25 &&
+          seatActive25.getAttribute("data-pose") === "upright" && !!seatRot25 &&
+          url25().includes("pose=upright") && url25().includes("seat=row4-up"),
+          (seatCardId25 || "?") + " / " + url25());
         const chip100 = chip25("#filter-price", "price", "1000000");
         click(chip100);
         check("v3.25 가격 필터를 바꾸면 자세 자동·회전 해제", activePose() === "auto" && rotOn() === false &&
@@ -3116,16 +3128,16 @@ setTimeout(() => {
           d45b.getElementById("type-guide-main").textContent + " / " + cellsB45.map((c) => c.querySelector(".tgcell__num").textContent).join(","));
         w45b.close();
 
-        /* 자세(세우기)를 바꾸면 4칸 수치도 같은 자세 기준으로 */
+        /* v3.62 — 자세가 바뀌어도 상단 요약·알약 필터와 같은 자동(최적) 기준으로 5칸 수치 고정 */
         const dm45c = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&pose=upright",
           runScripts: "dangerously", pretendToBeVisual: true });
         const w45c = dm45c.window, d45c = w45c.document;
         const put45c = (src) => { const el = d45c.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d45c.body.appendChild(el); };
         put45c("data.js"); put45c("app.js");
         d45c.dispatchEvent(new w45c.Event("DOMContentLoaded", { bubbles: true }));
-        const ex45c = expect45(trunkOf45("sportage-nq5"), "upright");
+        const ex45c = expect45(trunkOf45("sportage-nq5"), "auto");
         const cellsC45 = Array.from(d45c.querySelectorAll("#type-guide-grid .tgcell"));
-        check("v3.51 화면: 자세(세우기) 기준으로 5칸 수치 반영",
+        check("v3.62 화면: 카드 자세·링크 pose 와 무관하게 유형 가이드 5칸 수치는 자동 기준 고정",
           cellsC45.length === 5 &&
           cellsC45.every((c) => c.querySelector(".tgcell__num").textContent === ex45c[c.dataset.type].fit + "/" + ex45c[c.dataset.type].total),
           cellsC45.map((c) => c.dataset.type + " " + c.querySelector(".tgcell__num").textContent).join(" · "));
@@ -3913,6 +3925,101 @@ setTimeout(() => {
         check("v3.61 화면: G80 적재 턱 줄은 요약 바 아래 · [광고] 고지 위에 렌더",
           pos61.hasBar && pos61.note === "⚠적재 턱 16cm · 턱 위 순수 구멍 33cm (기울여 넣기)" &&
           pos61.noteBeforeDisclosure, JSON.stringify(pos61));
+      }
+
+      /* ---------- v3.62 회귀: 아반떼 (AD) + 빠듯 필터 — 카드 자세 변경 시 상단 숫자·카드 ID 불변 ---------- */
+      {
+        const dm62 = new JSDOM(html, { url: "https://example.com/?car=avante-ad",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w62 = dm62.window, d62 = w62.document;
+        const put62 = (src) => { const el = d62.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d62.body.appendChild(el); };
+        put62("data.js"); put62("app.js");
+        d62.dispatchEvent(new w62.Event("DOMContentLoaded", { bubbles: true }));
+        const q62 = (sel, root = d62) => Array.from(root.querySelectorAll(sel));
+        const click62 = (el) => el && el.dispatchEvent(new w62.MouseEvent("click", { bubbles: true, cancelable: true }));
+        const pill62 = (k) => d62.querySelector('.vpill[data-verdict="' + k + '"]');
+        const counts62 = () => q62("#summaryBar .vpill b").map((b) => b.textContent).join("/");
+        const sub62 = () => d62.getElementById("result-sub").textContent;
+        const cardIds62 = () => q62(".stroller").map((c) => c.dataset.id).join(",");
+        const first62 = () => d62.querySelector(".stroller");
+        const other62 = () => d62.querySelectorAll(".stroller")[1];
+        const verdict62 = (c) => (c.querySelector(".verdict") || {}).textContent;
+        const dsum62 = (c) => (c.querySelector(".dsum") || {}).getAttribute ? c.querySelector(".dsum").getAttribute("data-sum") : null;
+        const planStance62 = (c) => (c.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]') || {}).getAttribute("data-stance");
+        const planRot62 = (c) => (c.querySelector('.diag-slide[data-slide="top"] [data-el="plan-stroller"]') || {}).getAttribute("data-rotated");
+        const activePose62 = (c) => (c.querySelector(".posechip.is-active[data-pose]") || {}).getAttribute("data-pose");
+        const rotOn62 = (c) => !!c.querySelector(".posechip--rot.is-active");
+
+        check("v3.62 화면 기준: 아반떼 (AD) 기본 자동 집계 64/2/1", counts62() === "64/2/1", counts62());
+        click62(pill62("tight"));
+        check("v3.62 화면: 빠듯 필터 ON — 빠듯 2종(익스플로리 X·V6)만 표시",
+          pill62("tight").getAttribute("aria-pressed") === "true" &&
+          cardIds62() === "stokke-xploryx,stokke-xplory-v6" && q62(".stroller").length === 2,
+          cardIds62());
+        check("v3.62 화면 기준: 보고 있는 첫 카드 = 익스플로리 X · 빠듯함 · 자동",
+          first62().dataset.id === "stokke-xploryx" && /익스플로리 X/.test(first62().querySelector(".stroller__name").textContent) &&
+          verdict62(first62()) === "빠듯함" && activePose62(first62()) === "auto" && !rotOn62(first62()),
+          [first62().dataset.id, verdict62(first62()), activePose62(first62())].join(" / "));
+
+        const tightIds0 = cardIds62(), tightName0 = first62().querySelector(".stroller__name").textContent;
+        const counts0 = counts62(), sub0 = sub62();
+        const otherPose0 = activePose62(other62()), otherVerdict0 = verdict62(other62());
+        const dsum0 = dsum62(first62());
+
+        /* ① 세우기 — 그 카드만 바뀌고 상단 숫자·필터 목록·다른 카드는 불변 */
+        click62(first62().querySelector('[data-pose="upright"]'));
+        const cUp62 = first62();
+        check("v3.62 화면: 세우기 클릭 → 상단 여유/빠듯/불가 숫자·summary 불변(64/2/1)",
+          counts62() === counts0 && counts62() === "64/2/1" && sub62() === sub0, counts62() + " / " + sub62());
+        check("v3.62 화면: 세우기 클릭 → 보고 있던 익스플로리 X 카드가 증발·다른 유모차로 교체되지 않는다",
+          cardIds62() === tightIds0 && cUp62.dataset.id === "stokke-xploryx" &&
+          cUp62.querySelector(".stroller__name").textContent === tightName0 &&
+          !/익스플로리 V6/.test(cUp62.querySelector(".stroller__name").textContent), cardIds62());
+        check("v3.62 화면: 세우기 클릭 → 그 카드의 배지·여유 수치·도면이 실제로 바뀐다(빠듯함→적재 불가 · data-stance=upright)",
+          verdict62(cUp62) === "적재 불가" && cUp62.classList.contains("stroller--no") &&
+          dsum62(cUp62) !== dsum0 && dsum62(cUp62) === "부족" &&
+          activePose62(cUp62) === "upright" && planStance62(cUp62) === "upright",
+          [verdict62(cUp62), dsum0, dsum62(cUp62), planStance62(cUp62)].join(" / "));
+        check("v3.62 화면: 세우기 클릭 → 다른 카드(익스플로리 V6) 자세·배지는 그대로",
+          other62().dataset.id === "stokke-xplory-v6" && activePose62(other62()) === otherPose0 &&
+          verdict62(other62()) === otherVerdict0, activePose62(other62()) + " / " + verdict62(other62()));
+
+        /* ② 눕히기 — 자동과 같은 배치로 돌아오고 여전히 같은 카드·같은 상단 숫자 */
+        click62(first62().querySelector('[data-pose="flat"]'));
+        const cFlat62 = first62();
+        check("v3.62 화면: 눕히기 클릭 → 상단 숫자·빠듯 필터 유지(64/2/1 · 같은 2종)",
+          counts62() === counts0 && cardIds62() === tightIds0 && sub62() === sub0, counts62() + " / " + cardIds62());
+        check("v3.62 화면: 눕히기 클릭 → 같은 카드에서 배지·여유 수치·도면 복귀(빠듯함 · data-stance=flat)",
+          cFlat62.dataset.id === "stokke-xploryx" && verdict62(cFlat62) === "빠듯함" &&
+          cFlat62.classList.contains("stroller--tight") && dsum62(cFlat62) === "빠듯" &&
+          activePose62(cFlat62) === "flat" && planStance62(cFlat62) === "flat",
+          [verdict62(cFlat62), dsum62(cFlat62), planStance62(cFlat62)].join(" / "));
+
+        /* ③ 90° 회전 — 그 카드만 회전, 상단 숫자·목록 불변 */
+        click62(first62().querySelector('[data-rot="1"]'));
+        const cRot62 = first62();
+        check("v3.62 화면: 90° 회전 클릭 → 상단 숫자·빠듯 필터·카드 순서 불변",
+          counts62() === counts0 && counts62() === "64/2/1" && cardIds62() === tightIds0 && sub62() === sub0,
+          counts62() + " / " + cardIds62());
+        check("v3.62 화면: 90° 회전 클릭 → 그 카드 도면만 회전(data-rotated=1)·배지 적재 불가",
+          cRot62.dataset.id === "stokke-xploryx" && rotOn62(cRot62) && planRot62(cRot62) === "1" &&
+          verdict62(cRot62) === "적재 불가" && activePose62(cRot62) === "flat",
+          [planRot62(cRot62), verdict62(cRot62), activePose62(cRot62)].join(" / "));
+        check("v3.62 화면: 90° 회전 클릭 → 다른 카드(익스플로리 V6)는 회전·자세 영향 없음",
+          other62().dataset.id === "stokke-xplory-v6" && !rotOn62(other62()) && activePose62(other62()) === "auto" &&
+          verdict62(other62()) === "빠듯함", [activePose62(other62()), rotOn62(other62()), verdict62(other62())].join(" / "));
+
+        /* ④ 필터를 껐다 켜도 카드 자세는 유지되고 상단 집계·목록은 자동 기준 */
+        click62(pill62("tight"));
+        check("v3.62 화면: 빠듯 필터 해제 → 상단 집계 64/2/1 유지(전체 보기)",
+          counts62() === "64/2/1" && !pill62("tight").classList.contains("is-on") &&
+          !!d62.querySelector(".herofit"), counts62());
+        click62(pill62("tight"));
+        const xplory62 = d62.querySelector('.stroller[data-id="stokke-xploryx"]');
+        check("v3.62 화면: 필터를 다시 켜도 익스플로리 X 카드의 90° 회전 상태 유지",
+          cardIds62() === tightIds0 && !!xplory62 && rotOn62(xplory62) && activePose62(xplory62) === "flat" &&
+          counts62() === "64/2/1", cardIds62() + " / " + counts62());
+        w62.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
