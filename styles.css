@@ -1464,14 +1464,17 @@ input[type="number"] { -moz-appearance: textfield; }
   transition: background .15s ease;
 }
 .btn--coupang:hover { background: #e9ecef; }
-.btn--coupang span { color: var(--teal); font-weight: 800; }
+/* v3.58 — 판매 중: "실구매가·후기 보기" + 작은 회색 "쿠팡 ↗" */
+.btn--coupang .btn-main { color: var(--ink); font-weight: 700; }
+.btn--coupang .btn-sub { color: var(--muted-2); font-weight: 600; font-size: 11px; letter-spacing: -.01em; }
+.btn--coupang .btn-arrow { color: var(--teal); font-weight: 800; }
 /* 단종·품절 — 최저가가 아니라 검색이라는 걸 버튼 모양으로도 구분 */
 .btn--coupang--off {
   border: 1px dashed var(--line-strong);
   color: var(--muted);
   background: transparent;
 }
-.btn--coupang--off span { color: var(--muted-2); }
+.btn--coupang--off .btn-arrow { color: var(--muted-2); }
 
 /* 도면 PNG 저장 — 쿠팡 버튼 옆의 짧은 아이콘+글자 버튼 */
 .btn--saveimg {
@@ -1875,6 +1878,8 @@ body.modal-open { overflow: hidden; }
   border-radius: 10px;
 }
 .cmp-buyrow .btn--coupang span { display: inline; }
+.cmp-buyrow .btn--coupang .btn-main { display: block; }
+.cmp-buyrow .btn--coupang .btn-sub { display: block; margin-top: 1px; font-size: 10px; }
 
 /* ---------- share fallback ---------- */
 
@@ -2067,13 +2072,43 @@ body.modal-open { overflow: hidden; }
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 0 2px;
+  gap: 4px 5px;
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
+/* v3.58 — 여유·빠듯·불가 알약(pill) 토글 필터 */
+.vpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .12s ease, border-color .12s ease, color .12s ease, opacity .12s ease;
+}
+.vpill b { font-size: 12px; font-weight: 800; }
+.vpill--roomy b { color: var(--emerald); }
+.vpill--tight b { color: var(--amber); }
+.vpill--no b { color: var(--rose); }
+.vpill:hover { border-color: var(--line-strong); }
+.vpill:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+.vpill--roomy.is-on { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald); }
+.vpill--tight.is-on { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+.vpill--no.is-on { background: var(--rose-soft); border-color: var(--rose); color: var(--rose); }
+.vpill:disabled { opacity: .38; cursor: default; }
+.vpill:disabled:hover { border-color: var(--line); }
 .vitem { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .vitem + .vitem::before {
   content: "·";

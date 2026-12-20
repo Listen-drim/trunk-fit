@@ -4817,6 +4817,7 @@
     strollerId: null,     // v3.51 ?stroller= 딥링크 — 이 유모차를 히어로 카드로
     view: "rear",         // 도면 보기: rear(뒤에서 보기) · top(위에서 보기) — 렌더 후에도 유지
     expanded: false,      // "나머지 N개 더 보기" 상태
+    verdictFilter: null,  // v3.58 — 상단 알약 필터: null(전체) · "roomy" · "tight" · "no"
     results: null,
     /* v3.24 — 자세·90° 회전을 바꿀 때 카드가 자리를 지키도록 지금 그린 순서(ids)를 기억해 둔다 */
     pinIds: null,
@@ -5744,8 +5745,35 @@
     renderTypeGuide();
   }
 
+  /* v3.58 — 상단 여유·빠듯·불가 알약(pill) 토글 필터 */
+  var VERDICT_FILTER_KEYS = ["roomy", "tight", "no"];
+
+  function verdictFilterLabel(key) {
+    return key === "roomy" ? "여유" : key === "tight" ? "빠듯" : key === "no" ? "불가" : "";
+  }
+
+  /** 필터로 모아 볼 때의 묶음 제목 — 기본 화면 묶음 제목과 같은 말을 쓴다 */
+  function verdictBlockTitle(key) {
+    return key === "roomy" ? "여유 있게 적재" : key === "tight" ? "빠듯하게 적재" : "적재 불가";
+  }
+
+  /** 알약 필터 토글 — 같은 알약을 다시 누르면 해제(전체 보기), 0건 알약은 무시 */
+  function toggleVerdictFilter(key) {
+    if (VERDICT_FILTER_KEYS.indexOf(key) === -1) return;
+    var res = state.results;
+    if (!res || !res[key] || !res[key].length) return;
+    var next = state.verdictFilter === key ? null : key;
+    state.verdictFilter = next;
+    track("filter_verdict", {
+      verdict: next || "all",
+      count: next ? res[key].length : 0,
+      car_id: state.carId || "custom"
+    });
+    renderResults();
+  }
+
   /**
-   * 판정 요약 한 줄 — `여유 48 · 빠듯 1 · 불가 2` + `상세·제보`.
+   * 판정 요약 한 줄 — 클릭 가능한 알약 토글 `여유 48` `빠듯 1` `불가 2` + `상세·제보`.
    * 공정위 고지(disclosureHTML)와 베스트 매치 카드가 이 줄 바로 아래에 이어집니다.
    */
   function summaryHTML(res) {
@@ -5757,13 +5785,23 @@
     if (res.carrierBlocked) extra.push((sumTotal > 1 ? "추가 짐" : (cargo ? cargo.short : "추가 짐")) + " 제외 " + res.carrierBlocked);
     var aria = "여유 적재 " + res.roomy.length + "종 · 빠듯함 " + res.tight.length +
       "종 · 적재 불가 " + res.no.length + "종";
+    var vf = state.verdictFilter;
+    var pills = VERDICT_FILTER_KEYS.map(function (key) {
+      var n = res[key].length;
+      var on = vf === key;
+      var label = verdictFilterLabel(key);
+      return '<button type="button" class="vpill vpill--' + key + (on ? " is-on" : "") + '"' +
+        ' data-verdict="' + key + '" aria-pressed="' + (on ? "true" : "false") + '"' +
+        (n === 0 ? " disabled" : "") +
+        ' aria-label="' + escAttr(label + " " + n + "종" +
+          (n === 0 ? " · 없음" : (on ? " · 누르면 전체 보기" : " · 이 항목만 보기"))) + '">' +
+        label + ' <b>' + n + "</b></button>";
+    }).join("");
     return '<section class="vline" id="summaryBar">' +
-      '<p class="vline__counts" aria-label="' + escAttr(aria) + '">' +
-        '<span class="vitem vitem--roomy">여유 <b>' + res.roomy.length + "</b></span>" +
-        '<span class="vitem vitem--tight">빠듯 <b>' + res.tight.length + "</b></span>" +
-        '<span class="vitem vitem--no">불가 <b>' + res.no.length + "</b></span>" +
+      '<div class="vline__counts" role="group" aria-label="' + escAttr(aria) + '">' +
+        pills +
         (extra.length ? '<span class="vitem vitem--muted">' + escapeHtml(extra.join(" · ")) + "</span>" : "") +
-      "</p>" +
+      "</div>" +
       '<div class="vline__links">' +
         '<button type="button" class="vline__link" id="verdict-detail" aria-controls="method">상세</button>' +
         '<span class="vline__dot" aria-hidden="true">·</span>' +
@@ -6234,18 +6272,22 @@
   function coupangButtonHTML(s) {
     var st = purchaseState(s);
     /* v3.38 — 긴 라벨이 390px 폰에서 [이미지 저장] 옆에서 2줄로 넘어가 버튼이 커지던 것을 1줄 높이로 통일 */
+    /* v3.58 — 판매 중 버튼은 "실구매가·후기 보기" + 작은 회색 "쿠팡 ↗"으로. '쿠팡' 단어는 지우지 않는다 */
     var label = st === "discontinued" ? "단종 · 검색하기"
       : st === "soldout" ? "품절 · 검색하기"
-      : (s.coupangUrl ? "쿠팡 최저가 보기" : "쿠팡에서 검색하기");
+      : "";
+    var inner = st === "on"
+      ? '<span class="btn-main">실구매가·후기 보기</span><span class="btn-sub">쿠팡 <span class="btn-arrow" aria-hidden="true">↗</span></span>'
+      : label + ' <span class="btn-arrow" aria-hidden="true">↗</span>';
     var cls = "btn--coupang" + (st === "on" ? "" : " btn--coupang--off");
     var href = coupangHref(s);
     if (href) {
       return '<a class="' + cls + '" href="' + escapeHtml(href) +
         '" target="_blank" rel="noopener" data-keyword="' + escapeHtml(s.keyword) +
-        '" data-stroller="' + s.id + '" data-avail="' + st + '">' + label + ' <span aria-hidden="true">↗</span></a>';
+        '" data-stroller="' + s.id + '" data-avail="' + st + '">' + inner + "</a>";
     }
     return '<button type="button" class="' + cls + '" data-keyword="' + escapeHtml(s.keyword) +
-      '" data-stroller="' + s.id + '" data-avail="' + st + '">' + label + ' <span aria-hidden="true">↗</span></button>';
+      '" data-stroller="' + s.id + '" data-avail="' + st + '">' + inner + "</button>";
   }
 
   /** 단종·품절 배지 — 목록에서 구매 가능 여부가 한 눈에 보이게 */
@@ -6390,6 +6432,7 @@
 
     if (!trunk || !hasDims(trunk)) {
       state.results = null;
+      state.verdictFilter = null; /* v3.58 — 차종이 없으면 알약 필터도 해제 */
       els.results.innerHTML = startHTML();
       els.resultTitle.textContent = "차종을 선택하면 결과가 나옵니다";
       els.resultSub.textContent = state.carId
@@ -6414,9 +6457,42 @@
       "종 · 불가 " + res.no.length + "종" + (res.filteredOut ? " (필터로 " + res.filteredOut + "종 제외)" : "");
 
     var best = pickHero(res);
+
+    /* v3.58 — 상단 알약 필터: 고른 판정만 모아 보기.
+       그사이 차종·유모차 필터·추가 짐이 바뀌어 0건이 되면 자동 해제해 빈 화면에 갇히지 않게 한다.
+       (요약 줄을 그리기 전에 먼저 해제해야 알약 상태도 같이 풀린다) */
+    var vf = state.verdictFilter;
+    if (vf && (VERDICT_FILTER_KEYS.indexOf(vf) === -1 || !res[vf].length)) {
+      vf = null;
+      state.verdictFilter = null;
+    }
+
     /* 광고 고지는 요약 박스 아래 · 첫 유모차 카드(첫 쿠팡 링크) 바로 위 */
     /* v3.50 — 대가성 문구 바로 아래 B안 가로형 미니 카드(만료 시 promoBannerHTML 이 빈 문자열) */
     var html = summaryHTML(res) + openingNoteHTML(trunk) + disclosureHTML() + promoBannerHTML();
+
+    if (vf) {
+      html += blockHTML(verdictBlockTitle(vf), res[vf], vf);
+      els.results.innerHTML = html;
+      els.actionbar.hidden = false;
+      els.actionbarSummary.innerHTML = "<b>" + escapeHtml(state.trunkLabel +
+        (trunk.seatMode ? " · " + trunk.seatMode.label : "")) + "</b>";
+      els.shareBtn.dataset.ready = res[vf].length ? "1" : "0";
+      state.pinIds = {
+        ready: true,
+        hero: null,
+        picks: vf === "no" ? [] : res[vf].map(function (r) { return r.stroller.id; }),
+        no: vf === "no" ? res[vf].map(function (r) { return r.stroller.id; }) : [],
+        unknown: [],
+        exhausted: true
+      };
+      bindSlideScrolls();
+      setView(state.view, {});
+      updateFilterFoot();
+      renderCompareBar();
+      return;
+    }
+
     /* v3.51 ?stroller= 딥링크 — 현재 결과에 보이면 그 유모차를 히어로로 */
     if (state.strollerId) {
       var focusRow51 = rowById(res, state.strollerId);
@@ -7215,6 +7291,11 @@
         if (state.carId && !hasDims(carById(state.carId) || {})) switchMode("custom");
         return;
       }
+      var verdictBtn = e.target.closest(".vpill");
+      if (verdictBtn) {
+        if (!verdictBtn.disabled) toggleVerdictFilter(verdictBtn.getAttribute("data-verdict"));
+        return;
+      }
       var detailBtn = e.target.closest("#verdict-detail");
       if (detailBtn) {
         var method = $("method");
@@ -7826,6 +7907,9 @@
     REAR_BODY_STYLE: REAR_BODY_STYLE,
     figureHTML: figureHTML,
     openingNoteHTML: openingNoteHTML,
+    summaryHTML: summaryHTML,
+    verdictFilterLabel: verdictFilterLabel,
+    VERDICT_FILTER_KEYS: VERDICT_FILTER_KEYS,
     fmtNum: fmtNum,
     fmtPrice: fmtPrice,
     track: track,

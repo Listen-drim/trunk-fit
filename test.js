@@ -253,8 +253,9 @@ if (ixxa) {
   check("익싸 스위브 파트너스 상품 딥링크 발급(2026-12-18 전수 점검)",
     /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(ixxa.coupangUrl || ""), ixxa.coupangUrl);
   check("익싸 스위브 검색 URL 형식(폴백)", /^https:\/\/www\.coupang\.com\/np\/search\?q=[^\s]+$/.test(ixxa.coupangSearchUrl || ""), ixxa.coupangSearchUrl);
-  check("익싸 스위브 CTA는 '쿠팡 최저가 보기'",
-    /쿠팡 최저가 보기/.test(STF.coupangButtonHTML(ixxa)) && /href="https:\/\/link\.coupang\.com\/a\//.test(STF.coupangButtonHTML(ixxa)),
+  check("익싸 스위브 CTA는 v3.58 '실구매가·후기 보기 (쿠팡 ↗)'",
+    /<span class="btn-main">실구매가·후기 보기<\/span><span class="btn-sub">쿠팡/.test(STF.coupangButtonHTML(ixxa)) &&
+    /href="https:\/\/link\.coupang\.com\/a\//.test(STF.coupangButtonHTML(ixxa)),
     STF.coupangButtonHTML(ixxa));
   check("익싸 스위브 id 중복 없음", DATA.strollers.filter((s) => s.id === "nuna-ixxa-swiv").length === 1);
 }
@@ -535,8 +536,11 @@ check("단종 CTA는 '최저가'라고 말하지 않음", !/최저가/.test(STF.
 check("단종 CTA 라벨(v3.38 1줄 축약)", STF.coupangButtonHTML(st("silvercross-jet")).includes("단종 · 검색하기"));
 check("품절 CTA 라벨(v3.38 1줄 축약)", STF.coupangButtonHTML(st("hamilton-x1plus")).includes("품절 · 검색하기"));
 check("단종 CTA는 점선(약한) 스타일", /btn--coupang--off/.test(STF.coupangButtonHTML(st("silvercross-jet"))));
-check("판매 중 CTA는 그대로 쿠팡 최저가", STF.coupangButtonHTML(st("bugaboo-fox5")).includes("쿠팡 최저가 보기") &&
-  !/btn--coupang--off/.test(STF.coupangButtonHTML(st("bugaboo-fox5"))));
+check("판매 중 CTA는 v3.58 '실구매가·후기 보기 (쿠팡 ↗)'", (() => {
+  const html = STF.coupangButtonHTML(st("bugaboo-fox5"));
+  return html.includes("실구매가·후기 보기") && /btn-sub">쿠팡/.test(html) &&
+    !/쿠팡 최저가 보기/.test(html) && !/btn--coupang--off/.test(html);
+})(), STF.coupangButtonHTML(st("bugaboo-fox5")));
 check("단종 배지", STF.availabilityBadgeHTML(st("silvercross-jet")).includes("국내 단종"));
 check("품절 배지", STF.availabilityBadgeHTML(st("hamilton-x1plus")).includes("판매처 품절"));
 eq("판매 중 배지 없음", STF.availabilityBadgeHTML(st("bugaboo-fox5")), "");
@@ -1380,8 +1384,16 @@ check("필터 시트 하단 초기화·결과 보기", /id="reset-filter"/.test(
 check("시트 열기/닫기·Escape·포커스 복귀 구현", /function openSheet/.test(appSrc2) && /function closeSheet/.test(appSrc2) &&
   /function sheetIsOpen/.test(appSrc2) && /sheetIsOpen\(\)\) \{ closeSheet/.test(appSrc2) && /sheetReturnFocus/.test(appSrc2));
 check("컨트롤 바 값 동기화(renderCtrlBar)", /function renderCtrlBar/.test(appSrc2) && /ctrlCarValue/.test(appSrc2));
-check("판정 요약 한 줄(여유·빠듯·불가 + 상세·제보)", /vitem vitem--roomy/.test(appSrc2) && /vitem vitem--tight/.test(appSrc2) &&
-  /vitem vitem--no/.test(appSrc2) && /verdict-detail/.test(appSrc2));
+check("판정 요약 한 줄 — 알약 필터 3개(여유·빠듯·불가) + 상세·제보", (() => {
+  const res = STF.buildResults(car("sportage-nq5"), DATA.strollers, { type: "전체" });
+  const html = STF.summaryHTML(res);
+  return (html.match(/<button type="button" class="vpill /g) || []).length === 3 &&
+    /data-verdict="roomy" aria-pressed="false"/.test(html) &&
+    /data-verdict="tight" aria-pressed="false"/.test(html) &&
+    /data-verdict="no" aria-pressed="false"/.test(html) &&
+    />여유 <b>\d+<\/b></.test(html) && />빠듯 <b>\d+<\/b></.test(html) && />불가 <b>\d+<\/b></.test(html) &&
+    /verdict-detail/.test(html) && /제보/.test(html);
+})(), appSrc2.slice(appSrc2.indexOf("function summaryHTML"), appSrc2.indexOf("function summaryHTML") + 200));
 check("추가 짐은 시트 목록(setCargo)", /function setCargo/.test(appSrc2) && /function renderCargoChips/.test(appSrc2));
 
 /* 카드 마크업이 딥링크를 그대로 쓰는지(앵커 href) */
@@ -1461,9 +1473,10 @@ check("두나 리키 S5는 검색형 파트너스 링크(쿠팡 판매 상품 �
   st("doona-liki-s5").coupangUrlType === "search" && st("doona-liki-s5").coupangUrl === "https://link.coupang.com/a/jzULZK8KaW" &&
   ["able-cozy-premium", "able-cozy-shine", "able-yumoca-air", "able-travel-camper", "ryan-zen-trike", "samchully-samtrike-compact"]
     .every((id) => st(id).coupangUrlType === "product"));
-check("트라이크 7종 버튼은 '쿠팡 최저가 보기' CTA", ["doona-liki-s5", "able-cozy-premium", "able-cozy-shine", "able-yumoca-air", "able-travel-camper", "ryan-zen-trike", "samchully-samtrike-compact"]
-  .every((id) => /<a class="btn--coupang" href="https:\/\/link\.coupang\.com\/a\//.test(STF.coupangButtonHTML(st(id)))));
-check("익싸 스위브·트리브 넥스트는 상품 상세 버튼", ["nuna-ixxa-swiv", "nuna-triv-next"].every((id) => /쿠팡 최저가 보기/.test(STF.coupangButtonHTML(st(id)))));
+check("트라이크 7종 버튼은 v3.58 '실구매가·후기 보기' CTA", ["doona-liki-s5", "able-cozy-premium", "able-cozy-shine", "able-yumoca-air", "able-travel-camper", "ryan-zen-trike", "samchully-samtrike-compact"]
+  .every((id) => /<a class="btn--coupang" href="https:\/\/link\.coupang\.com\/a\//.test(STF.coupangButtonHTML(st(id))) &&
+    /실구매가·후기 보기/.test(STF.coupangButtonHTML(st(id)))));
+check("익싸 스위브·트리브 넥스트는 상품 상세 버튼", ["nuna-ixxa-swiv", "nuna-triv-next"].every((id) => /실구매가·후기 보기/.test(STF.coupangButtonHTML(st(id)))));
 check("폭스 5 리뉴는 일시품절 확인 후 검색형 유지", (() => {
   const s = st("bugaboo-fox5");
   return s.coupangUrlType === "search" && s.coupangUrl === "https://link.coupang.com/a/jxFs8VOrZY";
@@ -1471,10 +1484,10 @@ check("폭스 5 리뉴는 일시품절 확인 후 검색형 유지", (() => {
 check("신규 3종(오이스터 미니 플러스·조이 팩트·누나 트리브 넥스트) 파트너스 딥링크",
   ["oyster-mini-plus", "joie-pact", "nuna-triv-next"].every((id) => /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(st(id).coupangUrl || "")),
   ["oyster-mini-plus", "joie-pact", "nuna-triv-next"].map((id) => st(id).coupangUrl).join(","));
-check("신규 3종 버튼은 '쿠팡 최저가 보기' CTA",
+check("신규 3종 버튼은 v3.58 '실구매가·후기 보기' CTA",
   ["oyster-mini-plus", "joie-pact", "nuna-triv-next"].every((id) => {
     const html = STF.coupangButtonHTML(st(id));
-    return /<a class="btn--coupang" href="https:\/\/link\.coupang\.com\/a\//.test(html) && /쿠팡 최저가 보기/.test(html);
+    return /<a class="btn--coupang" href="https:\/\/link\.coupang\.com\/a\//.test(html) && /실구매가·후기 보기/.test(html);
   }));
 check("구매 버튼 링크 67종 전부", couponUrls.length + searchUrls.length === DATA.strollers.length && DATA.strollers.length === 67,
   (couponUrls.length + searchUrls.length) + "/" + DATA.strollers.length);
@@ -1491,12 +1504,12 @@ check("검색 URL 폴백 모델은 앵커로 렌더", /^<a class="btn--coupang[^
 check("v3.55 단종 모델은 파트너스 검색형 앵커로 렌더", /^<a class="btn--coupang[^"]*" href="https:\/\/link\.coupang\.com\/a\/jBy7FhZirk"/.test(STF.coupangButtonHTML(st("oyster3"))) &&
   /단종 · 검색하기/.test(STF.coupangButtonHTML(st("oyster3"))));
 check("단종 모델 검색 링크 CTA는 '최저가'를 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("oyster3"))) && /단종 · 검색하기/.test(STF.coupangButtonHTML(st("oyster3"))));
-check("판매 중 검색 링크 CTA는 '쿠팡에서 검색하기'", (() => {
+check("판매 중 검색 링크 CTA는 v3.58 '실구매가·후기 보기 (쿠팡 ↗)'", (() => {
   const html = STF.coupangButtonHTML({
     id: "x", keyword: "테스트 유모차", model: "x", brand: "x",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%ED%85%8C%EC%8A%A4%ED%8A%B8"
   });
-  return /쿠팡에서 검색하기/.test(html) && !/최저가/.test(html) && /^<a class="btn--coupang"/.test(html);
+  return /실구매가·후기 보기/.test(html) && /btn-sub">쿠팡/.test(html) && !/최저가/.test(html) && /^<a class="btn--coupang"/.test(html);
 })());
 
 /* ---------- 7.8. 도면 PNG 저장·공유 카드 ---------- */
@@ -5243,11 +5256,12 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.55 캐시 버스팅 ?v=355 (styles·data·app)", html50.includes('href="styles.css?v=355"') &&
-    html50.includes('src="data.js?v=355"') && html50.includes('src="app.js?v=355"'));
-  check("v3.55 index.html 에 옛 캐시값(?v=353·?v=354) 잔존 없음",
+  check("v3.58 캐시 버스팅 ?v=358 (styles·data·app)", html50.includes('href="styles.css?v=358"') &&
+    html50.includes('src="data.js?v=358"') && html50.includes('src="app.js?v=358"'));
+  check("v3.58 index.html 에 옛 캐시값(?v=353·?v=354·?v=355) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
-    !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354'));
+    !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
+    !html50.includes('styles.css?v=355') && !html50.includes('data.js?v=355') && !html50.includes('app.js?v=355'));
 }
 
 /* ---------- 17. v3.51 쌍둥이(가로형) 유형 · 5종 · 3뷰 컷아웃 · 도면 방향 · ?stroller= 딥링크 ---------- */
@@ -5643,6 +5657,67 @@ console.log("\n== v3.54 추가 짐 4컷 교체 ==");
     }
   });
   check("v3.54 실제 도면(스포티지+폭스5): 새 4컷 href·data-cut 일치 · NaN 없음", renderBad54.length === 0, renderBad54.join(", "));
+}
+
+/* ---------- 18. v3.58 알약 필터 · 쿠팡 버튼 문구 ---------- */
+console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
+{
+  const res58 = STF.buildResults(car("sportage-nq5"), DATA.strollers, { type: "전체" });
+  const summary58 = STF.summaryHTML(res58);
+  check("v3.58 요약 줄: 클릭 가능한 알약 버튼 3개(여유·빠듯·불가)",
+    (summary58.match(/<button type="button" class="vpill /g) || []).length === 3 &&
+    ["roomy", "tight", "no"].every((k) => summary58.includes('data-verdict="' + k + '"')),
+    summary58.slice(0, 300));
+  check("v3.58 기본 상태는 모든 알약 aria-pressed=false",
+    ["roomy", "tight", "no"].every((k) =>
+      new RegExp('data-verdict="' + k + '" aria-pressed="false"').test(summary58)));
+  check("v3.58 알약 라벨 = 여유 N · 빠듯 N · 불가 N",
+    summary58.includes(">여유 <b>" + res58.roomy.length + "</b>") &&
+    summary58.includes(">빠듯 <b>" + res58.tight.length + "</b>") &&
+    summary58.includes(">불가 <b>" + res58.no.length + "</b>"));
+  check("v3.58 알약 0건 항목은 흐리게 비활성(disabled)", (() => {
+    const fake = { roomy: [{}, {}], tight: [], no: [{}], unknown: [], total: 3, filteredOut: 0, carrierBlocked: 0 };
+    const html = STF.summaryHTML(fake);
+    return /data-verdict="roomy" aria-pressed="false"/.test(html) &&
+      /data-verdict="tight" aria-pressed="false" disabled/.test(html) &&
+      /data-verdict="no" aria-pressed="false"/.test(html);
+  })());
+  check("v3.58 알약 필터 토글·자동 해제 가드·GA4 이벤트",
+    /function toggleVerdictFilter/.test(appSrc2) && /track\("filter_verdict"/.test(appSrc2) &&
+    /VERDICT_FILTER_KEYS\.indexOf\(vf\) === -1 \|\| !res\[vf\]\.length/.test(appSrc2) &&
+    /state\.verdictFilter = null/.test(appSrc2) && /e\.target\.closest\("\.vpill"\)/.test(appSrc2));
+  check("v3.58 상세·제보 링크는 요약 줄 오른쪽에 그대로",
+    /id="verdict-detail"/.test(summary58) && /vline__links/.test(summary58) &&
+    /target="_blank" rel="noopener noreferrer">제보<\/a>/.test(summary58));
+  check("v3.58 공정위 대가성 문구는 그대로",
+    STF.disclosureHTML().includes("쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다."));
+  const on58 = STF.coupangButtonHTML(st("bugaboo-fox5"));
+  check("v3.58 판매 중 버튼 = '실구매가·후기 보기' + 작은 '쿠팡 ↗'",
+    /<span class="btn-main">실구매가·후기 보기<\/span><span class="btn-sub">쿠팡 <span class="btn-arrow" aria-hidden="true">↗<\/span><\/span>/.test(on58),
+    on58);
+  check("v3.58 버튼에 '쿠팡' 단어 유지 · '최저가' 약속 제거",
+    on58.includes("쿠팡") && !/최저가/.test(on58));
+  check("v3.58 버튼 링크 속성 유지(data-keyword·data-stroller·data-avail·target·rel)",
+    /^<a class="btn--coupang" href="https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+" target="_blank" rel="noopener" data-keyword="[^"]+" data-stroller="bugaboo-fox5" data-avail="on">/.test(on58),
+    on58);
+  const dis58 = STF.coupangButtonHTML(st("silvercross-jet"));
+  const sol58 = STF.coupangButtonHTML(st("hamilton-x1plus"));
+  check("v3.58 단종·품절 버튼은 기존처럼 정직한 라벨",
+    /btn--coupang--off/.test(dis58) && dis58.includes("단종 · 검색하기") && !/실구매가/.test(dis58) && !/최저가/.test(dis58) &&
+    /btn--coupang--off/.test(sol58) && sol58.includes("품절 · 검색하기") && !/실구매가/.test(sol58) && !/최저가/.test(sol58),
+    dis58 + " / " + sol58);
+  const css58 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+  check("v3.58 알약 CSS(.vpill·is-on 강조)와 버튼 보조문구 CSS(.btn-sub)",
+    /\.vpill\s*\{[^}]*border-radius:\s*999px/.test(css58) &&
+    /\.vpill--roomy\.is-on\s*\{[^}]*border-color:\s*var\(--emerald\)/.test(css58) &&
+    /\.vpill--tight\.is-on\s*\{[^}]*var\(--amber\)/.test(css58) &&
+    /\.vpill--no\.is-on\s*\{[^}]*var\(--rose\)/.test(css58) &&
+    /\.vpill:disabled\s*\{[^}]*opacity/.test(css58) &&
+    /\.btn--coupang \.btn-sub\s*\{[^}]*color:\s*var\(--muted-2\)/.test(css58) &&
+    /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
+  const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  check("v3.58 index.html 캐시 버스팅 ?v=358",
+    html58.includes('href="styles.css?v=358"') && html58.includes('src="data.js?v=358"') && html58.includes('src="app.js?v=358"'));
 }
 
 /* ---------- 결과 ---------- */

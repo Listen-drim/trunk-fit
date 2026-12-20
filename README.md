@@ -1525,3 +1525,13 @@ DOM 동작 검증 통과 ✅
 | 19 | 해밀턴 R1 (`hamilton-r1`) | 해밀턴 R1 유모차 | https://link.coupang.com/a/jBzkoxi4c0 |
 
 - 단종·미판매 모델이라 판매 중인 상품 상세는 확인되지 않아 검색형(키워드) 링크로만 급했습니다. 표기한 키워드는 `data.js`의 `keyword`(브랜드 + 모델명)와 동일합니다.
+
+---
+
+## v3.58 — 상단 여유·빠듯·불가 알약 토글 필터 · 쿠팡 버튼 문구 (2026-12-20)
+
+- **알약(pill) 토글 필터 (`app.js`·`styles.css`·`index.html`)**: `summaryHTML(res)`의 `여유 N · 빠듯 N · 불가 N` 텍스트를 `<button type="button" class="vpill vpill--roomy|tight|no" data-verdict="…" aria-pressed="true|false">` 3개로 바꿨습니다. 기본은 전체 보기(모두 `aria-pressed="false"`), 알약을 누르면 `state.verdictFilter`에 그 판정만 담아 `blockHTML()`로 모아 보여 주고, 다시 누르면 해제합니다. 0건 항목은 `disabled`(opacity .38)로 흐리게 처리합니다. 활성 알약은 판정 색(에메랄드·앰버·로즈) 테두리+연한 배경으로 강조합니다. 차종·유모차 필터·추가 짐·검색 변경으로 선택한 판정이 0건이 되면 `renderResults()`가 요약 줄을 그리기 전에 자동 해제해 빈 화면에 갇히지 않게 합니다. `상세` 버튼·`제보` 링크는 요약 줄 오른쪽에 그대로 유지합니다. GA4 이벤트 `filter_verdict`(`verdict`: roomy|tight|no|all, `count`, `car_id`).
+- **쿠팡 버튼 문구 (`coupangButtonHTML`)**: 판매 중(`st === "on"`) 모델은 `<span class="btn-main">실구매가·후기 보기</span><span class="btn-sub">쿠팡 ↗</span>` — '쿠팡' 단어는 유지하고 보조 표기만 작은 회색(`--muted-2`, 11px)으로 낮췄습니다. 단종·품절은 기존처럼 `단종 · 검색하기` / `품절 · 검색하기`(점선 버튼) 유지 — 허위 가격 약속 없음. 공정위 대가성 문구(`disclosureHTML`)·`data-keyword`·`data-stroller`·`data-avail`·`target="_blank"`·`rel="noopener"`·`click_coupang` GA4 이벤트는 그대로입니다.
+- **390×844 실측**: 요약 줄 한 줄(높이 21.8px — v3.57과 동일), 알약 3개 한 줄(여유 64·빠듯 1·불가 2), 카드 버튼 `[실구매가·후기 보기 쿠팡 ↗]` + `[이미지 저장]` 모두 높이 44.1px 한 줄·가로 넘침 0(scrollWidth = clientWidth). 비교표 버튼(`.cmp-buyrow`)은 `btn-main`·`btn-sub` 두 줄 스택.
+- **캐시 버스팅**: `styles.css`·`data.js`·`app.js` `?v=358` (`index.html`).
+- **검증**: `node test.js` 통과 3501 / 실패 0 · `node test-dom.js` 통과 768 / 실패 0 (v3.58 알약 토글·aria-pressed·disabled·자동 해제·GA4·버튼 문구 테스트 추가).

@@ -1107,7 +1107,7 @@ setTimeout(() => {
     check("익싸 스위브 쿠팡 버튼은 파트너스 상품 딥링크", (() => {
       const a = doc.querySelector(".stroller .btn--coupang");
       return !!a && a.tagName === "A" && /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(a.getAttribute("href") || "") &&
-        /쿠팡 최저가 보기/.test(a.textContent) && a.getAttribute("target") === "_blank";
+        /실구매가·후기 보기/.test(a.textContent) && /쿠팡/.test(a.textContent) && a.getAttribute("target") === "_blank";
     })(), (doc.querySelector(".stroller .btn--coupang") || {}).outerHTML);
     typeStroller("뉴나");
     check("별칭 '뉴나' 검색 → 누나 4종", qsa(".stroller").length === 4,
@@ -3634,6 +3634,103 @@ setTimeout(() => {
         pickCargo53("carry20");
         pickRot53(false);
         w53.close();
+      }
+
+      /* ---------- v3.58 화면: 상단 알약 필터 토글 · 쿠팡 버튼 문구 ---------- */
+      {
+        const dm58 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5",
+          runScripts: "dangerously", pretendToBeVisual: true });
+        const w58 = dm58.window, d58 = w58.document;
+        const put58 = (src) => { const el = d58.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d58.body.appendChild(el); };
+        put58("data.js"); put58("app.js");
+        d58.dispatchEvent(new w58.Event("DOMContentLoaded", { bubbles: true }));
+        const q58 = (sel, root = d58) => Array.from(root.querySelectorAll(sel));
+        const click58 = (el) => el && el.dispatchEvent(new w58.MouseEvent("click", { bubbles: true, cancelable: true }));
+        const pill58 = (k) => d58.querySelector('.vpill[data-verdict="' + k + '"]');
+
+        const pills58 = q58("#summaryBar .vpill");
+        check("v3.58 화면: 요약 줄에 알약 버튼 3개(여유·빠듯·불가)",
+          pills58.length === 3 && pills58.map((b) => b.getAttribute("data-verdict")).join(",") === "roomy,tight,no" &&
+          pills58.every((b) => b.tagName === "BUTTON" && b.getAttribute("type") === "button"),
+          pills58.map((b) => b.outerHTML).join(" | ").slice(0, 300));
+        check("v3.58 화면: 기본 상태 aria-pressed=false · 활성 강조 없음",
+          pills58.every((b) => b.getAttribute("aria-pressed") === "false" && !b.classList.contains("is-on")));
+        const counts58 = pills58.map((b) => +b.querySelector("b").textContent);
+        check("v3.58 화면: 알약 숫자 = 판정별 개수(여유·빠듯·불가 > 0)",
+          counts58[0] > 0 && counts58[1] > 0 && counts58[2] > 0, counts58.join("/"));
+        check("v3.58 화면: 상세·제보 링크는 요약 줄 오른쪽에 유지",
+          !!d58.querySelector(".vline__links #verdict-detail") &&
+          q58(".vline__links .vline__link").length === 2 &&
+          /제보/.test(q58(".vline__links .vline__link")[1].textContent));
+        check("v3.58 화면: 기본 화면 첫 카드 버튼 = '실구매가·후기 보기' + '쿠팡 ↗'", (() => {
+          const b = d58.querySelector(".stroller .btn--coupang");
+          if (!b) return false;
+          const main = b.querySelector(".btn-main"), sub = b.querySelector(".btn-sub");
+          return b.dataset.avail === "on" && !!main && main.textContent.trim() === "실구매가·후기 보기" &&
+            !!sub && /쿠팡/.test(sub.textContent) && /↗/.test(sub.textContent) &&
+            !/쿠팡 최저가 보기/.test(b.textContent);
+        })(), (d58.querySelector(".stroller .btn--coupang") || {}).outerHTML);
+
+        /* 빠듯 필터 탭 → 빠듯 카드만 */
+        const gtagCalls58 = [];
+        w58.gtag = function (cmd, name, params) { gtagCalls58.push({ cmd: cmd, name: name, params: params }); };
+        click58(pill58("tight"));
+        check("v3.58 화면: '빠듯' 탭 → aria-pressed=true · is-on 강조 · 다른 알약은 false",
+          pill58("tight").getAttribute("aria-pressed") === "true" && pill58("tight").classList.contains("is-on") &&
+          pill58("roomy").getAttribute("aria-pressed") === "false" &&
+          pill58("no").getAttribute("aria-pressed") === "false");
+        check("v3.58 화면: '빠듯' 탭 결과는 빠듯 카드만(개수 일치)", (() => {
+          const cs = q58(".stroller");
+          return cs.length === counts58[1] && cs.every((c) => c.classList.contains("stroller--tight")) &&
+            !!d58.querySelector(".block--tight");
+        })(), q58(".stroller").map((c) => c.dataset.id + ":" + c.className).join(" | "));
+        check("v3.58 화면: 필터 탭해도 요약 줄(알약·상세·제보) 그대로",
+          q58("#summaryBar .vpill").length === 3 && !!d58.querySelector("#verdict-detail"));
+        check("v3.58 GA4: 알약 선택 시 filter_verdict 이벤트(verdict=tight)",
+          gtagCalls58.some((c) => c.cmd === "event" && c.name === "filter_verdict" && c.params.verdict === "tight" && c.params.count === counts58[1]),
+          JSON.stringify(gtagCalls58));
+
+        /* 같은 알약 다시 탭 → 해제(전체 보기) */
+        click58(pill58("tight"));
+        check("v3.58 화면: '빠듯' 다시 탭 → 해제 · 전체 보기 복귀",
+          pill58("tight").getAttribute("aria-pressed") === "false" && !pill58("tight").classList.contains("is-on") &&
+          !!d58.querySelector(".herofit") && !!d58.querySelector(".block--picks") &&
+          q58(".stroller--roomy").length > 0 && q58(".block--no .stroller--no").length === counts58[2]);
+
+        /* 불가 필터 탭 → 불가 카드만 */
+        click58(pill58("no"));
+        check("v3.58 화면: '불가' 탭 → 불가 카드만(접힌 details 없이 바로 표시)", (() => {
+          const cs = q58(".stroller");
+          return cs.length === counts58[2] && cs.every((c) => c.classList.contains("stroller--no")) &&
+            !!d58.querySelector(".block--no") && !d58.querySelector(".block--no details.fold") &&
+            pill58("no").getAttribute("aria-pressed") === "true";
+        })(), q58(".stroller").map((c) => c.dataset.id).join(","));
+        click58(pill58("no"));
+        check("v3.58 화면: '불가' 다시 탭 → 해제", pill58("no").getAttribute("aria-pressed") === "false" &&
+          !!d58.querySelector(".herofit"));
+
+        /* 여유 필터 탭 → 여유 카드 전부(더 보기 없이) */
+        click58(pill58("roomy"));
+        check("v3.58 화면: '여유' 탭 → 여유 카드만 모아 표시(접기 없음)", (() => {
+          const cs = q58(".stroller");
+          return cs.length === counts58[0] && cs.every((c) => c.classList.contains("stroller--roomy")) &&
+            pill58("roomy").getAttribute("aria-pressed") === "true" && !d58.querySelector(".btn--more");
+        })(), q58(".stroller").length + " / " + counts58[0]);
+
+        /* 선택된 판정이 0건이 되는 변경 → 자동 해제 가드 */
+        const stSearch58 = d58.getElementById("stroller-search");
+        stSearch58.value = "페도라";
+        stSearch58.dispatchEvent(new w58.Event("input", { bubbles: true }));
+        check("v3.58 화면: '여유' 선택 중 0건이 되는 검색 → 자동 해제(빈 화면에 갇히지 않음)",
+          pill58("roomy").getAttribute("aria-pressed") === "false" && pill58("roomy").disabled === true &&
+          q58(".stroller").length > 0 && q58(".stroller").every((c) => c.dataset.id === "fedora-l5"),
+          q58(".stroller").map((c) => c.dataset.id).join(","));
+        check("v3.58 화면: 0건 알약은 흐리게 비활성(roomy disabled)", pill58("roomy").disabled === true && pill58("tight").disabled === false);
+        stSearch58.value = "";
+        stSearch58.dispatchEvent(new w58.Event("input", { bubbles: true }));
+        check("v3.58 화면: 검색 지우면 알약 다시 활성·전체 보기", q58(".vpill").every((b) => !b.disabled) &&
+          !!d58.querySelector(".herofit"));
+        w58.close();
       }
 
       console.log("DOM 테스트: 통과 " + pass + " / 실패 " + fail);
