@@ -4256,6 +4256,73 @@ setTimeout(() => {
         click64(howOpen64);
         d64.dispatchEvent(new w64.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         check("v3.64 화면: ESC → 닫힘", howModal64.hidden === true && !d64.body.classList.contains("modal-open"));
+
+        /* ---------- v3.67 화면: 실사용 한 줄 요약 박스(검증 모델만) · 리콜 뉴스 확인 알약 · click_recall_news ----------
+         * 바로 위에서 '잉글레시나'로 검색된 카드를 그대로 쓴다:
+         *   요약 있음 — 앱티카 · 퀴드3 · 일렉타 / 요약 없음 — 트릴로지 · 뉴퀴드2 · 뉴트윈스케치 */
+        const cards67 = Array.from(d64.querySelectorAll(".stroller"));
+        const rs67 = w64.STF.REVIEW_SUMMARIES || {};
+        const withBox67 = cards67.filter((c) => !!c.querySelector(".reviewbox"));
+        const withoutBox67 = cards67.filter((c) => !c.querySelector(".reviewbox"));
+        check("v3.67 화면: 검증 모델 카드에만 reviewbox 표시 · 미검증 모델은 박스 미렌더",
+          cards67.length >= 4 &&
+          cards67.every((c) => (rs67[c.dataset.id] ? c.querySelectorAll(".reviewbox").length === 1 : c.querySelectorAll(".reviewbox").length === 0)) &&
+          withBox67.length > 0 && withoutBox67.length > 0,
+          "카드 " + cards67.length + " · 박스 " + withBox67.length + " · 숨김 " + withoutBox67.length);
+        const fox67 = d64.querySelector('.stroller[data-id="inglesina-aptica"] .reviewbox');
+        check("v3.67 화면: reviewbox 문구 — 실사용 한 줄 요약 · 공개 후기 참고 · 좋은 점 · 아쉬운 점 + 요약 문구",
+          !!fox67 && /실사용 한 줄 요약/.test(fox67.textContent) && /공개 후기 참고/.test(fox67.textContent) &&
+          /좋은 점/.test(fox67.textContent) && /아쉬운 점/.test(fox67.textContent) &&
+          fox67.textContent.includes(rs67["inglesina-aptica"].good) && fox67.textContent.includes(rs67["inglesina-aptica"].bad),
+          fox67 && fox67.textContent.replace(/\s+/g, " ").trim());
+        check("v3.67 화면: reviewbox 위치 — 스펙 줄 바로 아래 · 쿠팡 액션 바로 위", cards67.every((c) => {
+          const specs = c.querySelector(".specs");
+          const act = c.querySelector(".stroller__actions");
+          if (!specs || !act) return false;
+          if (rs67[c.dataset.id]) {
+            const box = c.querySelector(".reviewbox");
+            return specs.nextElementSibling === box && box.nextElementSibling === act;
+          }
+          return specs.nextElementSibling === act;
+        }));
+        const recallLinks67 = cards67.map((c) => c.querySelector(".btn--recall"));
+        check("v3.67 화면: 모든 카드에 리콜 뉴스 확인 알약 1개 · 당근 링크와 같은 .stroller__alt 안에 나란히",
+          cards67.length > 0 && recallLinks67.every((a) => !!a) &&
+          cards67.every((c) => {
+            const alt = c.querySelector(".stroller__alt");
+            return !!alt && c.querySelectorAll(".btn--recall").length === 1 &&
+              !!alt.querySelector(".btn--daangn") && alt.querySelector(".btn--daangn").nextElementSibling === alt.querySelector(".btn--recall");
+          }), recallLinks67[0] && recallLinks67[0].outerHTML);
+        check("v3.67 화면: 리콜 뉴스 링크 문구·새 창·noreferrer·href=네이버 뉴스 검색(브랜드+모델 리콜)",
+          recallLinks67.every((a) => {
+            const s = DATA.strollers.find((x) => x.id === a.dataset.stroller);
+            return a && /리콜 뉴스 확인/.test(a.textContent) && a.getAttribute("target") === "_blank" &&
+              a.getAttribute("rel") === "noopener noreferrer" &&
+              a.getAttribute("href") === w64.STF.recallNewsUrl(s) &&
+              (a.getAttribute("href") || "").startsWith("https://search.naver.com/search.naver?where=news&query=") &&
+              ["roomy", "tight", "no"].includes(a.dataset.verdict) && !!a.dataset.avail;
+          }), recallLinks67[0] && recallLinks67[0].getAttribute("href"));
+        /* click_recall_news 계측 */
+        const rLink67 = recallLinks67[0];
+        const rId67 = rLink67.dataset.stroller;
+        const rS67 = DATA.strollers.find((x) => x.id === rId67);
+        ev64.length = 0;
+        click64(rLink67);
+        const evR67 = ev64.filter((x) => x[0] === "click_recall_news");
+        check("v3.67 화면: 리콜 뉴스 클릭 → click_recall_news 1회 (stroller_id·brand·model·car_id·verdict·from=card)",
+          evR67.length === 1 && evR67[0][1].stroller_id === rId67 &&
+          evR67[0][1].brand === rS67.brand && evR67[0][1].model === rS67.model &&
+          evR67[0][1].stroller_name === rS67.brand + " " + rS67.model &&
+          evR67[0][1].car_id === "sportage-nq5" && evR67[0][1].verdict === rLink67.dataset.verdict &&
+          evR67[0][1].availability === rLink67.dataset.avail && evR67[0][1].from === "card",
+          JSON.stringify(evR67[0] && evR67[0][1]));
+        check("v3.67 화면: 리콜 클릭은 click_daangn·click_coupang 을 보내지 않는다",
+          !ev64.some((x) => x[0] === "click_daangn" || x[0] === "click_coupang"));
+        ev64.length = 0;
+        click64(cards67[0].querySelector(".btn--daangn"));
+        const evD67 = ev64.filter((x) => x[0] === "click_daangn");
+        check("v3.67 화면: 당근 클릭은 기존 click_daangn 1회만 · click_recall_news 없음",
+          evD67.length === 1 && !ev64.some((x) => x[0] === "click_recall_news"), JSON.stringify(ev64));
         }
         w63.close();
       })();
