@@ -1,5 +1,15 @@
 # 🚗 트렁크핏 — 내 차 트렁크 유모차 매칭기 (v3 · 뒤에서 보기 + 휠하우스 도면)
 
+## v3.71 — 인기 10차종 SEO 가이드 추가 (guide 16 HTML · sitemap 134 URL) (2026-12-21)
+- **대상 15차종**: 기존 5차종(아반떼 CN7·스포티지 NQ5·쏘렌토 MQ4·카니발 KA4·그랜저 GN7) 유지 + 투싼 NX4·싼타페 MX5·팰리세이드·EV6·아이오닉 5·셀토스·레이·캐스퍼 일렉트릭·GV80·모델 Y 추가. `data.js`의 정확한 id와 3축 실측치를 그대로 쓰고 추정값은 넣지 않았습니다.
+- **캐스퍼 대체**: `casper`(가솔린)는 `data.js`에 폭(`w`) 실측이 누락(`null`, quality `partial`)이라 추정해 만들지 않고 제외했습니다. 3축 실측이 모두 있는 `casper-electric`(88×61.5×92cm, 계열 `경차 SUV`)으로 대체해 10차종을 채웠습니다. `guide/casper.html`은 만들지 않았고 `sitemap.xml`에도 넣지 않았습니다. 팰리세이드는 `data.js`에 단일 항목(`palisade`, 3열 폴딩 110×121×80cm, 3열 세움 실측 없음)만 있어 그 항목을 쓰고 페이지에도 그 메모를 그대로 노출합니다.
+- **생성 (`tools/build-guides.js`)**: `GUIDES` 15종으로 확장, 허브 안내문·메타 설명은 15차종 목록으로 동적 생성, 15카드 `CollectionPage` ItemList 15. 기존 5차종 페이지의 `datePublished`는 2026-12-20 그대로 두고 `dateModified`만 2026-12-21로, 신규 10차종은 둘 다 2026-12-21입니다. `Article`·`FAQPage` JSON-LD, GA4 `G-80RTWSRES4`, CTA `../?car={id}`, 쿠팡·광고 링크 없음, 개구부·적재 턱 `null`은 `미확인 — 공개 실측 없음` 표기 유지.
+- **신규 10차종 결과** (자동 자세·유모차만, 67종): 투싼 NX4 103×95×74 64/1/2 · 싼타페 MX5 107×105×81 65/2/0 · 팰리세이드 110×121×80 67/0/0 · EV6 102×95×68 63/2/2 · 아이오닉 5 100×97.3×73.8 63/2/2 · 셀토스 104×83.5×73 64/1/2 · 레이 99×37×94 39/10/18 · 캐스퍼 일렉트릭 88×61.5×92 55/6/6 · GV80 105×108×74 65/2/0 · 모델 Y 95×109×81 65/2/0 (여유/빠듯/불가).
+- **sitemap.xml**: 기존 118 + 가이드 허브·15차종 16 = **134 URL**, 모든 `lastmod` 2026-12-21. 비가이드 118개 URL 구성은 이전과 동일(변경 없음 확인).
+- **검증**: `node test.js` 통과 **3897 / 실패 0**(v3.70 3773 +124: v3.66·v3.68 테스트를 15차종·16파일·134 URL·2026-12-21로 갱신, v3.71 신규 10차종 전수 검사 추가 — 기존 5차종 `datePublished` 유지·`casper.html` 부재·치수/요약/유형/대표모델 계산값 일치·JSON-LD·CTA·광고 없음·허브 15카드·sitemap 134) · `node test-dom.js` 통과 **846 / 실패 0**.
+- **배포 확인**: 커밋 `6bd89a1`(작성자 `Listen-drim <Listen-drim@users.noreply.github.com>`) · GitHub Pages run **50708179167** `completed/success` · 라이브 17개 경로(허브 + 15차종 + sitemap) 전부 HTTP 200·md5 로컬 일치 — guide/index.html `24431ac6` · tucson-nx4 `637ab8fa` · santafe-mx5 `3d3f53d5` · palisade `5dd9cecd` · ev6 `dc83fd6c` · ioniq5 `4702937c` · seltos `3b5b14bf` · ray `0c68dc55` · casper-electric `68dfba15` · gv80 `88c44355` · model-y `facc9074` · sitemap.xml `4b1f0b1c` · 기존 5차종(avante-cn7 `4e5cc57a` · sportage-nq5 `3890e321` · sorento-mq4 `dbb55710` · carnival-ka4 `fa5f747e` · grandeur-gn7 `7814725f`). `app.js` `86cec1f9` · `data.js` `2ca6468c` · `index.html` `fb1b3070` · `styles.css` `1ba5124a` 은 v3.70과 동일(v3.70 기능 100% 보존).
+- **라이브 모바일 390×844 캡처**: `browser/v371-live-01-guide-index-15.png`(허브 15카드) · `browser/v371-live-02-guide-sample.png`(모델 Y) · `browser/v371-live.json`(카드 15·HTTP 200·overflow 0·broken 0·에러 0). 임시 Chromium 프로필은 정리했고 `/tmp`는 0%입니다.
+
 ## v3.70 — 사진체 접힘 형상 및 공통 방향 투영 (검토용)
 - 유모차는 실제 판매 제품의 OEM 사진이 아닌 **치수 기반 유형 대표 이미지**이며 실측 데이터와 적재 판정은 기존과 같다. 디럭스 세이지·절충형 샌드·휴대용 스카이블루·쌍둥이 샌드, 트라이크는 제품별 구성을 참고한다.
 - 탑뷰와 후면은 같은 물체의 W(폭), F(두께), H(장축) signed orientation을 사용한다. 원본 사진의 카메라 법선과 오른쪽/아래 축을 명시하여 손잡이 끝면과 바퀴 끝면을 혼동하지 않는다.
