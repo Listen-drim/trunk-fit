@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * v3.66 — 트렁크핏 인기 5차종 SEO 가이드 페이지 생성기 (재실행 가능)
+ * v3.71 — 트렁크핏 인기 15차종 SEO 가이드 페이지 생성기 (재실행 가능)
  *
  * 사용: node tools/build-guides.js
  * 입력: data.js (차종·유모차 실측 데이터) + app.js (실제 판정 함수 buildResults / evaluateFit / stanceOf)
  * 출력:
- *   guide/index.html                 — 차종별 가이드 허브 (5개 카드)
- *   guide/{slug}.html × 5            — 차종별 유모차 적재 가이드
- *   sitemap.xml                      — 가이드 6 URL 추가 · lastmod 2026-12-20 (기존 118 + 6 = 124)
+ *   guide/index.html                 — 차종별 가이드 허브 (15개 카드)
+ *   guide/{slug}.html × 15           — 차종별 유모차 적재 가이드
+ *   sitemap.xml                      — 가이드 16 URL 추가 · lastmod 2026-12-21 (기존 118 + 16 = 134)
  *
  * 절대 규칙: 모든 치수·판정·건수는 data.js + app.js 의 실제 판정 함수로 계산한 값만 씁니다.
  *            개구부(openingW/openingH)·적재 턱(sillStep)이 null 이면 '미확인 — 공개 실측 없음'으로 표기하고
@@ -22,17 +22,30 @@ const ROOT = path.resolve(__dirname, "..");
 const GUIDE_DIR = path.join(ROOT, "guide");
 const SITE = "https://listen-drim.github.io/trunk-fit/";
 const SITE_NAME = "트렁크핏";
-const TODAY = "2026-12-20";
+const TODAY = "2026-12-21";
 const OG_IMAGE = SITE + "og-image.png?v=356";
 const GA_ID = "G-80RTWSRES4";
 
-/* 대상 5차종 — data.js 의 정확한 차종 id 와 URL 슬러그 */
+/* 대상 15차종 — data.js 의 정확한 차종 id 와 URL 슬러그
+ * v3.66 인기 5차종 유지 + v3.71 인기 10차종 추가.
+ * 캐스퍼(가솔린, id casper)는 data.js 에서 폭(w) 실측이 누락(null)이라 추정하지 않고 제외하고,
+ * 실측 3축이 모두 있는 캐스퍼 일렉트릭(id casper-electric)으로 대체했습니다. */
 const GUIDES = [
-  { id: "avante", slug: "avante-cn7" },
-  { id: "sportage-nq5", slug: "sportage-nq5" },
-  { id: "sorento-mq4", slug: "sorento-mq4" },
-  { id: "carnival-ka4", slug: "carnival-ka4" },
-  { id: "grandeur", slug: "grandeur-gn7" }
+  { id: "avante", slug: "avante-cn7", published: "2026-12-20" },
+  { id: "sportage-nq5", slug: "sportage-nq5", published: "2026-12-20" },
+  { id: "sorento-mq4", slug: "sorento-mq4", published: "2026-12-20" },
+  { id: "carnival-ka4", slug: "carnival-ka4", published: "2026-12-20" },
+  { id: "grandeur", slug: "grandeur-gn7", published: "2026-12-20" },
+  { id: "tucson-nx4", slug: "tucson-nx4", published: "2026-12-21" },
+  { id: "santafe-mx5", slug: "santafe-mx5", published: "2026-12-21" },
+  { id: "palisade", slug: "palisade", published: "2026-12-21" },
+  { id: "ev6", slug: "ev6", published: "2026-12-21" },
+  { id: "ioniq5", slug: "ioniq5", published: "2026-12-21" },
+  { id: "seltos", slug: "seltos", published: "2026-12-21" },
+  { id: "ray", slug: "ray", published: "2026-12-21" },
+  { id: "casper-electric", slug: "casper-electric", published: "2026-12-21" },
+  { id: "gv80", slug: "gv80", published: "2026-12-21" },
+  { id: "model-y", slug: "model-y", published: "2026-12-21" }
 ];
 
 /* 유형별 표 — 짧은 정의에 적힌 4유형 (쌍둥이 5종은 표 아래 별도 한 줄) */
@@ -110,7 +123,7 @@ function buildGuide(meta) {
   });
 
   const d = {
-    id: car.id, slug: meta.slug, car: car, trunk: trunk, defMode: defMode,
+    id: car.id, slug: meta.slug, published: meta.published || TODAY, car: car, trunk: trunk, defMode: defMode,
     all: all, types: types, twins: twins, upright: upright, flat: flat, co: co, modes: modes, models: models
   };
   d.faqs = buildFaqs(d);
@@ -319,7 +332,7 @@ function pageHead(opts) {
   <meta name="twitter:title" content="${title}" />
   <meta name="twitter:description" content="${desc}" />
   <meta name="twitter:image" content="${OG_IMAGE}" />
-  <!-- 트렁크핏 v3.66 — 차종별 유모차 적재 가이드 (tools/build-guides.js 생성 · 수치는 data.js + app.js 판정 함수 계산값) -->
+  <!-- 트렁크핏 v3.71 — 차종별 유모차 적재 가이드 (tools/build-guides.js 생성 · 수치는 data.js + app.js 판정 함수 계산값) -->
 ${ga4Snippet()}
   <style>
 ${guideCss()}
@@ -482,7 +495,7 @@ ${faqHtml}
       "url": canonical,
       "mainEntityOfPage": { "@type": "WebPage", "@id": canonical },
       "inLanguage": "ko-KR",
-      "datePublished": TODAY,
+      "datePublished": d.published,
       "dateModified": TODAY,
       "author": { "@type": "Organization", "name": SITE_NAME, "url": SITE },
       "publisher": { "@type": "Organization", "name": SITE_NAME, "url": SITE },
@@ -533,7 +546,9 @@ ${jsonLd}
 function renderHub(guides) {
   const hubTitle = "차종별 유모차 트렁크 적재 가이드 | " + SITE_NAME;
   const canonical = SITE + "guide/";
-  const description = "인기 차종 5종(아반떼 CN7·스포티지 NQ5·쏘렌토 MQ4·카니발 KA4·그랜저 GN7)의 트렁크 실측 치수로 유모차 67종을 판정한 유형별 여유·빠듯·불가 건수와 대표 모델 적재 결과를 정리했습니다.";
+  const shortNames = guides.map((d) => d.car.name.replace(/\s*\(([^)]+)\)/, " $1")).join("·");
+  const description = "인기 차종 " + guides.length + "종(" + shortNames + ")의 트렁크 실측 치수로 유모차 " +
+    guides[0].all.total + "종을 판정한 유형별 여유·빠듯·불가 건수와 대표 모델 적재 결과를 정리했습니다.";
 
   const cards = guides.map((d) =>
     `      <a class="gcard" href="./${d.slug}.html" data-car="${escAttr(d.id)}" data-roomy="${d.all.roomy}" data-tight="${d.all.tight}" data-no="${d.all.no}">
@@ -598,7 +613,7 @@ ${jsonLd}
 `;
 }
 
-/* ---------- sitemap.xml 갱신 (가이드 6 URL 추가 · lastmod 2026-12-20) ---------- */
+/* ---------- sitemap.xml 갱신 (가이드 허브 + 차종 URL · lastmod 2026-12-21) ---------- */
 function updateSitemap() {
   const file = path.join(ROOT, "sitemap.xml");
   const xml = fs.readFileSync(file, "utf8");

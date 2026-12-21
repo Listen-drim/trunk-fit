@@ -6282,8 +6282,8 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
     html65.includes('href="styles.css?v=370"') && html65.includes('src="data.js?v=370"') && html65.includes('src="app.js?v=370"'));
 }
 
-/* ---------- 24. v3.66 인기 5차종 SEO 가이드 페이지 · sitemap 124 · 푸터 링크 ---------- */
-console.log("\n== v3.66 인기 5차종 SEO 가이드 · sitemap 124 · 푸터 링크 ==");
+/* ---------- 24. v3.66 인기 5차종 SEO 가이드 페이지 · v3.71 10차종 추가(총 15차종·sitemap 134) · 푸터 링크 ---------- */
+console.log("\n== v3.66/v3.71 인기 15차종 SEO 가이드 · sitemap 134 · 푸터 링크 ==");
 {
   const html66 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const sm66 = fs.readFileSync(path.join(__dirname, "sitemap.xml"), "utf8");
@@ -6295,12 +6295,23 @@ console.log("\n== v3.66 인기 5차종 SEO 가이드 · sitemap 124 · 푸터 �
     { id: "sportage-nq5", slug: "sportage-nq5", name: "스포티지 (NQ5)" },
     { id: "sorento-mq4", slug: "sorento-mq4", name: "쏘렌토 (MQ4)" },
     { id: "carnival-ka4", slug: "carnival-ka4", name: "카니발 (KA4)" },
-    { id: "grandeur", slug: "grandeur-gn7", name: "그랜저 (GN7)" }
+    { id: "grandeur", slug: "grandeur-gn7", name: "그랜저 (GN7)" },
+    { id: "tucson-nx4", slug: "tucson-nx4", name: "투싼 (NX4)" },
+    { id: "santafe-mx5", slug: "santafe-mx5", name: "싼타페 (MX5)" },
+    { id: "palisade", slug: "palisade", name: "팰리세이드" },
+    { id: "ev6", slug: "ev6", name: "EV6" },
+    { id: "ioniq5", slug: "ioniq5", name: "아이오닉 5" },
+    { id: "seltos", slug: "seltos", name: "셀토스" },
+    { id: "ray", slug: "ray", name: "레이 (더뉴레이)" },
+    { id: "casper-electric", slug: "casper-electric", name: "캐스퍼 일렉트릭" },
+    { id: "gv80", slug: "gv80", name: "GV80" },
+    { id: "model-y", slug: "model-y", name: "모델 Y" }
   ];
   const SITE66 = "https://listen-drim.github.io/trunk-fit/";
   const page66 = (slug) => fs.readFileSync(path.join(guideDir66, slug + ".html"), "utf8");
   const guideFiles66 = ["index.html"].concat(GUIDES66.map((g) => g.slug + ".html"));
-  check("v3.66 guide 허브 + 차종 5종 HTML 6개 존재", guideFiles66.every((f) => fs.existsSync(path.join(guideDir66, f))),
+  check("v3.66/v3.71 guide 허브 + 차종 15종 HTML 16개 존재", guideFiles66.length === 16 &&
+    guideFiles66.every((f) => fs.existsSync(path.join(guideDir66, f))),
     guideFiles66.filter((f) => !fs.existsSync(path.join(guideDir66, f))).join(", "));
   const gen66 = fs.existsSync(path.join(__dirname, "tools", "build-guides.js"))
     ? fs.readFileSync(path.join(__dirname, "tools", "build-guides.js"), "utf8") : "";
@@ -6316,9 +6327,9 @@ console.log("\n== v3.66 인기 5차종 SEO 가이드 · sitemap 124 · 푸터 �
     hub66.includes('<meta property="og:title" content="차종별 유모차 트렁크 적재 가이드 | 트렁크핏" />') &&
     hub66.includes('<meta property="og:description" content="') && hub66.includes("G-80RTWSRES4"),
     "허브 head");
-  check("v3.66 허브 — 5개 차종 카드 링크(./slug.html) 모두",
+  check("v3.66/v3.71 허브 — 15개 차종 카드 링크(./slug.html) 모두",
     GUIDES66.every((g) => hub66.includes('href="./' + g.slug + '.html"') && hub66.includes("<b>" + g.name + "</b>")));
-  check("v3.66 허브 — 카드 5장 건수가 실제 판정과 일치(data-roomy·tight·no)",
+  check("v3.66/v3.71 허브 — 카드 15장 건수가 실제 판정과 일치(data-roomy·tight·no)",
     GUIDES66.every((g) => {
       const car = DATA.cars.find((c) => c.id === g.id);
       const trunk = STF.trunkForSeatMode(car, STF.defaultSeatMode(car));
@@ -6386,7 +6397,8 @@ console.log("\n== v3.66 인기 5차종 SEO 가이드 · sitemap 124 · 푸터 �
           faq.mainEntity.every((q) => html.includes("Q. " + q.name)) &&
           art.headline === g.name + " 유모차 트렁크 적재 실측 정리" && art.url === url &&
           art.mainEntityOfPage && art.mainEntityOfPage["@id"] === url &&
-          art.dateModified === "2026-12-20" && art.inLanguage === "ko-KR";
+          art.datePublished === (GUIDES66.indexOf(g) < 5 ? "2026-12-20" : "2026-12-21") &&
+          art.dateModified === "2026-12-21" && art.inLanguage === "ko-KR";
       })(), "JSON-LD");
     check(label + " — FAQ 문항 3개가 화면(h3)에 노출", (html.match(/<h3>Q\. /g) || []).length === 3);
     check(label + " — 큰 CTA '내 차에서 직접 맞춰 보기 →' → ../?car=" + g.id,
@@ -6400,14 +6412,14 @@ console.log("\n== v3.66 인기 5차종 SEO 가이드 · sitemap 124 · 푸터 �
       }));
   });
 
-  /* sitemap.xml — 총 124 URL · 가이드 6개 · lastmod 2026-12-20 */
+  /* sitemap.xml — 총 134 URL · 가이드 16개 · lastmod 2026-12-21 */
   const locs66 = [...sm66.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  check("v3.66 sitemap.xml 총 URL 124개", locs66.length === 124, locs66.length + "개");
-  check("v3.66 sitemap.xml 가이드 6 URL 포함(허브 + 5차종)",
+  check("v3.66/v3.71 sitemap.xml 총 URL 134개", locs66.length === 134, locs66.length + "개");
+  check("v3.66/v3.71 sitemap.xml 가이드 16 URL 포함(허브 + 15차종)",
     [SITE66 + "guide/"].concat(GUIDES66.map((g) => SITE66 + "guide/" + g.slug + ".html")).every((u) => locs66.includes(u)));
   const lms66 = [...sm66.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
-  check("v3.66 sitemap.xml 모든 lastmod = 2026-12-20", lms66.length === 124 && lms66.every((v) => v === "2026-12-20"));
-  check("v3.66 sitemap.xml 중복 URL 없음", new Set(locs66).size === locs66.length);
+  check("v3.66/v3.71 sitemap.xml 모든 lastmod = 2026-12-21", lms66.length === 134 && lms66.every((v) => v === "2026-12-21"));
+  check("v3.66/v3.71 sitemap.xml 중복 URL 없음", new Set(locs66).size === locs66.length);
 
   /* 메인 푸터 '차종별 가이드' 링크 */
   check("v3.66 메인 index.html 푸터에 '차종별 가이드'(guide/) 링크 · 기존 제보하기·검증·수익 기준 옆",
@@ -6468,11 +6480,13 @@ console.log("\n== v3.68 v3.67 요소 제거 · 100% 실측 순도 복귀 ==");
     altBad68.concat(recallBad68, boxBad68).slice(0, 5).join(", "));
   /* ③ v3.66 이전 핵심 기능 100% 보존 */
   const guideDir68 = path.join(__dirname, "guide");
-  const guide68 = ["index.html", "avante-cn7.html", "sportage-nq5.html", "sorento-mq4.html", "carnival-ka4.html", "grandeur-gn7.html"];
+  const guide68 = ["index.html", "avante-cn7.html", "sportage-nq5.html", "sorento-mq4.html", "carnival-ka4.html", "grandeur-gn7.html",
+    "tucson-nx4.html", "santafe-mx5.html", "palisade.html", "ev6.html", "ioniq5.html", "seltos.html", "ray.html",
+    "casper-electric.html", "gv80.html", "model-y.html"];
   const sm68 = fs.readFileSync(path.join(__dirname, "sitemap.xml"), "utf8");
-  check("v3.68 보존: guide/ 6파일 · sitemap 124 URL · 푸터 '차종별 가이드' 링크",
-    guide68.length === 6 && guide68.every((f) => fs.existsSync(path.join(guideDir68, f))) &&
-    (sm68.match(/<loc>/g) || []).length === 124 && /<a href="guide\/">차종별 가이드<\/a>/.test(html68));
+  check("v3.68 보존(v3.71 갱신): guide/ 16파일 · sitemap 134 URL · 푸터 '차종별 가이드' 링크",
+    guide68.length === 16 && guide68.every((f) => fs.existsSync(path.join(guideDir68, f))) &&
+    (sm68.match(/<loc>/g) || []).length === 134 && /<a href="guide\/">차종별 가이드<\/a>/.test(html68));
   check("v3.68 보존: 당근 시세·click_daangn·검증·수익 기준 모달·쿠팡 subId(trunkfit)·뉴나/누나",
     /function daangnSearchUrl\(/.test(app68) && /function daangnButtonHTML\(/.test(app68) &&
     /track\("click_daangn"/.test(app68) && /track\("click_coupang"/.test(app68) &&
@@ -6489,6 +6503,152 @@ console.log("\n== v3.68 v3.67 요소 제거 · 100% 실측 순도 복귀 ==");
   check("v3.70 캐시 버스팅 ?v=370 (index.html styles·data·app · ?v=367 자산 참조 잔존 없음)",
     html68.includes('href="styles.css?v=370"') && html68.includes('src="data.js?v=370"') && html68.includes('src="app.js?v=370"') &&
     !html68.includes('styles.css?v=367') && !html68.includes('data.js?v=367') && !html68.includes('app.js?v=367'));
+}
+
+/* ---------- 26. v3.71 인기 10차종 SEO 가이드 추가 · guide 16 HTML · sitemap 134 ---------- */
+console.log("\n== v3.71 인기 10차종 SEO 가이드 추가 · sitemap 134 ==");
+{
+  const SITE71 = "https://listen-drim.github.io/trunk-fit/";
+  const guideDir71 = path.join(__dirname, "guide");
+  const sm71 = fs.readFileSync(path.join(__dirname, "sitemap.xml"), "utf8");
+  const gen71 = fs.readFileSync(path.join(__dirname, "tools", "build-guides.js"), "utf8");
+  const fmt71 = (v) => String(Math.round(v * 10) / 10);
+  const dims71 = (o) => [o.w, o.d, o.h].map(fmt71).join("×");
+  const NEW71 = [
+    { id: "tucson-nx4", slug: "tucson-nx4", name: "투싼 (NX4)" },
+    { id: "santafe-mx5", slug: "santafe-mx5", name: "싼타페 (MX5)" },
+    { id: "palisade", slug: "palisade", name: "팰리세이드" },
+    { id: "ev6", slug: "ev6", name: "EV6" },
+    { id: "ioniq5", slug: "ioniq5", name: "아이오닉 5" },
+    { id: "seltos", slug: "seltos", name: "셀토스" },
+    { id: "ray", slug: "ray", name: "레이 (더뉴레이)" },
+    { id: "casper-electric", slug: "casper-electric", name: "캐스퍼 일렉트릭" },
+    { id: "gv80", slug: "gv80", name: "GV80" },
+    { id: "model-y", slug: "model-y", name: "모델 Y" }
+  ];
+  const OLD71 = [
+    { id: "avante", slug: "avante-cn7" }, { id: "sportage-nq5", slug: "sportage-nq5" },
+    { id: "sorento-mq4", slug: "sorento-mq4" }, { id: "carnival-ka4", slug: "carnival-ka4" },
+    { id: "grandeur", slug: "grandeur-gn7" }
+  ];
+  const ALL71 = OLD71.concat(NEW71);
+  const page71 = (slug) => fs.readFileSync(path.join(guideDir71, slug + ".html"), "utf8");
+
+  /* 데이터 근거 — 캐스퍼(가솔린)는 폭 실측 누락(null)이라 제외 · 캐스퍼 일렉트릭으로 대체 */
+  const casper71 = DATA.cars.find((c) => c.id === "casper");
+  const casperEv71 = DATA.cars.find((c) => c.id === "casper-electric");
+  check("v3.71 캐스퍼(가솔린) 폭 실측 누락(null) → 추정 페이지 없음 · 캐스퍼 일렉트릭 3축 실측 보유로 대체",
+    !!casper71 && casper71.w === null && !fs.existsSync(path.join(guideDir71, "casper.html")) &&
+    !!casperEv71 && [casperEv71.w, casperEv71.d, casperEv71.h].every((v) => typeof v === "number" && v > 0));
+  check("v3.71 신규 10차종 모두 data.js 실측 3축 보유 · data.js·app.js 변경 없음(검증 전제)",
+    NEW71.every((g) => {
+      const c = DATA.cars.find((x) => x.id === g.id);
+      return c && [c.w, c.d, c.h].every((v) => typeof v === "number" && v > 0);
+    }));
+  check("v3.71 build-guides.js — GUIDES 15종(기존 5 + 신규 10) · TODAY 2026-12-21",
+    ALL71.every((g) => new RegExp('id:\\s*"' + g.id + '"').test(gen71) && new RegExp('slug:\\s*"' + g.slug + '"').test(gen71)) &&
+    /const TODAY = "2026-12-21";/.test(gen71) && (gen71.match(/\{ id: "[^"]+", slug: "[^"]+", published: "\d{4}-\d{2}-\d{2}" \}/g) || []).length === 15);
+  check("v3.71 기존 5차종 datePublished 2026-12-20 유지 · 신규 10차종 2026-12-21 · 모두 dateModified 2026-12-21",
+    OLD71.every((g) => /"datePublished": "2026-12-20"/.test(page71(g.slug))) &&
+    NEW71.every((g) => /"datePublished": "2026-12-21"/.test(page71(g.slug)) && /"dateModified": "2026-12-21"/.test(page71(g.slug))) &&
+    OLD71.every((g) => /"dateModified": "2026-12-21"/.test(page71(g.slug))));
+  check("v3.71 guide/ — 허브 + 차종 15종 HTML 16개 · 신규 10파일 모두 존재 · 기존 5파일 유지",
+    ALL71.every((g) => fs.existsSync(path.join(guideDir71, g.slug + ".html"))) &&
+    fs.readdirSync(guideDir71).filter((f) => f.endsWith(".html")).length === 16,
+    fs.readdirSync(guideDir71).filter((f) => f.endsWith(".html")).join(", "));
+
+  /* 허브 15카드 */
+  const hub71 = page71("index");
+  const hubBlocks71 = [...hub71.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const hubList71 = hubBlocks71.find((b) => b["@type"] === "CollectionPage");
+  check("v3.71 허브 — 15차종 카드 · data-car 15개 · 안내문 '인기 차종 15종' · 캐스퍼(가솔린) 카드 없음",
+    (hub71.match(/class="gcard"/g) || []).length === 15 &&
+    ALL71.every((g) => hub71.includes('data-car="' + g.id + '"')) &&
+    !/data-car="casper"/.test(hub71) && /인기 차종 15종/.test(hub71) &&
+    hubList71 && hubList71.mainEntity && hubList71.mainEntity.itemListElement.length === 15 &&
+    hubList71.dateModified === "2026-12-21");
+  check("v3.71 허브 — 카드 건수 15장 모두 실제 buildResults 계산값과 일치",
+    ALL71.every((g) => {
+      const c = DATA.cars.find((x) => x.id === g.id);
+      const tr = STF.trunkForSeatMode(c, STF.defaultSeatMode(c));
+      const r = STF.buildResults(tr, DATA.strollers, { cargo: "none" }, "auto", false);
+      return hub71.includes('data-car="' + g.id + '" data-roomy="' + r.roomy.length + '" data-tight="' + r.tight.length + '" data-no="' + r.no.length + '"');
+    }));
+  check("v3.71 허브 — 광고·쿠팡·당근·추정 링크 없음",
+    !/coupang|adsbygoogle|<ins\b|당근|중고 시세/i.test(hub71));
+
+  /* 신규 10차종 페이지 전수 */
+  const bad71 = [];
+  NEW71.forEach((g) => {
+    const html = page71(g.slug);
+    const url = SITE71 + "guide/" + g.slug + ".html";
+    const c = DATA.cars.find((x) => x.id === g.id);
+    const tr = STF.trunkForSeatMode(c, STF.defaultSeatMode(c));
+    const r = STF.buildResults(tr, DATA.strollers, { cargo: "none" }, "auto", false);
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => { try { return JSON.parse(m[1]); } catch (e) { return null; } });
+    const art = blocks.find((b) => b && b["@type"] === "Article");
+    const faq = blocks.find((b) => b && b["@type"] === "FAQPage");
+    const checks = {
+      head: html.includes("<title>" + g.name + " 유모차 트렁크 적재 실측 정리 | 트렁크핏</title>") &&
+        html.includes('<link rel="canonical" href="' + url + '" />') &&
+        html.includes('<meta property="og:url" content="' + url + '" />') &&
+        html.includes("G-80RTWSRES4") && html.includes("googletagmanager.com/gtag/js?id=G-80RTWSRES4"),
+      dims: ["폭", "깊이", "높이"].every((lab, i) => html.includes("<span>" + lab + "</span><b>" + fmt71([tr.w, tr.d, tr.h][i]) + "</b><em>cm</em></div>")),
+      opening: (typeof c.openingW === "number" && typeof c.openingH === "number"
+        ? html.includes("가로 " + fmt71(c.openingW) + "cm · 높이 " + fmt71(c.openingH) + "cm")
+        : html.includes("미확인 — 공개 실측 없음")),
+      summary: html.includes('data-total="' + r.total + '" data-roomy="' + r.roomy.length + '" data-tight="' + r.tight.length + '" data-no="' + r.no.length + '"'),
+      types: ["디럭스", "절충형", "휴대용", "트라이크"].every((t) => {
+        const rr = STF.buildResults(tr, DATA.strollers, { cargo: "none", type: t }, "auto", false);
+        return html.includes('data-type="' + t + '" data-total="' + rr.total + '" data-roomy="' + rr.roomy.length + '" data-tight="' + rr.tight.length + '" data-no="' + rr.no.length + '"');
+      }),
+      models: ["bugaboo-fox5", "inglesina-aptica", "stokke-yoyo3", "doona-liki-s5"].every((sid) => {
+        const s = DATA.strollers.find((x) => x.id === sid);
+        const fit = STF.evaluateFit(tr, s, { pose: "auto", rotated: false });
+        const verdict = fit.status === "fit" ? fit.rating : "no";
+        return html.includes('data-stroller="' + sid + '" data-verdict="' + verdict + '"');
+      }),
+      ld: !!art && !!faq && faq.mainEntity.length === 3 && art.headline === g.name + " 유모차 트렁크 적재 실측 정리" &&
+        art.url === url && art.datePublished === "2026-12-21" && art.dateModified === "2026-12-21" &&
+        faq.mainEntity.every((q) => q.acceptedAnswer && q.acceptedAnswer.text && html.includes("Q. " + q.name)),
+      seat: !c.seatModes || c.seatModes.length < 2 || c.seatModes.every((m) => html.includes('data-seat="' + m.id + '"')),
+      cta: html.includes('<a class="cta" href="../?car=' + g.id + '">내 차에서 직접 맞춰 보기 →</a>'),
+      noAd: !/coupang|adsbygoogle|<ins\b|당근|중고 시세/i.test(html),
+      noEst: /미확인 — 공개 실측 없음/.test(html) || (typeof c.openingW === "number" && typeof c.openingH === "number") || c.seatModes
+    };
+    const failed = Object.keys(checks).filter((k) => !checks[k]);
+    if (failed.length) bad71.push(g.slug + ":" + failed.join("+"));
+  });
+  check("v3.71 신규 10차종 페이지 전수 — head·치수·개구부 미확인·요약/유형/시트/대표모델 계산값·JSON-LD(Article+FAQPage 3)·CTA·광고 없음",
+    bad71.length === 0, bad71.join(" | "));
+  check("v3.71 신규 10차종의 숫자 없는 개구부·적재 턱은 '미확인 — 공개 실측 없음'으로 표기(추정 금지)",
+    NEW71.every((g) => {
+      const html = page71(g.slug);
+      const c = DATA.cars.find((x) => x.id === g.id);
+      const openMissing = !(typeof c.openingW === "number" && typeof c.openingH === "number");
+      const sillMissing = typeof c.sillStep !== "number";
+      const n = (html.match(/미확인 — 공개 실측 없음/g) || []).length;
+      return n >= (openMissing ? 1 : 0) + (sillMissing ? 1 : 0);
+    }));
+  check("v3.71 신규 10차종 — 기존 v3.70 기능 마커는 메인 index/app에 그대로(?v=370 · 6면 아틀라스 · click_daangn · how-modal)",
+    (() => {
+      const h = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+      const a = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+      return h.includes("styles.css?v=370") && h.includes("data.js?v=370") && h.includes("app.js?v=370") &&
+        /id="how-modal"/.test(h) && /click_daangn/.test(a) && /subId/.test(a);
+    })());
+
+  /* sitemap — 118 기존 + 16 가이드 = 134 */
+  const locs71 = [...sm71.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  const guideLocs71 = locs71.filter((u) => u.indexOf(SITE71 + "guide/") === 0);
+  const lms71 = [...sm71.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
+  check("v3.71 sitemap.xml — 총 134 URL(기존 118 + 가이드 16) · 중복 없음",
+    locs71.length === 134 && guideLocs71.length === 16 && new Set(locs71).size === 134, locs71.length + " / guide " + guideLocs71.length);
+  check("v3.71 sitemap.xml — 신규 10개 가이드 URL + 허브 + 기존 5개 모두 포함",
+    [SITE71 + "guide/"].concat(ALL71.map((g) => SITE71 + "guide/" + g.slug + ".html")).every((u) => locs71.includes(u)) &&
+    !locs71.includes(SITE71 + "guide/casper.html"));
+  check("v3.71 sitemap.xml — 모든 lastmod 2026-12-21 · 원래 ?car= URL 유지",
+    lms71.length === 134 && lms71.every((v) => v === "2026-12-21") && locs71.includes(SITE71 + "?car=casper") && locs71.includes(SITE71 + "?car=sportage-nq5"));
 }
 
 /* ---------- 결과 ---------- */
