@@ -710,7 +710,7 @@
   </url>
   <url>
     <loc>https://listen-drim.github.io/trunk-fit/guide/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -801,6 +801,36 @@
   <url>
     <loc>https://listen-drim.github.io/trunk-fit/guide/model-y.html</loc>
     <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://listen-drim.github.io/trunk-fit/guide/yoyo3.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://listen-drim.github.io/trunk-fit/guide/butterfly2.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://listen-drim.github.io/trunk-fit/guide/joolz-aer2.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://listen-drim.github.io/trunk-fit/guide/sorento-vs-santafe.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://listen-drim.github.io/trunk-fit/guide/sportage-vs-tucson.html</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
