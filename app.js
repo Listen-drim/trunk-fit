@@ -6410,55 +6410,36 @@
       '쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다.</p>';
   }
 
-  /* ---------- v3.50 — 쿠팡 파트너스 X-MAS 홀리데이 특가 프로모션 미니 카드 (B안 · 가로형) ----------
+  /* ---------- v3.72 — 쿠팡 파트너스 골드박스(상시) 프로모션 미니 카드 (B안 · 가로형) ----------
    * 대가성 문구 바로 아래에만 놓는다(플로팅·커버 금지 — 유모차 선택 흐름을 가리지 않음).
-   * 만료 시각(2026-12-25 23:59:59 KST)이 지나면 promoXmasActive() 가 false 를 돌려 숨긴다. */
-  var PROMO_XMAS = {
-    id: "xmas-2026",
-    href: "https://link.coupang.com/a/jA4ixvB1oW",
+   * 골드박스는 매일 오전 7시 갱신되는 상시 기획전이라 만료 시각이 없다.
+   * 링크·문구가 바뀌면 이 상수만 고치면 된다. */
+  var PROMO_GOLDBOX = {
+    id: "goldbox-daily",
+    href: "https://link.coupang.com/a/jMKabBMunQ",
     /* v3.63 — 쿠팡 리포트에서 이 배너 클릭을 따로 집계하도록 subId 부착 */
-    subId: "trunkfit-xmas",
-    img: "assets/promo-xmas-2026.webp",
-    title: "출산/유아동 X-MAS 홀리데이 특가",
-    sub: "최대 50% OFF · ~12/25",
+    subId: "trunkfit-gold",
+    img: "assets/promo-goldbox.webp",
+    title: "오늘의 쿠팡 골드박스 특가",
+    sub: "매일 오전 7시 갱신 · 육아용품 포함",
     note: "쿠팡 기획전 · 제휴 링크",
-    cta: "보기",
-    expiresAt: "2026-12-25T23:59:59+09:00"
+    cta: "보기"
   };
-  var PROMO_XMAS_EXPIRES_MS = Date.parse(PROMO_XMAS.expiresAt);
 
-  /** 프로모션 카드 노출 여부 — 만료 시각 이후에는 false (자동 숨김) */
-  function promoXmasActive(now) {
-    var t = typeof now === "number" ? now : Date.now();
-    return t <= PROMO_XMAS_EXPIRES_MS;
-  }
-
-  /** v3.50 — B안 가로형 미니 카드: 왼쪽 64×64 썸네일 · 가운데 제목/보조문구 · 오른쪽 '보기 ›' */
-  function promoBannerHTML(now) {
-    if (!promoXmasActive(now)) return "";
-    return '<a class="promo-card" id="promo-xmas" href="' + coupangWithSubId(PROMO_XMAS.href, PROMO_XMAS.subId) + '"' +
+  /** v3.72 — B안 가로형 미니 카드: 왼쪽 64×64 썸네일 · 가운데 제목/보조문구 · 오른쪽 '보기 ›' */
+  function promoBannerHTML() {
+    return '<a class="promo-card" id="promo-goldbox" href="' + coupangWithSubId(PROMO_GOLDBOX.href, PROMO_GOLDBOX.subId) + '"' +
       ' target="_blank" rel="noopener noreferrer sponsored"' +
-      ' data-promo="' + PROMO_XMAS.id + '"' +
-      ' aria-label="' + PROMO_XMAS.title + ' — ' + PROMO_XMAS.sub + ', 쿠팡에서 보기 (새 창)">' +
-      '<img class="promo-card__thumb" src="' + PROMO_XMAS.img + '" alt="" width="64" height="64" loading="lazy" />' +
+      ' data-promo="' + PROMO_GOLDBOX.id + '"' +
+      ' aria-label="' + PROMO_GOLDBOX.title + ' — ' + PROMO_GOLDBOX.sub + ', 쿠팡에서 보기 (새 창)">' +
+      '<img class="promo-card__thumb" src="' + PROMO_GOLDBOX.img + '" alt="" width="64" height="64" loading="lazy" />' +
       '<span class="promo-card__body">' +
-        '<strong class="promo-card__title">' + PROMO_XMAS.title + '</strong>' +
-        '<span class="promo-card__sub">' + PROMO_XMAS.sub + '</span>' +
-        '<span class="promo-card__note">' + PROMO_XMAS.note + '</span>' +
+        '<strong class="promo-card__title">' + PROMO_GOLDBOX.title + '</strong>' +
+        '<span class="promo-card__sub">' + PROMO_GOLDBOX.sub + '</span>' +
+        '<span class="promo-card__note">' + PROMO_GOLDBOX.note + '</span>' +
       '</span>' +
-      '<span class="promo-card__cta" aria-hidden="true">' + PROMO_XMAS.cta + ' ›</span>' +
+      '<span class="promo-card__cta" aria-hidden="true">' + PROMO_GOLDBOX.cta + ' ›</span>' +
       '</a>';
-  }
-
-  /** 만료 시각이 오면 화면을 다시 그려 카드를 자동으로 숨긴다 (setTimeout 한도 이내일 때만) */
-  function schedulePromoExpiry(now) {
-    if (typeof setTimeout !== "function") return;
-    var t = typeof now === "number" ? now : Date.now();
-    var left = PROMO_XMAS_EXPIRES_MS - t;
-    if (left <= 0 || left > 2147483647) return;
-    setTimeout(function () {
-      if (!promoXmasActive()) renderResults();
-    }, left + 50);
   }
 
   /* ---------- 카드 ---------- */
@@ -6544,7 +6525,7 @@
    * v3.63 — 쿠팡 파트너스 subId 부착.
    * 쿠팡 리포트 CSV 의 subId 칸이 비어 있으면 addtag/ctag 로만 섞여 타 채널과 구분되지 않습니다.
    * 2026-12-20 리다이렉트 실측: link.coupang.com/a/<token>?subId=trunkfit → 302 Location 에 subid=trunkfit 전달 확인.
-   * link.coupang.com/ 링크일 때만 붙이고(일반 www.coupang.com 검색 URL 은 그대로), 이미 subId 가 있으면 중복으로 붙이지 않습니다.
+   * link.coupang.com/ 링크일 때만 붙이고(그 밖의 URL 은 그대로), 이미 subId 가 있으면 중복으로 붙이지 않습니다.
    */
   var COUPANG_SUBID_DEFAULT = "trunkfit";
   function coupangWithSubId(url, subId) {
@@ -6556,10 +6537,9 @@
     return url + sep + "subId=" + encodeURIComponent(subId);
   }
 
-  /** 구매 버튼 링크 — 파트너스 딥링크(coupangUrl)가 없으면 검색 링크(coupangSearchUrl)로 대체합니다. */
+  /** 구매 버튼 링크 — 파트너스 딥링크(coupangUrl)만 씁니다. v3.72 에서 미추적 검색 폴백을 정리했습니다. */
   function coupangHref(s) {
     if (s && typeof s.coupangUrl === "string" && s.coupangUrl) return coupangWithSubId(s.coupangUrl, COUPANG_SUBID_DEFAULT);
-    if (s && typeof s.coupangSearchUrl === "string" && s.coupangSearchUrl) return coupangWithSubId(s.coupangSearchUrl, COUPANG_SUBID_DEFAULT);
     return "";
   }
 
@@ -7797,8 +7777,8 @@
           stroller_name: "",
           car_id: state.carId || "custom",
           availability: "on",
-          from: "promo_xmas",
-          promo_id: promo.getAttribute("data-promo") || PROMO_XMAS.id
+          from: "promo_goldbox",
+          promo_id: promo.getAttribute("data-promo") || PROMO_GOLDBOX.id
         });
       }
     });
@@ -8227,7 +8207,6 @@
     /* URL 쿼리(?car= · seat= · cargo= · 필터 · 검색 · 비교)로 들어오면 그 상태를 그대로 복원 */
     var restored = applyStateFromUrl();
     if (!restored) renderResults();
-    schedulePromoExpiry();
 
     if (els.dataBadge) {
       els.dataBadge.textContent = "차 " + DATA.meta.carCount + "종 · 유모차 " + DATA.meta.strollerCount + "종";
@@ -8279,10 +8258,8 @@
     stateFromQuery: stateFromQuery,
     parseCustomDims: parseCustomDims,
     disclosureHTML: disclosureHTML,
-    PROMO_XMAS: PROMO_XMAS,
-    promoXmasActive: promoXmasActive,
+    PROMO_GOLDBOX: PROMO_GOLDBOX,
     promoBannerHTML: promoBannerHTML,
-    schedulePromoExpiry: schedulePromoExpiry,
     compareButtonHTML: compareButtonHTML,
     cargoById: cargoById,
     activeCargoById: activeCargoById,

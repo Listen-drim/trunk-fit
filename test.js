@@ -244,7 +244,7 @@ check("2차 유모차 모두 w·d·h 확보", STROLLERS_2.every((id) => STF.hasD
 check("오이스터3 있음·접이 57×37×70·9.5kg", !!st("oyster3") &&
   st("oyster3").w === 57 && st("oyster3").d === 37 && st("oyster3").h === 70 && st("oyster3").weight === 9.5);
 check("오이스터3는 단종 표기", STF.purchaseState(st("oyster3")) === "discontinued");
-check("2차 유모차 22종 모두 검색 링크 보유", STROLLERS_2.every((id) => /^https:\/\/www\.coupang\.com\/np\/search\?q=/.test(st(id).coupangSearchUrl || "")));
+check("v3.72: 2차 유모차 22종 모두 파트너스 쇼트링크 보유 · 미추적 검색 폴백 제거", STROLLERS_2.every((id) => /^https:\/\/link\.coupang\.com\/a\//.test(st(id).coupangUrl || "") && !("coupangSearchUrl" in st(id))));
 check("2차 유모차 중 단종 19종 표기", STROLLERS_2.filter((id) => STF.purchaseState(st(id)) === "discontinued").length === 19,
   STROLLERS_2.filter((id) => STF.purchaseState(st(id)) === "discontinued").length + "종");
 check("판매 중 신규 2종(조이 팩트·뉴나 트리브 넥스트)", STF.isBuyable(st("joie-pact")) && STF.isBuyable(st("nuna-triv-next")));
@@ -270,7 +270,7 @@ if (ixxa) {
   eq("익싸 스위브 링크는 상품 상세형", ixxa.coupangUrlType, "product");
   check("익싸 스위브 파트너스 상품 딥링크 발급(2026-12-18 전수 점검)",
     /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(ixxa.coupangUrl || ""), ixxa.coupangUrl);
-  check("익싸 스위브 검색 URL 형식(폴백)", /^https:\/\/www\.coupang\.com\/np\/search\?q=[^\s]+$/.test(ixxa.coupangSearchUrl || ""), ixxa.coupangSearchUrl);
+  check("v3.72 익싸 스위브 미추적 검색 폴백 제거(coupangSearchUrl 없음)", !("coupangSearchUrl" in ixxa));
   check("익싸 스위브 CTA는 v3.58 '실구매가·후기 보기 (쿠팡 ↗)'",
     /<span class="btn-main">실구매가·후기 보기<\/span><span class="btn-sub">쿠팡/.test(STF.coupangButtonHTML(ixxa)) &&
     /href="https:\/\/link\.coupang\.com\/a\//.test(STF.coupangButtonHTML(ixxa)),
@@ -1430,18 +1430,17 @@ const COUPANG_RE = /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/;
 const COUPANG_SEARCH_RE = /^https:\/\/www\.coupang\.com\/np\/search\?q=[^\s]+$/;
 const couponUrls = [], searchUrls = [];
 DATA.strollers.forEach((s) => {
-  if (s.coupangUrl) {
-    check("쿠팡 링크 형식(딥링크): " + s.id, COUPANG_RE.test(s.coupangUrl || ""), s.coupangUrl);
-    couponUrls.push(s.coupangUrl);
-  } else {
-    check("쿠팡 링크 형식(검색 URL): " + s.id, COUPANG_SEARCH_RE.test(s.coupangSearchUrl || ""), s.coupangSearchUrl);
-  }
+  check("쿠팡 링크 형식(파트너스 쇼트링크): " + s.id, COUPANG_RE.test(s.coupangUrl || ""), s.coupangUrl);
+  if (s.coupangUrl) couponUrls.push(s.coupangUrl);
   check("쿠팡 검색어 있음: " + s.id, typeof s.keyword === "string" && s.keyword.trim().length > 0);
 });
+/* v3.72 — 추적 없는 www.coupang.com 검색 폴백(coupangSearchUrl) 38개를 데이터에서 제거 */
+check("v3.72 미사용 coupangSearchUrl 폴백 0종(www.coupang.com 검색 링크 0)", DATA.strollers.every((s) => !("coupangSearchUrl" in s)) &&
+  DATA.strollers.every((s) => !COUPANG_SEARCH_RE.test(s.coupangSearchUrl || "")) && !/www\.coupang\.com\/np\/search/.test(JSON.stringify(DATA.strollers)),
+  DATA.strollers.filter((s) => "coupangSearchUrl" in s).map((s) => s.id).join(","));
 const newSearchStrollers = DATA.strollers.filter((s) => !s.coupangUrl);
 newSearchStrollers.forEach((s) => {
-  check("검색 링크 형식: " + s.id, COUPANG_SEARCH_RE.test(s.coupangSearchUrl || ""), s.coupangSearchUrl);
-  if (s.coupangSearchUrl) searchUrls.push(s.coupangSearchUrl);
+  check("v3.72 파트너스 링크 없는 모델은 미추적 폴백 없이 버튼으로 대체: " + s.id, !s.coupangSearchUrl);
 });
 check("쿠팡 파트너스 딥링크 67종(2026-12-19 v3.55 단종 19종 검색형 링크 보완)", couponUrls.length === 67, couponUrls.length + "개");
 /* v3.55 — 파트너스 링크가 없어 일반 검색 URL로 빠지던 구형 단종 19종을 파트너스 검색형(addtag=200) 링크로 교체 */
@@ -1514,18 +1513,18 @@ check("검색 링크 없는 모델은 버튼(검색어 안내)으로 대체", ((
   const html = STF.coupangButtonHTML({ id: "x", keyword: "테스트 유모차", model: "x", brand: "x" });
   return /<button[^>]*class="btn--coupang"/.test(html) && html.includes("data-keyword=\"테스트 유모차\"");
 })());
-check("검색 URL 폴백 모델은 앵커로 렌더", /^<a class="btn--coupang[^"]*" href="https:\/\/www\.coupang\.com\/np\/search\?q=/.test(STF.coupangButtonHTML({
-  id: "x", keyword: "테스트 유모차", model: "x", brand: "x",
-  coupangSearchUrl: "https://www.coupang.com/np/search?q=%ED%85%8C%EC%8A%A4%ED%8A%B8"
-})));
-check("v3.55 단종 모델은 파트너스 검색형 앵커로 렌더", /^<a class="btn--coupang[^"]*" href="https:\/\/link\.coupang\.com\/a\/jBy7FhZirk\?subId=trunkfit"/.test(STF.coupangButtonHTML(st("oyster3"))) &&
-  /단종 · 검색하기/.test(STF.coupangButtonHTML(st("oyster3"))));
-check("단종 모델 검색 링크 CTA는 '최저가'를 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("oyster3"))) && /단종 · 검색하기/.test(STF.coupangButtonHTML(st("oyster3"))));
-check("판매 중 검색 링크 CTA는 v3.58 '실구매가·후기 보기 (쿠팡 ↗)'", (() => {
+check("v3.72 검색 URL 폴백 제거 — coupangUrl 없이 coupangSearchUrl 만 있는 모델도 앵커가 아니라 검색어 안내 버튼", (() => {
   const html = STF.coupangButtonHTML({
     id: "x", keyword: "테스트 유모차", model: "x", brand: "x",
     coupangSearchUrl: "https://www.coupang.com/np/search?q=%ED%85%8C%EC%8A%A4%ED%8A%B8"
   });
+  return /^<button[^>]*class="btn--coupang"/.test(html) && !/www\.coupang\.com/.test(html);
+})());
+check("v3.55 단종 모델은 파트너스 검색형 앵커로 렌더", /^<a class="btn--coupang[^"]*" href="https:\/\/link\.coupang\.com\/a\/jBy7FhZirk\?subId=trunkfit"/.test(STF.coupangButtonHTML(st("oyster3"))) &&
+  /단종 · 검색하기/.test(STF.coupangButtonHTML(st("oyster3"))));
+check("단종 모델 검색 링크 CTA는 '최저가'를 말하지 않음", !/최저가/.test(STF.coupangButtonHTML(st("oyster3"))) && /단종 · 검색하기/.test(STF.coupangButtonHTML(st("oyster3"))));
+check("판매 중 검색 링크 CTA는 v3.58 '실구매가·후기 보기 (쿠팡 ↗)'", (() => {
+  const html = STF.coupangButtonHTML(st("stokke-yoyo3"));
   return /실구매가·후기 보기/.test(html) && /btn-sub">쿠팡/.test(html) && !/최저가/.test(html) && /^<a class="btn--coupang"/.test(html);
 })());
 
@@ -4829,7 +4828,7 @@ console.log("\n== v3.44 베이비하우스 인기 트라이크 3종 ==");
       v.noteParts.every((p) => (s.note || "").includes(p)),
       s ? [s.brand, s.model, s.w, s.d, s.h, s.weight, s.price, s.cabin].join("/") : "missing");
     check("v3.44 쿠팡 파트너스 링크 " + v.id, s && s.coupangUrl === v.link && s.coupangUrlType === v.linkType &&
-      /\/\/www\.coupang\.com\/np\/search\?q=/.test(s.coupangSearchUrl || ""));
+      !s.coupangSearchUrl);
   });
   check("v3.44 BRAND_EN 타보·올보르 추가", Array.isArray(STF.BRAND_EN["타보"]) && STF.BRAND_EN["타보"].includes("tavo") &&
     STF.BRAND_EN["타보"].includes("nuvy") && Array.isArray(STF.BRAND_EN["올보르"]) && STF.BRAND_EN["올보르"].includes("aalborg"));
@@ -5306,39 +5305,40 @@ console.log("\n== v3.49 BMW X6 (G06) 실측 추가 ==");
   check("v3.49 X6 뒤에서 보기 — SUV 배경 trunk-suvM.webp", /trunk-suvM\.webp/.test(rearX6));
 }
 
-/* ---------- 14. v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 카드 ---------- */
-console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 카드 ==");
+/* ---------- 14. v3.72 쿠팡 파트너스 골드박스(상시) B안 가로형 미니 카드 ---------- */
+console.log("\n== v3.72 쿠팡 파트너스 골드박스(상시) B안 가로형 미니 카드 ==");
 {
-  const P = STF.PROMO_XMAS;
-  check("v3.50 PROMO_XMAS 승인 링크", !!P && P.href === "https://link.coupang.com/a/jA4ixvB1oW", P && P.href);
-  check("v3.50 PROMO_XMAS 제목·보조문구", P.title === "출산/유아동 X-MAS 홀리데이 특가" && P.sub === "최대 50% OFF · ~12/25", P.title + " / " + P.sub);
-  check("v3.50 PROMO_XMAS 썸네일", P.img === "assets/promo-xmas-2026.webp");
-  check("v3.50 PROMO_XMAS 만료 시각 = 2026-12-25 23:59:59+09:00", P.expiresAt === "2026-12-25T23:59:59+09:00" &&
-    Date.parse(P.expiresAt) === Date.UTC(2026, 11, 25, 14, 59, 59), String(Date.parse(P.expiresAt)));
-  check("v3.50 만료 전 노출(12-19 10:00 KST)", STF.promoXmasActive(Date.parse("2026-12-19T10:00:00+09:00")) === true);
-  check("v3.50 만료 경계(12-25 23:59:59 KST) 노출", STF.promoXmasActive(Date.parse("2026-12-25T23:59:59+09:00")) === true);
-  check("v3.50 만료 후 숨김(12-25 23:59:59.001 · 12-26 00:00 KST)",
-    STF.promoXmasActive(Date.parse("2026-12-25T23:59:59.001+09:00")) === false &&
-    STF.promoXmasActive(Date.parse("2026-12-26T00:00:00+09:00")) === false);
-  const bh = STF.promoBannerHTML(Date.parse("2026-12-19T10:00:00+09:00"));
-  check("v3.50 배너 — 승인 링크·새 창·sponsored rel (v3.63 subId=trunkfit-xmas)",
-    /<a class="promo-card" id="promo-xmas" href="https:\/\/link\.coupang\.com\/a\/jA4ixvB1oW\?subId=trunkfit-xmas" target="_blank" rel="noopener noreferrer sponsored"/.test(bh), bh.slice(0, 240));
-  check("v3.50 배너 — 왼쪽 64×64 썸네일",
-    !!bh && bh.includes('class="promo-card__thumb" src="assets/promo-xmas-2026.webp" alt="" width="64" height="64"'));
-  check("v3.50 배너 — 제목/보조문구/쿠팡 기획전/보기 ›", bh.includes("출산/유아동 X-MAS 홀리데이 특가") &&
-    bh.includes("최대 50% OFF · ~12/25") && bh.includes("보기 ›"));
-  check("v3.50 배너 — 만료 후 빈 문자열", STF.promoBannerHTML(Date.parse("2026-12-26T00:00:00+09:00")) === "");
-  check("v3.50 렌더 순서 — 요약 + 개구부 + 대가성 고지 + 프로모션 카드",
+  const P = STF.PROMO_GOLDBOX;
+  check("v3.72 PROMO_GOLDBOX 승인 쇼트링크", !!P && P.href === "https://link.coupang.com/a/jMKabBMunQ", P && P.href);
+  check("v3.72 PROMO_GOLDBOX id·subId", P.id === "goldbox-daily" && P.subId === "trunkfit-gold", P.id + " / " + P.subId);
+  check("v3.72 PROMO_GOLDBOX 제목·보조문구", P.title === "오늘의 쿠팡 골드박스 특가" && P.sub === "매일 오전 7시 갱신 · 육아용품 포함", P.title + " / " + P.sub);
+  check("v3.72 PROMO_GOLDBOX 썸네일", P.img === "assets/promo-goldbox.webp");
+  check("v3.72 PROMO_GOLDBOX 만료 없음(상시)", !("expiresAt" in P) && !STF.promoXmasActive && !STF.schedulePromoExpiry);
+  const bh = STF.promoBannerHTML();
+  check("v3.72 배너 — 승인 링크·새 창·sponsored rel (subId=trunkfit-gold)",
+    /<a class="promo-card" id="promo-goldbox" href="https:\/\/link\.coupang\.com\/a\/jMKabBMunQ\?subId=trunkfit-gold" target="_blank" rel="noopener noreferrer sponsored"/.test(bh), bh.slice(0, 240));
+  check("v3.72 배너 — 왼쪽 64×64 썸네일",
+    !!bh && bh.includes('class="promo-card__thumb" src="assets/promo-goldbox.webp" alt="" width="64" height="64"'));
+  check("v3.72 배너 — 제목/보조문구/쿠팡 기획전/보기 ›", bh.includes("오늘의 쿠팡 골드박스 특가") &&
+    bh.includes("매일 오전 7시 갱신 · 육아용품 포함") && bh.includes("쿠팡 기획전 · 제휴 링크") && bh.includes("보기 ›"));
+  check("v3.72 배너 — subId 중복 부착 없음", (bh.match(/subId=/g) || []).length === 1 && !/subId=[^"]*subId=/.test(bh));
+  check("v3.72 배너 — 시각과 무관하게 항상 렌더(상시 노출)", (() => {
+    const oldNow = Date.now; Date.now = () => Date.parse("2030-01-01T00:00:00+09:00");
+    try { return STF.promoBannerHTML().length > 0 && STF.promoBannerHTML().includes("promo-goldbox"); }
+    finally { Date.now = oldNow; }
+  })());
+  check("v3.72 렌더 순서 — 요약 + 개구부 + 대가성 고지 + 프로모션 카드",
     /summaryHTML\(res\) \+ openingNoteHTML\(trunk\) \+ disclosureHTML\(\) \+ promoBannerHTML\(\)/.test(appSrc2));
-  check("v3.50 GA4 — 기존 click_coupang 호환(from=promo_xmas·promo_id)",
-    /track\("click_coupang",\s*\{[\s\S]{0,260}from: "promo_xmas"/.test(appSrc2) &&
+  check("v3.72 GA4 — 기존 click_coupang 호환(from=promo_goldbox·promo_id)",
+    /track\("click_coupang",\s*\{[\s\S]{0,260}from: "promo_goldbox"/.test(appSrc2) &&
     /promo_id: promo\.getAttribute\("data-promo"\)/.test(appSrc2));
-  check("v3.50 만료 타이머 등록(initUI → schedulePromoExpiry)", /schedulePromoExpiry\(\);/.test(appSrc2) &&
-    /function schedulePromoExpiry/.test(appSrc2));
-  const promoPath = path.join(__dirname, "assets", "promo-xmas-2026.webp");
-  check("v3.50 에셋 assets/promo-xmas-2026.webp 존재", fs.existsSync(promoPath));
+  check("v3.72 만료 타이머 제거(옛 X-MAS 상수·함수 잔존 없음)",
+    !/PROMO_XMAS/.test(appSrc2) && !/promo_xmas/.test(appSrc2) && !/schedulePromoExpiry/.test(appSrc2) && !/promoXmasActive/.test(appSrc2));
+  const promoPath = path.join(__dirname, "assets", "promo-goldbox.webp");
+  check("v3.72 에셋 assets/promo-goldbox.webp 존재", fs.existsSync(promoPath));
+  check("v3.72 옛 에셋 assets/promo-xmas-2026.webp 제거", !fs.existsSync(path.join(__dirname, "assets", "promo-xmas-2026.webp")));
   const pbuf = fs.existsSync(promoPath) ? fs.readFileSync(promoPath) : Buffer.alloc(0);
-  check("v3.50 에셋 WebP(RIFF/WEBP)·경량(<20KB)", pbuf.length > 100 && pbuf.toString("ascii", 0, 4) === "RIFF" &&
+  check("v3.72 에셋 WebP(RIFF/WEBP)·경량(<20KB)", pbuf.length > 100 && pbuf.toString("ascii", 0, 4) === "RIFF" &&
     pbuf.toString("ascii", 8, 12) === "WEBP" && pbuf.length < 20000, pbuf.length + "B");
   const css50 = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
   const pCard = (css50.match(/\.promo-card\s*\{[^}]*\}/) || [""])[0];
@@ -5348,8 +5348,8 @@ console.log("\n== v3.50 쿠팡 X-MAS 홀리데이 특가 B안 가로형 미니 �
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.70 캐시 버스팅 ?v=370 (styles·data·app)", html50.includes('href="styles.css?v=370"') &&
-    html50.includes('src="data.js?v=370"') && html50.includes('src="app.js?v=370"'));
+  check("v3.70 캐시 버스팅 ?v=372 (styles·data·app)", html50.includes('href="styles.css?v=372"') &&
+    html50.includes('src="data.js?v=372"') && html50.includes('src="app.js?v=372"'));
   check("v3.68 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361·?v=362·?v=363·?v=364·?v=365·?v=366·?v=367) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
     !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
@@ -5384,7 +5384,7 @@ console.log("\n== v3.51 쌍둥이(가로형) 유형 5종·도면·딥링크 ==")
       s ? [s.brand, s.w, s.d, s.h, s.weight].join("/") : "missing");
     check("v3.51 " + id + " 출처·가격·별칭·쿠팡 링크", !!s && /^https?:\/\//.test(s.source.url) && typeof s.price === "number" && s.price > 100000 &&
       Array.isArray(s.aliases) && s.aliases.includes("쌍둥이") && s.aliases.includes("트윈") &&
-      /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(s.coupangUrl || "") && /^https:\/\/www\.coupang\.com\/np\/search\?q=/.test(s.coupangSearchUrl || ""),
+      /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/.test(s.coupangUrl || "") && !s.coupangSearchUrl,
       s ? [s.source.url, s.price, (s.aliases || []).join(",")].join(" | ") : "missing");
   });
   /* 검색 별칭 — 한국어·영문 검색어 */
@@ -5806,8 +5806,8 @@ console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
     /\.btn--coupang \.btn-sub\s*\{[^}]*color:\s*var\(--muted-2\)/.test(css58) &&
     /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
   const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.70 index.html 캐시 버스팅 ?v=370",
-    html58.includes('href="styles.css?v=370"') && html58.includes('src="data.js?v=370"') && html58.includes('src="app.js?v=370"'));
+  check("v3.70 index.html 캐시 버스팅 ?v=372",
+    html58.includes('href="styles.css?v=372"') && html58.includes('src="data.js?v=372"') && html58.includes('src="app.js?v=372"'));
 }
 
 /* ---------- 18. v3.60 세단 개구부(openingW·openingH) 공개 실측 보완 ---------- */
@@ -6097,18 +6097,17 @@ console.log("\n== v3.63 쿠팡 subId 부착 · 뉴나 표기 ==");
     STF.coupangHref(st("stokke-yoyo3")) === "https://link.coupang.com/a/jzpw4V7GEK?subId=trunkfit" &&
     STF.coupangHref(st("oyster3")) === "https://link.coupang.com/a/jBy7FhZirk?subId=trunkfit",
     [STF.coupangHref(st("stokke-yoyo3")), STF.coupangHref(st("oyster3"))].join(" / "));
-  check("v3.63 검색 URL 폴백(www.coupang.com)은 subId 없이 그대로",
-    STF.coupangHref({ id: "x", keyword: "테스트 유모차", coupangSearchUrl: "https://www.coupang.com/np/search?q=%ED%85%8C%EC%8A%A4%ED%8A%B8" }) ===
-    "https://www.coupang.com/np/search?q=%ED%85%8C%EC%8A%A4%ED%8A%B8");
+  check("v3.72 검색 URL 폴백(coupangSearchUrl)은 coupangHref 에서 더 이상 링크로 쓰지 않음",
+    STF.coupangHref({ id: "x", keyword: "테스트 유모차", coupangSearchUrl: "https://www.coupang.com/np/search?q=%ED%85%8C%EC%8A%A4%ED%8A%B8" }) === "");
   check("v3.63 비교 시트 구매 칸도 같은 coupangButtonHTML 사용(카드=비교 시트 동일 링크)",
     /rows\.map\(function \(r\) \{ return '<td data-stroller="' \+ r\.stroller\.id \+ '">' \+ coupangButtonHTML\(r\.stroller\)/.test(app63));
 
-  /* ③ X-MAS 배너 subId=trunkfit-xmas */
-  check("v3.63 PROMO_XMAS.subId = trunkfit-xmas (원본 href 는 그대로)",
-    STF.PROMO_XMAS.subId === "trunkfit-xmas" && STF.PROMO_XMAS.href === "https://link.coupang.com/a/jA4ixvB1oW");
+  /* ③ v3.72 골드박스 배너 subId=trunkfit-gold */
+  check("v3.72 PROMO_GOLDBOX.subId = trunkfit-gold (원본 href 는 그대로)",
+    STF.PROMO_GOLDBOX.subId === "trunkfit-gold" && STF.PROMO_GOLDBOX.href === "https://link.coupang.com/a/jMKabBMunQ");
   const bh63 = STF.promoBannerHTML(Date.parse("2026-12-20T10:00:00+09:00"));
-  check("v3.63 X-MAS 배너 렌더 href 에 subId=trunkfit-xmas",
-    bh63.includes('href="https://link.coupang.com/a/jA4ixvB1oW?subId=trunkfit-xmas"'), bh63.slice(0, 200));
+  check("v3.72 골드박스 배너 렌더 href 에 subId=trunkfit-gold",
+    bh63.includes('href="https://link.coupang.com/a/jMKabBMunQ?subId=trunkfit-gold"'), bh63.slice(0, 200));
 
   /* ④ 누나 → 뉴나 브랜드 표기 · id 유지 · 검색 별칭 */
   check("v3.63 뉴나 4종 brand = 뉴나 · id 유지",
@@ -6198,7 +6197,7 @@ console.log("\n== v3.64 당근 시세 · click_daangn · 검증·수익 기준 =
   check("v3.64 당근 링크에 data-verdict 부착",
     /data-verdict="' \+ escAttr\(verdictKey \|\| ""\)/.test(app64));
   check("v3.64 기존 click_coupang·subId 유지",
-    STF.COUPANG_SUBID_DEFAULT === "trunkfit" && STF.PROMO_XMAS.subId === "trunkfit-xmas" &&
+    STF.COUPANG_SUBID_DEFAULT === "trunkfit" && STF.PROMO_GOLDBOX.subId === "trunkfit-gold" &&
     DATA.strollers.every((s) => STF.coupangHref(s).includes("subId=trunkfit") || /www\.coupang\.com/.test(STF.coupangHref(s))) &&
     STF.coupangHref(st("stokke-yoyo3")) === "https://link.coupang.com/a/jzpw4V7GEK?subId=trunkfit");
 
@@ -6226,8 +6225,8 @@ console.log("\n== v3.64 당근 시세 · click_daangn · 검증·수익 기준 =
     /\.howbox\[hidden\]\s*\{\s*display:\s*none/.test(css64) && /\.howlist\s*\{/.test(css64));
 
   /* ⑤ 캐시 버스팅 */
-  check("v3.70 캐시 버스팅 ?v=370 (styles·data·app)",
-    html64.includes('href="styles.css?v=370"') && html64.includes('src="data.js?v=370"') && html64.includes('src="app.js?v=370"'));
+  check("v3.70 캐시 버스팅 ?v=372 (styles·data·app)",
+    html64.includes('href="styles.css?v=372"') && html64.includes('src="data.js?v=372"') && html64.includes('src="app.js?v=372"'));
 }
 
 /* ---------- 23. v3.65 트라이크 정밀 누끼 4컷 · 중간 90° 뒤뷰 끝면 컷 · v3.64 기능 보존 ---------- */
@@ -6271,15 +6270,15 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
   check("v3.65 보존: 당근 시세 버튼·GA4 click_daangn·검증·수익 기준 모달 코드 유지",
     /function daangnSearchUrl\(/.test(app65) && /btn--daangn/.test(app65) && /click_daangn/.test(app65) &&
     /function openHow\(/.test(app65) && /id="how-modal"/.test(html65));
-  check("v3.65 보존: 쿠팡 subId(trunkfit · trunkfit-xmas) 과 뉴나/누나 별칭 유지",
-    /coupangWithSubId\(/.test(app65) && /"trunkfit"/.test(app65) && /"trunkfit-xmas"/.test(app65) &&
+  check("v3.65 보존: 쿠팡 subId(trunkfit · trunkfit-gold) 과 뉴나/누나 별칭 유지",
+    /coupangWithSubId\(/.test(app65) && /"trunkfit"/.test(app65) && /"trunkfit-gold"/.test(app65) &&
     Array.isArray(STF.BRAND_EN["뉴나"]) && STF.BRAND_EN["뉴나"].includes("누나") && STF.strollerQueryLabel(st("nuna-ixxa-swiv")) === "뉴나 익싸 스위브");
   check("v3.65 보존: cardPose · sillStep 8종 · 개구부 20종 이상",
     /cardPose:\s*\{\}/.test(app65) && sill65.length === 8 && cast65.length >= 20, "sill " + sill65.length + " · opening " + cast65.length);
   check("v3.65 보존: SILL 안내·개구부 경고 판정 로직 불변(골프 G70·G60 기존 테스트 통과)",
     /function trunkSillStep\(/.test(app65) && typeof STF.evaluateFit === "function");
-  check("v3.70 캐시 버스팅 ?v=370 (index.html 3종)",
-    html65.includes('href="styles.css?v=370"') && html65.includes('src="data.js?v=370"') && html65.includes('src="app.js?v=370"'));
+  check("v3.70 캐시 버스팅 ?v=372 (index.html 3종)",
+    html65.includes('href="styles.css?v=372"') && html65.includes('src="data.js?v=372"') && html65.includes('src="app.js?v=372"'));
 }
 
 /* ---------- 24. v3.66 인기 5차종 SEO 가이드 페이지 · v3.71 10차종 추가(총 15차종·sitemap 134) · 푸터 링크 ---------- */
@@ -6425,8 +6424,8 @@ console.log("\n== v3.66/v3.71 인기 15차종 SEO 가이드 · sitemap 134 · �
   check("v3.66 메인 index.html 푸터에 '차종별 가이드'(guide/) 링크 · 기존 제보하기·검증·수익 기준 옆",
     /<footer class="footer">[\s\S]*?<a href="guide\/">차종별 가이드<\/a>[\s\S]*?제보하기<\/a>[\s\S]*?id="how-open"[^>]*>검증·수익 기준<\/button>[\s\S]*?<\/footer>/.test(html66));
   check("v3.66 메인 index.html 푸터 링크 대상 guide/index.html 존재", fs.existsSync(path.join(guideDir66, "index.html")));
-  check("v3.70 캐시 버스팅 ?v=370 (index.html styles·data·app)",
-    html66.includes('href="styles.css?v=370"') && html66.includes('src="data.js?v=370"') && html66.includes('src="app.js?v=370"'));
+  check("v3.70 캐시 버스팅 ?v=372 (index.html styles·data·app)",
+    html66.includes('href="styles.css?v=372"') && html66.includes('src="data.js?v=372"') && html66.includes('src="app.js?v=372"'));
   check("v3.66 미니앱 sync 스크립트에 guide 복사 포함",
     /guide\/\*\.html/.test(fs.readFileSync(path.join(__dirname, "tools", "sync-mini-app.sh"), "utf8")));
 }
@@ -6500,8 +6499,8 @@ console.log("\n== v3.68 v3.67 요소 제거 · 100% 실측 순도 복귀 ==");
     ["front", "side", "flat", "flat-end"].every((k) => fs.existsSync(path.join(__dirname, "assets", "stroller-trike-" + k + ".webp"))) &&
     STF.stanceOf(st("doona-liki-s5"), { w: 23.3, d: 59.5, h: 32 }) === "mid");
   /* ④ 캐시 버스팅 */
-  check("v3.70 캐시 버스팅 ?v=370 (index.html styles·data·app · ?v=367 자산 참조 잔존 없음)",
-    html68.includes('href="styles.css?v=370"') && html68.includes('src="data.js?v=370"') && html68.includes('src="app.js?v=370"') &&
+  check("v3.70 캐시 버스팅 ?v=372 (index.html styles·data·app · ?v=367 자산 참조 잔존 없음)",
+    html68.includes('href="styles.css?v=372"') && html68.includes('src="data.js?v=372"') && html68.includes('src="app.js?v=372"') &&
     !html68.includes('styles.css?v=367') && !html68.includes('data.js?v=367') && !html68.includes('app.js?v=367'));
 }
 
@@ -6630,11 +6629,11 @@ console.log("\n== v3.71 인기 10차종 SEO 가이드 추가 · sitemap 134 ==")
       const n = (html.match(/미확인 — 공개 실측 없음/g) || []).length;
       return n >= (openMissing ? 1 : 0) + (sillMissing ? 1 : 0);
     }));
-  check("v3.71 신규 10차종 — 기존 v3.70 기능 마커는 메인 index/app에 그대로(?v=370 · 6면 아틀라스 · click_daangn · how-modal)",
+  check("v3.71 신규 10차종 — 기존 v3.70 기능 마커는 메인 index/app에 그대로(?v=372 · 6면 아틀라스 · click_daangn · how-modal)",
     (() => {
       const h = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
       const a = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-      return h.includes("styles.css?v=370") && h.includes("data.js?v=370") && h.includes("app.js?v=370") &&
+      return h.includes("styles.css?v=372") && h.includes("data.js?v=372") && h.includes("app.js?v=372") &&
         /id="how-modal"/.test(h) && /click_daangn/.test(a) && /subId/.test(a);
     })());
 

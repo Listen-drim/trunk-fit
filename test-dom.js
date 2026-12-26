@@ -224,7 +224,7 @@ setTimeout(() => {
   check("광고 고지가 결과 안에 있음", !!disc && !!disc.closest("#results"));
   check("광고 고지 문구 원문 유지", !!disc &&
     disc.textContent.includes("쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다."));
-  /* v3.50 — 대가성 문구 바로 아래에 X-MAS 프로모션 미니 카드가 들어가고, 그 아래가 첫 유모차 카드 */
+  /* v3.72 — 대가성 문구 바로 아래에 상시 골드박스 프로모션 미니 카드가 들어가고, 그 아래가 첫 유모차 카드 */
   check("광고 고지는 요약(#summaryBar) 아래 · 프로모션 카드 아래 첫 유모차 카드", (() => {
     if (!disc) return false;
     let prev = disc.previousElementSibling;
@@ -232,7 +232,7 @@ setTimeout(() => {
     const next = disc.nextElementSibling;
     const after = next && next.nextElementSibling;
     return !!prev && prev.id === "summaryBar" && !!next && /promo-card/.test(next.className) &&
-      next.id === "promo-xmas" && !!after && /herofit/.test(after.className) &&
+      next.id === "promo-goldbox" && !!after && /herofit/.test(after.className) &&
       !!after.querySelector(".stroller .btn--coupang");
   })(), disc && [(disc.previousElementSibling || {}).id, (disc.nextElementSibling || {}).className, (disc.nextElementSibling && disc.nextElementSibling.nextElementSibling || {}).className].join(" | "));
   check("첫 쿠팡 링크보다 광고 고지가 문서 앞에", (() => {
@@ -837,9 +837,9 @@ setTimeout(() => {
   const coupangBtns = qsa(".btn--coupang");
   const byId = new Map(DATA.strollers.map((s) => [s.id, s]));
   check("쿠팡 버튼이 앵커(href)", coupangBtns.every((b) => b.tagName === "A" && !!b.getAttribute("href")));
-  check("쿠팡 버튼 href = 딥링크 또는 검색 링크(v3.63 subId=trunkfit)", coupangBtns.every((b) => {
+  check("쿠팡 버튼 href = 파트너스 쇼트링크(v3.63 subId=trunkfit)", coupangBtns.every((b) => {
     const s = byId.get(b.dataset.stroller);
-    const raw = s && (s.coupangUrl || s.coupangSearchUrl);
+    const raw = s && s.coupangUrl;
     const want = raw && (/^https:\/\/link\.coupang\.com\//.test(raw) ? raw + "?subId=trunkfit" : raw);
     return !!want && b.getAttribute("href") === want;
   }), coupangBtns[0] && coupangBtns[0].getAttribute("href"));
@@ -1197,7 +1197,7 @@ setTimeout(() => {
     check("비교 시트 쿠팡 버튼 = 선택한 모델", qsa("#compare-body .btn--coupang").length === 2 &&
       qsa("#compare-body .btn--coupang").every((a) => {
         const s = DATA.strollers.find((x) => x.id === a.dataset.stroller);
-        return a.tagName === "A" && s && a.getAttribute("href") === (s.coupangUrl || s.coupangSearchUrl) + (/^https:\/\/link\.coupang\.com\//.test(s.coupangUrl || "") ? "?subId=trunkfit" : "");
+        return a.tagName === "A" && s && a.getAttribute("href") === s.coupangUrl + (/^https:\/\/link\.coupang\.com\//.test(s.coupangUrl || "") ? "?subId=trunkfit" : "");
       }), qsa("#compare-body .btn--coupang").map((a) => a.getAttribute("href")).join(","));
     check("비교 시트에 선택 모델 이름·크기·무게", cmpCols.every((c) => {
       const s = DATA.strollers.find((x) => x.id === c.dataset.stroller);
@@ -3516,7 +3516,7 @@ setTimeout(() => {
       })();
 
       await gcTick();
-      /* ---------- v3.50 쿠팡 X-MAS 프로모션 B안 가로형 미니 카드(실화면) ---------- */
+      /* ---------- v3.72 쿠팡 골드박스(상시) B안 가로형 미니 카드(실화면) ---------- */
       await (async () => {
         const dm50 = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("요요3"),
           runScripts: "dangerously", pretendToBeVisual: true });
@@ -3526,46 +3526,45 @@ setTimeout(() => {
         w50.gtag = (t, n, p) => { if (t === "event") ev50.push([n, p]); };
         put50("data.js"); put50("app.js");
         d50.dispatchEvent(new w50.Event("DOMContentLoaded", { bubbles: true }));
-        const promo50 = d50.getElementById("promo-xmas");
-        check("v3.50 화면: 대가성 문구 바로 아래에 프로모션 카드 렌더",
+        const promo50 = d50.getElementById("promo-goldbox");
+        check("v3.72 화면: 대가성 문구 바로 아래에 골드박스 프로모션 카드 렌더",
           !!promo50 && !!d50.getElementById("disclosure") && d50.getElementById("disclosure").nextElementSibling === promo50 &&
           /promo-card/.test(promo50.className) && promo50.tagName === "A" &&
           promo50.nextElementSibling && /herofit/.test(promo50.nextElementSibling.className),
           (d50.getElementById("disclosure") || {}).nextElementSibling && d50.getElementById("disclosure").nextElementSibling.className);
-        check("v3.50 화면: 링크·target·rel (v3.63 subId=trunkfit-xmas)", !!promo50 && promo50.getAttribute("href") === "https://link.coupang.com/a/jA4ixvB1oW?subId=trunkfit-xmas" &&
+        check("v3.72 화면: 링크·target·rel (subId=trunkfit-gold)", !!promo50 && promo50.getAttribute("href") === "https://link.coupang.com/a/jMKabBMunQ?subId=trunkfit-gold" &&
           promo50.getAttribute("target") === "_blank" && promo50.getAttribute("rel") === "noopener noreferrer sponsored",
           promo50 && [promo50.getAttribute("href"), promo50.getAttribute("target"), promo50.getAttribute("rel")].join(" / "));
         const pImg50 = promo50 && promo50.querySelector(".promo-card__thumb");
-        check("v3.50 화면: 64×64 썸네일 webp", !!pImg50 && pImg50.getAttribute("src") === "assets/promo-xmas-2026.webp" &&
+        check("v3.72 화면: 64×64 썸네일 webp", !!pImg50 && pImg50.getAttribute("src") === "assets/promo-goldbox.webp" &&
           pImg50.getAttribute("width") === "64" && pImg50.getAttribute("height") === "64");
-        check("v3.50 화면: 제목/보조문구/보기 › 텍스트", !!promo50 &&
-          promo50.querySelector(".promo-card__title").textContent === "출산/유아동 X-MAS 홀리데이 특가" &&
-          promo50.querySelector(".promo-card__sub").textContent === "최대 50% OFF · ~12/25" &&
+        check("v3.72 화면: 제목/보조문구/보기 › 텍스트", !!promo50 &&
+          promo50.querySelector(".promo-card__title").textContent === "오늘의 쿠팡 골드박스 특가" &&
+          promo50.querySelector(".promo-card__sub").textContent === "매일 오전 7시 갱신 · 육아용품 포함" &&
           /^보기\s›$/.test(promo50.querySelector(".promo-card__cta").textContent.trim()),
           promo50 && promo50.textContent.replace(/\s+/g, " ").trim());
         if (promo50) click(promo50);
-        const promoEv50 = ev50.filter((x) => x[0] === "click_coupang" && x[1] && x[1].from === "promo_xmas");
-        check("v3.50 화면: 클릭 시 click_coupang(기존 이름·from=promo_xmas·promo_id)",
-          promoEv50.length === 1 && promoEv50[0][1].promo_id === "xmas-2026" && promoEv50[0][1].car_id === "sportage-nq5" &&
+        const promoEv50 = ev50.filter((x) => x[0] === "click_coupang" && x[1] && x[1].from === "promo_goldbox");
+        check("v3.72 화면: 클릭 시 click_coupang(기존 이름·from=promo_goldbox·promo_id)",
+          promoEv50.length === 1 && promoEv50[0][1].promo_id === "goldbox-daily" && promoEv50[0][1].car_id === "sportage-nq5" &&
           promoEv50[0][1].availability === "on", JSON.stringify(promoEv50));
-        check("v3.50 화면: 프로모션 카드는 결과 카드 수를 늘리지 않음(유모차 카드 안에 없음)",
-          !!promo50 && !promo50.closest(".stroller") && qsa("#promo-xmas", d50).length === 1);
+        check("v3.72 화면: 프로모션 카드는 결과 카드 수를 늘리지 않음(유모차 카드 안에 없음)",
+          !!promo50 && !promo50.closest(".stroller") && qsa("#promo-goldbox", d50).length === 1);
         w50.close();
 
-        /* 만료 후(2026-12-26 00:00 KST)에는 자동으로 숨김 */
-        const EXP50 = Date.parse("2026-12-26T00:00:00+09:00");
+        /* 상시 기획전 — 먼 미래 시각에도 그대로 노출(만료 없음) */
+        const FUT50 = Date.parse("2030-01-01T00:00:00+09:00");
         const dm50b = new JSDOM(html, { url: "https://example.com/?car=sportage-nq5&q=" + encodeURIComponent("요요3"),
           runScripts: "dangerously", pretendToBeVisual: true,
-          beforeParse(window) { window.Date.now = () => EXP50; } });
+          beforeParse(window) { window.Date.now = () => FUT50; } });
         const w50b = dm50b.window, d50b = w50b.document;
         const put50b = (src) => { const el = d50b.createElement("script"); el.textContent = fs.readFileSync(path.join(__dirname, src), "utf8"); d50b.body.appendChild(el); };
         put50b("data.js"); put50b("app.js");
         d50b.dispatchEvent(new w50b.Event("DOMContentLoaded", { bubbles: true }));
         const disc50b = d50b.getElementById("disclosure");
-        check("v3.50 화면: 만료 후 프로모션 카드 사라짐 · 고지 아래 바로 첫 카드",
-          !d50b.getElementById("promo-xmas") && !!disc50b && disc50b.nextElementSibling &&
-          /herofit/.test(disc50b.nextElementSibling.className) &&
-          !/promo-xmas/.test(d50b.getElementById("results").innerHTML));
+        check("v3.72 화면: 2030년에도 골드박스 카드 유지(상시) · 고지 바로 아래",
+          !!d50b.getElementById("promo-goldbox") && !!disc50b && disc50b.nextElementSibling &&
+          disc50b.nextElementSibling.id === "promo-goldbox");
         w50b.close();
       })();
 
@@ -4145,9 +4144,9 @@ setTimeout(() => {
         check("v3.63 화면: 뉴나 카드 쿠팡 버튼 href 전부 ?subId=trunkfit",
           btns63.length === 4 && btns63.every((a) => /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+\?subId=trunkfit$/.test(a.getAttribute("href") || "")),
           btns63.map((a) => a.getAttribute("href")).join(","));
-        const promo63 = d63.getElementById("promo-xmas");
-        check("v3.63 화면: X-MAS 배너 href 에 ?subId=trunkfit-xmas",
-          !!promo63 && promo63.getAttribute("href") === "https://link.coupang.com/a/jA4ixvB1oW?subId=trunkfit-xmas",
+        const promo63 = d63.getElementById("promo-goldbox");
+        check("v3.72 화면: 골드박스 배너 href 에 ?subId=trunkfit-gold",
+          !!promo63 && promo63.getAttribute("href") === "https://link.coupang.com/a/jMKabBMunQ?subId=trunkfit-gold",
           promo63 && promo63.getAttribute("href"));
 
         /* ---------- v3.64 화면: 당근 보조 링크 · click_daangn · 검증·수익 기준 모달 ----------
@@ -4184,9 +4183,9 @@ setTimeout(() => {
         check("v3.64 화면: 당근 링크에 현재 카드 판정 key(data-verdict: roomy|tight|no)",
           links64.every((a) => ["roomy", "tight", "no"].includes(a.dataset.verdict)),
           links64.slice(0, 3).map((a) => a.dataset.verdict).join(","));
-        check("v3.64 화면: 기존 쿠팡 버튼 ?subId=trunkfit · X-MAS 배너 ?subId=trunkfit-xmas 유지",
+        check("v3.64 화면: 기존 쿠팡 버튼 ?subId=trunkfit · 골드박스 배너 ?subId=trunkfit-gold 유지",
           cards64.every((c) => /\?subId=trunkfit$/.test((c.querySelector(".btn--coupang") || {}).getAttribute ? c.querySelector(".btn--coupang").getAttribute("href") : "")) &&
-          (d64.getElementById("promo-xmas") || {}).getAttribute("href") === "https://link.coupang.com/a/jA4ixvB1oW?subId=trunkfit-xmas");
+          (d64.getElementById("promo-goldbox") || {}).getAttribute("href") === "https://link.coupang.com/a/jMKabBMunQ?subId=trunkfit-gold");
 
         /* click_daangn 계측 — 당근 클릭은 click_daangn만, 쿠팡 클릭은 기존 click_coupang만 */
         const firstLink64 = links64[0];

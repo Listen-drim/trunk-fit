@@ -845,7 +845,7 @@ input[type="number"] { -moz-appearance: textfield; }
   color: var(--muted);
 }
 
-/* ---------- v3.50 — 쿠팡 X-MAS 홀리데이 특가 프로모션 미니 카드 (B안 · 가로형 · 대가성 문구 바로 아래) ---------- */
+/* ---------- v3.50 B안 가로형 프로모션 미니 카드 (v3.72 — 상시 골드박스 · 대가성 문구 바로 아래) ---------- */
 .promo-card {
   display: flex;
   align-items: center;
