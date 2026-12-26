@@ -7,6 +7,7 @@
 - **GA4**: 배너 클릭 이벤트 이름은 기존 `click_coupang` 유지, 배너 구분은 `from: "promo_goldbox"` · `promo_id: "goldbox-daily"`(이전 `promo_xmas`/`xmas-2026` 대체). 유모차 카드 클릭 계측은 변경 없음.
 - **캐시 버스팅**: `index.html` `styles.css`·`data.js`·`stroller-3d.js`·`app.js` `?v=370` → `?v=372`.
 - **검증**: `node --check app.js` · `node --check data.js` 통과. `node test.js` **통과 3891 / 실패 7** — 실패 7건은 v3.71 가이드/sitemap 테스트가 16파일·134 URL 기준으로 남아 있어 생기는 이전부터의 실패(이번 변경과 무관, baseline 과 동일)이며 배너·링크·폴백 관련 신규 실패 **0**. `node test-dom.js` **통과 846 / 실패 0**. 라이브 302 실측: `https://link.coupang.com/a/jMKabBMunQ?subId=trunkfit-gold` → `302` `Location` 에 `lptag=AF4958643` · `ctag=GOLDBOX` · `pageType=GOLDBOX` · `subid=trunkfit-gold` · `pages.coupang.com/p/121237`.
+- **배포 확인**: 커밋 `1c9fb82`(작성자 `Listen-drim <Listen-drim@users.noreply.github.com>`) · GitHub Pages run **51879358111** `completed/success` (2026-12-26 10:45:41 KST) · 라이브 `index.html`·`app.js`·`data.js`·`styles.css` sha256 로컬 일치 · 라이브 grep `coupangSearchUrl` 0건 · `www.coupang.com` 0건 · `coupangUrl:` 67줄 유지. 라이브 390×844 캡처: `browser/trunkfit-goldbox-live.png` · 카드 클로즈업 `browser/trunkfit-goldbox-live-card.png` (카드 362×90px, 썸네일 128×128 로드, 고지 바로 아래 · 다음 카드 herofit, 가로 overflow 0, JS 오류 0).
 
 ## v3.71 — 인기 10차종 SEO 가이드 추가 (guide 16 HTML · sitemap 134 URL) (2026-12-21)
 - **대상 15차종**: 기존 5차종(아반떼 CN7·스포티지 NQ5·쏘렌토 MQ4·카니발 KA4·그랜저 GN7) 유지 + 투싼 NX4·싼타페 MX5·팰리세이드·EV6·아이오닉 5·셀토스·레이·캐스퍼 일렉트릭·GV80·모델 Y 추가. `data.js`의 정확한 id와 3축 실측치를 그대로 쓰고 추정값은 넣지 않았습니다.
