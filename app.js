@@ -7747,7 +7747,8 @@
           stroller_id: buy.dataset.stroller || "",
           stroller_name: strollerName(buy.dataset.stroller),
           car_id: state.carId || "custom",
-          availability: buy.dataset.avail || "on"
+          availability: buy.dataset.avail || "on",
+          from: "card"
         });
       }
       var placeholder = e.target.closest("button.btn--coupang");

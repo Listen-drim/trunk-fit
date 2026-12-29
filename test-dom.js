@@ -4207,10 +4207,11 @@ setTimeout(() => {
         ev64.length = 0;
         click64(cards64[0].querySelector(".btn--coupang"));
         const evC64 = ev64.filter((x) => x[0] === "click_coupang");
-        check("v3.64 화면: 쿠팡 클릭 → 기존 click_coupang 그대로(stroller_id·stroller_name·car_id·availability) · click_daangn 없음",
+        check("v3.64 화면: 쿠팡 클릭 → 기존 click_coupang 그대로(stroller_id·stroller_name·car_id·availability·from=card) · click_daangn 없음",
           evC64.length === 1 && evC64[0][1].stroller_id === firstId64 &&
           !!evC64[0][1].stroller_name && evC64[0][1].car_id === "sportage-nq5" &&
           evC64[0][1].availability === firstLink64.dataset.avail &&
+          evC64[0][1].from === "card" &&
           !ev64.some((x) => x[0] === "click_daangn"), JSON.stringify(evC64[0] && evC64[0][1]));
 
         /* 검색해서 괄호 있는 모델도 확인 — 잉글레시나 앱티카 (뉴앱티카) → '잉글레시나 앱티카' */
