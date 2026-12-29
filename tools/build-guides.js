@@ -55,6 +55,35 @@ const TWIN_TYPE = "쌍둥이";
 /* 대표 인기 모델 4종 — 유형별 대표 1종씩 (모든 수치는 data.js 공식 제원) */
 const REP_MODELS = ["bugaboo-fox5", "inglesina-aptica", "stokke-yoyo3", "doona-liki-s5"];
 
+/* v3.73 — GSC 노출 상위 4차종 + 신규 검색어 대응 2차종 title·description 튜닝(2026-12-29).
+ * 수치는 모두 각 페이지 본문(data.js 실측 + 판정 계산값)에 이미 있는 값만 사용한다. */
+const META_OVERRIDES = {
+  "tucson-nx4": {
+    title: "투싼 NX4 트렁크 실측 103×95×74cm · 유모차 적재 결과",
+    description: "투싼 NX4 트렁크 실측 103×95×74cm(개구부 104×66cm). 위에서 보기·뒤에서 보기 도면으로 유모차 67종 적재 여부를 확인하세요. 여유 64종·빠듯 1종·불가 2종, 세우기 자세로는 여유 37종, 부가부 폭스 5 최소 여유 +13cm."
+  },
+  "sportage-nq5": {
+    title: "스포티지 NQ5 트렁크 실측 103×100×78cm · 유모차 적재 결과",
+    description: "스포티지 NQ5 트렁크 실측 103×100×78cm(637L). 위에서 보기·뒤에서 보기 도면으로 유모차 67종 적재 여부를 확인하세요. 여유 64종·빠듯 1종·불가 2종, 세우기 자세로는 여유 43종, 부가부 폭스 5 최소 여유 +13cm."
+  },
+  "ioniq5": {
+    title: "아이오닉 5 트렁크 실측 100×97.3×73.8cm · 유모차 적재 결과",
+    description: "아이오닉 5 트렁크 실측 100×97.3×73.8cm. 위에서 보기·뒤에서 보기 도면으로 유모차 67종 적재 여부를 확인하세요. 여유 63종·빠듯 2종·불가 2종, 세우기 자세로는 여유 34종, 부가부 폭스 5 최소 여유 +10cm."
+  },
+  "ev6": {
+    title: "기아 EV6 트렁크 실측 102×95×68cm · 유모차 적재 결과",
+    description: "기아 EV6 트렁크 실측 102×95×68cm(490L). 위에서 보기·뒤에서 보기 도면으로 유모차 67종 적재 여부를 확인하세요. 여유 63종·빠듯 2종·불가 2종, 세우기 자세로는 여유 30종, 부가부 폭스 5 최소 여유 +12cm."
+  },
+  "carnival-ka4": {
+    title: "4세대 카니발(KA4) 7인승 트렁크 실측 127×115×108cm · 유모차 적재",
+    description: "4세대 카니발(KA4) 7인승 3열 폴딩 트렁크 실측 127×115×108cm. 위에서 보기·뒤에서 보기 도면으로 유모차 67종 적재 여부를 확인하세요. 9인승 세움 127×67×108cm도 67종 모두 여유, 불가 0종."
+  },
+  "casper-electric": {
+    title: "캐스퍼 일렉트릭 트렁크 실측 88×61.5×92cm · 유모차 적재",
+    description: "캐스퍼 일렉트릭(전기) 트렁크 실측 88×61.5×92cm·280L. 위에서 보기·뒤에서 보기 도면으로 유모차 67종 적재 여부를 확인하세요. 여유 55종·빠듯 6종·불가 6종."
+  }
+};
+
 const STANCE_KO = { flat: "눕히기", upright: "세우기", mid: "중간 높이" };
 const AXIS_KO = { w: "폭", d: "깊이", h: "높이" };
 
@@ -359,9 +388,11 @@ function footerHtml() {
 /* ---------- 차종별 가이드 페이지 ---------- */
 function renderGuide(d) {
   const car = d.car;
-  const pageTitle = car.name + " 유모차 트렁크 적재 실측 정리 | " + SITE_NAME;
+  const tuned = META_OVERRIDES[d.slug];
+  const headline = tuned ? tuned.title : car.name + " 유모차 트렁크 적재 실측 정리";
+  const pageTitle = headline + " | " + SITE_NAME;
   const canonical = SITE + "guide/" + d.slug + ".html";
-  const description = car.name + " 트렁크 실측 " + dims3(d.trunk) + "cm에 유모차 " + d.all.total + "종을 넣어본 결과 " +
+  const description = tuned ? tuned.description : car.name + " 트렁크 실측 " + dims3(d.trunk) + "cm에 유모차 " + d.all.total + "종을 넣어본 결과 " +
     "여유 " + d.all.roomy + "종 · 빠듯 " + d.all.tight + "종 · 불가 " + d.all.no + "종. 유형별 건수와 대표 모델 적재 결과, FAQ를 정리했습니다.";
 
   /* 치수 카드 */
@@ -490,7 +521,7 @@ ${faqHtml}
     {
       "@context": "https://schema.org",
       "@type": "Article",
-      "headline": car.name + " 유모차 트렁크 적재 실측 정리",
+      "headline": headline,
       "description": description,
       "url": canonical,
       "mainEntityOfPage": { "@type": "WebPage", "@id": canonical },
