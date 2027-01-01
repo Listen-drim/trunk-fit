@@ -3533,7 +3533,7 @@ setTimeout(() => {
           promo50.nextElementSibling && /herofit/.test(promo50.nextElementSibling.className),
           (d50.getElementById("disclosure") || {}).nextElementSibling && d50.getElementById("disclosure").nextElementSibling.className);
         check("v3.72 화면: 링크·target·rel (subId=trunkfit-gold)", !!promo50 && promo50.getAttribute("href") === "https://link.coupang.com/a/jMKabBMunQ?subId=trunkfit-gold" &&
-          promo50.getAttribute("target") === "_blank" && promo50.getAttribute("rel") === "noopener noreferrer sponsored",
+          promo50.getAttribute("target") === "_blank" && promo50.getAttribute("rel") === "noopener sponsored",
           promo50 && [promo50.getAttribute("href"), promo50.getAttribute("target"), promo50.getAttribute("rel")].join(" / "));
         const pImg50 = promo50 && promo50.querySelector(".promo-card__thumb");
         check("v3.72 화면: 64×64 썸네일 webp", !!pImg50 && pImg50.getAttribute("src") === "assets/promo-goldbox.webp" &&

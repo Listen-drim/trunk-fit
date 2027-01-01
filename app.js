@@ -6429,7 +6429,7 @@
   /** v3.72 — B안 가로형 미니 카드: 왼쪽 64×64 썸네일 · 가운데 제목/보조문구 · 오른쪽 '보기 ›' */
   function promoBannerHTML() {
     return '<a class="promo-card" id="promo-goldbox" href="' + coupangWithSubId(PROMO_GOLDBOX.href, PROMO_GOLDBOX.subId) + '"' +
-      ' target="_blank" rel="noopener noreferrer sponsored"' +
+      ' target="_blank" rel="noopener sponsored"' +
       ' data-promo="' + PROMO_GOLDBOX.id + '"' +
       ' aria-label="' + PROMO_GOLDBOX.title + ' — ' + PROMO_GOLDBOX.sub + ', 쿠팡에서 보기 (새 창)">' +
       '<img class="promo-card__thumb" src="' + PROMO_GOLDBOX.img + '" alt="" width="64" height="64" loading="lazy" />' +

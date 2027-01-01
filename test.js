@@ -5328,7 +5328,7 @@ console.log("\n== v3.72 쿠팡 파트너스 골드박스(상시) B안 가로형 
   check("v3.72 PROMO_GOLDBOX 만료 없음(상시)", !("expiresAt" in P) && !STF.promoXmasActive && !STF.schedulePromoExpiry);
   const bh = STF.promoBannerHTML();
   check("v3.72 배너 — 승인 링크·새 창·sponsored rel (subId=trunkfit-gold)",
-    /<a class="promo-card" id="promo-goldbox" href="https:\/\/link\.coupang\.com\/a\/jMKabBMunQ\?subId=trunkfit-gold" target="_blank" rel="noopener noreferrer sponsored"/.test(bh), bh.slice(0, 240));
+    /<a class="promo-card" id="promo-goldbox" href="https:\/\/link\.coupang\.com\/a\/jMKabBMunQ\?subId=trunkfit-gold" target="_blank" rel="noopener sponsored"/.test(bh), bh.slice(0, 240));
   check("v3.72 배너 — 왼쪽 64×64 썸네일",
     !!bh && bh.includes('class="promo-card__thumb" src="assets/promo-goldbox.webp" alt="" width="64" height="64"'));
   check("v3.72 배너 — 제목/보조문구/쿠팡 기획전/보기 ›", bh.includes("오늘의 쿠팡 골드박스 특가") &&
@@ -5360,8 +5360,8 @@ console.log("\n== v3.72 쿠팡 파트너스 골드박스(상시) B안 가로형 
   check("v3.50 CSS — 플로팅/커버형 아님(position fixed·absolute 없음)",
     !!pCard && !/position:\s*(fixed|absolute)/.test(pCard));
   const html50 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.70 캐시 버스팅 ?v=373 (styles·data·app)", html50.includes('href="styles.css?v=373"') &&
-    html50.includes('src="data.js?v=373"') && html50.includes('src="app.js?v=373"'));
+  check("v3.70 캐시 버스팅 ?v=374 (styles·data·app)", html50.includes('href="styles.css?v=374"') &&
+    html50.includes('src="data.js?v=374"') && html50.includes('src="app.js?v=374"'));
   check("v3.68 index.html 에 옛 캐시값(?v=353·?v=354·?v=355·?v=358·?v=360·?v=361·?v=362·?v=363·?v=364·?v=365·?v=366·?v=367) 잔존 없음",
     !html50.includes('styles.css?v=353') && !html50.includes('data.js?v=353') && !html50.includes('app.js?v=353') &&
     !html50.includes('styles.css?v=354') && !html50.includes('data.js?v=354') && !html50.includes('app.js?v=354') &&
@@ -5818,8 +5818,8 @@ console.log("\n== v3.58 알약 필터·쿠팡 버튼 문구 ==");
     /\.btn--coupang \.btn-sub\s*\{[^}]*color:\s*var\(--muted-2\)/.test(css58) &&
     /\.btn--coupang\s*\{[^}]*white-space:\s*nowrap/.test(css58));
   const html58 = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  check("v3.70 index.html 캐시 버스팅 ?v=373",
-    html58.includes('href="styles.css?v=373"') && html58.includes('src="data.js?v=373"') && html58.includes('src="app.js?v=373"'));
+  check("v3.70 index.html 캐시 버스팅 ?v=374",
+    html58.includes('href="styles.css?v=374"') && html58.includes('src="data.js?v=374"') && html58.includes('src="app.js?v=374"'));
 }
 
 /* ---------- 18. v3.60 세단 개구부(openingW·openingH) 공개 실측 보완 ---------- */
@@ -6237,8 +6237,8 @@ console.log("\n== v3.64 당근 시세 · click_daangn · 검증·수익 기준 =
     /\.howbox\[hidden\]\s*\{\s*display:\s*none/.test(css64) && /\.howlist\s*\{/.test(css64));
 
   /* ⑤ 캐시 버스팅 */
-  check("v3.70 캐시 버스팅 ?v=373 (styles·data·app)",
-    html64.includes('href="styles.css?v=373"') && html64.includes('src="data.js?v=373"') && html64.includes('src="app.js?v=373"'));
+  check("v3.70 캐시 버스팅 ?v=374 (styles·data·app)",
+    html64.includes('href="styles.css?v=374"') && html64.includes('src="data.js?v=374"') && html64.includes('src="app.js?v=374"'));
 }
 
 /* ---------- 23. v3.65 트라이크 정밀 누끼 4컷 · 중간 90° 뒤뷰 끝면 컷 · v3.64 기능 보존 ---------- */
@@ -6289,8 +6289,8 @@ console.log("\n== v3.65 트라이크 누끼 · 중간 90° 뒤뷰 수정 배포 
     /cardPose:\s*\{\}/.test(app65) && sill65.length === 8 && cast65.length >= 20, "sill " + sill65.length + " · opening " + cast65.length);
   check("v3.65 보존: SILL 안내·개구부 경고 판정 로직 불변(골프 G70·G60 기존 테스트 통과)",
     /function trunkSillStep\(/.test(app65) && typeof STF.evaluateFit === "function");
-  check("v3.70 캐시 버스팅 ?v=373 (index.html 3종)",
-    html65.includes('href="styles.css?v=373"') && html65.includes('src="data.js?v=373"') && html65.includes('src="app.js?v=373"'));
+  check("v3.70 캐시 버스팅 ?v=374 (index.html 3종)",
+    html65.includes('href="styles.css?v=374"') && html65.includes('src="data.js?v=374"') && html65.includes('src="app.js?v=374"'));
 }
 
 /* ---------- 24. v3.66 인기 5차종 SEO 가이드 페이지 · v3.71 10차종 추가(총 15차종·sitemap 134) · 푸터 링크 ---------- */
@@ -6436,8 +6436,8 @@ console.log("\n== v3.66/v3.71 인기 15차종 SEO 가이드 · sitemap 134 · �
   check("v3.66 메인 index.html 푸터에 '차종별 가이드'(guide/) 링크 · 기존 제보하기·검증·수익 기준 옆",
     /<footer class="footer">[\s\S]*?<a href="guide\/">차종별 가이드<\/a>[\s\S]*?제보하기<\/a>[\s\S]*?id="how-open"[^>]*>검증·수익 기준<\/button>[\s\S]*?<\/footer>/.test(html66));
   check("v3.66 메인 index.html 푸터 링크 대상 guide/index.html 존재", fs.existsSync(path.join(guideDir66, "index.html")));
-  check("v3.70 캐시 버스팅 ?v=373 (index.html styles·data·app)",
-    html66.includes('href="styles.css?v=373"') && html66.includes('src="data.js?v=373"') && html66.includes('src="app.js?v=373"'));
+  check("v3.70 캐시 버스팅 ?v=374 (index.html styles·data·app)",
+    html66.includes('href="styles.css?v=374"') && html66.includes('src="data.js?v=374"') && html66.includes('src="app.js?v=374"'));
   check("v3.66 미니앱 sync 스크립트에 guide 복사 포함",
     /guide\/\*\.html/.test(fs.readFileSync(path.join(__dirname, "tools", "sync-mini-app.sh"), "utf8")));
 }
@@ -6511,8 +6511,8 @@ console.log("\n== v3.68 v3.67 요소 제거 · 100% 실측 순도 복귀 ==");
     ["front", "side", "flat", "flat-end"].every((k) => fs.existsSync(path.join(__dirname, "assets", "stroller-trike-" + k + ".webp"))) &&
     STF.stanceOf(st("doona-liki-s5"), { w: 23.3, d: 59.5, h: 32 }) === "mid");
   /* ④ 캐시 버스팅 */
-  check("v3.70 캐시 버스팅 ?v=373 (index.html styles·data·app · ?v=367 자산 참조 잔존 없음)",
-    html68.includes('href="styles.css?v=373"') && html68.includes('src="data.js?v=373"') && html68.includes('src="app.js?v=373"') &&
+  check("v3.70 캐시 버스팅 ?v=374 (index.html styles·data·app · ?v=367 자산 참조 잔존 없음)",
+    html68.includes('href="styles.css?v=374"') && html68.includes('src="data.js?v=374"') && html68.includes('src="app.js?v=374"') &&
     !html68.includes('styles.css?v=367') && !html68.includes('data.js?v=367') && !html68.includes('app.js?v=367'));
 }
 
@@ -6641,11 +6641,11 @@ console.log("\n== v3.71 인기 10차종 SEO 가이드 추가 · sitemap 134 ==")
       const n = (html.match(/미확인 — 공개 실측 없음/g) || []).length;
       return n >= (openMissing ? 1 : 0) + (sillMissing ? 1 : 0);
     }));
-  check("v3.71 신규 10차종 — 기존 v3.70 기능 마커는 메인 index/app에 그대로(?v=373 · 6면 아틀라스 · click_daangn · how-modal)",
+  check("v3.71 신규 10차종 — 기존 v3.70 기능 마커는 메인 index/app에 그대로(?v=374 · 6면 아틀라스 · click_daangn · how-modal)",
     (() => {
       const h = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
       const a = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-      return h.includes("styles.css?v=373") && h.includes("data.js?v=373") && h.includes("app.js?v=373") &&
+      return h.includes("styles.css?v=374") && h.includes("data.js?v=374") && h.includes("app.js?v=374") &&
         /id="how-modal"/.test(h) && /click_daangn/.test(a) && /subId/.test(a);
     })());
 
